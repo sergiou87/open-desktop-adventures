@@ -1,0 +1,6 @@
+; Origin: none (native module metadata; zero application-body credit)
+NAME DESKADV.EXE
+DESCRIPTION 'Desktop Adventures (c)1995, LucasArts Entertainment Co.'
+STACKSIZE 16384
+HEAPSIZE 4096
+EXPORTS

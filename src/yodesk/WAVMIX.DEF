@@ -1,0 +1,15 @@
+; Authored SDK import names; no DLL implementation.
+LIBRARY WAVMIX32.dll
+EXPORTS
+    WaveMixFlushChannel
+    WaveMixPump
+    WaveMixPlay
+    WaveMixCloseSession
+    WaveMixCloseChannel
+    WaveMixFreeWave
+    WaveMixActivate
+    WaveMixOpenWave
+    WaveMixInit
+    WaveMixOpenChannel
+    WaveMixConfigureInit
+    WaveMixGetInfo
