@@ -14,8 +14,8 @@ gameplay adaptations in the project from which microfx was borrowed.
   behavior and prove equivalence before replacing an ABI-dependent operation.
 - All engine source must be portable C++; replace assembly without changing its
   observed behavior. Keep the upstream decompilations as original references.
-- Ship one executable containing both engines. Separate runtime workers are
-  temporary bring-up scaffolding, not the intended distribution architecture.
+- Ship one executable containing both engines. Yoda's temporary worker has been
+  removed; Indy must join the same executable after symbol/startup isolation.
 - Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
   and hashing a Spanish edition does not mean its gameplay is supported.
 - Original EXEs, data, audio, extracted resources, and Windows DLLs must not be
@@ -34,10 +34,11 @@ gameplay adaptations in the project from which microfx was borrowed.
    Indy and replay-backed gameplay equivalence remain pending.
 2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
    platform paths, scoped engine state, drawing, sound, and writable user data.
-   English Yoda now starts through its real engine/SDL runtime. Indy and full
+   English Yoda now starts in-process through its real engine/SDL runtime. Indy and full
    replay-backed equivalence remain open. The
    [single-executable migration](native-engines.md#single-executable-target)
-   isolates engine symbols and application startup before removing workers.
+   has removed Yoda's worker and scoped application startup; engine-symbol and
+   runtime-class isolation remain prerequisites for linking Indy.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.
 4. [Assets and distribution](assets-and-distribution.md): complete resource

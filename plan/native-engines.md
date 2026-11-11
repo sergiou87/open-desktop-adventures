@@ -2,13 +2,13 @@
 
 ## First audit
 
-The current build compiles the English Yoda engine and starts it through
-`oda-yodesk`, a separate process using SDL3 display/input and core WAV streams.
+The current build links the English Yoda engine into `desktop-adventures` and
+dispatches it directly using SDL3 display/input and core WAV streams.
 Original data loading/title rendering, world generation, the first scene/briefing,
 and exit work.
 Headless checks use explicit null backends and separate state directories.
-Indy integration and full original-game equivalence remain pending. The separate
-worker is temporary: the shipping target is one executable, as described below.
+Indy integration and full original-game equivalence remain pending. There is no
+installed Yoda worker executable; only the headless diagnostic remains separate.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
@@ -83,6 +83,15 @@ runtime parameters and require no runtime files or FreeType.
   are refused. Profile/file-picker paths use per-game user storage.
 - Shutdown destroys view/control HWNDs and then releases document-owned data
   while path/resource scopes still exist.
+- The launcher passes the selected, verified installation straight to the
+  in-process runtime. `CDeskcppApp` is scoped to the call, not constructed
+  globally before `main`; help/verification/selection do not activate it.
+  `ExitInstance` runs while application, file roots, and resources are still
+  alive, then application destruction clears the MFC app pointer.
+- SDL backends balance their own video/gamepad/audio subsystem references
+  rather than calling global `SDL_Quit`. Launcher-owned SDL survives backend
+  shutdown. Failure paths also release only backend-owned references; the
+  launcher owns final SDL cleanup.
 
 The provided English revision loads 2,123 tiles, 658 zone slots, and 205 puzzles.
 Its visible game client is 525x310. Real macOS and SDL dummy startup/exit paths
@@ -100,9 +109,9 @@ recorded adventure replay or Windows/Linux conformance claim.
    build is complete; audit each additional contract reached by actual engine
    startup. Preserve MFC member-pointer ABI and legacy safe-handle null checks
    under optimized compilers.
-3. Replace the temporary worker-process handoff with the single-executable
-   architecture below. Both games define `CDeskcppApp`, `theApp`, and similarly
-   named classes; isolate symbols and initialization instead of relying on
+3. Finish the single-executable architecture below. Yoda's worker handoff is
+   removed and application startup is scoped. Before linking Indy, isolate its
+   overlapping classes/globals and runtime-class registration; do not restore
    permanent separate executables. Preserve exit/error reporting.
 4. When wiring each actual engine, bind its already validated archive before
    `InitInstance` and keep the `MfxResourceScope` alive until all game consumers
@@ -121,25 +130,30 @@ both engines, dispatching only the selected game. Static engine libraries are
 build artifacts, not separate installed applications. Headless checks may remain
 separate test binaries, but per-game worker executables must not ship.
 
-Do this after engine startup/teardown isolation is ready and before the combined
-Indy/Yoda application is packaged. Current Yoda worker bring-up remains temporary;
-the next architecture milestone must not turn it into a permanent public API.
+**Completed for Yoda:** direct in-process dispatch, selected-only application
+construction, reuse of the verified EXE snapshot, scoped resources/storage,
+balanced SDL subsystem ownership, and removal of worker spawning/install rules.
+The headless diagnostic still invokes the same runtime entry without a display.
+
+**Remaining before combined Indy/Yoda packaging:** engine symbol/runtime-class
+isolation and native Indy integration. Only one engine runs per invocation;
+returning to the selector and live game switching are not currently supported.
 
 1. Isolate engine-owned classes, functions, and globals behind separate
    namespaces and small startup entry points. Keep shared microfx/SDL outside
    those namespaces and leave game algorithms and serialized representations
    unchanged.
 2. Audit runtime-class registration and application globals as well as linker
-   names. Construct/activate only the chosen game's application after selection;
-   do not let two `theApp` constructors overwrite the process-wide MFC state
-   before `main`. Verification/help must not initialize either engine.
+   names when bringing in Indy. Keep Yoda's selected-only application lifecycle;
+   replace Indy's global `theApp` too. Verification/help must not activate either
+   engine's application.
 3. Pass the selected, verified installation/resource snapshot directly into
    startup. Scope resource caches, file roots, profiles, and window/document
-   teardown to that engine. Initialize the shared display/audio backend once.
+   teardown to that engine. Keep shared SDL ownership balanced.
    The initial requirement is one game per invocation, not live game switching.
-4. Remove process spawning and worker installation rules. Preserve one/both
-   installation CLI options, selection cancellation, per-game writable storage,
-   deferred Spanish handling, and explicit error/exit status.
+4. Keep worker executables removed. Preserve one/both installation CLI options,
+   selection cancellation, per-game writable storage, deferred Spanish handling,
+   and explicit error/exit status.
 5. Exercise each English engine independently and through the selector; check
    title/intro, input/audio, clean exit, asset isolation, and distinct settings.
    Verify installed output needs no per-game executable. Continue replay-based

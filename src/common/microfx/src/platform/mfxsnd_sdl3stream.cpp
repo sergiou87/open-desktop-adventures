@@ -36,18 +36,21 @@ typedef struct MFXWAVE {
 } MFXWAVE;
 
 static SDL_AudioDeviceID s_nDev = 0;
+static bool s_bAudioInitialized = false;
 static SDL_AudioStream *s_apStreams[MFXSND_CHANNELS];
 
 extern "C" int MfxSndPlatOpen(void)
 {
     s_bLog = (getenv("YODA_SNDLOG") != NULL);
-    if (!SDL_Init(SDL_INIT_AUDIO)) {
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         fprintf(stderr, "microfx audio: SDL_Init(AUDIO): %s\n", SDL_GetError());
         return 0;
     }
+    s_bAudioInitialized = true;
     s_nDev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
     if (s_nDev == 0) {
         fprintf(stderr, "microfx audio: SDL_OpenAudioDevice: %s\n", SDL_GetError());
+        MfxSndPlatClose();
         return 0;
     }
     // per-channel streams; input format is retargeted per wave at play time and SDL converts
@@ -76,6 +79,10 @@ extern "C" void MfxSndPlatClose(void)
     if (s_nDev) {
         SDL_CloseAudioDevice(s_nDev);
         s_nDev = 0;
+    }
+    if (s_bAudioInitialized) {
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        s_bAudioInitialized = false;
     }
 }
 

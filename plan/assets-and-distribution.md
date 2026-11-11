@@ -75,9 +75,10 @@ code have identical licensing.
 
 - Package one executable containing launcher and both engines for
   macOS/Linux/Windows, with no copyrighted game data, original Windows DLLs, or
-  per-game worker executables. The current separate Yoda runtime is temporary;
-  complete the [migration](native-engines.md#single-executable-target) before
-  release packaging. Verify clean-machine dependency loading and installation.
+  per-game worker executables. Yoda now runs inside the launcher, and its headless
+  check is not installed. Complete the remaining
+  [Indy migration](native-engines.md#single-executable-target) before release
+  packaging. Verify clean-machine dependency loading and installation.
 - Keep release CI synthetic and asset-free; local integration stays opt-in.
 - Add Spanish gameplay only after English fidelity gates pass. Existing
   `_SPANISH` branches remain untouched in the meantime, and known Spanish

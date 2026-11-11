@@ -33,6 +33,8 @@
 #endif
 
 static SDL_Window *s_pWin = 0;
+static bool s_bVideoInitialized = false;
+static bool s_bGamepadInitialized = false;
 static int s_nScale = 2;
 static int s_nW = 0, s_nH = 0;               // game-pixel present size passed to MfxPlatInit
 static int s_nLogicalW = 0, s_nLogicalH = 0; // current renderer logical size (letterbox target)
@@ -166,13 +168,14 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
     s_nScale = (nScale >= 1) ? nScale : 1;
     s_nW = nW;
     s_nH = nH;
-    // (no SDL_SetMainReady: SDL3 only wraps main() if SDL3/SDL_main.h is included)
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         fprintf(stderr, "microfx: SDL_Init: %s\n", SDL_GetError());
         return -1;
     }
-    SDL_InitSubSystem(SDL_INIT_GAMEPAD); // controllers (optional; failure is non-fatal —
-                                         // SDL posts GAMEPAD_ADDED for pads present at init)
+    s_bVideoInitialized = true;
+    s_bGamepadInitialized = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+    if (!s_bGamepadInitialized)
+        fprintf(stderr, "microfx: optional gamepad initialization: %s\n", SDL_GetError());
 
     Uint32 nWinFlags = 0;
 #ifdef __ANDROID__
@@ -185,7 +188,7 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
     s_pWin = SDL_CreateWindow(pszTitle, nW * s_nScale, nH * s_nScale, nWinFlags);
     if (!s_pWin) {
         fprintf(stderr, "microfx: SDL_CreateWindow: %s\n", SDL_GetError());
-        SDL_Quit();
+        MfxPlatShutdown();
         return -1;
     }
 #ifndef __ANDROID__
@@ -254,7 +257,14 @@ extern "C" void MfxPlatShutdown(void)
         SDL_DestroyWindow(s_pWin);
         s_pWin = 0;
     }
-    SDL_Quit();
+    if (s_bGamepadInitialized) {
+        SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
+        s_bGamepadInitialized = false;
+    }
+    if (s_bVideoInitialized) {
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        s_bVideoInitialized = false;
+    }
 }
 
 extern "C" void MfxPlatMinimize(void)

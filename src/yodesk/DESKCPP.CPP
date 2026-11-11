@@ -48,8 +48,6 @@ CDeskcppApp::CDeskcppApp() {}
 CDeskcppDoc *g_pDoc = NULL;
 #endif
 
-CDeskcppApp theApp;
-
 #include "RESOURCE.H"
 
 BOOL CDeskcppApp::InitInstance()

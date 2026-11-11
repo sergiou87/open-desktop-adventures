@@ -1,14 +1,19 @@
 #include "installations.h"
 #include "options.h"
+#ifdef ODA_HAS_YODA_ENGINE
+#include "yoda_runtime.h"
+#endif
 #include <microfx/include/mfxresources.h>
 #ifdef ODA_HAS_MICROFX_UI
 #include <microfx/include/mfxfonts.h>
 #endif
 
+#define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 
 namespace
@@ -42,9 +47,7 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
-} // namespace
-
-int main(int argc, char **argv)
+int run_launcher(int argc, char **argv)
 {
     try {
         auto options = oda::parse_options(argc, argv);
@@ -92,33 +95,15 @@ int main(int argc, char **argv)
         SdlLifetime sdl;
         int selected = installations.size() == 1 ? 0 : select_game();
         if (selected < 0) return 0;
-        const auto &installation = installations.at(static_cast<std::size_t>(selected));
+        auto &installation = installations.at(static_cast<std::size_t>(selected));
         if (installation.game == oda::Game::yodesk) {
 #ifdef ODA_HAS_YODA_ENGINE
-            const char *base = SDL_GetBasePath();
-            if (!base)
-                throw std::runtime_error(std::string("Cannot locate game runtime: ") +
-                                         SDL_GetError());
-            auto runtime = std::filesystem::u8path(base) /
-#ifdef _WIN32
-                           "oda-yodesk.exe";
-#else
-                           "oda-yodesk";
-#endif
-            const auto executable = runtime.u8string();
-            const auto directory = installation.directory.u8string();
-            const char *arguments[] = {executable.c_str(), directory.c_str(), nullptr};
-            auto *process = SDL_CreateProcess(arguments, false);
-            if (!process)
-                throw std::runtime_error(std::string("Cannot start Yoda runtime: ") +
-                                         SDL_GetError());
-            int result = 1;
-            const bool waited = SDL_WaitProcess(process, true, &result);
-            SDL_DestroyProcess(process);
-            if (!waited)
-                throw std::runtime_error(std::string("Cannot wait for Yoda runtime: ") +
-                                         SDL_GetError());
-            return result;
+            std::unique_ptr<char, decltype(&SDL_free)> preference(
+                SDL_GetPrefPath("OpenDesktopAdventures", "yodesk"), SDL_free);
+            if (!preference)
+                throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
+            const auto state = std::filesystem::u8path(preference.get());
+            return oda::run_yoda(std::move(installation), state);
 #else
             throw std::runtime_error("Yoda engine was disabled at build time");
 #endif
@@ -136,3 +121,6 @@ int main(int argc, char **argv)
         return 1;
     }
 }
+} // namespace
+
+int main(int argc, char **argv) { return SDL_RunApp(argc, argv, run_launcher, nullptr); }

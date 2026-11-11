@@ -9,8 +9,8 @@ Portable sources omit decompilation-only symbol-phase reservations and volume
 fillers; the linked repositories remain the byte-matching references.
 
 **Current milestone: English Yoda native bring-up.** The launcher verifies
-original installations, offers game selection, and starts Yoda's real engine in
-a separate SDL process. Original data loading, title rendering, world generation,
+original installations, offers game selection, and runs Yoda's real engine inside
+the same executable. Original data loading, title rendering, world generation,
 the first scene/briefing, WAV playback, and normal exit are wired. This is not yet
 a claim of full gameplay/UI equivalence. Indy engine integration remains pending.
 
@@ -87,9 +87,10 @@ repository, embedded in binaries, or executed. At least one folder is required:
 ```
 
 Two English installations show a native selection dialog. A single installation
-skips selection. Yoda launches the sibling `oda-yodesk` runtime; Indy still shows
-an explicit **engine integration pending** message. Build/install both launcher
-and runtime together. `ODA_BUILD_YODA=OFF` disables Yoda bring-up explicitly.
+skips selection. Yoda runs directly in `desktop-adventures`; no sibling game
+executable is needed. Its application is constructed only after selection and
+receives the already verified EXE resource snapshot. Indy still shows an explicit
+**engine integration pending** message. `ODA_BUILD_YODA=OFF` disables Yoda bring-up.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
@@ -117,7 +118,7 @@ read-only, and the launcher does not change the working directory.
 
 Exit codes: `0` for normal game exit, successful verification/help, or selection cancellation,
 `1` for invalid input, verification, resource, or display errors, and `3` for
-the pending Indy engine. A launched Yoda process propagates its exit status.
+the pending Indy engine. Yoda's in-process runtime returns its exit status directly.
 
 | Game | Files checked per edition |
 | --- | --- |
@@ -185,9 +186,10 @@ been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, 
 and portable window/control/pump libraries build separately. English Yoda links
 the real SDL3 display/input/WAV backend and its original MFC application lifecycle.
 
-The shipping target is **one executable containing both engines**. The current
-Yoda worker is temporary bring-up scaffolding; symbol and application-lifetime
-isolation must precede its removal. See the
+The shipping target is **one executable containing both engines**. Yoda is now
+linked into the launcher; its worker executable and process handoff are removed.
+Help and verification do not activate a game application. Indy still needs
+engine-symbol/runtime-class isolation and native integration. See the
 [single-executable migration plan](plan/native-engines.md#single-executable-target).
 Yoda's tile-copy routines are portable C++; assembly and CPU/MMX probes are removed.
 
@@ -204,7 +206,10 @@ ctest --test-dir build --output-on-failure
 The opt-in check verifies originals, invokes the actual Yoda application/data
 loaders, generates a world, and records a startup framebuffer under
 `build/test-state/yoda/`. It uses explicit null display/audio backends and isolated
-test settings. Never commit those generated captures, saves, or original files.
+test settings. It also checks that no application starts before selection and
+that application/window/path state is released after shutdown. The
+`oda-yodesk-check` binary is test-only and is not installed. Never commit those
+generated captures, saves, or original files.
 
 For manual bring-up, run `--yodesk`, observe the title/intro and File/Options
 menus, then exit through the original confirmation. Full adventure replays,

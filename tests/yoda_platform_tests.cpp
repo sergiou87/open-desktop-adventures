@@ -11,6 +11,7 @@
 #include <afxwin.h>
 #include <mfxruntime.h>
 #include "BITMAP.H"
+#include "DESKCPP.H"
 #include "DESKDOC.H"
 #include "TILE.H"
 #include "ZENTITY.H"
@@ -51,6 +52,17 @@ void tile_rows()
               "scalar transparency matches original key test");
 }
 
+void selected_application_lifetime()
+{
+    check(AfxGetApp() == nullptr, "linking the Yoda engine must not activate its application");
+    {
+        CDeskcppApp app;
+        check(AfxGetApp() == &app && !app.m_pMainWnd && !app.m_pDocTemplate,
+              "selected application activates without starting the game");
+    }
+    check(AfxGetApp() == nullptr, "scoped application destruction clears MFC state");
+}
+
 void original_tile_record(const std::filesystem::path &root)
 {
     std::filesystem::create_directory(root / "assets");
@@ -88,6 +100,7 @@ int main()
                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
         std::filesystem::create_directory(root);
+        selected_application_lifetime();
         tile_rows();
         original_tile_record(root);
         std::filesystem::remove_all(root);
