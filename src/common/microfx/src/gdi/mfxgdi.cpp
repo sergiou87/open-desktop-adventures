@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <microfx.h>
 #include <mfxfonts.h>
+#include <mfxwing.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -162,10 +163,89 @@ HBITMAP CreateDIBSection(HDC, const BITMAPINFO *pbmi, UINT /*DIB_RGB_COLORS*/, v
     // Win32 initializes the DIB color table from bmiColors (Canvas passes its palette[256],
     // which sits right after the header in the object — the cast is load-bearing there)
     DWORD nClr = pbmi->bmiHeader.biClrUsed;
+    if (!nClr) nClr = 256;
     if (nClr > 256) nClr = 256;
     memcpy(hDib->aPal, pbmi->bmiColors, nClr * sizeof(RGBQUAD));
     if (ppvBits) *ppvBits = hDib->pBits;
     return hDib;
+}
+
+// WinG's segmented bitmap access becomes direct access to the same GDI allocation.
+HDC PASCAL WinGCreateDC(void)
+{
+    HDC dc = CreateCompatibleDC(nullptr);
+    if (!dc) fprintf(stderr, "microfx WinG: cannot create memory DC\n");
+    return dc;
+}
+
+BOOL PASCAL WinGRecommendDIBFormat(BITMAPINFO *info)
+{
+    if (!info) {
+        fprintf(stderr, "microfx WinG: missing format output\n");
+        return FALSE;
+    }
+    info->bmiHeader = {};
+    info->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info->bmiHeader.biWidth = 1;
+    info->bmiHeader.biHeight = -1;
+    info->bmiHeader.biPlanes = 1;
+    info->bmiHeader.biBitCount = 8;
+    info->bmiHeader.biCompression = BI_RGB;
+    return TRUE;
+}
+
+HBITMAP PASCAL WinGCreateBitmap(HDC dc, BITMAPINFO *info, void **bits)
+{
+    if (bits) *bits = nullptr;
+    if (!MfxIsDc(dc) || !info || info->bmiHeader.biSize != sizeof(BITMAPINFOHEADER) ||
+        info->bmiHeader.biWidth <= 0 || info->bmiHeader.biWidth > INT32_MAX - 3 ||
+        info->bmiHeader.biHeight >= 0 || info->bmiHeader.biHeight == INT32_MIN ||
+        info->bmiHeader.biPlanes != 1 || info->bmiHeader.biBitCount != 8 ||
+        info->bmiHeader.biCompression != BI_RGB || info->bmiHeader.biClrUsed > 256) {
+        fprintf(stderr, "microfx WinG: expected a top-down 8-bit RGB DIB and valid memory DC\n");
+        return nullptr;
+    }
+    const auto pitch = (static_cast<uint64_t>(info->bmiHeader.biWidth) + 3) & ~uint64_t(3);
+    const auto height = static_cast<uint64_t>(-static_cast<int64_t>(info->bmiHeader.biHeight));
+    if (pitch * height > SIZE_MAX) {
+        fprintf(stderr, "microfx WinG: bitmap exceeds addressable storage\n");
+        return nullptr;
+    }
+    HBITMAP bitmap = CreateDIBSection(dc, info, DIB_RGB_COLORS, bits, nullptr, 0);
+    if (!bitmap) fprintf(stderr, "microfx WinG: cannot allocate bitmap\n");
+    return bitmap;
+}
+
+void *PASCAL WinGGetDIBPointer(HBITMAP bitmap, BITMAPINFO *info)
+{
+    if (!MfxIsDib(bitmap) || info) {
+        fprintf(stderr, "microfx WinG: direct access requires a bitmap and null format query\n");
+        return nullptr;
+    }
+    return bitmap->pBits;
+}
+
+HPALETTE PASCAL WinGCreateHalftonePalette(void)
+{
+    HPALETTE palette = CreateHalftonePalette(nullptr);
+    if (!palette) fprintf(stderr, "microfx WinG: cannot allocate palette\n");
+    return palette;
+}
+
+UINT PASCAL WinGSetDIBColorTable(HDC dc, UINT start, UINT count, const RGBQUAD *colors)
+{
+    const auto written = SetDIBColorTable(dc, start, count, colors);
+    if (count && !written) fprintf(stderr, "microfx WinG: cannot set bitmap color table\n");
+    return written;
+}
+
+BOOL PASCAL WinGBitBlt(HDC dest, int destX, int destY, int width, int height, HDC source,
+                       int sourceX, int sourceY)
+{
+    const auto copied =
+        BitBlt(dest, destX, destY, width, height, source, sourceX, sourceY, SRCCOPY);
+    if (!copied) fprintf(stderr, "microfx WinG: bitmap blit failed\n");
+    return copied;
 }
 
 // The drag save-under (CDeskcppView::UpdateDragCursor) is the one CreateBitmap caller:

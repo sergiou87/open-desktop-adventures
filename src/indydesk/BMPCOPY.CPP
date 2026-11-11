@@ -1,11 +1,11 @@
-#include "RUNTIME.H"
+#include "BMPLIFE.H"
 #include <string.h>
 
 // Clip at the right/bottom edges only; the source keeps its own row stride.
 void GameBitmapSurface::copyPixels(const unsigned char *source, int width, int height,
                                    int sourceStride, int x, int y)
 {
-    unsigned char __huge *destRow;
+    unsigned char *destRow;
     const unsigned char *sourceRow;
     int copyWidth;
     int copyHeight;
@@ -19,7 +19,7 @@ void GameBitmapSurface::copyPixels(const unsigned char *source, int width, int h
     sourceRow = source;
 
     for (int row = copyHeight - 1; row >= 0; --row) {
-        _fmemcpy(destRow, sourceRow, copyWidth * sizeof(*sourceRow));
+        memcpy(destRow, sourceRow, copyWidth * sizeof(*sourceRow));
         destRow += bitmapWidth;
         sourceRow += sourceStride;
     }
@@ -33,7 +33,7 @@ void GameBitmapSurface::copyTransparent(const unsigned char *source, int width, 
     int bitmapHeight;
     this->extent(&bitmapWidth, &bitmapHeight);
 
-    unsigned char __huge *destRow = this->pixels + ((long)bitmapWidth * y + x);
+    unsigned char *destRow = this->pixels + ((long)bitmapWidth * y + x);
     int copyWidth = (width + x - 1 >= bitmapWidth) ? bitmapWidth - x : width;
     int copyHeight = (height + y - 1 >= bitmapHeight) ? bitmapHeight - y : height;
     const unsigned char *sourceRow = source;

@@ -43,17 +43,6 @@ ZoneEntity::ZoneEntity()
 
 ZoneEntity::~ZoneEntity() {}
 
-Tile::Tile()
-{
-    flags = 0;
-    name = "";
-#if _SPANISH
-    gender = 0;
-#endif
-}
-
-Tile::~Tile() {}
-
 ZoneHotspot::ZoneHotspot()
 {
     type = ZOBJ_QUEST_ITEM;

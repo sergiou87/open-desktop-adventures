@@ -13,6 +13,8 @@ original installations, offers game selection, and runs Yoda's real engine insid
 the same executable. Original data loading, title rendering, world generation,
 the first scene/briefing, WAV playback, and normal exit are wired. This is not yet
 a claim of full gameplay/UI equivalence. Indy engine integration remains pending.
+Indy's original bitmap, animation, tile, and puzzle core now builds natively,
+including the WinG calls it uses; this does not yet enable Indy gameplay.
 
 Game mechanics are unchanged; Yoda source edits are platform/ABI adaptations
 (Win32 field widths, legacy C++ scope, raw sentinels, and equivalent grid
@@ -91,6 +93,8 @@ skips selection. Yoda runs directly in `desktop-adventures`; no sibling game
 executable is needed. Its application is constructed only after selection and
 receives the already verified EXE resource snapshot. Indy still shows an explicit
 **engine integration pending** message. `ODA_BUILD_YODA=OFF` disables Yoda bring-up.
+`ODA_BUILD_INDY=OFF` disables the separate Indy portability-core library/checks;
+it does not control a playable Indy engine yet.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
@@ -213,6 +217,22 @@ test settings. It also checks that no application starts before selection and
 that application/window/path state is released after shutdown. The
 `oda-yodesk-check` binary is test-only and is not installed. Never commit those
 generated captures, saves, or original files.
+
+Indy's independent core check is also opt-in:
+
+```sh
+cmake -S . -B build -DODA_TEST_INDY_DIR="/games/Indiana Jones"
+cmake --build build
+ctest --test-dir build -R '^indy_' --output-on-failure
+```
+
+It verifies original files and exercises the real animation/puzzle readers on
+`DESKTOP.DAW`, preserving two-byte Win16 words, four-byte flags, and record/chunk
+boundaries. It loads 1,144 tiles, 27 animations, and 157 puzzles in the supported
+English edition. Synthetic checks additionally exercise the original bitmap
+copy/clip/transparency behavior, surfaces larger than 64 KiB, and the original
+signed 16-bit `biSizeImage` overflow. These checks do not start Indy's MFC app,
+generate an Indy world, or prove gameplay/save compatibility.
 
 For manual bring-up, run `--yodesk`, observe the title/intro and File/Options
 menus, then exit through the original confirmation. Full adventure replays,

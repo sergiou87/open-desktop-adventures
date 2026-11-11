@@ -9,10 +9,10 @@
 class Puzzle : public CObject
 {
   public:
-    unsigned long type;
-    unsigned long flags;
-    int id;
-    int value;
+    DWORD type;
+    DWORD flags;
+    SHORT id;
+    SHORT value;
     CString requestText;
     CString completionText;
     CString objectiveText;

@@ -13,9 +13,9 @@ class Tile : public CObject
     ~Tile();
 
     unsigned char pixels[TILE_PIXEL_SIZE * TILE_PIXEL_SIZE];
-    unsigned long flags;
+    DWORD flags;
 #if _SPANISH
-    int gender;
+    SHORT gender;
 #endif
     CString name;
 };

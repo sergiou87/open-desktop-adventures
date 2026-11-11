@@ -33,7 +33,7 @@ extern "C" {
 #endif
 HANDLE WINAPI WaveMixInit(void);
 UINT WINAPI WaveMixActivate(HANDLE session, BOOL active);
-LPMIXWAVE WINAPI WaveMixOpenWave(HANDLE session, LPSTR filename, HINSTANCE instance, DWORD flags);
+LPMIXWAVE WINAPI WaveMixOpenWave(HANDLE session, LPCSTR filename, HINSTANCE instance, DWORD flags);
 UINT WINAPI WaveMixOpenChannel(HANDLE session, int channel, DWORD flags);
 UINT WINAPI WaveMixPlay(LPMIXPLAYPARAMS parameters);
 UINT WINAPI WaveMixFlushChannel(HANDLE session, int channel, DWORD flags);

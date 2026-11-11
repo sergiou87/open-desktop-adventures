@@ -25,11 +25,11 @@ void ActorAnimation::initialize(int dataVal, int behavior)
 // Record: two ignored header blocks, two words, then 24 signed tile IDs.
 void ActorAnimation::read(CFile *file)
 {
-    int dataVal;
-    int behavior;
+    SHORT dataVal;
+    SHORT behavior;
     char header8[8];
     char header16[16];
-    int frameIds[AnimationTileCount];
+    SHORT frameIds[AnimationTileCount];
 
     file->Read(header8, sizeof(header8));
     file->Read(header16, sizeof(header16));

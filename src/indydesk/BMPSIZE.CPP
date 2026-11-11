@@ -1,4 +1,4 @@
-#include "RUNTIME.H"
+#include "BMPLIFE.H"
 
 // Low-word DIB dimensions; a missing bitmap leaves both outputs untouched.
 void GameBitmapSurface::extent(int *pWidth, int *pHeight)

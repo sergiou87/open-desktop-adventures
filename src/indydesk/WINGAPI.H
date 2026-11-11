@@ -3,7 +3,11 @@
 
 #include <mmsystem.h>
 
-// Real supplied DLL exports; no replacement implementations are provided.
+#ifdef ODA_PORTABLE
+#include <mfxwing.h>
+#include <mfxwave.h>
+#else
+// Original supplied DLL interfaces, retained as the non-portable reference.
 extern "C" {
 HDC FAR PASCAL WinGCreateDC(void);
 BOOL FAR PASCAL WinGRecommendDIBFormat(BITMAPINFO FAR *info);
@@ -41,4 +45,5 @@ typedef struct {
 UINT FAR PASCAL WaveMixPlay(MIXPLAYPARAMS FAR *params);
 }
 
+#endif // ODA_PORTABLE
 #endif

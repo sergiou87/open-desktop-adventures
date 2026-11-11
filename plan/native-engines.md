@@ -9,17 +9,19 @@ and exit work.
 Headless checks use explicit null backends and separate state directories.
 Indy integration and full original-game equivalence remain pending. There is no
 installed Yoda worker executable; only the headless diagnostic remains separate.
+Indy's original bitmap/animation/tile/puzzle sources now build as `oda_indy_core`.
+This is a portability prerequisite, not a second playable engine or worker.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
 
 | Area | Evidence | Required work |
 | --- | --- | --- |
-| Indy ABI | `DESKDOC.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Original Win16 `int` is 16 bits and `long` is 32 bits. Serialized counts, arrays, save fields, signed conversions, and overflow need explicit-width treatment. A global textual replacement is not a proof of equivalence. |
+| Indy ABI | `GAME.H`, `PUZZLE.H`, `TILE.H`, `DESKDOC.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Core animation words and puzzle IDs/values/lengths now use `SHORT`; tile/puzzle flags use `DWORD`. Document loaders, zone/script/save fields, signed conversions, RNG seed truncation, and remaining arithmetic still need explicit Win16 treatment. A global textual replacement is not a proof of equivalence. |
 | Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP` | Original Win32 `long` is 32 bits; macOS/Linux LP64 `long` is 64 bits. Fix field widths and arithmetic without changing algorithms. |
 | Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Hand-expanded MFC 1.x message maps, placement construction, near/far/segment annotations, and inline SDK headers differ from microfx's MFC 4.2 interface. Preserve routing and command IDs. |
 | Yoda drawing | `BMPCOPY.CPP` | Portable C++ now replaces the original x86/MMX loops. CPU probing, assembly files, and MMX-only declarations are removed. Preserve original clipping and fixed-width row behavior; full pixel/replay comparison remains a fidelity gate. |
-| WinG | `indydesk/WINGAPI.H` | Implement WinG over the portable DIB backend; original DLLs must not be required. |
+| WinG | `indydesk/WINGAPI.H`, `microfx/include/mfxwing.h` | The game's top-down 8-bit RGB calls now use portable GDI objects directly. No original DLL is needed. Broader format/query support and exact halftone palette parity remain open. |
 | Source composition | `yodesk/SPEECH.CPP`, `ZENTITY.CPP` | Some `.CPP`/`.INL` files are included by another translation unit. Use explicit source lists, not a glob that introduces duplicate definitions. |
 | Paths | Both `DESKCPP.CPP` files, microfx `CFile`/profile code | Indy uses cwd; Yoda uses module filename. Supply validated asset roots through platform adapters rather than copying files next to binaries or globally changing cwd. |
 
@@ -133,6 +135,47 @@ recorded adventure replay or Windows/Linux conformance claim.
 6. Store settings and saves in per-game OS user-data directories. Never write
    INI files, logs, saves, or extracted assets into the supplied game folders.
    Preserve original serialization independently of storage location.
+
+## Indy portability core completed
+
+- An explicit source list compiles the original bitmap family plus animation,
+  tile, and puzzle primitives. Tile construction/destruction moved unchanged
+  from `ZENTITY.CPP` to `TILE.CPP` so those real types can link without dragging
+  in the still-unported document/script engine.
+- `SHORT` preserves signed 16-bit animation fields/frame IDs and puzzle
+  IDs/values/text lengths. `DWORD` preserves 32-bit tile/puzzle flags. Native
+  object pointers and `CString` use native alignment; original object packing
+  is not mistaken for the individually serialized record layout.
+- The WinG calls used by Indy delegate to actual GDI DCs, DIB storage, color
+  tables, and blits. The game's recommended format is top-down 8-bit RGB.
+  `WinGGetDIBPointer` returns direct storage when its format-query parameter is
+  null, as in every original call; non-null queries and unsupported formats
+  fail explicitly rather than pretending to work.
+- Bitmap surfaces use flat pointers and standard memory copies instead of
+  huge/segmented addressing. Preserve Indy's requested-width rows, source
+  stride, right/bottom clipping, and signed transparency key. Do not reuse
+  Yoda's fixed-32-byte row semantics. Row fills cover surfaces larger than
+  64 KiB, while `biSizeImage` deliberately retains the original signed Win16
+  multiplication overflow. Allocation is based on actual dimensions/pitch,
+  not that wrapped field.
+- Native construction starts with empty handles and releases partial resources
+  on failure. Failed bitmap creation cannot leave a deleted palette for the
+  destructor to delete again.
+- Portable WaveMix declarations are shared with Yoda; filenames are const
+  input. This binds the native SDK packet contract, not original Win16 pointer
+  offsets. Indy audio/MIDI sequencing is not yet integrated.
+
+The opt-in English data check reads 1,144 tiles, 27 animations, and 157 puzzles
+through core record types/readers while preserving chunk boundaries. It does
+not invoke `CDeskcppDoc::loadGameData`, world generation, or application startup.
+The common halftone palette remains the borrowed approximation; exact original
+WinG palette/pixel comparison is still required, not implied by API bring-up.
+
+Next: compile/adapt the original MFC 1.x document/frame/view maps and factories,
+finish document/zone/script/save word widths and Win16 arithmetic, replace global
+application activation with scoped startup, bind Indy resources/storage, then
+wire its actual lifecycle into the existing executable. Keep those changes
+separate from replay-based fidelity fixes.
 
 ## Single-executable target
 

@@ -1,4 +1,5 @@
-#include "RUNTIME.H"
+#include "BMPLIFE.H"
+#include "WINGAPI.H"
 
 BOOL GameBitmapSurface::initializePalette()
 {

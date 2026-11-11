@@ -1,4 +1,5 @@
-#include "RUNTIME.H"
+#include "BMPLIFE.H"
+#include "WINGAPI.H"
 
 // The complete bitmap view supplies the source HDC, not the destination CDC.
 BOOL GameBitmapSurface::blitTo(CDC *pDestDC, int destX, int destY, int width, int height,

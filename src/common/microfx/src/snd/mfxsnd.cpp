@@ -103,7 +103,7 @@ HANDLE WaveMixInit(void)
     return SndEnsureSession() ? reinterpret_cast<HANDLE>(1) : nullptr;
 }
 
-LPMIXWAVE WaveMixOpenWave(HANDLE /*session*/, char *szWaveFilename, HINSTANCE /*instance*/,
+LPMIXWAVE WaveMixOpenWave(HANDLE /*session*/, const char *szWaveFilename, HINSTANCE /*instance*/,
                           DWORD /*flags*/)
 {
     if (!s_bSessionOpen || szWaveFilename == NULL || szWaveFilename[0] == 0) return 0;

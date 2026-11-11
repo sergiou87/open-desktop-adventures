@@ -1,8 +1,9 @@
-#include "RUNTIME.H"
+#include "BMPLIFE.H"
+#include "WINGAPI.H"
 
-// Refresh the cache; huge addressing is needed for surfaces larger than 64K.
-unsigned char __huge *GameBitmapSurface::dibPixels()
+// Refresh the cache; native pointers also cover surfaces larger than 64K.
+unsigned char *GameBitmapSurface::dibPixels()
 {
-    pixels = (unsigned char __huge *)WinGGetDIBPointer(bitmap, NULL);
+    pixels = (unsigned char *)WinGGetDIBPointer(bitmap, NULL);
     return pixels;
 }

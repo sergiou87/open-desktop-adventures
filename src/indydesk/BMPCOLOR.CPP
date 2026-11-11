@@ -1,4 +1,5 @@
-#include "RUNTIME.H"
+#include "BMPLIFE.H"
+#include "WINGAPI.H"
 
 UINT GameBitmapSurface::setColors(UINT firstColor, UINT colorCount, const RGBQUAD *paletteColors)
 {

@@ -1,7 +1,6 @@
 #include <afx.h>
 #include <windows.h>
 #include "BMPLIFE.H"
-#include "RUNTIME.H"
 
 // Restore the selected object before releasing a fully created DIB/DC pair.
 GameBitmapSurface::~GameBitmapSurface()
