@@ -415,6 +415,8 @@ typedef struct tagOPENFILENAME {
 #define DIB_RGB_COLORS 0
 #define DIB_PAL_COLORS 1
 #define BI_RGB 0
+#define BI_RLE8 1
+#define BI_RLE4 2
 #define PS_SOLID 0
 #define PS_DASH  1
 #define PS_NULL  5

@@ -1,346 +1,422 @@
-// microfx res/ — the embedded-resource loader (H4 M4, docs/phase-h4-sdl.md).
-//
-// The SDL build embeds the SAME yoda.res the WIN32 link consumes (tools/bin2c.py →
-// mfxres_blob.c). This file parses the .res container once and serves the game's resource
-// consumers: CString::LoadString (all the bubble/HUD text), LoadIcon (the HUD direction
-// arrows, ids 0xc4-0xcb), LoadCursor (the 11 directional/interaction cursors, ids 0x6a-0x76
-// + 0xc2), and named RT_BITMAPs (the bubble CBitmapButton faces "CLOSEU" et al).
-//
-// .res container (tools/reslib.py emit_res): a 32-byte null entry, then per resource:
-//   DWORD DataSize; DWORD HeaderSize; [type][name] (each 0xffff,WORD id | UTF-16Z string),
-//   4-aligned; DWORD DataVersion; WORD MemoryFlags; WORD LanguageId; DWORD Version;
-//   DWORD Characteristics; data (4-aligned).
-//
-// Icons/cursors/bitmaps are decoded to a uniform MfxImg (8bpp indices + own color table +
-// transparency mask); gdi/mfxgdi.cpp draws them with per-pixel mapping into the DC palette
-// (microfx.h MFXIMG). Pure C++, no SDL — headless harnesses keep linking.
+// Runtime EXE resources; no game data is embedded in the portable binary.
+#include "executable_resources.h"
+#include "windows_text.h"
+#include <mfxresources.h>
+
+#include <array>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include <afxwin.h>
 #include <microfx.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
-extern "C" {
-extern const unsigned char g_mfxResBlob[];
-extern const unsigned int  g_mfxResBlob_size;
-}
+namespace {
 
-#define MFX_TAG_IMG 0x474d4958   // 'XIMG'
-
-struct MfxImg {
-    unsigned int   nTag;
-    int            nWidth;
-    int            nHeight;
-    int            xHot, yHot;
-    int            nSysCursor;   // IDC_* id for system cursors; 0 otherwise
-    unsigned char *pIdx;
-    unsigned char *pMask;
-    RGBQUAD        aPal[256];
+struct Image {
+    // Generic GDI handle checks inspect the leading tag.
+    unsigned nTag = 0x474d4958u;
+    int width = 0, height = 0;
+    int hotspot_x = 0, hotspot_y = 0;
+    int system_cursor = 0;
+    bool monochrome = false;
+    std::vector<BYTE> indices, mask;
+    std::array<RGBQUAD, 256> palette{};
 };
 
-// ── RT_* type ids ────────────────────────────────────────────────────────────────────────────
-#define RT_CURSOR_ID       1
-#define RT_BITMAP_ID       2
-#define RT_ICON_ID         3
-#define RT_STRING_ID       6
-#define RT_GROUP_CURSOR_ID 12
-#define RT_GROUP_ICON_ID   14
-
-// ── .res directory (parsed once) ─────────────────────────────────────────────────────────────
-
-struct MfxResEntry {
-    DWORD        nType;          // integer type id (string types don't occur in our .res)
-    DWORD        nId;            // integer name id, or 0 if named
-    const WORD  *pszName;        // UTF-16 name (aliases the blob), or 0 if integer id
-    const BYTE  *pData;
-    DWORD        nSize;
+struct CachedImage {
+    const oda::Resource* resource;
+    std::unique_ptr<Image> image;
 };
 
-static MfxResEntry *g_aRes = 0;
-static int          g_nRes = 0;
+struct Resources {
+    std::unique_ptr<oda::ExecutableResources> archive;
+    std::uint16_t language = 0x0409;
+    std::vector<CachedImage> images;
+    std::vector<std::unique_ptr<Image>> system_cursors;
+};
 
-static DWORD MfxRd32(const BYTE *p) { DWORD v; memcpy(&v, p, 4); return v; }
-static WORD  MfxRd16(const BYTE *p) { WORD  v; memcpy(&v, p, 2); return v; }
-
-static void MfxParseRes()
+Resources& state()
 {
-    if (g_aRes) return;
-    // count then fill (two passes over the container)
-    for (int nPass = 0; nPass < 2; nPass++) {
-        int n = 0;
-        DWORD off = 0;
-        while (off + 8 <= g_mfxResBlob_size) {
-            DWORD nData = MfxRd32(g_mfxResBlob + off);
-            DWORD nHdr  = MfxRd32(g_mfxResBlob + off + 4);
-            if (nHdr < 16 || off + nHdr > g_mfxResBlob_size) break;
-            const BYTE *p = g_mfxResBlob + off + 8;
-            DWORD nTypeId = 0, nNameId = 0;
-            const WORD *pszName = 0;
-            // type field
-            if (MfxRd16(p) == 0xffff) { nTypeId = MfxRd16(p + 2); p += 4; }
-            else { while (MfxRd16(p)) p += 2; p += 2; }          // string type: skip
-            // name field
-            if (MfxRd16(p) == 0xffff) { nNameId = MfxRd16(p + 2); p += 4; }
-            else { pszName = (const WORD *)p; while (MfxRd16(p)) p += 2; p += 2; }
-            if (nData && nTypeId) {
-                if (nPass == 1) {
-                    g_aRes[n].nType   = nTypeId;
-                    g_aRes[n].nId     = nNameId;
-                    g_aRes[n].pszName = pszName;
-                    g_aRes[n].pData   = g_mfxResBlob + off + nHdr;
-                    g_aRes[n].nSize   = nData;
-                }
-                n++;
+    static Resources resources;
+    return resources;
+}
+
+void report(const char* operation, const char* detail)
+{
+    fprintf(stderr, "microfx resources: %s: %s\n", operation, detail);
+}
+
+bool valid_id(unsigned value) { return value <= 0xffff; }
+
+std::u16string wide_name(const char* name)
+{
+    // Resource names in the game APIs use the Windows ANSI code page.
+    std::u16string result;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(name); *p; ++p) {
+        result += oda::decode_windows_1252(*p);
+    }
+    return result;
+}
+
+const oda::Resource* find(unsigned type, const oda::ResourceKey& name)
+{
+    if (!state().archive) {
+        report("lookup", "no executable archive bound");
+        return nullptr;
+    }
+    if (!valid_id(type) || (!name.named && !valid_id(name.id))) {
+        report("lookup", "resource ID exceeds 16 bits");
+        return nullptr;
+    }
+    return name.named
+        ? state().archive->find(static_cast<std::uint16_t>(type), name.name, state().language)
+        : state().archive->find(static_cast<std::uint16_t>(type), static_cast<std::uint16_t>(name.id), state().language);
+}
+
+oda::ResourceKey resource_key(LPCSTR name)
+{
+    auto value = reinterpret_cast<ULONG_PTR>(name);
+    return value <= 0xffff ? oda::ResourceKey{static_cast<std::uint32_t>(value), {}, false}
+                          : oda::ResourceKey{0, wide_name(name), true};
+}
+
+WORD read_word(const BYTE* data) { return data[0] | (WORD(data[1]) << 8); }
+DWORD read_dword(const BYTE* data) { return read_word(data) | (DWORD(read_word(data + 2)) << 16); }
+
+bool decode_rle(Image& image, const BYTE* data, std::size_t size, unsigned colors, unsigned bits)
+{
+    auto failure = [](const char* reason) {
+        report("RLE decode", reason);
+        return false;
+    };
+    std::size_t offset = 0;
+    unsigned x = 0, y = 0;
+    auto emit = [&](unsigned index) {
+        if (x >= static_cast<unsigned>(image.width) || y >= static_cast<unsigned>(image.height) || index >= colors)
+            return false;
+        image.indices[std::size_t(image.height - 1 - y) * image.width + x++] = static_cast<BYTE>(index);
+        return true;
+    };
+    while (offset < size) {
+        if (size - offset < 2) return failure("truncated packet");
+        auto count = data[offset++], value = data[offset++];
+        if (count) {
+            for (unsigned i = 0; i < count; ++i)
+                if (!emit(bits == 8 ? value : (value >> (i & 1 ? 0 : 4)) & 15))
+                    return failure("run outside image or palette");
+        } else if (value == 0) {
+            x = 0;
+            if (++y > static_cast<unsigned>(image.height)) return failure("row outside image");
+        } else if (value == 1) {
+            return true;
+        } else if (value == 2) {
+            if (size - offset < 2) return failure("truncated delta");
+            x += data[offset++]; y += data[offset++];
+            if (x > static_cast<unsigned>(image.width) || y >= static_cast<unsigned>(image.height))
+                return failure("delta outside image");
+        } else {
+            unsigned bytes = bits == 8 ? value : (value + 1u) / 2;
+            unsigned padded = (bytes + 1u) & ~1u;
+            if (padded > size - offset) return failure("truncated absolute packet");
+            for (unsigned i = 0; i < value; ++i)
+                if (!emit(bits == 8 ? data[offset + i] : (data[offset + i / 2] >> (i & 1 ? 0 : 4)) & 15))
+                    return failure("absolute packet outside image or palette");
+            offset += padded;
+        }
+    }
+    return failure("missing end-of-bitmap marker");
+}
+
+std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
+                                 int hotspot_x = 0, int hotspot_y = 0)
+{
+    auto failure = [](const char* reason) -> std::unique_ptr<Image> {
+        report("DIB decode", reason);
+        return nullptr;
+    };
+    if (size < 12) return failure("truncated header");
+    const auto header = read_dword(data);
+    const bool core = header == 12;
+    if ((!core && header < 40) || header > size) return failure("unsupported or truncated header");
+    const auto signed_dword = [](DWORD bits) -> std::int64_t {
+        return bits & 0x80000000u ? std::int64_t(bits) - 0x100000000LL : bits;
+    };
+    const auto width = core ? std::int64_t(read_word(data + 4)) : signed_dword(read_dword(data + 4));
+    auto height = core ? std::int64_t(read_word(data + 6)) : signed_dword(read_dword(data + 8));
+    auto planes = read_word(data + (core ? 8 : 12));
+    auto bits = read_word(data + (core ? 10 : 14));
+    if (planes != 1 || (bits != 1 && bits != 4 && bits != 8))
+        return failure("expected single-plane 1/4/8-bit indexed image");
+    const auto compression = core ? BI_RGB : read_dword(data + 16);
+    if (compression != BI_RGB && !(compression == BI_RLE4 && bits == 4) &&
+        !(compression == BI_RLE8 && bits == 8))
+        return failure("unsupported indexed compression");
+    const bool top_down = height < 0;
+    if (compression != BI_RGB && (top_down || icon))
+        return failure("RLE requires a bottom-up bitmap");
+    if (height < 0) height = -height;
+    if (icon) {
+        if (height % 2) return failure("icon/cursor height must include both XOR and AND planes");
+        height /= 2;
+    }
+    if (width <= 0 || height <= 0 || width > 512 || height > 512)
+        return failure("image dimensions exceed 512 pixels");
+    if (hotspot_x < 0 || hotspot_y < 0 || hotspot_x >= width || hotspot_y >= height)
+        return failure("cursor hotspot outside image");
+    unsigned colors = core ? 0 : read_dword(data + 32);
+    if (!colors) colors = 1u << bits;
+    if (colors > (1u << bits)) return failure("palette larger than indexed bit depth");
+    const std::size_t palette_bytes = colors * (core ? 3 : 4);
+    if (palette_bytes > size - header) return failure("truncated palette");
+    const std::size_t xor_offset = header + palette_bytes;
+    const std::size_t xor_pitch = ((std::size_t(width) * bits + 31) / 32) * 4;
+    const std::size_t xor_size = xor_pitch * height;
+    const std::size_t mask_pitch = ((std::size_t(width) + 31) / 32) * 4;
+    const std::size_t mask_size = icon ? mask_pitch * height : 0;
+    if (compression == BI_RGB && (xor_size > size - xor_offset || mask_size > size - xor_offset - xor_size))
+        return failure("truncated image planes");
+
+    auto image = std::make_unique<Image>();
+    image->width = static_cast<int>(width);
+    image->height = static_cast<int>(height);
+    image->hotspot_x = hotspot_x;
+    image->hotspot_y = hotspot_y;
+    image->monochrome = icon && bits == 1;
+    image->indices.resize(std::size_t(width) * height);
+    if (icon) image->mask.resize(image->indices.size());
+    for (unsigned i = 0; i < colors; ++i) {
+        const auto color = data + header + i * (core ? 3 : 4);
+        image->palette[i] = {color[0], color[1], color[2], 0};
+    }
+    if (compression != BI_RGB) {
+        const auto stored_size = read_dword(data + 20);
+        if (stored_size > size - xor_offset) return failure("truncated RLE data");
+        if (!decode_rle(*image, data + xor_offset, stored_size ? stored_size : size - xor_offset, colors, bits))
+            return nullptr;
+        return image;
+    }
+    for (int y = 0; y < height; ++y) {
+        const std::size_t source_row = top_down ? y : height - 1 - y;
+        const auto source = data + xor_offset + source_row * xor_pitch;
+        for (int x = 0; x < width; ++x) {
+            auto index = bits == 8 ? source[x] : bits == 4
+                ? (source[x / 2] >> (x & 1 ? 0 : 4)) & 15 : (source[x / 8] >> (7 - (x & 7))) & 1;
+            if (index >= colors) return failure("pixel index outside palette");
+            auto offset = std::size_t(y) * width + x;
+            image->indices[offset] = static_cast<BYTE>(index);
+            if (icon) {
+                const auto mask = data + xor_offset + xor_size + source_row * mask_pitch;
+                image->mask[offset] = (mask[x / 8] >> (7 - (x & 7))) & 1;
             }
-            off += nHdr + nData;
-            off = (off + 3) & ~3u;
         }
-        if (nPass == 0)
-            g_aRes = (MfxResEntry *)calloc(n ? n : 1, sizeof(MfxResEntry));
-        else
-            g_nRes = n;
     }
+    return image;
 }
 
-static const MfxResEntry *MfxFindRes(DWORD nType, DWORD nId)
+Image* load_image(unsigned type, const oda::ResourceKey& name)
 {
-    MfxParseRes();
-    for (int i = 0; i < g_nRes; i++)
-        if (g_aRes[i].nType == nType && !g_aRes[i].pszName && g_aRes[i].nId == nId)
-            return &g_aRes[i];
-    return 0;
-}
+    auto resource = find(type, name);
+    if (!resource) {
+        report("image lookup", "resource not found");
+        return nullptr;
+    }
+    for (const auto& entry : state().images)
+        if (entry.resource == resource) return entry.image.get();
 
-static const MfxResEntry *MfxFindResNamed(DWORD nType, const char *pszName)
-{
-    MfxParseRes();
-    for (int i = 0; i < g_nRes; i++) {
-        if (g_aRes[i].nType != nType || !g_aRes[i].pszName) continue;
-        const WORD *pW = g_aRes[i].pszName;
-        const char *pC = pszName;
-        while (*pW && *pC) {
-            char a = (char)*pW, b = *pC;
-            if (a >= 'a' && a <= 'z') a -= 32;
-            if (b >= 'a' && b <= 'z') b -= 32;
-            if (a != b) break;
-            pW++; pC++;
+    std::unique_ptr<Image> image;
+    if (type == 2) {
+        image = decode_dib(resource->data.data(), resource->data.size(), false);
+    } else {
+        const auto& group = resource->data;
+        if (group.size() < 6 || read_word(group.data()) != 0 ||
+            read_word(group.data() + 2) != (type == 14 ? 1 : 2) ||
+            read_word(group.data() + 4) == 0 ||
+            read_word(group.data() + 4) > (group.size() - 6) / 14) {
+            report("image group", "invalid icon/cursor directory");
+            return nullptr;
         }
-        if (!*pW && !*pC) return &g_aRes[i];
-    }
-    return 0;
-}
-
-// ── strings (RT_STRING: blocks of 16 length-prefixed UTF-16 strings) ─────────────────────────
-
-BOOL MfxLoadString(UINT nID, CString &str)
-{
-    const MfxResEntry *pE = MfxFindRes(RT_STRING_ID, (nID >> 4) + 1);
-    if (!pE) { str = ""; return FALSE; }
-    const BYTE *p = pE->pData, *pEnd = pE->pData + pE->nSize;
-    for (UINT i = 0; i < 16 && p + 2 <= pEnd; i++) {
-        UINT nLen = MfxRd16(p);
-        p += 2;
-        if (i == (nID & 15)) {
-            char *buf = (char *)malloc(nLen + 1);
-            for (UINT k = 0; k < nLen; k++) {
-                WORD c = MfxRd16(p + 2 * k);
-                buf[k] = (c && c < 0x100) ? (char)c : '?';
+        auto member = find(type == 14 ? 3 : 1, {read_word(group.data() + 18), {}, false});
+        if (!member) {
+            report("image group", "missing icon/cursor member");
+            return nullptr;
+        }
+        const auto& data = member->data;
+        if (type == 14) {
+            image = decode_dib(data.data(), data.size(), true);
+        } else {
+            if (data.size() < 4) {
+                report("cursor decode", "truncated hotspot");
+                return nullptr;
             }
-            buf[nLen] = 0;
-            str = buf;
-            free(buf);
-            return nLen > 0;
+            image = decode_dib(data.data() + 4, data.size() - 4, true,
+                               read_word(data.data()), read_word(data.data() + 2));
         }
-        p += 2 * nLen;
     }
-    str = "";
+    if (!image) return nullptr;
+    state().images.push_back({resource, std::move(image)});
+    return state().images.back().image.get();
+}
+
+Image* system_cursor(int id)
+{
+    for (const auto& image : state().system_cursors)
+        if (image->system_cursor == id) return image.get();
+    auto image = std::make_unique<Image>();
+    image->system_cursor = id;
+    state().system_cursors.push_back(std::move(image));
+    return state().system_cursors.back().get();
+}
+
+const Image* find_handle(const void* handle)
+{
+    for (const auto& entry : state().images)
+        if (entry.image.get() == handle) return entry.image.get();
+    for (const auto& image : state().system_cursors)
+        if (image.get() == handle) return image.get();
+    return nullptr;
+}
+
+} // namespace
+
+MfxResourceScope::MfxResourceScope(oda::ExecutableResources resources, std::uint16_t language)
+{
+    if (state().archive) throw std::logic_error("A microfx executable archive is already bound");
+    if (resources.entries().empty()) throw std::invalid_argument("Cannot bind an empty microfx executable archive");
+    state().archive = std::make_unique<oda::ExecutableResources>(std::move(resources));
+    state().language = language;
+}
+
+MfxResourceScope::~MfxResourceScope()
+{
+    state().images.clear();
+    state().archive.reset();
+}
+
+BOOL MfxLoadString(UINT id, CString& text)
+{
+    text.Empty();
+    if (!valid_id(id)) {
+        report("LoadString", "string ID exceeds 16 bits");
+        return FALSE;
+    }
+    auto resource = find(6, {(id >> 4) + 1, {}, false});
+    if (!resource) return FALSE;
+    const auto& bytes = resource->data;
+    std::size_t offset = 0;
+    for (unsigned i = 0; i <= (id & 15); ++i) {
+        if (offset > bytes.size() || bytes.size() - offset < 2) {
+            report("LoadString", "truncated string table");
+            return FALSE;
+        }
+        auto length = read_word(bytes.data() + offset);
+        offset += 2;
+        if (length > (bytes.size() - offset) / 2) {
+            report("LoadString", "truncated string");
+            return FALSE;
+        }
+        if (i == (id & 15)) {
+            std::string encoded;
+            encoded.reserve(length);
+            for (unsigned j = 0; j < length; ++j)
+                encoded += oda::encode_windows_1252(read_word(bytes.data() + offset + j * 2));
+            text = CString(encoded.data(), static_cast<int>(encoded.size()));
+            return length != 0;
+        }
+        offset += std::size_t(length) * 2;
+    }
     return FALSE;
 }
-
-// ── DIB → MfxImg decode (icons/cursors: doubled-height DIB w/ AND mask; bitmaps: plain) ─────
-
-static MfxImg *MfxDecodeDib(const BYTE *p, DWORD nSize, int bIconCursor, int xHot, int yHot)
-{
-    if (nSize < 40) return 0;
-    BITMAPINFOHEADER bih;
-    memcpy(&bih, p, sizeof bih);
-    int w = (int)bih.biWidth;
-    int h = (int)bih.biHeight;
-    int bpp = bih.biBitCount;
-    if (bIconCursor) h /= 2;                        // XOR + AND stacked
-    int bTopDown = 0;
-    if (h < 0) { h = -h; bTopDown = 1; }
-    if (w <= 0 || h <= 0 || w > 512 || h > 512) return 0;
-    if (bpp != 1 && bpp != 4 && bpp != 8) return 0;
-
-    int nColors = bih.biClrUsed ? (int)bih.biClrUsed : (1 << bpp);
-    if (nColors > 256) nColors = 256;
-    const BYTE *pPal = p + bih.biSize;
-    const BYTE *pXor = pPal + nColors * 4;
-    int nXorPitch = ((w * bpp + 31) / 32) * 4;
-    int nAndPitch = ((w + 31) / 32) * 4;
-    if ((DWORD)(pXor - p) + (DWORD)nXorPitch * h > nSize) return 0;
-
-    MfxImg *pImg = (MfxImg *)calloc(1, sizeof(MfxImg));
-    if (!pImg) return 0;
-    pImg->nTag = MFX_TAG_IMG;
-    pImg->nWidth = w;
-    pImg->nHeight = h;
-    pImg->xHot = xHot; pImg->yHot = yHot;
-    pImg->pIdx  = (unsigned char *)calloc((size_t)w * h, 1);
-    pImg->pMask = (unsigned char *)calloc((size_t)w * h, 1);
-    memcpy(pImg->aPal, pPal, nColors * 4);
-
-    for (int y = 0; y < h; y++) {
-        int nSrcRow = bTopDown ? y : (h - 1 - y);
-        const BYTE *pRow = pXor + (size_t)nSrcRow * nXorPitch;
-        for (int x = 0; x < w; x++) {
-            int ix = 0;
-            if (bpp == 8)      ix = pRow[x];
-            else if (bpp == 4) ix = (pRow[x / 2] >> (x & 1 ? 0 : 4)) & 0xf;
-            else               ix = (pRow[x / 8] >> (7 - (x & 7))) & 1;
-            pImg->pIdx[(size_t)y * w + x] = (unsigned char)ix;
-        }
-    }
-    if (bIconCursor) {
-        const BYTE *pAnd = pXor + (size_t)nXorPitch * h;
-        if ((DWORD)(pAnd - p) + (DWORD)nAndPitch * h <= nSize) {
-            for (int y = 0; y < h; y++) {
-                int nSrcRow = bTopDown ? y : (h - 1 - y);
-                const BYTE *pRow = pAnd + (size_t)nSrcRow * nAndPitch;
-                for (int x = 0; x < w; x++)
-                    pImg->pMask[(size_t)y * w + x] =
-                        (pRow[x / 8] >> (7 - (x & 7))) & 1;   // AND=1 → transparent
-            }
-        }
-    }
-    return pImg;
-}
-
-// group (RT_GROUP_ICON/RT_GROUP_CURSOR) → first member id. Both directory flavors keep the
-// member id in the last WORD of a 14-byte entry after the 6-byte header.
-static int MfxGroupFirstId(const MfxResEntry *pGrp)
-{
-    if (!pGrp || pGrp->nSize < 6 + 14) return -1;
-    if (MfxRd16(pGrp->pData + 4) < 1) return -1;    // idCount
-    return MfxRd16(pGrp->pData + 6 + 12);
-}
-
-// loaded-image cache — LoadIcon/LoadCursor handles are shared and never freed (Win32-like)
-struct MfxImgCacheEntry { DWORD nType; DWORD nId; char szName[16]; MfxImg *pImg; };
-static MfxImgCacheEntry g_aImgCache[64];
-static int g_nImgCache = 0;
-
-static MfxImg *MfxCacheFind(DWORD nType, DWORD nId, const char *pszName)
-{
-    for (int i = 0; i < g_nImgCache; i++)
-        if (g_aImgCache[i].nType == nType && g_aImgCache[i].nId == nId &&
-            (!pszName || !strncmp(g_aImgCache[i].szName, pszName, 15)))
-            return g_aImgCache[i].pImg;
-    return 0;
-}
-
-static MfxImg *MfxCacheAdd(DWORD nType, DWORD nId, const char *pszName, MfxImg *pImg)
-{
-    if (pImg && g_nImgCache < 64) {
-        MfxImgCacheEntry *pE = &g_aImgCache[g_nImgCache++];
-        pE->nType = nType; pE->nId = nId; pE->pImg = pImg;
-        if (pszName) strncpy(pE->szName, pszName, 15);
-    }
-    return pImg;
-}
-
-static MfxImg *MfxLoadIconById(DWORD nId)
-{
-    if (MfxImg *pHit = MfxCacheFind(RT_GROUP_ICON_ID, nId, 0)) return pHit;
-    int nMember = MfxGroupFirstId(MfxFindRes(RT_GROUP_ICON_ID, nId));
-    const MfxResEntry *pIco = nMember > 0 ? MfxFindRes(RT_ICON_ID, (DWORD)nMember) : 0;
-    if (!pIco) return 0;
-    return MfxCacheAdd(RT_GROUP_ICON_ID, nId, 0,
-                       MfxDecodeDib(pIco->pData, pIco->nSize, 1, 0, 0));
-}
-
-static MfxImg *MfxLoadCursorById(DWORD nId)
-{
-    if (MfxImg *pHit = MfxCacheFind(RT_GROUP_CURSOR_ID, nId, 0)) return pHit;
-    int nMember = MfxGroupFirstId(MfxFindRes(RT_GROUP_CURSOR_ID, nId));
-    const MfxResEntry *pCur = nMember > 0 ? MfxFindRes(RT_CURSOR_ID, (DWORD)nMember) : 0;
-    if (!pCur || pCur->nSize < 4) return 0;
-    int xHot = MfxRd16(pCur->pData);                // LOCALHEADER precedes the DIB
-    int yHot = MfxRd16(pCur->pData + 2);
-    return MfxCacheAdd(RT_GROUP_CURSOR_ID, nId, 0,
-                       MfxDecodeDib(pCur->pData + 4, pCur->nSize - 4, 1, xHot, yHot));
-}
-
-static MfxImg *MfxLoadBitmapByName(const char *pszName)
-{
-    if (MfxImg *pHit = MfxCacheFind(RT_BITMAP_ID, 0, pszName)) return pHit;
-    const MfxResEntry *pBmp = MfxFindResNamed(RT_BITMAP_ID, pszName);
-    if (!pBmp) return 0;
-    return MfxCacheAdd(RT_BITMAP_ID, 0, pszName,
-                       MfxDecodeDib(pBmp->pData, pBmp->nSize, 0, 0, 0));
-}
-
-// system cursors (LoadCursor(NULL, IDC_*)) — one static marker object per id
-static MfxImg *MfxSystemCursor(int nId)
-{
-    static MfxImg aSys[4];
-    int nSlot = (nId == 32514) ? 1 : 0;             // IDC_WAIT : IDC_ARROW/other
-    aSys[nSlot].nTag = MFX_TAG_IMG;
-    aSys[nSlot].nSysCursor = nId;
-    return &aSys[nSlot];
-}
-
-// ── the public consumers ─────────────────────────────────────────────────────────────────────
 
 extern "C" {
 
 HICON LoadIconA(HINSTANCE, LPCSTR name)
 {
-    if ((ULONG_PTR)name >> 16)                       // string names: none in the game
-        return 0;
-    return (HICON)MfxLoadIconById((DWORD)(ULONG_PTR)name);
+    return reinterpret_cast<HICON>(load_image(14, resource_key(name)));
 }
 
-HCURSOR LoadCursorA(HINSTANCE hInst, LPCSTR name)
+HCURSOR LoadCursorA(HINSTANCE instance, LPCSTR name)
 {
-    if ((ULONG_PTR)name >> 16)
-        return 0;
-    DWORD nId = (DWORD)(ULONG_PTR)name;
-    if (hInst == 0 && nId >= 32000)                  // IDC_ARROW / IDC_WAIT etc.
-        return (HCURSOR)MfxSystemCursor((int)nId);
-    return (HCURSOR)MfxLoadCursorById(nId);
+    auto key = resource_key(name);
+    if (!instance && !key.named && key.id >= 32000)
+        return reinterpret_cast<HCURSOR>(system_cursor(static_cast<int>(key.id)));
+    return reinterpret_cast<HCURSOR>(load_image(12, key));
 }
 
 HBITMAP LoadBitmapA(HINSTANCE, LPCSTR name)
 {
-    if (!((ULONG_PTR)name >> 16))
-        return 0;                                    // by-id bitmaps: none in the game
-    return (HBITMAP)MfxLoadBitmapByName(name);
+    return reinterpret_cast<HBITMAP>(load_image(2, resource_key(name)));
 }
 
-// raw resource blob accessor (M5 dialogs: RT_DIALOG=5 templates parsed by mfxdlg.cpp)
-const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId, unsigned *pnSize)
+const unsigned char* MfxFindResourceData(unsigned type, unsigned id, unsigned* size)
 {
-    const MfxResEntry *pE = MfxFindRes(nType, nId);
-    if (!pE) { if (pnSize) *pnSize = 0; return 0; }
-    if (pnSize) *pnSize = pE->nSize;
-    return pE->pData;
+    if (size) *size = 0;
+    auto resource = find(type, {id, {}, false});
+    if (!resource) return nullptr;
+    if (size) *size = static_cast<unsigned>(resource->data.size());
+    return resource->data.data();
 }
 
-int MfxGetImage(const void *hImg, MFXIMG *pOut)
+int MfxGetImage(const void* handle, MFXIMG* out)
 {
-    const MfxImg *p = (const MfxImg *)hImg;
-    if (!p || p->nTag != MFX_TAG_IMG || !pOut) return 0;
-    pOut->nWidth  = p->nWidth;
-    pOut->nHeight = p->nHeight;
-    pOut->xHot = p->xHot; pOut->yHot = p->yHot;
-    pOut->nSysCursor = p->nSysCursor;
-    pOut->pIdx  = p->pIdx;
-    pOut->pMask = p->pMask;
-    pOut->pPal  = p->aPal;
+    if (!handle || !out) return 0;
+    auto image = find_handle(handle);
+    if (!image) return 0;
+    out->nWidth = image->width;
+    out->nHeight = image->height;
+    out->xHot = image->hotspot_x;
+    out->yHot = image->hotspot_y;
+    out->nSysCursor = image->system_cursor;
+    out->pIdx = image->indices.empty() ? nullptr : image->indices.data();
+    out->pMask = image->mask.empty() ? nullptr : image->mask.data();
+    out->pPal = image->palette.data();
+    out->bMonochrome = image->monochrome;
     return 1;
 }
 
 } // extern "C"
+
+MfxResourceSummary MfxCheckResources()
+{
+    if (!state().archive) throw std::logic_error("No microfx executable archive bound");
+    MfxResourceSummary summary;
+    for (const auto& resource : state().archive->entries()) {
+        if (resource.type.named || !valid_id(resource.type.id)) continue;
+        if (!resource.name.named && !valid_id(resource.name.id))
+            throw std::runtime_error("MFC resource ID exceeds 16 bits");
+        if (find(resource.type.id, resource.name) != &resource) continue;
+        if (resource.type.id == 6 && !resource.name.named) {
+            if (resource.name.id == 0 || resource.name.id > 4096)
+                throw std::runtime_error("Invalid string block ID in executable archive");
+            for (unsigned i = 0; i < 16; ++i) {
+                auto id = static_cast<std::uint16_t>((resource.name.id - 1) * 16 + i);
+                auto wide = state().archive->string(id, state().language);
+                CString text;
+                const bool loaded = MfxLoadString(id, text) != FALSE;
+                if (loaded != !wide.empty() || text.GetLength() != static_cast<int>(wide.size()))
+                    throw std::runtime_error("MFC string consumer rejected executable string");
+                if (loaded) ++summary.strings;
+            }
+        } else if (resource.type.id == 2 || resource.type.id == 12 || resource.type.id == 14) {
+            // Use the same handle APIs as the games, for numeric and named resources.
+            std::string name;
+            if (resource.name.named)
+                for (auto ch : resource.name.name) name += oda::encode_windows_1252(ch);
+            LPCSTR key = resource.name.named ? name.c_str() : MAKEINTRESOURCE(resource.name.id);
+            const void* handle = resource.type.id == 2
+                ? static_cast<const void*>(LoadBitmapA(nullptr, key))
+                : resource.type.id == 12 ? static_cast<const void*>(LoadCursorA(reinterpret_cast<HINSTANCE>(1), key))
+                                         : static_cast<const void*>(LoadIconA(nullptr, key));
+            MFXIMG image;
+            if (!handle || !MfxGetImage(handle, &image))
+                throw std::runtime_error("MFC image consumer rejected type " + std::to_string(resource.type.id) +
+                                         " resource " + (resource.name.named ? name : std::to_string(resource.name.id)));
+            if (resource.type.id == 2) ++summary.bitmaps;
+            else if (resource.type.id == 12) ++summary.cursors;
+            else ++summary.icons;
+        }
+    }
+    return summary;
+}

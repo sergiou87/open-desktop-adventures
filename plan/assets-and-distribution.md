@@ -26,12 +26,23 @@ accelerator templates to Win32 forms, and preserves image resource bytes.
 
 Remaining work:
 
-- Connect this archive to `microfx/src/res/mfxres.cpp`, replacing its embedded
-  `.res` array. Use each game's own resources and IDs; do not substitute Yoda
-  resources for Indy as the borrowed project's extended mode does.
-- Exercise all original icon/cursor/bitmap formats through GDI consumers,
-  including cursor hotspots, palettes, masks, and monochrome XOR/AND semantics.
-  Container extraction does not establish pixel-identical image decoding.
+- The archive is now connected to `microfx/src/res/mfxres.cpp`; carry the
+  `MfxResourceScope` binding into actual engine startup/teardown. Use each game's
+  own resources and IDs, never Yoda substitutes for Indy. The launcher currently
+  exercises resource consumption but does not instantiate game windows.
+- String consumers convert UTF-16 to Windows-1252, including punctuation in the
+  0x80..0x9f range. Indexed 1/4/8-bit DIBs, RGBTRIPLE core bitmaps, RLE4/RLE8,
+  cursor hotspots, and separate XOR/AND planes have synthetic checks. All
+  effective image groups/bitmaps and string tables in all four catalogued
+  editions pass through these consumers. Verify their subsequent GDI drawing
+  and display-backend conversion against original pixels.
+- `MFXIMG::bMonochrome` identifies 1bpp icon/cursor XOR/AND planes. The borrowed
+  GDI and SDL drawing code still treats every set AND bit as transparency;
+  AND=1/XOR=1 must invert destination pixels instead. Preserve the decoded planes
+  and fix/prove compositing before claiming accurate icon/cursor rendering.
+- Icon/cursor group lookup still uses the first member, matching the borrowed
+  implementation. Audit size/depth selection if supporting multi-image groups;
+  current original-game verification does not prove general Win32 selection.
 - Verify standard and extended PE dialogs, NE normalized controls, command
   routing, accelerators, font selection, and modal lifecycle against originals.
 - Keep executable reads bounded. Preserve the 64 MiB input/payload and

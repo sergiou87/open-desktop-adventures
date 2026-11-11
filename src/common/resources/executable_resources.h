@@ -27,6 +27,8 @@ public:
     // Reads data only; never loads or executes Windows code. NE UI templates are
     // normalized to Win32 layouts for microfx's existing resource consumers.
     static ExecutableResources load(const std::filesystem::path& path);
+    // Allows callers to fingerprint and parse the exact same bounded snapshot.
+    static std::vector<std::uint8_t> read_file(const std::filesystem::path& path);
     static ExecutableResources parse(const std::vector<std::uint8_t>& bytes);
 
     Format format() const { return format_; }

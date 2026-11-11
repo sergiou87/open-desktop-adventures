@@ -21,12 +21,20 @@ game logic. Relevant observations from the current sources:
 
 ## Integration order
 
-Completed prerequisite: Windows scalar and DIB resource layout assertions,
+Completed prerequisites: Windows scalar and DIB resource layout assertions,
 raw 16-/32-bit binary I/O fixtures, a known MSVC RNG sequence plus wrapping/seed
 checks, and wall-clock millisecond/present-hook checks. UI message-box
 implementations live separately so core tests need no fake window implementation
 or proprietary font bytes. These checks cover compatibility contracts, not game
 object layouts or proof against an original game replay.
+
+The runtime resource bridge is also complete: `MfxResourceScope` owns one
+`ExecutableResources` archive and its decoded handles, with explicit language
+selection and lifetime cleanup. `CString::LoadString`, numeric/named
+`LoadIconA`/`LoadCursorA`/`LoadBitmapA`, and raw `MfxFindResourceData` now use that
+archive; no embedded `.res` array or fake string-table fallback remains.
+The launcher exercises these consumers during verification, including both
+catalogued Spanish editions without enabling Spanish gameplay.
 
 1. Add width/layout assertions for serialized records and focused binary I/O
    tests. Keep host pointers native; do not assume original object offsets remain
@@ -39,9 +47,10 @@ object layouts or proof against an original game replay.
    `CDeskcppApp`, `theApp`, and similarly named classes; linking together would
    collide and sharing global MFC state would be unsafe. Keep launch handoff
    explicit and preserve exit/error reporting.
-4. Connect validated `ExecutableResources` to microfx. Replace the existing
-   embedded `g_mfxResBlob` contract rather than generating resource C arrays.
-   Keep archive memory alive while resource consumers hold handles.
+4. When wiring each actual engine, bind its already validated archive before
+   `InitInstance` and keep the `MfxResourceScope` alive until all game consumers
+   and windows are destroyed. Do not reopen an unverified EXE or generate
+   embedded resource C arrays.
 5. Bring up data loading and title screens, then input/timers, world generation,
    dialogs, saving/loading, audio, and full gameplay, in that order.
 6. Store settings and saves in per-game OS user-data directories. Never write

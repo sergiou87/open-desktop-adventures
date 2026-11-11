@@ -230,8 +230,7 @@ void CString::Format(LPCSTR pszFormat, ...)
 
 BOOL CString::LoadString(UINT nID)
 {
-    // Real string-table lookup arrives with microfx/src/res (M4).
-    extern BOOL MfxLoadString(UINT nID, CString& str);   // weak hook; res/ overrides
+    extern BOOL MfxLoadString(UINT nID, CString& str);
     return MfxLoadString(nID, *this);
 }
 
@@ -262,20 +261,6 @@ void CString::ReleaseBuffer(int nNewLength)
         GetData()->nDataLength = nNewLength;
     }
 }
-
-// default LoadString hook — res/mfxres.cpp provides the real one (string table from the
-// embedded .res); this weak fallback keeps hypothetical res-less builds linking.
-// MSVC has no weak symbols; there mfxres.cpp's definition is the sole one (it is always pulled
-// in to satisfy any MfxLoadString reference), so the fallback is simply omitted.
-#ifndef _MSC_VER
-__attribute__((weak)) BOOL MfxLoadString(UINT nID, CString& str)
-{
-    char buf[32];
-    snprintf(buf, sizeof buf, "[string %u]", nID);
-    str = buf;
-    return FALSE;
-}
-#endif
 
 // ── CFile ────────────────────────────────────────────────────────────────────────────────────
 CFile::CFile(LPCSTR pszFileName, UINT nOpenFlags) : m_pStream(0)

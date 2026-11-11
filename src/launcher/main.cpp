@@ -1,5 +1,6 @@
 #include "installations.h"
 #include "options.h"
+#include <microfx/include/mfxresources.h>
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -47,12 +48,16 @@ int main(int argc, char** argv)
         if (options.yodesk)
             installations.push_back(oda::verify_installation(oda::Game::yodesk, *options.yodesk));
         for (const auto& installation : installations) {
+            MfxResourceScope resources(installation.resources, installation.language == "en" ? 0x0409 : 0x040a);
+            auto consumed = MfxCheckResources();
             std::cout << oda::game_title(installation.game) << " ["
                       << (installation.language == "en" ? "English" : "Spanish")
                       << "]: verified " << installation.verified_files << " files; loaded "
                       << installation.resources.entries().size() << " EXE resources ("
                       << (installation.resources.format() == oda::ExecutableResources::Format::ne ? "NE" : "PE")
                       << ").\n";
+            std::cout << "Microfx consumers: " << consumed.strings << " strings, " << consumed.icons
+                      << " icons, " << consumed.cursors << " cursors, " << consumed.bitmaps << " bitmaps.\n";
         }
         if (options.verify) {
             std::cout << "Verification only. Gameplay is not integrated; Spanish gameplay is deferred.\n";

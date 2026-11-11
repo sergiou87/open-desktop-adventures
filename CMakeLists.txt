@@ -16,12 +16,14 @@ else()
     target_compile_options(oda_resources PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_library(oda_microfx_core
+add_library(oda_microfx_core STATIC
     src/common/microfx/src/core/mfxcore.cpp
     src/common/microfx/src/app/mfxmessage.cpp
+    src/common/microfx/src/res/mfxres.cpp
 )
 target_include_directories(oda_microfx_core PRIVATE src/common/microfx/include)
 target_include_directories(oda_microfx_core PUBLIC src/common)
+target_link_libraries(oda_microfx_core PUBLIC oda_resources)
 if(MSVC)
     target_compile_definitions(oda_microfx_core PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
@@ -36,7 +38,7 @@ if(ODA_BUILD_LAUNCHER)
     target_include_directories(oda_installations PUBLIC src/launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_link_libraries(oda_installations PUBLIC oda_resources PRIVATE OpenSSL::Crypto)
     add_executable(desktop-adventures src/launcher/main.cpp src/launcher/options.cpp)
-    target_link_libraries(desktop-adventures PRIVATE oda_installations SDL3::SDL3)
+    target_link_libraries(desktop-adventures PRIVATE oda_installations oda_microfx_core SDL3::SDL3)
     if(BUILD_TESTING)
         add_executable(installation_tests tests/installation_tests.cpp src/launcher/options.cpp)
         target_link_libraries(installation_tests PRIVATE oda_installations)
@@ -53,5 +55,9 @@ if(BUILD_TESTING)
     target_include_directories(microfx_core_tests PRIVATE src/common/microfx/include)
     target_link_libraries(microfx_core_tests PRIVATE oda_microfx_core)
     add_test(NAME microfx_core_contracts COMMAND microfx_core_tests)
+    add_executable(microfx_resource_tests tests/microfx_resource_tests.cpp)
+    target_include_directories(microfx_resource_tests PRIVATE src/common/microfx/include)
+    target_link_libraries(microfx_resource_tests PRIVATE oda_microfx_core)
+    add_test(NAME microfx_resource_consumers COMMAND microfx_resource_tests)
 endif()
 

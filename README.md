@@ -10,7 +10,8 @@ verifies original installations, reads their EXE resources into memory, and
 offers game selection. Neither game engine is compiled or executed yet.
 Game sources and their `_SPANISH` branches remain unchanged. The asset-free
 microfx core now builds independently, with Windows scalar/DIB layout assertions
-and raw binary I/O, MSVC RNG, and millisecond clock contract checks.
+and raw binary I/O, MSVC RNG, and millisecond clock contract checks. Its MFC
+resource consumers now use runtime EXE archives instead of embedded game assets.
 
 ## Build
 
@@ -30,7 +31,7 @@ and/or `-DOPENSSL_ROOT_DIR=<openssl-prefix>`. With multi-configuration generator
 such as Visual Studio, add `--config Debug` to the build and `-C Debug` to CTest;
 the executable is then under `build/Debug/`.
 
-The resource library and its tests can also build without SDL3 or OpenSSL:
+The resource reader and asset-free microfx tests also build without SDL3 or OpenSSL:
 
 ```sh
 cmake -S . -B build-resources -DODA_BUILD_LAUNCHER=OFF
@@ -58,6 +59,12 @@ To verify originals without opening a window:
 ```sh
 ./build/desktop-adventures --verify --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
+
+Verification also exercises microfx's `CString::LoadString`, `LoadIconA`,
+`LoadCursorA`, and `LoadBitmapA` consumers for each edition's effective resources,
+reporting decoded string/icon/cursor/bitmap counts. Indexed 1/4/8-bit DIBs,
+OS/2 core bitmaps, and the RLE4 bitmap found in Indy are handled in memory.
+This checks resource consumption, not original UI rendering or gameplay.
 
 Verification recognizes the catalogued English and Spanish editions. Spanish
 is fingerprinted for later work, not enabled in the graphical preview. Unknown
@@ -100,14 +107,18 @@ ownership or a substitute for checking an asset's licensing.
 and Yoda PE containers, preserves numeric/named resources and language IDs, and
 normalizes NE strings, menus, dialogs, and accelerators to Win32 forms. Image
 payloads are retained for future decoding by microfx. No extracted resources
-are written to disk.
+are written to disk. EXE fingerprinting and parsing share the same bounded
+in-memory snapshot, so resource consumers cannot accidentally reopen different
+bytes after verification.
 
 `src/common/microfx` was borrowed from
 [shinyquagsire23/Yodecomp](https://github.com/shinyquagsire23/Yodecomp), whose
 top-level license is CC0. Only its asset-free core is currently built. Its embedded
-resource loader still needs connecting to the new archive, and its extracted
-Microsoft font data needs a separate provenance/remediation decision before
-engine distribution.
+resource-blob dependency has been removed. `MfxResourceScope` owns the selected
+EXE archive and decoded shared handles for one runtime; ending its lifetime
+clears the game resource cache. The full window/GDI/audio backend is not yet
+built. Its extracted Microsoft font data still needs a separate
+provenance/remediation decision before engine distribution.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and

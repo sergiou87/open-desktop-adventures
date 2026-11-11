@@ -1,4 +1,5 @@
 #include "executable_resources.h"
+#include "windows_text.h"
 
 #include <algorithm>
 #include <fstream>
@@ -62,17 +63,6 @@ void put_dword(std::vector<std::uint8_t>& out, std::uint32_t value)
     put_word(out, value >> 16);
 }
 
-char16_t cp1252(std::uint8_t ch)
-{
-    constexpr char16_t high[] = {
-        0x20ac, 0x0081, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021,
-        0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008d, 0x017d, 0x008f,
-        0x0090, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014,
-        0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x009d, 0x017e, 0x0178
-    };
-    return ch >= 0x80 && ch < 0xa0 ? high[ch - 0x80] : ch;
-}
-
 class NeTemplate {
 public:
     explicit NeTemplate(const std::vector<std::uint8_t>& data) : reader(data) {}
@@ -82,7 +72,7 @@ public:
     void text(std::vector<std::uint8_t>& out)
     {
         for (auto ch = byte(); ch; ch = byte())
-            put_word(out, cp1252(ch));
+            put_word(out, decode_windows_1252(ch));
         put_word(out, 0);
     }
     void name(std::vector<std::uint8_t>& out, bool control_class = false)
@@ -125,7 +115,7 @@ std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std
         for (int i = 0; i < 16; ++i) {
             auto size = in.byte();
             put_word(out, size);
-            for (unsigned j = 0; j < size; ++j) put_word(out, cp1252(in.byte()));
+            for (unsigned j = 0; j < size; ++j) put_word(out, decode_windows_1252(in.byte()));
         }
     } else if (type == 4) {
         if (in.word() != 0 || in.word() != 0) invalid("unsupported NE menu header");
@@ -194,7 +184,7 @@ std::vector<Resource> read_ne(const Reader& in, std::size_t base)
             auto length = in.byte(offset++);
             if (length > end - offset) invalid("truncated NE resource name");
             result.named = true;
-            for (unsigned i = 0; i < length; ++i) result.name += cp1252(in.byte(offset + i));
+            for (unsigned i = 0; i < length; ++i) result.name += decode_windows_1252(in.byte(offset + i));
         }
         return result;
     };
@@ -336,7 +326,7 @@ const Resource* find_resource(const std::vector<Resource>& entries, std::uint16_
 
 } // namespace
 
-ExecutableResources ExecutableResources::load(const std::filesystem::path& path)
+std::vector<std::uint8_t> ExecutableResources::read_file(const std::filesystem::path& path)
 {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) throw std::runtime_error("Cannot open executable: " + path.u8string());
@@ -347,7 +337,12 @@ ExecutableResources ExecutableResources::load(const std::filesystem::path& path)
     file.seekg(0);
     if (!file.read(reinterpret_cast<char*>(bytes.data()), size))
         throw std::runtime_error("Cannot read executable: " + path.u8string());
-    return parse(bytes);
+    return bytes;
+}
+
+ExecutableResources ExecutableResources::load(const std::filesystem::path& path)
+{
+    return parse(read_file(path));
 }
 
 ExecutableResources ExecutableResources::parse(const std::vector<std::uint8_t>& bytes)

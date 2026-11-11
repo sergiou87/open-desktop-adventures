@@ -58,16 +58,20 @@ void MfxTouchHold(void);
 void MfxTouchRelease(HDC hdc);
 
 // ── M4 resources: decoded image view of an HICON/HCURSOR/resource-bitmap handle ─────────────
-// (res/mfxres.cpp decodes the .res blob into MfxImg objects; gdi/mfxgdi.cpp draws them.)
+// (res/mfxres.cpp decodes the bound EXE archive; gdi/mfxgdi.cpp draws the images.)
 typedef struct MFXIMG {
     int                  nWidth;
     int                  nHeight;
     int                  xHot, yHot;      // cursors; 0 for icons/bitmaps
     int                  nSysCursor;      // != 0: a system cursor (IDC_* id), no pixels
     const unsigned char *pIdx;            // color-table indices, top-down, pitch == nWidth
-    const unsigned char *pMask;           // 1 = transparent (0 for resource bitmaps)
+    const unsigned char *pMask;           // AND plane (null for bitmaps); see bMonochrome
     const RGBQUAD       *pPal;            // the image's OWN color table
+    int                  bMonochrome;    // 1bpp icon/cursor: pIdx is XOR, pMask is AND
 } MFXIMG;
+
+// Raw Win32-layout resource data. Aliases the active MfxResourceScope.
+const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId, unsigned *pnSize);
 
 // Decode handle → image view. Returns 1 if the handle is a res/ image object.
 int MfxGetImage(const void *hImg, MFXIMG *pOut);

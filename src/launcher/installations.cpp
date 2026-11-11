@@ -30,6 +30,14 @@ bool within(const fs::path& root, const fs::path& path)
     return true;
 }
 
+std::string hex_digest(const unsigned char* digest, unsigned size)
+{
+    std::ostringstream result;
+    result << std::hex << std::setfill('0');
+    for (unsigned i = 0; i < size; ++i) result << std::setw(2) << unsigned(digest[i]);
+    return result.str();
+}
+
 } // namespace
 
 const char* game_title(Game game)
@@ -99,10 +107,16 @@ std::string sha256_file(const fs::path& path)
     unsigned size = 0;
     if (EVP_DigestFinal_ex(context.get(), digest.data(), &size) != 1 || size != 32)
         throw std::runtime_error("SHA-256 finalization failed: " + path.u8string());
-    std::ostringstream result;
-    result << std::hex << std::setfill('0');
-    for (unsigned i = 0; i < size; ++i) result << std::setw(2) << unsigned(digest[i]);
-    return result.str();
+    return hex_digest(digest.data(), size);
+}
+
+std::string sha256_bytes(const std::vector<std::uint8_t>& bytes)
+{
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest;
+    unsigned size = 0;
+    if (EVP_Digest(bytes.data(), bytes.size(), digest.data(), &size, EVP_sha256(), nullptr) != 1 || size != 32)
+        throw std::runtime_error("SHA-256 snapshot fingerprint failed");
+    return hex_digest(digest.data(), size);
 }
 
 fs::path resolve_file(const fs::path& root, const std::string& relative)
@@ -141,7 +155,8 @@ Installation verify_installation(Game game, const fs::path& directory, const std
         throw std::runtime_error("Game folder is not a directory: " + directory.u8string());
     auto root = fs::canonical(directory);
     auto executable = resolve_file(root, executable_name(game));
-    auto executable_hash = sha256_file(executable);
+    auto executable_bytes = ExecutableResources::read_file(executable);
+    auto executable_hash = sha256_bytes(executable_bytes);
     const Edition* match = nullptr;
     for (const auto& edition : editions) {
         if (edition.game != game) continue;
@@ -158,17 +173,18 @@ Installation verify_installation(Game game, const fs::path& directory, const std
                                  "\nSHA-256: " + executable_hash +
                                  "\nOnly catalogued original editions are accepted.");
     for (const auto& file : match->files) {
-        auto path = resolve_file(root, file.path);
-        auto actual_hash = lower_ascii(file.path) == lower_ascii(executable_name(game))
-            ? executable_hash : sha256_file(path);
-        if (fs::file_size(path) != file.size || actual_hash != file.sha256)
+        const bool is_executable = lower_ascii(file.path) == lower_ascii(executable_name(game));
+        auto path = is_executable ? executable : resolve_file(root, file.path);
+        auto actual_hash = is_executable ? executable_hash : sha256_file(path);
+        auto actual_size = is_executable ? executable_bytes.size() : fs::file_size(path);
+        if (actual_size != file.size || actual_hash != file.sha256)
             throw std::runtime_error("Original file mismatch: " + path.u8string() +
                                      "\nExpected SHA-256: " + file.sha256 +
                                      "\nActual SHA-256:   " + actual_hash +
                                      "\nRestore the matching original edition; mixed or modified files are not supported.");
     }
     return {game, match->language, root, executable, match->files.size(),
-            ExecutableResources::load(executable)};
+            ExecutableResources::parse(executable_bytes)};
 }
 
 } // namespace oda

@@ -75,6 +75,8 @@ void test_hashes_and_installations()
     write(root / "hash", "abc");
     check(oda::sha256_file(root / "hash") ==
           "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "abc SHA-256");
+    check(oda::sha256_bytes({'a', 'b', 'c'}) == oda::sha256_file(root / "hash"),
+          "in-memory executable fingerprint matches file hashing");
     write(root / "hash", std::string(1000000, 'a'));
     check(oda::sha256_file(root / "hash") ==
           "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0", "streaming SHA-256");
@@ -82,6 +84,13 @@ void test_hashes_and_installations()
 
     write(root / "deskadv.exe", executable('E'));
     write(root / "desktop.daw", "English");
+    const auto snapshot = oda::ExecutableResources::read_file(root / "deskadv.exe");
+    const auto snapshot_hash = oda::sha256_bytes(snapshot);
+    write(root / "deskadv.exe", executable('S'));
+    check(snapshot_hash != oda::sha256_file(root / "deskadv.exe") &&
+          oda::ExecutableResources::parse(snapshot).find(2, 1)->data[0] == 'E',
+          "resource parsing must use the fingerprinted snapshot, not reopen a changed executable");
+    write(root / "deskadv.exe", executable('E'));
     fs::create_directory(root / "sfx");
     write(root / "sfx" / "sound.wav", "sound");
     oda::Edition english{oda::Game::indydesk, "en", {
