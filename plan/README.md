@@ -1,0 +1,34 @@
+# Portable Desktop Adventures roadmap
+
+## Scope and invariants
+
+The goal is a highly accurate portable implementation of Indiana Jones and his
+Desktop Adventures and Star Wars: Yoda Stories. The byte-matching decompilations
+in `src/indydesk` and `src/yodesk` are the behavioral reference, not the
+gameplay adaptations in the project from which microfx was borrowed.
+
+- Do not change mechanics, world generation, RNG consumption, scoring, scripts,
+  collision, movement, timing rules, or save semantics. Preserve original quirks
+  and bugs unless a separate, explicitly approved optional mode is introduced.
+- Only platform adaptations belong in the default port. Record the original
+  behavior and prove equivalence before replacing an ABI-dependent operation.
+- Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
+  and hashing a Spanish edition does not mean its gameplay is supported.
+- Original EXEs, data, audio, extracted resources, and Windows DLLs must not be
+  committed or bundled. Fingerprints and synthetic test fixtures are permitted.
+- Original installation directories must remain read-only.
+
+## Milestones
+
+1. **Foundation (current scope):** native launcher, one/both-folder CLI,
+   strict runtime-file fingerprints, selection screen, in-memory NE/PE resources,
+   synthetic tests. No gameplay execution or claim of behavioral equivalence.
+2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
+   platform paths, isolated runtimes, drawing, sound, and writable user data.
+3. [Fidelity verification](fidelity.md): deterministic comparisons against
+   original English builds before declaring gameplay accurate.
+4. [Assets and distribution](assets-and-distribution.md): complete resource
+   consumer integration, font provenance, packaging, and later Spanish support.
+
+Treat these documents as a backlog, not promises that later milestones have
+already been implemented. Update them when the corresponding work lands.

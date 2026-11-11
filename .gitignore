@@ -1,0 +1,15 @@
+/build*/
+.DS_Store
+*.user
+
+# Original games, extracted resources, and saves must stay outside version control.
+*.[eE][xX][eE]
+*.[dD][lL][lL]
+*.[dD][aA][wW]
+*.[dD][tT][aA]
+*.[wW][aA][vV]
+*.[mM][iI][dD]
+*.[wW][lL][dD]
+*.[rR][eE][sS]
+*.[fF][oO][nN]
+*.[fF][nN][tT]

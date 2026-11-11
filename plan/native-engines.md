@@ -1,0 +1,59 @@
+# Native engine integration
+
+## First audit
+
+The current CMake build intentionally does not compile either game or microfx.
+The launcher must not pretend that selecting a game starts a playable engine.
+
+Before integration, inventory every platform dependency and distinguish it from
+game logic. Relevant observations from the current sources:
+
+| Area | Evidence | Required work |
+| --- | --- | --- |
+| Indy ABI | `DESKDOC.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Original Win16 `int` is 16 bits and `long` is 32 bits. Serialized counts, arrays, save fields, signed conversions, and overflow need explicit-width treatment. A global textual replacement is not a proof of equivalence. |
+| Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP` | Original Win32 `long` is 32 bits; macOS/Linux LP64 `long` is 64 bits. Fix field widths and arithmetic without changing algorithms. |
+| Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Hand-expanded MFC 1.x message maps, placement construction, near/far/segment annotations, and inline SDK headers differ from microfx's MFC 4.2 interface. Preserve routing and command IDs. |
+| Yoda drawing | `DESKCPP.CPP`, `BMPCOPY.CPP` | Missing `CPUPROBE.H`/`BMPMMX.H` and x86 assembly must be replaced or gated. Prove scalar copies and transparency match actual assembly, including clipping and fixed-width row behavior. |
+| WinG | `indydesk/WINGAPI.H` | Implement WinG over the portable DIB backend; original DLLs must not be required. |
+| Source composition | `yodesk/SPEECH.CPP`, `ZENTITY.CPP` | Some `.CPP`/`.INL` files are included by another translation unit. Use explicit source lists, not a glob that introduces duplicate definitions. |
+| Paths | Both `DESKCPP.CPP` files, microfx `CFile`/profile code | Indy uses cwd; Yoda uses module filename. Supply validated asset roots through platform adapters rather than copying files next to binaries or globally changing cwd. |
+
+## Integration order
+
+1. Add width/layout assertions for serialized records and focused binary I/O
+   tests. Keep host pointers native; do not assume original object offsets remain
+   valid on a 64-bit machine. Audit pointer casts, unaligned packed members,
+   variadic calls passing `CString`, and any implicit Win16 truncation.
+2. Compile microfx independently and fill missing API contracts with observed
+   semantics. The borrowed implementation has stubs and behavior choices that
+   are not automatically correct for these decompilations.
+3. Link each game into its own runtime process initially. Both define
+   `CDeskcppApp`, `theApp`, and similarly named classes; linking together would
+   collide and sharing global MFC state would be unsafe. Keep launch handoff
+   explicit and preserve exit/error reporting.
+4. Connect validated `ExecutableResources` to microfx. Replace the existing
+   embedded `g_mfxResBlob` contract rather than generating resource C arrays.
+   Keep archive memory alive while resource consumers hold handles.
+5. Bring up data loading and title screens, then input/timers, world generation,
+   dialogs, saving/loading, audio, and full gameplay, in that order.
+6. Store settings and saves in per-game OS user-data directories. Never write
+   INI files, logs, saves, or extracted assets into the supplied game folders.
+   Preserve original serialization independently of storage location.
+
+## Timing, RNG, and audio
+
+microfx already redirects `rand`/`srand` to the MSVC LCG and `clock()` to
+monotonic milliseconds. Verify these against each game's actual CRT, including
+32-bit state wrapping, seed conversion, Win16 `RAND_MAX`, timer intervals, pause
+accounting, and busy-wait animation visibility. Do not introduce a new timestep
+or "improve" game scheduling.
+
+Keep the video/input and sound backend contracts separate. SDL3 is the foundation
+launcher's dependency; engine backend choice remains open. Do not link SDL2 and
+SDL3 into the same process. Indy needs WAV plus MIDI and may need a user-supplied
+or freely redistributable soundfont; Yoda uses WAV files in `SFX`. Match WaveMix
+channel/LRU/loop semantics and MCI sequencing rather than changing game calls.
+
+Exit gate: both English games start through the real original application
+lifecycle using user-owned assets, with reproducible data/RNG checks and explicit
+documentation of any remaining fidelity gaps.
