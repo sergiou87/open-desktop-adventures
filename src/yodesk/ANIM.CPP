@@ -56,12 +56,6 @@ Tile* ActorAnimation::selectBaseFrame(int dy, int dx, CObArray* resources)
     return selectDirectionFrame(dy, dx, resources, 0);
 }
 
-#if _SPANISH
-extern int symbolPhaseStart066, symbolPhaseStart067, symbolPhaseStart068, symbolPhaseStart069,
-    symbolPhaseStart070, symbolPhaseStart071, symbolPhaseStart072, symbolPhaseStart073,
-    symbolPhaseStart074, symbolPhaseStart075, symbolPhaseStart076;
-
-#endif
 Tile* ActorAnimation::selectDirectionFrame(int dy, int dx,
     CObArray* resources, int mode)
 {

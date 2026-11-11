@@ -1,5 +1,3 @@
-class ActorAnimation;
-
 #include <afxcoll.h>
 #include "GAME.H"
 #include "TILE.H"

@@ -1,18 +1,6 @@
 // Speech bubble dialog with its three bitmap buttons, plus the small
 // "please wait", difficulty, speed and world size dialogs.
 #include <afxwin.h>
-// These interface declarations preserve VC1.52's release vtable order.
-class CSpeechUpBt;
-class CSpeedDlg;
-class CButton;
-class CSpeechDnBt;
-class CSpeechOkBt;
-class CDifficultyDlg;
-class CSpeechDlg;
-class CWorldSizeDlg;
-class CBitmapButton;
-class CWaitDlg;
-
 #include <afxext.h>
 #include "SPEECHDN.H"
 #include "WORLDDLG.H"

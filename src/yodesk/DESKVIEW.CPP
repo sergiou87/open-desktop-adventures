@@ -1,9 +1,5 @@
 // Origin: fn_00401980, fn_00401a00, fn_00401a10, fn_00401a20, fn_00401a30, fn_00401a60, fn_00401b30, fn_00401b50, fn_00401bb0, fn_004020e0, fn_00402100, fn_00402290, fn_00402310, fn_00402500, fn_004025b0, fn_004027e0, fn_00402800, fn_00402900, fn_00402a70, fn_00402ab0, fn_00402af0, fn_00403220, fn_00403810, fn_00403930, fn_004039b0, fn_00403af0, fn_00403be0, fn_00404660, fn_00404710, fn_00404770, fn_00406970, fn_004078f0, fn_004079f0, fn_00407c30, fn_00407ca0, fn_00407eb0, fn_004080e0, fn_00408130, fn_00408290, fn_00408560, fn_00408990, fn_004091c0, fn_004097f0, fn_0040a530, fn_0040a8d0, fn_0040ac50, fn_0040b770, fn_0040c1e0, fn_0040c6c0, fn_0040caa0, fn_0040d040, fn_0040d100, fn_0040d110, fn_0040d130, fn_0040d2f0, fn_0040d310, fn_0040e5c0, fn_0040e610, fn_0040ed40, fn_0040ef70, fn_0040efe0, fn_0040f010, fn_0040f510, fn_0040f550, fn_0040f630, fn_0040f640, fn_0040f740, fn_0040f7c0, fn_0040f830, fn_0040f980, fn_0040f9f0, fn_0040fac0, fn_0040fba0, fn_0040fd80, fn_0040fdf0, fn_0040ff00, fn_0040ffc0, fn_00410010, fn_00410020
 #include <afxwin.h>
-#if !_SPANISH
-// Keep the native bitmap-button deleting destructor ahead of OnMouseMove.
-class CBitmapButton;
-#endif
 #include <afxext.h>
 // Standard AppWizard stdafx set. Spanish ends its PCH at afxext.h;
 // English ends at afxcmn.h. Parsed inline volume places deferred SDK
@@ -49,18 +45,6 @@ class CBitmapButton;
 #define TILE_ID_LEGACY_HINT_TREE_BRANCH  1087
 #define TILE_ID_LEGACY_HINT_PADDLE       1075
 
-extern int symbolPhaseEnglishHeader000, symbolPhaseEnglishHeader001, symbolPhaseEnglishHeader002, symbolPhaseEnglishHeader003,
-    symbolPhaseEnglishHeader004, symbolPhaseEnglishHeader005, symbolPhaseEnglishHeader006, symbolPhaseEnglishHeader007,
-    symbolPhaseEnglishHeader008, symbolPhaseEnglishHeader009, symbolPhaseEnglishHeader010, symbolPhaseEnglishHeader011,
-    symbolPhaseEnglishHeader012, symbolPhaseEnglishHeader013, symbolPhaseEnglishHeader014, symbolPhaseEnglishHeader015,
-    symbolPhaseEnglishHeader016, symbolPhaseEnglishHeader017, symbolPhaseEnglishHeader018, symbolPhaseEnglishHeader019,
-    symbolPhaseEnglishHeader020, symbolPhaseEnglishHeader021, symbolPhaseEnglishHeader022, symbolPhaseEnglishHeader023,
-    symbolPhaseEnglishHeader024, symbolPhaseEnglishHeader025, symbolPhaseEnglishHeader026, symbolPhaseOnDraw001,
-    symbolPhaseOnDraw002, symbolPhaseOnDraw003, symbolPhaseOnDraw004, symbolPhaseOnDraw005,
-    symbolPhaseOnDraw006, symbolPhaseOnDraw007, symbolPhaseOnDraw008, symbolPhaseOnDraw009,
-    symbolPhaseOnDraw010, symbolPhaseOnDraw011, symbolPhaseOnDraw012, symbolPhaseOnDraw013,
-    symbolPhaseOnDraw014, symbolPhaseOnDraw015, symbolPhaseOnDraw016, symbolPhaseOnDraw017;
-
 const char *informationFontFace = "MS Sans Serif";
 BOOL g_bWavePumpShutdown = FALSE;
 // Indy names this ctor-cleared leftover viewTicks; Yoda's .bss order puts it
@@ -68,19 +52,6 @@ BOOL g_bWavePumpShutdown = FALSE;
 DWORD gameTicks;
 HANDLE g_hWavePumpEvent;
 LPMIXWAVE LoadedWaves[WAVE_SLOT_COUNT];
-
-#if !_SPANISH
-// Unknown original header declarations, zero credit and no code/storage.
-// The recorded whole-TU 0..255 sweep selects 29 with afxtempl.h.
-// Two slots now come from the real document history declarations.
-extern int symbolPhaseOnDraw018, symbolPhaseOnDraw019, symbolPhaseOnDraw020, symbolPhaseOnDraw021,
-    symbolPhaseOnDraw022, symbolPhaseOnDraw023, symbolPhaseOnDraw024, symbolPhaseMs1OnDraw001,
-    symbolPhaseMs1OnDraw002, symbolPhaseMs1OnDraw003, symbolPhaseMs1OnDraw004, symbolPhaseMs1OnDraw005,
-    symbolPhaseMs1OnDraw006, symbolPhaseMs1OnDraw007, symbolPhaseMs1OnDraw008, symbolPhaseMs1OnDraw009,
-    symbolPhaseMs1OnDraw010, symbolPhaseMs1OnDraw011, symbolPhaseMs1OnDraw012, symbolPhaseMs1OnDraw013,
-    symbolPhaseMs1OnDraw014, symbolPhaseMs1OnDraw015, symbolPhaseMs1OnDraw016, symbolPhaseMs1OnDraw017,
-    symbolPhaseMs1OnDraw018, symbolPhaseMs1OnDraw019, symbolPhaseMs1OnDraw020;
-#endif
 
 IMPLEMENT_DYNCREATE(CDeskcppView, CView)
 
@@ -338,28 +309,6 @@ void CDeskcppView::playSound(int soundId)
     }
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Round te-objat-1: DESKVIEW.H's objectAt declaration adds five symbols
-// before OnDraw; 27 more put OnDraw's own symbols at +32 relative to the
-// earlier headers' globals (recorded sweep). RedrawRectangle takes it back.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseOnDraw018, symbolPhaseOnDraw019, symbolPhaseOnDraw020, symbolPhaseOnDraw021,
-    symbolPhaseOnDraw022, symbolPhaseOnDraw023, symbolPhaseOnDraw024, symbolPhaseMs1OnDraw001,
-    symbolPhaseMs1OnDraw002, symbolPhaseMs1OnDraw003, symbolPhaseMs1OnDraw004, symbolPhaseMs1OnDraw005,
-    symbolPhaseMs1OnDraw006, symbolPhaseMs1OnDraw007, symbolPhaseMs1OnDraw008, symbolPhaseMs1OnDraw009,
-    symbolPhaseMs1OnDraw010, symbolPhaseMs1OnDraw011, symbolPhaseMs1OnDraw012, symbolPhaseMs1OnDraw013,
-    symbolPhaseMs1OnDraw014, symbolPhaseMs1OnDraw015, symbolPhaseMs1OnDraw016, symbolPhaseMs1OnDraw017;
-#else
-// RESOURCE.H replaces one stand-in in each release; English now has 24 here.
-extern int symbolPhaseMs1OnDraw021, symbolPhaseMs1OnDraw022, symbolPhaseMs1OnDraw023, symbolPhaseMs1OnDraw024,
-    symbolPhaseRelayVScroll000, symbolPhaseRelayVScroll001, symbolPhaseRelayVScroll002, symbolPhaseRelayVScroll003,
-    symbolPhaseRelayVScroll004, symbolPhaseRelayVScroll005, symbolPhaseRelayVScroll006, symbolPhaseRelayVScroll007,
-    symbolPhaseRelayVScroll008, symbolPhaseRelayVScroll009, symbolPhaseRelayVScroll010, symbolPhaseRelayVScroll011,
-    symbolPhaseRelayVScroll012, symbolPhaseRelayVScroll013, symbolPhaseRelayVScroll014, symbolPhaseRelayVScroll015,
-    symbolPhaseRelayVScroll016, symbolPhaseMs1relayVScroll000, symbolPhaseMs1relayVScroll001, symbolPhaseMs1relayVScroll002;
-#endif
-
 void CDeskcppView::OnDraw(CDC *dc)
 {
     CPalette *oldPalette;
@@ -424,29 +373,6 @@ void CDeskcppView::OnDraw(CDC *dc)
 }
 
 // CDeskScrollBar position handling.
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for the original's unknown declarations before relayVScroll
-// (replaces the odr-2 filler <memory.h>; recorded sweep 0..255: 27 leaves
-// the whole TU unchanged).
-// Never referenced, emits no code or storage.
-// Round te-objat-1: 27 -> 29 (recorded sweep 0..192 with the OnDraw block).
-// English:23 here plus six OnVScroll locals retain total29; Spanish keeps29.
-#if _SPANISH
-extern int symbolPhaseMs1OnDraw018, symbolPhaseMs1OnDraw019, symbolPhaseMs1OnDraw020, symbolPhaseMs1OnDraw021,
-    symbolPhaseMs1OnDraw022, symbolPhaseMs1OnDraw023, symbolPhaseMs1OnDraw024, symbolPhaseRelayVScroll000,
-    symbolPhaseRelayVScroll001, symbolPhaseRelayVScroll002, symbolPhaseRelayVScroll003, symbolPhaseRelayVScroll004,
-    symbolPhaseRelayVScroll005, symbolPhaseRelayVScroll006, symbolPhaseRelayVScroll007, symbolPhaseRelayVScroll008,
-    symbolPhaseRelayVScroll009;
-#else
-// English Ms1: 25 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseMs1relayVScroll003, symbolPhaseMs1relayVScroll004, symbolPhaseMs1relayVScroll005, symbolPhaseMs1relayVScroll006,
-    symbolPhaseMs1relayVScroll007, symbolPhaseMs1relayVScroll008, symbolPhaseMs1relayVScroll009, symbolPhaseMs1relayVScroll010,
-    symbolPhaseMs1relayVScroll011, symbolPhaseMs1relayVScroll012, symbolPhaseMs1relayVScroll013, symbolPhaseMs1relayVScroll014,
-    symbolPhaseMs1relayVScroll015, symbolPhaseMs1relayVScroll016, symbolPhaseMs1relayVScroll017, symbolPhaseMs1relayVScroll018,
-    symbolPhaseMs1relayVScroll019, symbolPhaseMs1relayVScroll020, symbolPhaseMs1relayVScroll021, symbolPhaseMs1relayVScroll022,
-    symbolPhaseMs1relayVScroll023, symbolPhaseMs1relayVScroll024, symbolPhaseRedrawRectangle000, symbolPhaseRedrawRectangle001,
-    symbolPhaseRedrawRectangle002;
-#endif
 
 void CDeskScrollBar::relayVScroll(UINT code, UINT position, CScrollBar *scrollBar)
 {
@@ -455,15 +381,6 @@ void CDeskScrollBar::relayVScroll(UINT code, UINT position, CScrollBar *scrollBa
 
 void CDeskScrollBar::OnVScroll(UINT code, UINT position, CScrollBar *scrollBar)
 {
-#if _SPANISH
-    int symbolPhaseRelayVScroll017, symbolPhaseRelayVScroll018, symbolPhaseRelayVScroll019, symbolPhaseRelayVScroll020,
-        symbolPhaseRelayVScroll021, symbolPhaseRelayVScroll022, symbolPhaseRelayVScroll023, symbolPhaseRelayVScroll024,
-        symbolPhaseRelayVScroll025, symbolPhaseRelayVScroll026, symbolPhaseRelayVScroll027, symbolPhaseRelayVScroll028;
-#else
-    // Zero-credit unused local stand-ins, borrowed from the preceding block.
-    int symbolPhaseLocalVScroll00, symbolPhaseLocalVScroll01, symbolPhaseLocalVScroll02,
-        symbolPhaseLocalVScroll03, symbolPhaseLocalVScroll04, symbolPhaseLocalVScroll05;
-#endif
     if (scrollBar == this) {
         BOOL handled = FALSE;
 
@@ -549,73 +466,9 @@ void CDeskcppView::redrawCell(short x, short y)
 }
 
 // Rectangle and square redraw helpers.
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for the original's unknown declarations before redrawRectangle
-// (replaces the filler <mbstring.h>; recorded sweep 0..255: 197 leaves the
-// whole TU unchanged).
-// Never referenced, emits no code or storage.
-// Round te-objat-1: 197 -> 163 (absorbs the objectAt declaration and the OnDraw/RelayVScroll blocks).
-// English borrows four opening locals: 159/4 instead of 163/0; Spanish stays 163/0.
-#if _SPANISH
-extern int symbolPhaseRelayVScroll010, symbolPhaseRelayVScroll011, symbolPhaseRelayVScroll012, symbolPhaseRelayVScroll013,
-    symbolPhaseRelayVScroll014, symbolPhaseRelayVScroll015, symbolPhaseRelayVScroll016, symbolPhaseMs1relayVScroll000,
-    symbolPhaseMs1relayVScroll001, symbolPhaseMs1relayVScroll002, symbolPhaseMs1relayVScroll003, symbolPhaseMs1relayVScroll004,
-    symbolPhaseMs1relayVScroll005, symbolPhaseMs1relayVScroll006, symbolPhaseMs1relayVScroll007, symbolPhaseMs1relayVScroll008,
-    symbolPhaseMs1relayVScroll009, symbolPhaseMs1relayVScroll010, symbolPhaseMs1relayVScroll011, symbolPhaseMs1relayVScroll012,
-    symbolPhaseMs1relayVScroll013, symbolPhaseMs1relayVScroll014, symbolPhaseMs1relayVScroll015, symbolPhaseMs1relayVScroll016,
-    symbolPhaseMs1relayVScroll017, symbolPhaseMs1relayVScroll018, symbolPhaseMs1relayVScroll019, symbolPhaseMs1relayVScroll020,
-    symbolPhaseMs1relayVScroll021, symbolPhaseMs1relayVScroll022, symbolPhaseMs1relayVScroll023, symbolPhaseMs1relayVScroll024,
-    symbolPhaseRedrawRectangle000, symbolPhaseRedrawRectangle001, symbolPhaseRedrawRectangle002, symbolPhaseRedrawRectangle003,
-    symbolPhaseRedrawRectangle004, symbolPhaseRedrawRectangle005, symbolPhaseRedrawRectangle006, symbolPhaseRedrawRectangle007,
-    symbolPhaseRedrawRectangle008, symbolPhaseRedrawRectangle009, symbolPhaseRedrawRectangle010, symbolPhaseRedrawRectangle011,
-    symbolPhaseRedrawRectangle012, symbolPhaseRedrawRectangle013, symbolPhaseRedrawRectangle014, symbolPhaseRedrawRectangle015,
-    symbolPhaseRedrawRectangle016, symbolPhaseRedrawRectangle017, symbolPhaseRedrawRectangle018, symbolPhaseRedrawRectangle019,
-    symbolPhaseRedrawRectangle020, symbolPhaseRedrawRectangle021, symbolPhaseRedrawRectangle022, symbolPhaseRedrawRectangle023,
-    symbolPhaseRedrawRectangle024, symbolPhaseRedrawRectangle025, symbolPhaseRedrawRectangle026, symbolPhaseRedrawRectangle027,
-    symbolPhaseRedrawRectangle028, symbolPhaseRedrawRectangle029, symbolPhaseRedrawRectangle030, symbolPhaseRedrawRectangle031,
-    symbolPhaseRedrawRectangle032, symbolPhaseRedrawRectangle033, symbolPhaseRedrawRectangle034, symbolPhaseRedrawRectangle035,
-    symbolPhaseRedrawRectangle036, symbolPhaseRedrawRectangle037, symbolPhaseRedrawRectangle038, symbolPhaseRedrawRectangle039,
-    symbolPhaseRedrawRectangle040, symbolPhaseRedrawRectangle041, symbolPhaseRedrawRectangle042, symbolPhaseRedrawRectangle043,
-    symbolPhaseRedrawRectangle044, symbolPhaseRedrawRectangle045, symbolPhaseRedrawRectangle046, symbolPhaseRedrawRectangle047,
-    symbolPhaseRedrawRectangle048, symbolPhaseRedrawRectangle049, symbolPhaseRedrawRectangle050, symbolPhaseRedrawRectangle051,
-    symbolPhaseRedrawRectangle052, symbolPhaseRedrawRectangle053, symbolPhaseRedrawRectangle054, symbolPhaseRedrawRectangle055,
-    symbolPhaseRedrawRectangle056, symbolPhaseRedrawRectangle057, symbolPhaseRedrawRectangle058, symbolPhaseRedrawRectangle059,
-    symbolPhaseRedrawRectangle060, symbolPhaseRedrawRectangle061, symbolPhaseRedrawRectangle062, symbolPhaseRedrawRectangle063,
-    symbolPhaseRedrawRectangle064, symbolPhaseRedrawRectangle065, symbolPhaseRedrawRectangle066;
-#else
-// English Ms1: 154 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseRedrawRectangle003, symbolPhaseRedrawRectangle004, symbolPhaseRedrawRectangle005, symbolPhaseRedrawRectangle006,
-    symbolPhaseRedrawRectangle007, symbolPhaseRedrawRectangle008, symbolPhaseRedrawRectangle009, symbolPhaseRedrawRectangle010,
-    symbolPhaseRedrawRectangle011, symbolPhaseRedrawRectangle012, symbolPhaseRedrawRectangle013, symbolPhaseRedrawRectangle014,
-    symbolPhaseRedrawRectangle015, symbolPhaseRedrawRectangle016, symbolPhaseRedrawRectangle017, symbolPhaseRedrawRectangle018,
-    symbolPhaseRedrawRectangle019, symbolPhaseRedrawRectangle020, symbolPhaseRedrawRectangle021, symbolPhaseRedrawRectangle022,
-    symbolPhaseRedrawRectangle023, symbolPhaseRedrawRectangle024, symbolPhaseRedrawRectangle025, symbolPhaseRedrawRectangle026,
-    symbolPhaseRedrawRectangle027, symbolPhaseRedrawRectangle028, symbolPhaseRedrawRectangle029, symbolPhaseRedrawRectangle030,
-    symbolPhaseRedrawRectangle031, symbolPhaseRedrawRectangle032, symbolPhaseRedrawRectangle033, symbolPhaseRedrawRectangle034,
-    symbolPhaseRedrawRectangle035, symbolPhaseRedrawRectangle036, symbolPhaseRedrawRectangle037, symbolPhaseRedrawRectangle038,
-    symbolPhaseRedrawRectangle039, symbolPhaseRedrawRectangle040, symbolPhaseRedrawRectangle041, symbolPhaseRedrawRectangle042,
-    symbolPhaseRedrawRectangle043, symbolPhaseRedrawRectangle044, symbolPhaseRedrawRectangle045, symbolPhaseRedrawRectangle046,
-    symbolPhaseRedrawRectangle047, symbolPhaseRedrawRectangle048, symbolPhaseRedrawRectangle049, symbolPhaseRedrawRectangle050,
-    symbolPhaseRedrawRectangle051, symbolPhaseRedrawRectangle052, symbolPhaseRedrawRectangle053, symbolPhaseRedrawRectangle054,
-    symbolPhaseRedrawRectangle055, symbolPhaseRedrawRectangle056, symbolPhaseRedrawRectangle057, symbolPhaseRedrawRectangle058,
-    symbolPhaseRedrawRectangle059, symbolPhaseRedrawRectangle060, symbolPhaseRedrawRectangle061, symbolPhaseRedrawRectangle062,
-    symbolPhaseRedrawRectangle063, symbolPhaseRedrawRectangle064, symbolPhaseRedrawRectangle065, symbolPhaseRedrawRectangle066,
-    symbolPhaseRedrawRectangle067, symbolPhaseRedrawRectangle068, symbolPhaseRedrawRectangle069, symbolPhaseRedrawRectangle070,
-    symbolPhaseRedrawRectangle071, symbolPhaseRedrawRectangle072, symbolPhaseRedrawRectangle073, symbolPhaseRedrawRectangle074,
-    symbolPhaseRedrawRectangle075, symbolPhaseRedrawRectangle076, symbolPhaseRedrawRectangle077, symbolPhaseRedrawRectangle078,
-    symbolPhaseRedrawRectangle079, symbolPhaseRedrawRectangle080, symbolPhaseRedrawRectangle081, symbolPhaseRedrawRectangle082,
-    symbolPhaseRedrawRectangle083, symbolPhaseRedrawRectangle084, symbolPhaseRedrawRectangle085, symbolPhaseRedrawRectangle086,
-    symbolPhaseRedrawRectangle087, symbolPhaseRedrawRectangle088, symbolPhaseRedrawRectangle089, symbolPhaseRedrawRectangle090,
-    symbolPhaseRedrawRectangle091, symbolPhaseRedrawRectangle092;
-#endif
 
 void CDeskcppView::redrawRectangle(int left, int top, int right, int bottom)
 {
-#if !_SPANISH
-    // Zero-credit unused local stand-ins borrowed from the preceding block.
-    // English Ms1: 0 unused locals (recorded multi-target sweep).
-
-#endif
     int x, y;
 
     for (y = top; y <= bottom; ++y)
@@ -623,21 +476,8 @@ void CDeskcppView::redrawRectangle(int left, int top, int right, int bottom)
             redrawCell(x, y);
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English Ms1: 9 (recorded multi-target sweep). Never referenced,
-// emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseRedrawRectangle093, symbolPhaseRedrawRectangle094, symbolPhaseRedrawRectangle095, symbolPhaseRedrawRectangle096,
-    symbolPhaseRedrawRectangle097, symbolPhaseRedrawRectangle098, symbolPhaseMs1redrawRectangle000, symbolPhaseMs1redrawRectangle001,
-    symbolPhaseMs1redrawRectangle002;
-#endif
-
 void CDeskcppView::redrawSquare()
 {
-#if !_SPANISH
-    // English Ms1: 5 unused locals (recorded multi-target sweep).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04;
-#endif
     int x, y, last;
 
     last = m_pState->activeZone->width - 1;
@@ -649,36 +489,9 @@ void CDeskcppView::redrawSquare()
 #include "CONVERSE.H"
 #include "MMX.H"
 #include "BMPLIFE.H"
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for this sub-file's unknown further includes (replaces the
-// filler <direct.h> + <setjmp.h>; recorded sweep 0..255: 67 leaves the
-// whole TU unchanged). Round easy-4: 28 with runSequence's 7 in-body locals
-// restores runSequence at TU-end 45 (sweep 0..66, then 0,4..28 x locals
-// 1..31); the remaining 32 move to the DrawCell block.
-// English's finite 0..28 sweep moves 16 to before runSequenceB, keeping
-// the total 28 and all meaningful source unchanged; native remains inexact.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseRedrawRectangle067, symbolPhaseRedrawRectangle068, symbolPhaseRedrawRectangle069, symbolPhaseRedrawRectangle070,
-    symbolPhaseRedrawRectangle071, symbolPhaseRedrawRectangle072, symbolPhaseRedrawRectangle073, symbolPhaseRedrawRectangle074,
-    symbolPhaseRedrawRectangle075, symbolPhaseRedrawRectangle076, symbolPhaseRedrawRectangle077, symbolPhaseRedrawRectangle078,
-    symbolPhaseRedrawRectangle079, symbolPhaseRedrawRectangle080, symbolPhaseRedrawRectangle081, symbolPhaseRedrawRectangle082,
-    symbolPhaseRedrawRectangle083, symbolPhaseRedrawRectangle084, symbolPhaseRedrawRectangle085, symbolPhaseRedrawRectangle086,
-    symbolPhaseRedrawRectangle087, symbolPhaseRedrawRectangle088, symbolPhaseRedrawRectangle089, symbolPhaseRedrawRectangle090,
-    symbolPhaseRedrawRectangle091, symbolPhaseRedrawRectangle092, symbolPhaseRedrawRectangle093, symbolPhaseRedrawRectangle094;
-#else
-// English Ms1: 7 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseMs1redrawRectangle003, symbolPhaseMs1redrawRectangle004, symbolPhaseMs1redrawRectangle005, symbolPhaseMs1redrawRectangle006,
-    symbolPhaseMs1redrawRectangle007, symbolPhaseMs1redrawRectangle008, symbolPhaseMs1redrawRectangle009;
-#endif
 
 int CDeskcppView::runSequence(short first, short second)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6;
 #if _SPANISH
     Tile *tile; short y0; short column, row, result, mode; CDC *dc; CPalette *oldPalette; int firstTransition;
 #else
@@ -820,22 +633,8 @@ int CDeskcppView::runSequence(short first, short second)
     return 1;
 }
 
-#if !_SPANISH
-// Unknown original declarations, zero credit; no code/storage. Compensates
-// runSequence's English before-function block; exact total stays 28.
-extern int symbolPhaseMs1redrawRectangle010, symbolPhaseMs1redrawRectangle011, symbolPhaseMs1redrawRectangle012, symbolPhaseMs1redrawRectangle013,
-    symbolPhaseMs1redrawRectangle014, symbolPhaseMs1redrawRectangle015, symbolPhaseMs1redrawRectangle016, symbolPhaseMs1redrawRectangle017,
-    symbolPhaseMs1redrawRectangle018, symbolPhaseMs1redrawRectangle019, symbolPhaseMs1redrawRectangle020, symbolPhaseMs1redrawRectangle021,
-    symbolPhaseMs1redrawRectangle022, symbolPhaseMs1redrawRectangle023;
-#endif
-
 int CDeskcppView::runSequenceB(short first, short second)
 {
-#if !_SPANISH
-    // Symbol-phase transfer: existing unused declarations, zero credit.
-    // Never referenced; before/local total stays16. See AGENTS.md.
-    int symbolPhaseLocalSequenceB000, symbolPhaseLocalSequenceB001;
-#endif
     Tile *tile;
     short column, row, result;
     CDC *dc;
@@ -984,14 +783,6 @@ void CDeskcppView::present(CDC *dc)
 
 void CDeskcppView::drawTile(short y, short x, int layer, Tile *tile)
 {
-#if !_SPANISH
-    // Unknown original locals, zero credit; unused, emit no code or storage.
-    // Twelve keep the register cycle and the clip compares' operand order.
-    int symbolPhaseLocalRaster0, symbolPhaseLocalRaster1, symbolPhaseLocalRaster2,
-        symbolPhaseLocalRaster3, symbolPhaseLocalRaster4, symbolPhaseLocalRaster5,
-        symbolPhaseLocalRaster6, symbolPhaseLocalRaster7, symbolPhaseLocalRaster8,
-        symbolPhaseLocalRaster9, symbolPhaseLocalRaster10, symbolPhaseLocalRaster11;
-#endif
     if (!m_pState->bitmap || !tile)
         return;
 
@@ -1030,41 +821,6 @@ void CDeskcppView::drawTile(short y, short x, int layer, Tile *tile)
 // TILE.H (already included).
 #include "MMX.H"
 #include "TILE.H"
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for the group's unknown further includes (replaces the filler
-// <errno.h> + <afxtempl.h>; recorded sweep 0..255 in the combined odr-cleanup
-// state: 5 keeps every exact function and restores the pre-odr-13
-// .xdata$x funcinfo order). Round easy-4: +32 compensates the RunSequence
-// block and runSequence's locals (67 = 28 + 7 + 32), keeping later phases.
-// English's collection-header context moves 32 names to the next block:
-// 5/50 rather than 37/18, fixed total55, preserving the full drawCell body.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseRedrawRectangle095, symbolPhaseRedrawRectangle096, symbolPhaseRedrawRectangle097, symbolPhaseRedrawRectangle098,
-    symbolPhaseMs1redrawRectangle000, symbolPhaseMs1redrawRectangle001, symbolPhaseMs1redrawRectangle002, symbolPhaseMs1redrawRectangle003,
-    symbolPhaseMs1redrawRectangle004, symbolPhaseMs1redrawRectangle005, symbolPhaseMs1redrawRectangle006, symbolPhaseMs1redrawRectangle007,
-    symbolPhaseMs1redrawRectangle008, symbolPhaseMs1redrawRectangle009, symbolPhaseMs1redrawRectangle010, symbolPhaseMs1redrawRectangle011,
-    symbolPhaseMs1redrawRectangle012, symbolPhaseMs1redrawRectangle013, symbolPhaseMs1redrawRectangle014, symbolPhaseMs1redrawRectangle015,
-    symbolPhaseMs1redrawRectangle016, symbolPhaseMs1redrawRectangle017, symbolPhaseMs1redrawRectangle018, symbolPhaseMs1redrawRectangle019,
-    symbolPhaseMs1redrawRectangle020, symbolPhaseMs1redrawRectangle021, symbolPhaseMs1redrawRectangle022, symbolPhaseMs1redrawRectangle023,
-    symbolPhaseMs1redrawRectangle024, symbolPhaseMs1redrawRectangle025, symbolPhaseMs1redrawRectangle026, symbolPhaseMs1redrawRectangle027,
-#else
-// 29 with drawTile's twelve stand-ins (recorded sweep; 34 come from
-// performActorAction's block, keeping its context and the TU total fixed).
-extern int symbolPhaseMs1redrawRectangle024, symbolPhaseMs1redrawRectangle025, symbolPhaseMs1redrawRectangle026, symbolPhaseMs1redrawRectangle027,
-#endif
-    symbolPhaseMs1redrawRectangle028, symbolPhaseMs1redrawRectangle029, symbolPhaseMs1redrawRectangle030, symbolPhaseMs1redrawRectangle031,
-#if _SPANISH
-    symbolPhaseMs1redrawRectangle032;
-#else
-    symbolPhaseMs1redrawRectangle032, symbolPhaseMs1redrawRectangle033, symbolPhaseMs1redrawRectangle034, symbolPhaseMs1redrawRectangle035,
-    symbolPhaseMs1redrawRectangle036, symbolPhaseMs1redrawRectangle037, symbolPhaseMs1redrawRectangle038, symbolPhaseMs1redrawRectangle039,
-    symbolPhaseMs1redrawRectangle040, symbolPhaseMs1redrawRectangle041, symbolPhaseMs1redrawRectangle042, symbolPhaseMs1redrawRectangle043,
-    symbolPhaseMs1redrawRectangle044, symbolPhaseMs1redrawRectangle045, symbolPhaseMs1redrawRectangle046, symbolPhaseMs1redrawRectangle047,
-    symbolPhaseMs1redrawRectangle048, symbolPhaseMs1redrawRectangle049, symbolPhaseMs1redrawRectangle050, symbolPhaseMs1redrawRectangle051,
-    symbolPhaseMs1redrawRectangle052;
-#endif
 
 // Zone cell layers and tile drawing constants.
 enum ZoneLayer { LAYER_FLOOR, LAYER_OBJECT, LAYER_ROOF, LAYER_COUNT };
@@ -1191,41 +947,8 @@ BOOL __cdecl IsActionBlockingTile(short tileId)
 // Character tile subtype flags.
 enum { TILE_ENEMY = TILE_FLAG_CHARACTER_ENEMY, TILE_FRIENDLY = TILE_FLAG_CHARACTER_NPC };
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Round pa-exact-1: with the 30 in-body stand-ins below it gives the
-// fallback loop its original allocation (recorded model and compile sweep).
-// English footprint-phase1 selected 18/169; the collection-header context
-// moves 32 names here from DrawCell, making 50/169. Spanish keeps 5/182.
-// English 16: 34 move to DrawCell for drawTile's clip compares.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseMs1redrawRectangle033, symbolPhaseMs1redrawRectangle034, symbolPhaseMs1redrawRectangle035, symbolPhaseMs1redrawRectangle036,
-    symbolPhaseMs1redrawRectangle037;
-#else
-extern int symbolPhaseMs1redrawRectangle053, symbolPhaseMs1redrawRectangle054, symbolPhaseMs1redrawRectangle055, symbolPhaseMs1redrawRectangle056,
-    symbolPhaseMs1redrawRectangle057, symbolPhaseMs1redrawRectangle058, symbolPhaseMs1redrawRectangle059, symbolPhaseMs1redrawRectangle060,
-    symbolPhaseMs1redrawRectangle061, symbolPhaseMs1redrawRectangle062, symbolPhaseMs1redrawRectangle063, symbolPhaseMs1redrawRectangle064,
-    symbolPhaseMs1redrawRectangle065, symbolPhaseMs1redrawRectangle066, symbolPhaseMs1redrawRectangle067, symbolPhaseMs1redrawRectangle068;
-#endif
-
 void CDeskcppView::performActorAction(int mode)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    // Round pa-exact-1: recorded colouring-model search (stand-ins 0..31 x
-    // preceding block 0..31 x declaration moves), confirmed by compiling.
-    // Round paa-rc-1: English keeps four (recorded constrained model search).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03
-#if _SPANISH
-        , symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07,
-        symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11,
-        symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15,
-        symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19,
-        symbolPhaseLocal20, symbolPhaseLocal21, symbolPhaseLocal22, symbolPhaseLocal23,
-        symbolPhaseLocal24, symbolPhaseLocal25, symbolPhaseLocal26, symbolPhaseLocal27,
-        symbolPhaseLocal28, symbolPhaseLocal29
-#endif
-        ;
 #if _SPANISH
     // Source form (round pa-exact-1): Indy's C-style declaration block with
     // the statements in their original order; coordinate is declared after
@@ -1572,10 +1295,6 @@ void CDeskcppView::performActorAction(int mode)
 
     if (animation->runtimeWord <= 0 && animation->slots[7] != TILE_ID_LIGHTSABER &&
         animation->slots[7] != TILE_ID_STARTER_LIGHTSABER) {
-#if !_SPANISH
-        // English declaration order (rounds paa-inner-1, paa-rc-1); the
-        // animation scan keeps its own count.
-#endif
         int count;
         int found;
         Tile *resource;
@@ -1681,111 +1400,6 @@ void CDeskcppView::performActorAction(int mode)
 // opening with BITMAP.H).
 #include "BITMAP.H"
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for the unknown second include (replaces the filler <io.h>;
-// recorded sweep 0..255: 217 leaves the whole TU unchanged). Round
-// pa-exact-1: 182 = 217 - 35 compensates performActorAction's
-// preceding block (5) and stand-ins (30).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseMs1redrawRectangle038, symbolPhaseMs1redrawRectangle039, symbolPhaseMs1redrawRectangle040, symbolPhaseMs1redrawRectangle041,
-    symbolPhaseMs1redrawRectangle042, symbolPhaseMs1redrawRectangle043, symbolPhaseMs1redrawRectangle044, symbolPhaseMs1redrawRectangle045,
-    symbolPhaseMs1redrawRectangle046, symbolPhaseMs1redrawRectangle047, symbolPhaseMs1redrawRectangle048, symbolPhaseMs1redrawRectangle049,
-    symbolPhaseMs1redrawRectangle050, symbolPhaseMs1redrawRectangle051, symbolPhaseMs1redrawRectangle052, symbolPhaseMs1redrawRectangle053,
-    symbolPhaseMs1redrawRectangle054, symbolPhaseMs1redrawRectangle055, symbolPhaseMs1redrawRectangle056, symbolPhaseMs1redrawRectangle057,
-    symbolPhaseMs1redrawRectangle058, symbolPhaseMs1redrawRectangle059, symbolPhaseMs1redrawRectangle060, symbolPhaseMs1redrawRectangle061,
-    symbolPhaseMs1redrawRectangle062, symbolPhaseMs1redrawRectangle063, symbolPhaseMs1redrawRectangle064, symbolPhaseMs1redrawRectangle065,
-    symbolPhaseMs1redrawRectangle066, symbolPhaseMs1redrawRectangle067, symbolPhaseMs1redrawRectangle068, symbolPhaseMs1redrawRectangle069,
-    symbolPhaseMs1redrawRectangle070, symbolPhaseMs1redrawRectangle071, symbolPhaseMs1redrawRectangle072, symbolPhaseMs1redrawRectangle073,
-    symbolPhaseMs1redrawRectangle074, symbolPhaseMs1redrawRectangle075, symbolPhaseMs1redrawRectangle076, symbolPhaseMs1redrawRectangle077,
-    symbolPhaseMs1redrawRectangle078, symbolPhaseMs1redrawRectangle079, symbolPhaseMs1redrawRectangle080, symbolPhaseMs1redrawRectangle081,
-    symbolPhaseMs1redrawRectangle082, symbolPhaseMs1redrawRectangle083, symbolPhaseMs1redrawRectangle084, symbolPhaseMs1redrawRectangle085,
-    symbolPhaseMs1redrawRectangle086, symbolPhaseMs1redrawRectangle087, symbolPhaseMs1redrawRectangle088, symbolPhaseMs1redrawRectangle089,
-    symbolPhaseMs1redrawSquare000, symbolPhaseMs1redrawSquare001, symbolPhaseMs1redrawSquare002, symbolPhaseMs1redrawSquare003,
-    symbolPhaseMs1redrawSquare004, symbolPhaseMs1redrawSquare005, symbolPhaseMs1redrawSquare006, symbolPhaseMs1redrawSquare007,
-    symbolPhaseMs1redrawSquare008, symbolPhaseRunSequence000, symbolPhaseRunSequence001, symbolPhaseRunSequence002,
-    symbolPhaseRunSequence003, symbolPhaseRunSequence004, symbolPhaseRunSequence005, symbolPhaseRunSequence006,
-    symbolPhaseRunSequence007, symbolPhaseRunSequence008, symbolPhaseRunSequence009, symbolPhaseRunSequence010,
-    symbolPhaseRunSequence011, symbolPhaseRunSequence012, symbolPhaseRunSequence013, symbolPhaseRunSequence014,
-    symbolPhaseRunSequence015, symbolPhaseRunSequence016, symbolPhaseRunSequence017, symbolPhaseRunSequence018,
-    symbolPhaseRunSequence019, symbolPhaseRunSequence020, symbolPhaseRunSequence021, symbolPhaseRunSequence022,
-    symbolPhaseRunSequence023, symbolPhaseRunSequence024, symbolPhaseRunSequence025, symbolPhaseRunSequence026,
-    symbolPhaseRunSequence027, symbolPhaseMs1runSequence000, symbolPhaseMs1runSequence001, symbolPhaseMs1runSequence002,
-    symbolPhaseMs1runSequence003, symbolPhaseMs1runSequence004, symbolPhaseMs1runSequence005, symbolPhaseMs1runSequence006,
-    symbolPhaseRunSequenceB000, symbolPhaseRunSequenceB001, symbolPhaseRunSequenceB002, symbolPhaseRunSequenceB003,
-    symbolPhaseRunSequenceB004, symbolPhaseRunSequenceB005, symbolPhaseRunSequenceB006, symbolPhaseRunSequenceB007,
-    symbolPhaseRunSequenceB008, symbolPhaseRunSequenceB009, symbolPhaseRunSequenceB010, symbolPhaseRunSequenceB011,
-    symbolPhaseRunSequenceB012, symbolPhaseRunSequenceB013, symbolPhaseDrawCell000, symbolPhaseDrawCell001,
-    symbolPhaseDrawCell002, symbolPhaseDrawCell003, symbolPhaseDrawCell004, symbolPhaseDrawCell005,
-    symbolPhaseDrawCell006, symbolPhaseDrawCell007, symbolPhaseDrawCell008, symbolPhaseDrawCell009,
-    symbolPhaseDrawCell010, symbolPhaseDrawCell011, symbolPhaseDrawCell012, symbolPhaseDrawCell013,
-    symbolPhaseDrawCell014, symbolPhaseDrawCell015, symbolPhaseDrawCell016, symbolPhaseDrawCell017,
-    symbolPhaseDrawCell018, symbolPhaseDrawCell019, symbolPhaseDrawCell020, symbolPhaseDrawCell021,
-    symbolPhaseDrawCell022, symbolPhaseDrawCell023, symbolPhaseDrawCell024, symbolPhaseDrawCell025,
-    symbolPhaseDrawCell026, symbolPhaseDrawCell027, symbolPhaseDrawCell028, symbolPhaseDrawCell029,
-    symbolPhaseDrawCell030, symbolPhaseDrawCell031, symbolPhaseDrawCell032, symbolPhaseDrawCell033,
-    symbolPhaseDrawCell034, symbolPhaseDrawCell035, symbolPhaseDrawCell036, symbolPhasePerformActorAction000,
-    symbolPhasePerformActorAction001, symbolPhasePerformActorAction002, symbolPhasePerformActorAction003, symbolPhasePerformActorAction004,
-    symbolPhasePerformActorAction005, symbolPhasePerformActorAction006, symbolPhasePerformActorAction007, symbolPhasePerformActorAction008,
-    symbolPhasePerformActorAction009, symbolPhasePerformActorAction010, symbolPhasePerformActorAction011, symbolPhasePerformActorAction012,
-    symbolPhasePerformActorAction013, symbolPhasePerformActorAction014, symbolPhasePerformActorAction015, symbolPhaseInitEntities000,
-    symbolPhaseInitEntities001, symbolPhaseInitEntities002, symbolPhaseInitEntities003, symbolPhaseInitEntities004,
-    symbolPhaseInitEntities005, symbolPhaseInitEntities006, symbolPhaseInitEntities007, symbolPhaseInitEntities008,
-    symbolPhaseInitEntities009, symbolPhaseInitEntities010, symbolPhaseInitEntities011, symbolPhaseInitEntities012,
-    symbolPhaseInitEntities013, symbolPhaseInitEntities014, symbolPhaseInitEntities015, symbolPhaseInitEntities016,
-    symbolPhaseInitEntities017, symbolPhaseInitEntities018;
-#else
-extern int symbolPhaseMs1redrawRectangle069, symbolPhaseMs1redrawRectangle070, symbolPhaseMs1redrawRectangle071, symbolPhaseMs1redrawRectangle072,
-    symbolPhaseMs1redrawRectangle073, symbolPhaseMs1redrawRectangle074, symbolPhaseMs1redrawRectangle075, symbolPhaseMs1redrawRectangle076,
-    symbolPhaseMs1redrawRectangle077, symbolPhaseMs1redrawRectangle078, symbolPhaseMs1redrawRectangle079, symbolPhaseMs1redrawRectangle080,
-    symbolPhaseMs1redrawRectangle081, symbolPhaseMs1redrawRectangle082, symbolPhaseMs1redrawRectangle083, symbolPhaseMs1redrawRectangle084,
-    symbolPhaseMs1redrawRectangle085, symbolPhaseMs1redrawRectangle086, symbolPhaseMs1redrawRectangle087, symbolPhaseMs1redrawRectangle088,
-    symbolPhaseMs1redrawRectangle089, symbolPhaseMs1redrawSquare000, symbolPhaseMs1redrawSquare001, symbolPhaseMs1redrawSquare002,
-    symbolPhaseMs1redrawSquare003, symbolPhaseMs1redrawSquare004, symbolPhaseMs1redrawSquare005, symbolPhaseMs1redrawSquare006,
-    symbolPhaseMs1redrawSquare007, symbolPhaseMs1redrawSquare008, symbolPhaseRunSequence000, symbolPhaseRunSequence001,
-    symbolPhaseRunSequence002, symbolPhaseRunSequence003, symbolPhaseRunSequence004, symbolPhaseRunSequence005,
-    symbolPhaseRunSequence006, symbolPhaseRunSequence007, symbolPhaseRunSequence008, symbolPhaseRunSequence009,
-    symbolPhaseRunSequence010, symbolPhaseRunSequence011, symbolPhaseRunSequence012, symbolPhaseRunSequence013,
-    symbolPhaseRunSequence014, symbolPhaseRunSequence015, symbolPhaseRunSequence016, symbolPhaseRunSequence017,
-    symbolPhaseRunSequence018, symbolPhaseRunSequence019, symbolPhaseRunSequence020, symbolPhaseRunSequence021,
-    symbolPhaseRunSequence022, symbolPhaseRunSequence023, symbolPhaseRunSequence024, symbolPhaseRunSequence025,
-    symbolPhaseRunSequence026, symbolPhaseRunSequence027, symbolPhaseMs1runSequence000, symbolPhaseMs1runSequence001,
-    symbolPhaseMs1runSequence002, symbolPhaseMs1runSequence003, symbolPhaseMs1runSequence004, symbolPhaseMs1runSequence005,
-    symbolPhaseMs1runSequence006, symbolPhaseRunSequenceB000, symbolPhaseRunSequenceB001, symbolPhaseRunSequenceB002,
-    symbolPhaseRunSequenceB003, symbolPhaseRunSequenceB004, symbolPhaseRunSequenceB005, symbolPhaseRunSequenceB006,
-    symbolPhaseRunSequenceB007, symbolPhaseRunSequenceB008, symbolPhaseRunSequenceB009, symbolPhaseRunSequenceB010,
-    symbolPhaseRunSequenceB011, symbolPhaseRunSequenceB012, symbolPhaseRunSequenceB013, symbolPhaseDrawCell000,
-    symbolPhaseDrawCell001, symbolPhaseDrawCell002, symbolPhaseDrawCell003, symbolPhaseDrawCell004,
-    symbolPhaseDrawCell005, symbolPhaseDrawCell006, symbolPhaseDrawCell007, symbolPhaseDrawCell008,
-    symbolPhaseDrawCell009, symbolPhaseDrawCell010, symbolPhaseDrawCell011, symbolPhaseDrawCell012,
-    symbolPhaseDrawCell013, symbolPhaseDrawCell014, symbolPhaseDrawCell015, symbolPhaseDrawCell016,
-    symbolPhaseDrawCell017, symbolPhaseDrawCell018, symbolPhaseDrawCell019, symbolPhaseDrawCell020,
-    symbolPhaseDrawCell021, symbolPhaseDrawCell022, symbolPhaseDrawCell023, symbolPhaseDrawCell024,
-    symbolPhaseDrawCell025, symbolPhaseDrawCell026, symbolPhaseDrawCell027, symbolPhaseDrawCell028,
-    symbolPhaseDrawCell029, symbolPhaseDrawCell030, symbolPhaseDrawCell031, symbolPhaseDrawCell032,
-    symbolPhaseDrawCell033, symbolPhaseDrawCell034, symbolPhaseDrawCell035, symbolPhaseDrawCell036,
-    symbolPhasePerformActorAction000, symbolPhasePerformActorAction001, symbolPhasePerformActorAction002, symbolPhasePerformActorAction003,
-    symbolPhasePerformActorAction004, symbolPhasePerformActorAction005, symbolPhasePerformActorAction006, symbolPhasePerformActorAction007,
-    symbolPhasePerformActorAction008, symbolPhasePerformActorAction009, symbolPhasePerformActorAction010, symbolPhasePerformActorAction011,
-    symbolPhasePerformActorAction012, symbolPhasePerformActorAction013, symbolPhasePerformActorAction014, symbolPhasePerformActorAction015,
-    symbolPhaseInitEntities000, symbolPhaseInitEntities001, symbolPhaseInitEntities002, symbolPhaseInitEntities003,
-    symbolPhaseInitEntities004, symbolPhaseInitEntities005, symbolPhaseInitEntities006, symbolPhaseInitEntities007,
-    symbolPhaseInitEntities008, symbolPhaseInitEntities009, symbolPhaseInitEntities010, symbolPhaseInitEntities011,
-    symbolPhaseInitEntities012, symbolPhaseInitEntities013, symbolPhaseInitEntities014, symbolPhaseInitEntities015,
-    symbolPhaseInitEntities016, symbolPhaseInitEntities017, symbolPhaseInitEntities018, symbolPhaseInitEntities019,
-    symbolPhaseInitEntities020, symbolPhaseInitEntities021, symbolPhaseInitEntities022, symbolPhaseInitEntities023,
-    symbolPhaseInitEntities024, symbolPhaseInitEntities025, symbolPhaseInitEntities026, symbolPhaseInitEntities027,
-    symbolPhaseInitEntities028, symbolPhaseInitEntities029, symbolPhaseInitEntities030, symbolPhaseInitEntities031,
-    symbolPhaseInitEntities032, symbolPhaseInitEntities033, symbolPhaseInitEntities034, symbolPhaseInitEntities035,
-    symbolPhaseInitEntities036, symbolPhaseInitEntities037, symbolPhaseInitEntities038, symbolPhaseInitEntities039,
-    symbolPhaseInitEntities040, symbolPhaseInitEntities041, symbolPhaseInitEntities042, symbolPhaseInitEntities043,
-    symbolPhaseInitEntities044, symbolPhaseInitEntities045, symbolPhaseInitEntities046, symbolPhaseInitEntities047,
-    symbolPhaseInitEntities048, symbolPhaseInitEntities049, symbolPhaseInitEntities050, symbolPhaseInitEntities051,
-    symbolPhaseInitEntities052, symbolPhaseInitEntities053, symbolPhaseInitEntities054, symbolPhaseInitEntities055,
-    symbolPhaseInitEntities056, symbolPhaseInitEntities057, symbolPhaseInitEntities058, symbolPhaseInitEntities059,
-    symbolPhaseInitEntities060;
-#endif
-
 void CDeskcppView::initializeEntityTiles()
 {
     Zone *zone = m_pState->activeZone;
@@ -1811,42 +1425,9 @@ void CDeskcppView::initializeEntityTiles()
 #include <afxcoll.h>
 #include "BMPDECL.H"
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for an unknown further include (replaces the filler <math.h>;
-// recorded sweeps 0..255 alone and combined: 45).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseInitEntities019, symbolPhaseInitEntities020, symbolPhaseInitEntities021, symbolPhaseInitEntities022,
-    symbolPhaseInitEntities023, symbolPhaseInitEntities024, symbolPhaseInitEntities025, symbolPhaseInitEntities026,
-    symbolPhaseInitEntities027, symbolPhaseInitEntities028, symbolPhaseInitEntities029, symbolPhaseInitEntities030,
-    symbolPhaseInitEntities031, symbolPhaseInitEntities032, symbolPhaseInitEntities033, symbolPhaseInitEntities034,
-    symbolPhaseInitEntities035, symbolPhaseInitEntities036, symbolPhaseInitEntities037, symbolPhaseInitEntities038,
-    symbolPhaseInitEntities039, symbolPhaseInitEntities040, symbolPhaseInitEntities041, symbolPhaseInitEntities042,
-    symbolPhaseInitEntities043, symbolPhaseInitEntities044, symbolPhaseInitEntities045, symbolPhaseInitEntities046,
-    symbolPhaseInitEntities047, symbolPhaseInitEntities048, symbolPhaseInitEntities049, symbolPhaseInitEntities050,
-    symbolPhaseInitEntities051, symbolPhaseInitEntities052, symbolPhaseInitEntities053, symbolPhaseInitEntities054,
-    symbolPhaseInitEntities055, symbolPhaseInitEntities056, symbolPhaseInitEntities057, symbolPhaseInitEntities058,
-    symbolPhaseInitEntities059, symbolPhaseInitEntities060, symbolPhaseInitEntities061, symbolPhaseInitEntities062,
-    symbolPhaseInitEntities063;
-#else
-// English Ms1: 31 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseInitEntities061, symbolPhaseInitEntities062, symbolPhaseInitEntities063, symbolPhaseInitEntities064,
-    symbolPhaseInitEntities065, symbolPhaseInitEntities066, symbolPhaseInitEntities067, symbolPhaseInitEntities068,
-    symbolPhaseInitEntities069, symbolPhaseInitEntities070, symbolPhaseInitEntities071, symbolPhaseInitEntities072,
-    symbolPhaseInitEntities073, symbolPhaseInitEntities074, symbolPhaseInitEntities075, symbolPhaseInitEntities076,
-    symbolPhaseInitEntities077, symbolPhaseInitEntities078, symbolPhaseInitEntities079, symbolPhaseInitEntities080,
-    symbolPhaseInitEntities081, symbolPhaseInitEntities082, symbolPhaseInitEntities083, symbolPhaseInitEntities084,
-    symbolPhaseInitEntities085, symbolPhaseInitEntities086, symbolPhaseInitEntities087, symbolPhaseInitEntities088,
-    symbolPhaseInitEntities089, symbolPhaseInitEntities090, symbolPhaseInitEntities091;
-#endif
-
 // Return the animation-table index of the first entity occupying this cell.
 short CDeskcppView::findEntityId(int x, int y)
 {
-#if !_SPANISH
-    // English Ms1: 4 unused locals (recorded multi-target sweep).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03;
-#endif
     Zone *zone = m_pState->activeZone;
     int entityCount = zone->entities.GetSize();
     short animationId = -1;
@@ -1868,67 +1449,8 @@ short CDeskcppView::findEntityId(int x, int y)
 #include "BITMAP.H"
 #include <stdlib.h>
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown further includes (replaces the filler <locale.h> +
-// <assert.h>; recorded sweep 0..255: 17 leaves the whole TU unchanged).
-// Round ue-2: 17 -> 5 with 5 updateEntities in-body stand-ins (recorded
-// sweep block 0..63 x locals 0..15; OnTimer takes the difference).
-// Round ue-exact-1: 5 -> 6 (recorded model-guided declaration search).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseInitEntities064, symbolPhaseInitEntities065, symbolPhaseInitEntities066, symbolPhaseInitEntities067,
-    symbolPhaseInitEntities068, symbolPhaseInitEntities069;
-#else
-// English Ms1: 115 (recorded multi-target sweep plus ue-model-1; Spanish unchanged).
-extern int symbolPhaseInitEntities092, symbolPhaseInitEntities093, symbolPhaseInitEntities094, symbolPhaseInitEntities095,
-    symbolPhaseInitEntities096, symbolPhaseInitEntities097, symbolPhaseInitEntities098, symbolPhaseInitEntities099,
-    symbolPhaseInitEntities100, symbolPhaseInitEntities101, symbolPhaseInitEntities102, symbolPhaseInitEntities103,
-    symbolPhaseInitEntities104, symbolPhaseInitEntities105, symbolPhaseInitEntities106, symbolPhaseInitEntities107,
-    symbolPhaseInitEntities108, symbolPhaseInitEntities109, symbolPhaseInitEntities110, symbolPhaseInitEntities111,
-    symbolPhaseInitEntities112, symbolPhaseInitEntities113, symbolPhaseInitEntities114, symbolPhaseInitEntities115,
-    symbolPhaseInitEntities116, symbolPhaseInitEntities117, symbolPhaseInitEntities118, symbolPhaseInitEntities119,
-    symbolPhaseInitEntities120, symbolPhaseInitEntities121, symbolPhaseInitEntities122, symbolPhaseInitEntities123,
-    symbolPhaseInitEntities124, symbolPhaseInitEntities125, symbolPhaseInitEntities126, symbolPhaseInitEntities127,
-    symbolPhaseInitEntities128, symbolPhaseInitEntities129, symbolPhaseInitEntities130, symbolPhaseInitEntities131,
-    symbolPhaseInitEntities132, symbolPhaseInitEntities133, symbolPhaseInitEntities134, symbolPhaseInitEntities135,
-    symbolPhaseInitEntities136, symbolPhaseInitEntities137, symbolPhaseInitEntities138, symbolPhaseInitEntities139,
-    symbolPhaseInitEntities140, symbolPhaseInitEntities141, symbolPhaseInitEntities142, symbolPhaseInitEntities143,
-    symbolPhaseInitEntities144, symbolPhaseInitEntities145, symbolPhaseInitEntities146, symbolPhaseInitEntities147,
-    symbolPhaseInitEntities148, symbolPhaseInitEntities149, symbolPhaseInitEntities150, symbolPhaseInitEntities151,
-    symbolPhaseInitEntities152, symbolPhaseInitEntities153, symbolPhaseInitEntities154, symbolPhaseInitEntities155,
-    symbolPhaseInitEntities156, symbolPhaseInitEntities157, symbolPhaseInitEntities158, symbolPhaseInitEntities159,
-    symbolPhaseInitEntities160, symbolPhaseInitEntities161, symbolPhaseInitEntities162, symbolPhaseInitEntities163,
-    symbolPhaseInitEntities164, symbolPhaseInitEntities165, symbolPhaseInitEntities166, symbolPhaseInitEntities167,
-    symbolPhaseInitEntities168, symbolPhaseInitEntities169, symbolPhaseInitEntities170, symbolPhaseInitEntities171,
-    symbolPhaseInitEntities172, symbolPhaseInitEntities173, symbolPhaseInitEntities174, symbolPhaseInitEntities175,
-    symbolPhaseInitEntities176, symbolPhaseInitEntities177, symbolPhaseInitEntities178, symbolPhaseInitEntities179,
-    symbolPhaseInitEntities180, symbolPhaseInitEntities181, symbolPhaseInitEntities182, symbolPhaseInitEntities183,
-    symbolPhaseInitEntities184, symbolPhaseInitEntities185, symbolPhaseInitEntities186, symbolPhaseInitEntities187,
-    symbolPhaseInitEntities188, symbolPhaseInitEntities189, symbolPhaseInitEntities190, symbolPhaseInitEntities191,
-    symbolPhaseInitEntities192, symbolPhaseFindEntity000, symbolPhaseFindEntity001, symbolPhaseFindEntity002,
-    symbolPhaseFindEntity003, symbolPhaseFindEntity004, symbolPhaseFindEntity005, symbolPhaseFindEntity006,
-    symbolPhaseFindEntity007, symbolPhaseFindEntity008, symbolPhaseFindEntity009, symbolPhaseFindEntity010,
-    symbolPhaseFindEntity011, symbolPhaseFindEntity012, symbolPhaseFindEntity013;
-#endif
-
 void CDeskcppView::updateEntities()
 {
-#if !_SPANISH
-    // English Ms1: 21 unused locals (recorded multi-target sweep; ue-model-1
-    // moved two to the before block).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15, symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19, symbolPhaseLocal20;
-#endif
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    // Round ue-2: UpdateEntities block 0..63 x locals 0..15 sweep, 5 + 5.
-    // Round ue-residx-1: 5 -> 4; the genuine resourceIndex below takes the
-    // fifth declaration. Round ue-exact-1: 4 -> 2; Indy's phaseDy and
-    // phaseDx below take two more.
-    // English's bounded local-index control needs neither stand-in.
-    // The following OnTimer block keeps the whole-TU total unchanged.
-#if _SPANISH
-    int symbolPhaseLocal0, symbolPhaseLocal1;
-#endif
     // Declaration order (round ue-exact-1): a recorded model-guided search
     // over this C-style block's uninitialized declarations (AGENTS.md),
     // preferring Indy's relative order. VC4.2 numbers register candidates
@@ -1954,10 +1476,6 @@ void CDeskcppView::updateEntities()
     int waypointX;
     int moved;
     int followActor;
-#else
-    // English source-order hypothesis (ue-model-1): function-top order chosen
-    // by the traced VC4.1 allocator model; same declarators, zone keeps its
-    // side-effect-free member-read initializer.
 #endif
     ActorAnimation *animation;
     ZoneEntity *entity;
@@ -2930,91 +2448,8 @@ chooseRandomDirection:
 #include "SCROLL.H"
 #include "DESKVIEW.H"
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown further includes (replaces the filler
-// <sys/types.h> + <afxmt.h>; recorded sweep 0..255: 180 keeps every exact
-// function; animateTransition is re-tuned below). Round ue-2: 180 -> 187
-// takes the UpdateEntities block and in-body changes (net -7).
-// Round ue-exact-1: 187 -> 186 (updateEntities net +1).
-// English:179 here plus9 opening locals retain the previous188 total.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseInitEntities070, symbolPhaseInitEntities071, symbolPhaseInitEntities072, symbolPhaseInitEntities073,
-    symbolPhaseInitEntities074, symbolPhaseInitEntities075, symbolPhaseInitEntities076, symbolPhaseInitEntities077,
-    symbolPhaseInitEntities078, symbolPhaseInitEntities079, symbolPhaseInitEntities080, symbolPhaseInitEntities081,
-    symbolPhaseInitEntities082, symbolPhaseInitEntities083, symbolPhaseInitEntities084, symbolPhaseInitEntities085,
-    symbolPhaseInitEntities086, symbolPhaseInitEntities087, symbolPhaseInitEntities088, symbolPhaseInitEntities089,
-    symbolPhaseInitEntities090, symbolPhaseInitEntities091, symbolPhaseInitEntities092, symbolPhaseInitEntities093,
-    symbolPhaseInitEntities094, symbolPhaseInitEntities095, symbolPhaseInitEntities096, symbolPhaseInitEntities097,
-    symbolPhaseInitEntities098, symbolPhaseInitEntities099, symbolPhaseInitEntities100, symbolPhaseInitEntities101,
-    symbolPhaseInitEntities102, symbolPhaseInitEntities103, symbolPhaseInitEntities104, symbolPhaseInitEntities105,
-    symbolPhaseInitEntities106, symbolPhaseInitEntities107, symbolPhaseInitEntities108, symbolPhaseInitEntities109,
-    symbolPhaseInitEntities110, symbolPhaseInitEntities111, symbolPhaseInitEntities112, symbolPhaseInitEntities113,
-    symbolPhaseInitEntities114, symbolPhaseInitEntities115, symbolPhaseInitEntities116, symbolPhaseInitEntities117,
-    symbolPhaseInitEntities118, symbolPhaseInitEntities119, symbolPhaseInitEntities120, symbolPhaseInitEntities121,
-    symbolPhaseInitEntities122, symbolPhaseInitEntities123, symbolPhaseInitEntities124, symbolPhaseInitEntities125,
-    symbolPhaseInitEntities126, symbolPhaseInitEntities127, symbolPhaseInitEntities128, symbolPhaseInitEntities129,
-    symbolPhaseInitEntities130, symbolPhaseInitEntities131, symbolPhaseInitEntities132, symbolPhaseInitEntities133,
-    symbolPhaseInitEntities134, symbolPhaseInitEntities135, symbolPhaseInitEntities136, symbolPhaseInitEntities137,
-    symbolPhaseInitEntities138, symbolPhaseInitEntities139, symbolPhaseInitEntities140, symbolPhaseInitEntities141,
-    symbolPhaseInitEntities142, symbolPhaseInitEntities143, symbolPhaseInitEntities144, symbolPhaseInitEntities145,
-    symbolPhaseInitEntities146, symbolPhaseInitEntities147, symbolPhaseInitEntities148, symbolPhaseInitEntities149,
-    symbolPhaseInitEntities150, symbolPhaseInitEntities151, symbolPhaseInitEntities152, symbolPhaseInitEntities153,
-    symbolPhaseInitEntities154, symbolPhaseInitEntities155, symbolPhaseInitEntities156, symbolPhaseInitEntities157,
-    symbolPhaseInitEntities158, symbolPhaseInitEntities159, symbolPhaseInitEntities160, symbolPhaseInitEntities161,
-    symbolPhaseInitEntities162, symbolPhaseInitEntities163, symbolPhaseInitEntities164, symbolPhaseInitEntities165,
-    symbolPhaseInitEntities166, symbolPhaseInitEntities167, symbolPhaseInitEntities168, symbolPhaseInitEntities169,
-    symbolPhaseInitEntities170, symbolPhaseInitEntities171, symbolPhaseInitEntities172, symbolPhaseInitEntities173,
-    symbolPhaseInitEntities174, symbolPhaseInitEntities175, symbolPhaseInitEntities176, symbolPhaseInitEntities177,
-    symbolPhaseInitEntities178, symbolPhaseInitEntities179, symbolPhaseInitEntities180, symbolPhaseInitEntities181,
-    symbolPhaseInitEntities182, symbolPhaseInitEntities183, symbolPhaseInitEntities184, symbolPhaseInitEntities185,
-    symbolPhaseInitEntities186, symbolPhaseInitEntities187, symbolPhaseInitEntities188, symbolPhaseInitEntities189,
-    symbolPhaseInitEntities190, symbolPhaseInitEntities191, symbolPhaseInitEntities192, symbolPhaseFindEntity000,
-    symbolPhaseFindEntity001, symbolPhaseFindEntity002, symbolPhaseFindEntity003, symbolPhaseFindEntity004,
-    symbolPhaseFindEntity005, symbolPhaseFindEntity006, symbolPhaseFindEntity007, symbolPhaseFindEntity008,
-    symbolPhaseFindEntity009, symbolPhaseFindEntity010, symbolPhaseFindEntity011, symbolPhaseFindEntity012,
-    symbolPhaseFindEntity013, symbolPhaseFindEntity014, symbolPhaseFindEntity015, symbolPhaseFindEntity016,
-    symbolPhaseFindEntity017, symbolPhaseFindEntity018, symbolPhaseFindEntity019, symbolPhaseFindEntity020,
-    symbolPhaseFindEntity021, symbolPhaseFindEntity022, symbolPhaseFindEntity023, symbolPhaseFindEntity024,
-    symbolPhaseFindEntity025, symbolPhaseFindEntity026, symbolPhaseFindEntity027, symbolPhaseFindEntity028,
-    symbolPhaseFindEntity029, symbolPhaseFindEntity030, symbolPhaseFindEntity031, symbolPhaseFindEntity032,
-    symbolPhaseFindEntity033, symbolPhaseFindEntity034, symbolPhaseFindEntity035, symbolPhaseFindEntity036,
-    symbolPhaseFindEntity037, symbolPhaseFindEntity038, symbolPhaseFindEntity039, symbolPhaseFindEntity040,
-    symbolPhaseFindEntity041, symbolPhaseFindEntity042, symbolPhaseFindEntity043, symbolPhaseFindEntity044,
-    symbolPhaseMs1findEntityId000, symbolPhaseMs1findEntityId001, symbolPhaseMs1findEntityId002, symbolPhaseMs1findEntityId003,
-    symbolPhaseMs1findEntityId004, symbolPhaseMs1findEntityId005, symbolPhaseMs1findEntityId006, symbolPhaseMs1findEntityId007,
-    symbolPhaseMs1findEntityId008, symbolPhaseMs1findEntityId009, symbolPhaseMs1findEntityId010, symbolPhaseMs1findEntityId011,
-    symbolPhaseMs1findEntityId012, symbolPhaseMs1findEntityId013, symbolPhaseMs1findEntityId014, symbolPhaseMs1findEntityId015,
-    symbolPhaseMs1findEntityId016, symbolPhaseMs1findEntityId017;
-#else
-// English Ms1: 59 (recorded multi-target sweep; ue-model-1 moved one before
-// updateEntities; Spanish unchanged).
-extern int symbolPhaseFindEntity014, symbolPhaseFindEntity015, symbolPhaseFindEntity016, symbolPhaseFindEntity017,
-    symbolPhaseFindEntity018, symbolPhaseFindEntity019, symbolPhaseFindEntity020, symbolPhaseFindEntity021,
-    symbolPhaseFindEntity022, symbolPhaseFindEntity023, symbolPhaseFindEntity024, symbolPhaseFindEntity025,
-    symbolPhaseFindEntity026, symbolPhaseFindEntity027, symbolPhaseFindEntity028, symbolPhaseFindEntity029,
-    symbolPhaseFindEntity030, symbolPhaseFindEntity031, symbolPhaseFindEntity032, symbolPhaseFindEntity033,
-    symbolPhaseFindEntity034, symbolPhaseFindEntity035, symbolPhaseFindEntity036, symbolPhaseFindEntity037,
-    symbolPhaseFindEntity038, symbolPhaseFindEntity039, symbolPhaseFindEntity040, symbolPhaseFindEntity041,
-    symbolPhaseFindEntity042, symbolPhaseFindEntity043, symbolPhaseFindEntity044, symbolPhaseMs1findEntityId000,
-    symbolPhaseMs1findEntityId001, symbolPhaseMs1findEntityId002, symbolPhaseMs1findEntityId003, symbolPhaseMs1findEntityId004,
-    symbolPhaseMs1findEntityId005, symbolPhaseMs1findEntityId006, symbolPhaseMs1findEntityId007, symbolPhaseMs1findEntityId008,
-    symbolPhaseMs1findEntityId009, symbolPhaseMs1findEntityId010, symbolPhaseMs1findEntityId011, symbolPhaseMs1findEntityId012,
-    symbolPhaseMs1findEntityId013, symbolPhaseMs1findEntityId014, symbolPhaseMs1findEntityId015, symbolPhaseMs1findEntityId016,
-    symbolPhaseMs1findEntityId017, symbolPhaseMs1findEntityId018, symbolPhaseMs1findEntityId019, symbolPhaseMs1findEntityId020,
-    symbolPhaseMs1findEntityId021, symbolPhaseMs1findEntityId022, symbolPhaseMs1findEntityId023, symbolPhaseMs1findEntityId024,
-    symbolPhaseMs1findEntityId025, symbolPhaseMs1findEntityId026, symbolPhaseMs1findEntityId027;
-#endif
-
 void CDeskcppView::OnTimer(UINT id)
 {
-#if !_SPANISH
-    // Existing unused declarations transferred here; zero credit.
-    // Before/local total stays188; all later phases unchanged.
-    int symbolPhaseLocalTimer00, symbolPhaseLocalTimer01, symbolPhaseLocalTimer02,
-        symbolPhaseLocalTimer03, symbolPhaseLocalTimer04, symbolPhaseLocalTimer05,
-        symbolPhaseLocalTimer06, symbolPhaseLocalTimer07, symbolPhaseLocalTimer08;
-#endif
     int i;
     int zone;
     int oldMode;
@@ -3396,21 +2831,6 @@ void CDeskcppView::OnTimer(UINT id)
     }
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before drawExplosionFrame
-// (replaces the filler <signal.h>; recorded sweep 0..255: 11 leaves the
-// whole TU unchanged).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseMs1findEntityId018, symbolPhaseMs1findEntityId019, symbolPhaseMs1findEntityId020, symbolPhaseMs1findEntityId021,
-    symbolPhaseMs1findEntityId022, symbolPhaseMs1findEntityId023, symbolPhaseMs1findEntityId024, symbolPhaseMs1findEntityId025,
-    symbolPhaseMs1findEntityId026, symbolPhaseMs1findEntityId027, symbolPhaseMs1findEntityId028;
-#else
-extern int symbolPhaseMs1findEntityId028, symbolPhaseMs1findEntityId029, symbolPhaseMs1findEntityId030, symbolPhaseUpdateEntities000,
-    symbolPhaseUpdateEntities001, symbolPhaseUpdateEntities002, symbolPhaseUpdateEntities003, symbolPhaseUpdateEntities004,
-    symbolPhaseUpdateEntities005, symbolPhaseMs1updateEntities000, symbolPhaseMs1updateEntities001;
-#endif
-
 // Probe native extent 244 versus original 222; compiler/layout debt, no padding.
 // Original primary excludes its following switch table; keep genuine native compiler data whole.
 void CDeskcppView::drawExplosionFrame()
@@ -3500,112 +2920,6 @@ int CDeskcppView::objectAt(int dx, int dy, int x, int y)
 // ---- USEEXIT: Indy's DESKCVW opens this group with WORLD.H (already
 // included).
 #include "WORLD.H"
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown further includes (replaces the filler
-// <process.h> + <fcntl.h>; recorded sweep 0..255: 228 leaves the whole TU
-// unchanged).
-// Never referenced, emits no code or storage.
-// Round te-objat-1: 228 -> 201 absorbs objectAt's own symbols.
-#if _SPANISH
-extern int symbolPhaseMs1findEntityId029, symbolPhaseMs1findEntityId030, symbolPhaseUpdateEntities000, symbolPhaseUpdateEntities001,
-    symbolPhaseUpdateEntities002, symbolPhaseUpdateEntities003, symbolPhaseUpdateEntities004, symbolPhaseUpdateEntities005,
-    symbolPhaseMs1updateEntities000, symbolPhaseMs1updateEntities001, symbolPhaseMs1updateEntities002, symbolPhaseMs1updateEntities003,
-    symbolPhaseMs1updateEntities004, symbolPhaseMs1updateEntities005, symbolPhaseMs1updateEntities006, symbolPhaseMs1updateEntities007,
-    symbolPhaseMs1updateEntities008, symbolPhaseMs1updateEntities009, symbolPhaseMs1updateEntities010, symbolPhaseMs1updateEntities011,
-    symbolPhaseMs1updateEntities012, symbolPhaseMs1updateEntities013, symbolPhaseMs1updateEntities014, symbolPhaseMs1updateEntities015,
-    symbolPhaseMs1updateEntities016, symbolPhaseMs1updateEntities017, symbolPhaseMs1updateEntities018, symbolPhaseMs1updateEntities019,
-    symbolPhaseMs1updateEntities020, symbolPhaseMs1updateEntities021, symbolPhaseMs1updateEntities022, symbolPhaseMs1updateEntities023,
-    symbolPhaseMs1updateEntities024, symbolPhaseMs1updateEntities025, symbolPhaseMs1updateEntities026, symbolPhaseMs1updateEntities027,
-    symbolPhaseMs1updateEntities028, symbolPhaseMs1updateEntities029, symbolPhaseMs1updateEntities030, symbolPhaseMs1updateEntities031,
-    symbolPhaseMs1updateEntities032, symbolPhaseMs1updateEntities033, symbolPhaseMs1updateEntities034, symbolPhaseMs1updateEntities035,
-    symbolPhaseMs1updateEntities036, symbolPhaseMs1updateEntities037, symbolPhaseMs1updateEntities038, symbolPhaseMs1updateEntities039,
-    symbolPhaseMs1updateEntities040, symbolPhaseMs1updateEntities041, symbolPhaseMs1updateEntities042, symbolPhaseMs1updateEntities043,
-    symbolPhaseMs1updateEntities044, symbolPhaseMs1updateEntities045, symbolPhaseMs1updateEntities046, symbolPhaseMs1updateEntities047,
-    symbolPhaseMs1updateEntities048, symbolPhaseMs1updateEntities049, symbolPhaseMs1updateEntities050, symbolPhaseMs1updateEntities051,
-    symbolPhaseMs1updateEntities052, symbolPhaseMs1updateEntities053, symbolPhaseMs1updateEntities054, symbolPhaseMs1updateEntities055,
-    symbolPhaseMs1updateEntities056, symbolPhaseMs1updateEntities057, symbolPhaseMs1updateEntities058, symbolPhaseMs1updateEntities059,
-    symbolPhaseMs1updateEntities060, symbolPhaseMs1updateEntities061, symbolPhaseMs1updateEntities062, symbolPhaseMs1updateEntities063,
-    symbolPhaseMs1updateEntities064, symbolPhaseMs1updateEntities065, symbolPhaseMs1updateEntities066, symbolPhaseMs1updateEntities067,
-    symbolPhaseMs1updateEntities068, symbolPhaseMs1updateEntities069, symbolPhaseMs1updateEntities070, symbolPhaseMs1updateEntities071,
-    symbolPhaseMs1updateEntities072, symbolPhaseMs1updateEntities073, symbolPhaseMs1updateEntities074, symbolPhaseMs1updateEntities075,
-    symbolPhaseMs1updateEntities076, symbolPhaseMs1updateEntities077, symbolPhaseMs1updateEntities078, symbolPhaseMs1updateEntities079,
-    symbolPhaseMs1updateEntities080, symbolPhaseMs1updateEntities081, symbolPhaseMs1updateEntities082, symbolPhaseMs1updateEntities083,
-    symbolPhaseMs1updateEntities084, symbolPhaseMs1updateEntities085, symbolPhaseMs1updateEntities086, symbolPhaseMs1updateEntities087,
-    symbolPhaseMs1updateEntities088, symbolPhaseMs1updateEntities089, symbolPhaseMs1updateEntities090, symbolPhaseMs1updateEntities091,
-    symbolPhaseMs1updateEntities092, symbolPhaseMs1updateEntities093, symbolPhaseMs1updateEntities094, symbolPhaseMs1updateEntities095,
-    symbolPhaseMs1updateEntities096, symbolPhaseMs1updateEntities097, symbolPhaseMs1updateEntities098, symbolPhaseMs1updateEntities099,
-    symbolPhaseMs1updateEntities100, symbolPhaseMs1updateEntities101, symbolPhaseMs1updateEntities102, symbolPhaseMs1updateEntities103,
-    symbolPhaseMs1updateEntities104, symbolPhaseMs1updateEntities105, symbolPhaseMs1updateEntities106, symbolPhaseMs1updateEntities107,
-    symbolPhaseMs1updateEntities108, symbolPhaseMs1updateEntities109, symbolPhaseMs1updateEntities110, symbolPhaseMs1updateEntities111,
-    symbolPhaseMs1updateEntities112, symbolPhaseMs1updateEntities113, symbolPhaseMs1updateEntities114, symbolPhaseOnTimer000,
-    symbolPhaseOnTimer001, symbolPhaseOnTimer002, symbolPhaseOnTimer003, symbolPhaseOnTimer004,
-    symbolPhaseOnTimer005, symbolPhaseOnTimer006, symbolPhaseOnTimer007, symbolPhaseOnTimer008,
-    symbolPhaseOnTimer009, symbolPhaseOnTimer010, symbolPhaseOnTimer011, symbolPhaseOnTimer012,
-    symbolPhaseOnTimer013, symbolPhaseOnTimer014, symbolPhaseOnTimer015, symbolPhaseOnTimer016,
-    symbolPhaseOnTimer017, symbolPhaseOnTimer018, symbolPhaseOnTimer019, symbolPhaseOnTimer020,
-    symbolPhaseOnTimer021, symbolPhaseOnTimer022, symbolPhaseOnTimer023, symbolPhaseOnTimer024,
-    symbolPhaseOnTimer025, symbolPhaseOnTimer026, symbolPhaseOnTimer027, symbolPhaseOnTimer028,
-    symbolPhaseOnTimer029, symbolPhaseOnTimer030, symbolPhaseOnTimer031, symbolPhaseOnTimer032,
-    symbolPhaseOnTimer033, symbolPhaseOnTimer034, symbolPhaseOnTimer035, symbolPhaseOnTimer036,
-    symbolPhaseOnTimer037, symbolPhaseOnTimer038, symbolPhaseOnTimer039, symbolPhaseOnTimer040,
-    symbolPhaseOnTimer041, symbolPhaseOnTimer042, symbolPhaseOnTimer043, symbolPhaseOnTimer044,
-    symbolPhaseOnTimer045, symbolPhaseOnTimer046, symbolPhaseOnTimer047, symbolPhaseOnTimer048,
-    symbolPhaseOnTimer049, symbolPhaseOnTimer050, symbolPhaseOnTimer051, symbolPhaseOnTimer052,
-    symbolPhaseOnTimer053, symbolPhaseOnTimer054, symbolPhaseOnTimer055, symbolPhaseOnTimer056,
-    symbolPhaseOnTimer057, symbolPhaseOnTimer058, symbolPhaseOnTimer059, symbolPhaseOnTimer060,
-    symbolPhaseOnTimer061, symbolPhaseOnTimer062, symbolPhaseOnTimer063, symbolPhaseOnTimer064,
-    symbolPhaseOnTimer065, symbolPhaseOnTimer066, symbolPhaseOnTimer067, symbolPhaseOnTimer068,
-    symbolPhaseOnTimer069, symbolPhaseOnTimer070, symbolPhaseOnTimer071, symbolPhaseOnTimer072,
-    symbolPhaseOnTimer073, symbolPhaseOnTimer074, symbolPhaseOnTimer075, symbolPhaseOnTimer076,
-    symbolPhaseOnTimer077;
-#else
-extern int symbolPhaseMs1updateEntities002, symbolPhaseMs1updateEntities003, symbolPhaseMs1updateEntities004, symbolPhaseMs1updateEntities005,
-    symbolPhaseMs1updateEntities006, symbolPhaseMs1updateEntities007, symbolPhaseMs1updateEntities008, symbolPhaseMs1updateEntities009,
-    symbolPhaseMs1updateEntities010, symbolPhaseMs1updateEntities011, symbolPhaseMs1updateEntities012, symbolPhaseMs1updateEntities013,
-    symbolPhaseMs1updateEntities014, symbolPhaseMs1updateEntities015, symbolPhaseMs1updateEntities016, symbolPhaseMs1updateEntities017,
-    symbolPhaseMs1updateEntities018, symbolPhaseMs1updateEntities019, symbolPhaseMs1updateEntities020, symbolPhaseMs1updateEntities021,
-    symbolPhaseMs1updateEntities022, symbolPhaseMs1updateEntities023, symbolPhaseMs1updateEntities024, symbolPhaseMs1updateEntities025,
-    symbolPhaseMs1updateEntities026, symbolPhaseMs1updateEntities027, symbolPhaseMs1updateEntities028, symbolPhaseMs1updateEntities029,
-    symbolPhaseMs1updateEntities030, symbolPhaseMs1updateEntities031, symbolPhaseMs1updateEntities032, symbolPhaseMs1updateEntities033,
-    symbolPhaseMs1updateEntities034, symbolPhaseMs1updateEntities035, symbolPhaseMs1updateEntities036, symbolPhaseMs1updateEntities037,
-    symbolPhaseMs1updateEntities038, symbolPhaseMs1updateEntities039, symbolPhaseMs1updateEntities040, symbolPhaseMs1updateEntities041,
-    symbolPhaseMs1updateEntities042, symbolPhaseMs1updateEntities043, symbolPhaseMs1updateEntities044, symbolPhaseMs1updateEntities045,
-    symbolPhaseMs1updateEntities046, symbolPhaseMs1updateEntities047, symbolPhaseMs1updateEntities048, symbolPhaseMs1updateEntities049,
-    symbolPhaseMs1updateEntities050, symbolPhaseMs1updateEntities051, symbolPhaseMs1updateEntities052, symbolPhaseMs1updateEntities053,
-    symbolPhaseMs1updateEntities054, symbolPhaseMs1updateEntities055, symbolPhaseMs1updateEntities056, symbolPhaseMs1updateEntities057,
-    symbolPhaseMs1updateEntities058, symbolPhaseMs1updateEntities059, symbolPhaseMs1updateEntities060, symbolPhaseMs1updateEntities061,
-    symbolPhaseMs1updateEntities062, symbolPhaseMs1updateEntities063, symbolPhaseMs1updateEntities064, symbolPhaseMs1updateEntities065,
-    symbolPhaseMs1updateEntities066, symbolPhaseMs1updateEntities067, symbolPhaseMs1updateEntities068, symbolPhaseMs1updateEntities069,
-    symbolPhaseMs1updateEntities070, symbolPhaseMs1updateEntities071, symbolPhaseMs1updateEntities072, symbolPhaseMs1updateEntities073,
-    symbolPhaseMs1updateEntities074, symbolPhaseMs1updateEntities075, symbolPhaseMs1updateEntities076, symbolPhaseMs1updateEntities077,
-    symbolPhaseMs1updateEntities078, symbolPhaseMs1updateEntities079, symbolPhaseMs1updateEntities080, symbolPhaseMs1updateEntities081,
-    symbolPhaseMs1updateEntities082, symbolPhaseMs1updateEntities083, symbolPhaseMs1updateEntities084, symbolPhaseMs1updateEntities085,
-    symbolPhaseMs1updateEntities086, symbolPhaseMs1updateEntities087, symbolPhaseMs1updateEntities088, symbolPhaseMs1updateEntities089,
-    symbolPhaseMs1updateEntities090, symbolPhaseMs1updateEntities091, symbolPhaseMs1updateEntities092, symbolPhaseMs1updateEntities093,
-    symbolPhaseMs1updateEntities094, symbolPhaseMs1updateEntities095, symbolPhaseMs1updateEntities096, symbolPhaseMs1updateEntities097,
-    symbolPhaseMs1updateEntities098, symbolPhaseMs1updateEntities099, symbolPhaseMs1updateEntities100, symbolPhaseMs1updateEntities101,
-    symbolPhaseMs1updateEntities102, symbolPhaseMs1updateEntities103, symbolPhaseMs1updateEntities104, symbolPhaseMs1updateEntities105,
-    symbolPhaseMs1updateEntities106, symbolPhaseMs1updateEntities107, symbolPhaseMs1updateEntities108, symbolPhaseMs1updateEntities109,
-    symbolPhaseMs1updateEntities110, symbolPhaseMs1updateEntities111, symbolPhaseMs1updateEntities112, symbolPhaseMs1updateEntities113,
-    symbolPhaseMs1updateEntities114, symbolPhaseOnTimer000, symbolPhaseOnTimer001, symbolPhaseOnTimer002,
-    symbolPhaseOnTimer003, symbolPhaseOnTimer004, symbolPhaseOnTimer005, symbolPhaseOnTimer006,
-    symbolPhaseOnTimer007, symbolPhaseOnTimer008, symbolPhaseOnTimer009, symbolPhaseOnTimer010,
-    symbolPhaseOnTimer011, symbolPhaseOnTimer012, symbolPhaseOnTimer013, symbolPhaseOnTimer014,
-    symbolPhaseOnTimer015, symbolPhaseOnTimer016, symbolPhaseOnTimer017, symbolPhaseOnTimer018,
-    symbolPhaseOnTimer019, symbolPhaseOnTimer020, symbolPhaseOnTimer021, symbolPhaseOnTimer022,
-    symbolPhaseOnTimer023, symbolPhaseOnTimer024, symbolPhaseOnTimer025, symbolPhaseOnTimer026,
-    symbolPhaseOnTimer027, symbolPhaseOnTimer028, symbolPhaseOnTimer029, symbolPhaseOnTimer030,
-    symbolPhaseOnTimer031, symbolPhaseOnTimer032, symbolPhaseOnTimer033, symbolPhaseOnTimer034,
-    symbolPhaseOnTimer035, symbolPhaseOnTimer036, symbolPhaseOnTimer037, symbolPhaseOnTimer038,
-    symbolPhaseOnTimer039, symbolPhaseOnTimer040, symbolPhaseOnTimer041, symbolPhaseOnTimer042,
-    symbolPhaseOnTimer043, symbolPhaseOnTimer044, symbolPhaseOnTimer045, symbolPhaseOnTimer046,
-    symbolPhaseOnTimer047, symbolPhaseOnTimer048, symbolPhaseOnTimer049, symbolPhaseOnTimer050,
-    symbolPhaseOnTimer051, symbolPhaseOnTimer052, symbolPhaseOnTimer053, symbolPhaseOnTimer054,
-    symbolPhaseOnTimer055, symbolPhaseOnTimer056, symbolPhaseOnTimer057, symbolPhaseOnTimer058,
-    symbolPhaseOnTimer059, symbolPhaseOnTimer060, symbolPhaseOnTimer061, symbolPhaseOnTimer062,
-    symbolPhaseOnTimer063, symbolPhaseOnTimer064;
-#endif
 
 int CDeskcppView::useExit(ZoneHotspot *object)
 {
@@ -3709,41 +3023,11 @@ int CDeskcppView::beginZoneTransition(int unused, int zoneIndex)
     return 0;
 }
 
-// Existing document reservations retain the former local enum's five C1 slots.
-extern int symbolPhaseAdjacentTile002, symbolPhaseAdjacentTile003,
-    symbolPhaseAdjacentTile004, symbolPhaseAdjacentTile005, symbolPhaseAdjacentTile006;
 
 // ---- Alternate exit group: no Indy counterpart (Yoda-only X-Wing logic).
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown further declarations (replaces the filler
-// <sys/utime.h>). With all odr-cleanup replacements useAlternateExit needs
-// 28 (recorded paired sweep d=0..255 against the UsePortal block: 28/14 is
-// the smallest exact-preserving shift).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseOnTimer078, symbolPhaseOnTimer079, symbolPhaseOnTimer080, symbolPhaseOnTimer081,
-    symbolPhaseOnTimer082, symbolPhaseOnTimer083, symbolPhaseOnTimer084, symbolPhaseOnTimer085,
-    symbolPhaseOnTimer086, symbolPhaseOnTimer087, symbolPhaseOnTimer088, symbolPhaseOnTimer089,
-    symbolPhaseOnTimer090, symbolPhaseOnTimer091, symbolPhaseOnTimer092, symbolPhaseOnTimer093,
-    symbolPhaseOnTimer094, symbolPhaseOnTimer095, symbolPhaseOnTimer096, symbolPhaseOnTimer097,
-    symbolPhaseOnTimer098, symbolPhaseOnTimer099, symbolPhaseOnTimer100, symbolPhaseOnTimer101,
-    symbolPhaseOnTimer102, symbolPhaseOnTimer103, symbolPhaseOnTimer104, symbolPhaseOnTimer105;
-#else
-// English Ms1: 21 (recorded sweeps; uae-model-1 moved six to usePortal).
-extern int symbolPhaseOnTimer065, symbolPhaseOnTimer066, symbolPhaseOnTimer067, symbolPhaseOnTimer068,
-    symbolPhaseOnTimer069, symbolPhaseOnTimer070, symbolPhaseOnTimer071, symbolPhaseOnTimer072,
-    symbolPhaseOnTimer073, symbolPhaseOnTimer074, symbolPhaseOnTimer075, symbolPhaseOnTimer076,
-    symbolPhaseOnTimer077, symbolPhaseOnTimer078, symbolPhaseOnTimer079, symbolPhaseOnTimer080,
-    symbolPhaseOnTimer081, symbolPhaseOnTimer082, symbolPhaseOnTimer083, symbolPhaseOnTimer084,
-    symbolPhaseOnTimer085;
-#endif
 
 int CDeskcppView::useAlternateExit(ZoneHotspot *object)
 {
-#if !_SPANISH
-    // English Ms1: 16 unused locals (recorded multi-target sweep).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15;
-#endif
     if (object->enabled == 0)
         return 0;
     m_bBusy = 1;
@@ -3829,26 +3113,6 @@ notFound:
     m_bBusy = 0;
     return 0;
 }
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts usePortal at its recorded phase: 14 after the 28-name Alt block
-// keeps Alt + UsePortal = 42 (odr-8 measurement; odr-cleanup paired sweep).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseOnTimer106, symbolPhaseOnTimer107, symbolPhaseOnTimer108, symbolPhaseOnTimer109,
-    symbolPhaseOnTimer110, symbolPhaseOnTimer111, symbolPhaseOnTimer112, symbolPhaseOnTimer113,
-    symbolPhaseOnTimer114, symbolPhaseOnTimer115, symbolPhaseOnTimer116, symbolPhaseOnTimer117,
-    symbolPhaseOnTimer118, symbolPhaseOnTimer119;
-#else
-// English Ms1: 28 (recorded sweeps; six from useAlternateExit; Spanish unchanged).
-extern int symbolPhaseOnTimer086, symbolPhaseOnTimer087, symbolPhaseOnTimer088, symbolPhaseOnTimer089,
-    symbolPhaseOnTimer090, symbolPhaseOnTimer091, symbolPhaseOnTimer092, symbolPhaseOnTimer093,
-    symbolPhaseOnTimer094, symbolPhaseOnTimer095, symbolPhaseOnTimer096, symbolPhaseOnTimer097,
-    symbolPhaseOnTimer098, symbolPhaseOnTimer099, symbolPhaseOnTimer100, symbolPhaseOnTimer101,
-    symbolPhaseOnTimer102, symbolPhaseOnTimer103, symbolPhaseOnTimer104, symbolPhaseOnTimer105,
-    symbolPhaseOnTimer106, symbolPhaseOnTimer107, symbolPhaseOnTimer108, symbolPhaseOnTimer109,
-    symbolPhaseOnTimer110, symbolPhaseOnTimer111, symbolPhaseOnTimer112, symbolPhaseOnTimer113;
-#endif
 
 // Probe native extent 519 versus original 518; compiler-context debt, no padding.
 void CDeskcppView::usePortal(ZoneHotspot *hotspot)
@@ -4000,29 +3264,9 @@ int CDeskcppView::tryExit()
     return result;
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts processCellObjects at its exact phase with two stand-in locals:
-// 3 (round te-2 sweep 0..6 x locals 0..6 after tryExit's Indy for loop).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseOnTimer120, symbolPhaseOnTimer121, symbolPhaseOnTimer122;
-#else
-// English Ms1: 5 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseOnTimer114, symbolPhaseOnTimer115, symbolPhaseOnTimer116, symbolPhaseOnTimer117,
-    symbolPhaseOnTimer118;
-#endif
-
 // Original primary658 excludes trailing compiler-generated switch data.
 void CDeskcppView::processCellObjects()
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-#if _SPANISH
-    int symbolPhaseLocal0, symbolPhaseLocal1;
-#else
-    // English Ms1: 6 unused locals (recorded multi-target sweep).
-int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05;
-#endif
     ZoneHotspot *object;
     int count;
     int actorTileX;
@@ -4122,26 +3366,6 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
     m_bBusy = 0;
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown declarations before drawInformation; round easy-4
-// sweep 1..63 compensated by the Interact block: 14 keeps drawInformation
-// exact at TU-end 45; round te-2 (Indy for loops above) sweep 11..19: 17.
-// Round di-1 (Indy for loop below) keeps 17.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseOnTimer123, symbolPhaseOnTimer124, symbolPhaseOnTimer125, symbolPhaseOnTimer126,
-    symbolPhaseOnTimer127, symbolPhaseOnTimer128, symbolPhaseOnTimer129, symbolPhaseOnTimer130,
-    symbolPhaseOnTimer131, symbolPhaseOnTimer132, symbolPhaseOnTimer133, symbolPhaseOnTimer134,
-    symbolPhaseOnTimer135, symbolPhaseOnTimer136, symbolPhaseOnTimer137, symbolPhaseOnTimer138,
-    symbolPhaseOnTimer139;
-#else
-// English TextOut source-order hypothesis: 13 -> 11 for the two real locals.
-// The measured backend-label correction is at the TU end; Spanish unchanged.
-extern int symbolPhaseOnTimer119, symbolPhaseOnTimer120, symbolPhaseOnTimer121, symbolPhaseOnTimer122,
-    symbolPhaseOnTimer123, symbolPhaseOnTimer124, symbolPhaseOnTimer125, symbolPhaseOnTimer126,
-    symbolPhaseOnTimer127, symbolPhaseOnTimer128, symbolPhaseOnTimer129;
-#endif
-
 void CDeskcppView::drawInformation(CDC *dc)
 {
 #if !_SPANISH
@@ -4226,106 +3450,8 @@ void CDeskcppView::drawInformation(CDC *dc)
     }
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Moves interactAt and classifyInteraction to their measured phase;
-// 132 compensates the ProcessCellObjects block (sum 133, odr-8) and keeps
-// drawInformation at 877/877. Round easy-4: 118 = 132 - 14 compensates the
-// DrawInformation block. Round di-1: 120 = 118 + 2 compensates
-// drawInformation's removed y/index locals. Round ia-cse-1: 119 = 120 - 1
-// compensates interactAt's `index` local (the 17 in-body stand-ins, the
-// arm's -2 and the dropped ClassifyInteraction block 15 cancel). Round
-// ia-arm-1: 117 (recorded stand-in x Interact sweep with the per-arm
-// record lookups). Round ia-head-1: 91 (the recorded sweep selects 123;
-// interactAt responds with period 32, and 91 keeps the compensation
-// small).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseOnTimer140, symbolPhaseOnTimer141, symbolPhaseOnTimer142, symbolPhaseOnTimer143,
-    symbolPhaseOnTimer144, symbolPhaseOnTimer145, symbolPhaseOnTimer146, symbolPhaseOnTimer147,
-    symbolPhaseOnTimer148, symbolPhaseOnTimer149, symbolPhaseOnTimer150, symbolPhaseOnTimer151,
-    symbolPhaseOnTimer152, symbolPhaseOnTimer153, symbolPhaseOnTimer154, symbolPhaseOnTimer155,
-    symbolPhaseOnTimer156, symbolPhaseOnTimer157, symbolPhaseOnTimer158, symbolPhaseOnTimer159,
-    symbolPhaseOnTimer160, symbolPhaseOnTimer161, symbolPhaseOnTimer162, symbolPhaseOnTimer163,
-    symbolPhaseOnTimer164, symbolPhaseOnTimer165, symbolPhaseOnTimer166, symbolPhaseOnTimer167,
-    symbolPhaseOnTimer168, symbolPhaseOnTimer169, symbolPhaseOnTimer170, symbolPhaseOnTimer171,
-    symbolPhaseOnTimer172, symbolPhaseOnTimer173, symbolPhaseOnTimer174, symbolPhaseOnTimer175,
-    symbolPhaseOnTimer176, symbolPhaseOnTimer177, symbolPhaseOnTimer178, symbolPhaseOnTimer179,
-    symbolPhaseOnTimer180, symbolPhaseOnTimer181, symbolPhaseOnTimer182, symbolPhaseOnTimer183,
-    symbolPhaseOnTimer184, symbolPhaseOnTimer185, symbolPhaseMs1OnTimer000, symbolPhaseMs1OnTimer001,
-    symbolPhaseMs1OnTimer002, symbolPhaseMs1OnTimer003, symbolPhaseMs1OnTimer004, symbolPhaseMs1OnTimer005,
-    symbolPhaseMs1OnTimer006, symbolPhaseMs1OnTimer007, symbolPhaseMs1OnTimer008, symbolPhaseMs1OnTimer009,
-    symbolPhaseMs1OnTimer010, symbolPhaseMs1OnTimer011, symbolPhaseMs1OnTimer012, symbolPhaseMs1OnTimer013,
-    symbolPhaseMs1OnTimer014, symbolPhaseMs1OnTimer015, symbolPhaseMs1OnTimer016, symbolPhaseMs1OnTimer017,
-    symbolPhaseMs1OnTimer018, symbolPhaseMs1OnTimer019, symbolPhaseMs1OnTimer020, symbolPhaseMs1OnTimer021,
-    symbolPhaseMs1OnTimer022, symbolPhaseMs1OnTimer023, symbolPhaseMs1OnTimer024, symbolPhaseMs1OnTimer025,
-    symbolPhaseMs1OnTimer026, symbolPhaseMs1OnTimer027, symbolPhaseMs1OnTimer028, symbolPhaseMs1OnTimer029,
-    symbolPhaseMs1OnTimer030, symbolPhaseMs1OnTimer031, symbolPhaseMs1OnTimer032, symbolPhaseMs1OnTimer033,
-    symbolPhaseMs1OnTimer034, symbolPhaseMs1OnTimer035, symbolPhaseMs1OnTimer036, symbolPhaseMs1OnTimer037,
-    symbolPhaseMs1OnTimer038, symbolPhaseMs1OnTimer039, symbolPhaseMs1OnTimer040, symbolPhaseMs1OnTimer041,
-    symbolPhaseMs1OnTimer042, symbolPhaseMs1OnTimer043, symbolPhaseMs1OnTimer044;
-#else
-// English: 130 = 36 + 128 - 34 (round ia-knob-1: with the English source
-// forms in interactAt, the recorded P x K sweep keeps the +128 operand-key
-// effect at -34 with 22 opening stand-ins). Round ia-p128-1: a colour-
-// preserving +128 loads the y parameter before dy, so the prologue `this`
-// reload keeps eax (renamer history); dropItem's English block returns the
-// shift. Spanish unchanged.
-extern int symbolPhaseOnTimer130, symbolPhaseOnTimer131, symbolPhaseOnTimer132, symbolPhaseOnTimer133,
-    symbolPhaseOnTimer134, symbolPhaseOnTimer135, symbolPhaseOnTimer136, symbolPhaseOnTimer137,
-    symbolPhaseOnTimer138, symbolPhaseOnTimer139, symbolPhaseOnTimer140, symbolPhaseOnTimer141,
-    symbolPhaseOnTimer142, symbolPhaseOnTimer143, symbolPhaseOnTimer144, symbolPhaseOnTimer145,
-    symbolPhaseOnTimer146, symbolPhaseOnTimer147, symbolPhaseOnTimer148, symbolPhaseOnTimer149,
-    symbolPhaseOnTimer150, symbolPhaseOnTimer151, symbolPhaseOnTimer152, symbolPhaseOnTimer153,
-    symbolPhaseOnTimer154, symbolPhaseOnTimer155, symbolPhaseOnTimer156, symbolPhaseOnTimer157,
-    symbolPhaseOnTimer158, symbolPhaseOnTimer159, symbolPhaseOnTimer160, symbolPhaseOnTimer161,
-    symbolPhaseOnTimer162, symbolPhaseOnTimer163, symbolPhaseOnTimer164, symbolPhaseOnTimer165,
-    symbolPhaseOnTimer166, symbolPhaseOnTimer167, symbolPhaseOnTimer168, symbolPhaseOnTimer169,
-    symbolPhaseOnTimer170, symbolPhaseOnTimer171, symbolPhaseOnTimer172, symbolPhaseOnTimer173,
-    symbolPhaseOnTimer174, symbolPhaseOnTimer175, symbolPhaseOnTimer176, symbolPhaseOnTimer177,
-    symbolPhaseOnTimer178, symbolPhaseOnTimer179, symbolPhaseOnTimer180, symbolPhaseOnTimer181,
-    symbolPhaseOnTimer182, symbolPhaseOnTimer183, symbolPhaseOnTimer184, symbolPhaseOnTimer185,
-    symbolPhaseMs1OnTimer000, symbolPhaseMs1OnTimer001, symbolPhaseMs1OnTimer002, symbolPhaseMs1OnTimer003,
-    symbolPhaseMs1OnTimer004, symbolPhaseMs1OnTimer005, symbolPhaseMs1OnTimer006, symbolPhaseMs1OnTimer007,
-    symbolPhaseMs1OnTimer008, symbolPhaseMs1OnTimer009, symbolPhaseMs1OnTimer010, symbolPhaseMs1OnTimer011,
-    symbolPhaseMs1OnTimer012, symbolPhaseMs1OnTimer013, symbolPhaseMs1OnTimer014, symbolPhaseMs1OnTimer015,
-    symbolPhaseMs1OnTimer016, symbolPhaseMs1OnTimer017, symbolPhaseMs1OnTimer018, symbolPhaseMs1OnTimer019,
-    symbolPhaseMs1OnTimer020, symbolPhaseMs1OnTimer021, symbolPhaseMs1OnTimer022, symbolPhaseMs1OnTimer023,
-    symbolPhaseMs1OnTimer024, symbolPhaseMs1OnTimer025, symbolPhaseMs1OnTimer026, symbolPhaseMs1OnTimer027,
-    symbolPhaseMs1OnTimer028, symbolPhaseMs1OnTimer029, symbolPhaseMs1OnTimer030, symbolPhaseMs1OnTimer031,
-    symbolPhaseMs1OnTimer032, symbolPhaseMs1OnTimer033, symbolPhaseMs1OnTimer034, symbolPhaseMs1OnTimer035,
-    symbolPhaseMs1OnTimer036, symbolPhaseMs1OnTimer037, symbolPhaseMs1OnTimer038, symbolPhaseMs1OnTimer039,
-    symbolPhaseMs1OnTimer040, symbolPhaseMs1OnTimer041, symbolPhaseMs1OnTimer042, symbolPhaseMs1OnTimer043,
-    symbolPhaseMs1OnTimer044, symbolPhaseMs1OnTimer045, symbolPhaseMs1OnTimer046, symbolPhaseMs1OnTimer047,
-    symbolPhaseMs1OnTimer048, symbolPhaseMs1OnTimer049, symbolPhaseMs1OnTimer050, symbolPhaseMs1OnTimer051,
-    symbolPhaseMs1OnTimer052, symbolPhaseMs1OnTimer053, symbolPhaseMs1OnTimer054, symbolPhaseMs1OnTimer055,
-    symbolPhaseMs1OnTimer056, symbolPhaseMs1OnTimer057, symbolPhaseMs1OnTimer058, symbolPhaseDrawExplosion000,
-    symbolPhaseDrawExplosion001, symbolPhaseDrawExplosion002, symbolPhaseDrawExplosion003, symbolPhaseDrawExplosion004,
-    symbolPhaseDrawExplosion005, symbolPhaseDrawExplosion006, symbolPhaseDrawExplosion007, symbolPhaseDrawExplosion008,
-    symbolPhaseDrawExplosion009, symbolPhaseDrawExplosion010, symbolPhaseUseExit000, symbolPhaseUseExit001,
-    symbolPhaseUseExit002, symbolPhaseUseExit003;
-#endif
-
 void CDeskcppView::interactAt(int x, int y, int dx, int dy)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    // Round ia-cse-1: recorded sweep of 0..31 locals x the Interact block
-    // (-16..+15); 17 selected the original allocation, including its
-    // reload-per-use of `this` (68 frame references). Round ia-arm-1: the
-    // per-arm record lookups below need 12 (recorded n x k sweep). Round
-    // ia-head-1: 11 with Indy's selectedTile head (sweep 0..31 x Interact
-    // 105..135; only 11 keeps the reload regime).
-    // English context: before/local/following 51/28/52; Spanish 91/11/29.
-#if _SPANISH
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03,
-        symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07,
-        symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10
-        ;
-#else
-    // English: 22 unused locals (round ia-knob-1: recorded sweep of 0..31
-    // locals x the Interact block -6..+6 with the English source forms below).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15, symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19, symbolPhaseLocal20, symbolPhaseLocal21;
-#endif
     // Source form (round ia-head-1, as in Indy's interactAt): the selected
     // tile is read once, and the column is read before the row. Round
     // ia-exact-1: C-style declaration block with the statements in Indy's
@@ -4621,53 +3747,6 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
 
 // Spanish primary1280 excludes following switch tables. English primary1337
 // and its three owned tables/lookup data span1629; retain every native byte.
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Round ia-arm-1: restores classifyInteraction's and every later
-// function's symbol phase. Round ia-head-1: 27 = 1 + 26 compensates the
-// Interact block (-26), the dropped stand-in and selectedTile. Round
-// ia-exact-1: 29 compensates the two cast front-end symbols that the
-// single record and text lookups no longer create.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseMs1OnTimer045, symbolPhaseMs1OnTimer046, symbolPhaseMs1OnTimer047, symbolPhaseMs1OnTimer048,
-    symbolPhaseMs1OnTimer049, symbolPhaseMs1OnTimer050, symbolPhaseMs1OnTimer051, symbolPhaseMs1OnTimer052,
-    symbolPhaseMs1OnTimer053, symbolPhaseMs1OnTimer054, symbolPhaseMs1OnTimer055, symbolPhaseMs1OnTimer056,
-    symbolPhaseMs1OnTimer057, symbolPhaseMs1OnTimer058, symbolPhaseDrawExplosion000, symbolPhaseDrawExplosion001,
-    symbolPhaseDrawExplosion002, symbolPhaseDrawExplosion003, symbolPhaseDrawExplosion004, symbolPhaseDrawExplosion005,
-    symbolPhaseDrawExplosion006, symbolPhaseDrawExplosion007, symbolPhaseDrawExplosion008, symbolPhaseDrawExplosion009,
-    symbolPhaseDrawExplosion010, symbolPhaseUseExit000, symbolPhaseUseExit001, symbolPhaseUseExit002,
-    symbolPhaseUseExit003;
-#else
-// English: 96 = 79 + 17 (round ia-knob-1: returns interactAt's English
-// source forms, 22 opening stand-ins and its -34 block; recorded whole-TU
-// sweep -40..+40 leaves every DESKCVW function exact only at +17). Before:
-// 79 (Ms1 50 plus 30 for the interactAt context change, less the per-arm
-// objective lookup's front-end cast symbol; Spanish unchanged).
-extern int symbolPhaseUseExit004, symbolPhaseUseExit005, symbolPhaseUseExit006, symbolPhaseUseExit007,
-    symbolPhaseUseExit008, symbolPhaseUseExit009, symbolPhaseUseExit010, symbolPhaseUseExit011,
-    symbolPhaseUseExit012, symbolPhaseUseExit013, symbolPhaseUseExit014, symbolPhaseUseExit015,
-    symbolPhaseUseExit016, symbolPhaseUseExit017, symbolPhaseUseExit018, symbolPhaseUseExit019,
-    symbolPhaseUseExit020, symbolPhaseUseExit021, symbolPhaseUseExit022, symbolPhaseUseExit023,
-    symbolPhaseUseExit024, symbolPhaseUseExit025, symbolPhaseUseExit026, symbolPhaseUseExit027,
-    symbolPhaseUseExit028, symbolPhaseUseExit029, symbolPhaseUseExit030, symbolPhaseUseExit031,
-    symbolPhaseUseExit032, symbolPhaseUseExit033, symbolPhaseUseExit034, symbolPhaseUseExit035,
-    symbolPhaseUseExit036, symbolPhaseUseExit037, symbolPhaseUseExit038, symbolPhaseUseExit039,
-    symbolPhaseUseExit040, symbolPhaseUseExit041, symbolPhaseUseExit042, symbolPhaseUseExit043,
-    symbolPhaseUseExit044, symbolPhaseUseExit045, symbolPhaseUseExit046, symbolPhaseUseExit047,
-    symbolPhaseUseExit048, symbolPhaseUseExit049, symbolPhaseUseExit050, symbolPhaseUseExit051,
-    symbolPhaseUseExit052, symbolPhaseUseExit053, symbolPhaseUseExit054, symbolPhaseUseExit055,
-    symbolPhaseUseExit056, symbolPhaseUseExit057, symbolPhaseUseExit058, symbolPhaseUseExit059,
-    symbolPhaseUseExit060, symbolPhaseUseExit061, symbolPhaseUseExit062, symbolPhaseUseExit063,
-    symbolPhaseUseExit064, symbolPhaseUseExit065, symbolPhaseUseExit066, symbolPhaseUseExit067,
-    symbolPhaseUseExit068, symbolPhaseUseExit069, symbolPhaseUseExit070, symbolPhaseUseExit071,
-    symbolPhaseUseExit072, symbolPhaseUseExit073, symbolPhaseUseExit074, symbolPhaseUseExit075,
-    symbolPhaseUseExit076, symbolPhaseUseExit077, symbolPhaseUseExit078, symbolPhaseUseExit079,
-    symbolPhaseUseExit080, symbolPhaseUseExit081, symbolPhaseUseExit082, symbolPhaseUseExit083,
-    symbolPhaseUseExit084, symbolPhaseUseExit085, symbolPhaseUseExit086, symbolPhaseUseExit087,
-    symbolPhaseUseExit088, symbolPhaseUseExit089, symbolPhaseUseExit090, symbolPhaseUseExit091,
-    symbolPhaseUseExit092, symbolPhaseUseExit093, symbolPhaseUseExit094, symbolPhaseUseExit095,
-    symbolPhaseUseExit096, symbolPhaseUseExit097, symbolPhaseUseExit098, symbolPhaseUseExit099;
-#endif
 
 int CDeskcppView::classifyInteraction(int x, int y)
 {
@@ -4698,9 +3777,6 @@ int CDeskcppView::classifyInteraction(int x, int y)
     if (m_pState->actorX / TILE_PIXEL_SIZE == x && m_pState->actorY / TILE_PIXEL_SIZE == y)
         return 14;
     int tile = m_pState->activeZone->cell(x, y, 1);
-#if !_SPANISH
-    // English tests overlay, then ground, then reads overlay again.
-#endif
     if (tile < 0)
 #if _SPANISH
     {
@@ -4776,102 +3852,9 @@ int CDeskcppView::classifyInteraction(int x, int y)
     return -1;
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Moves dropItem to +736 (unchanged there; -2..-11 elsewhere).
-// Round dri-2: 227 -> 235 with dropItem's in-body stand-ins 14 -> 6
-// (recorded sweeps: Drop shift -16..15 x locals 0..31, and Drop 0..255 at
-// locals 6 and 14); dropItem 3169 -> 3175 with the explicit 514 cleanup.
-// English: 198 before, 25 locals, 236 following; compensate the classifier's
-// three additional front-end symbols. Spanish retains 235/4/223.
-// Round ia-p128-1: English 205 -> 77 returns interactAt's +128 shift, so
-// dropItem and every later function keep their phase (recorded whole-TU
-// plan: only interactAt changes).
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseUseExit004, symbolPhaseUseExit005, symbolPhaseUseExit006, symbolPhaseUseExit007,
-    symbolPhaseUseExit008, symbolPhaseUseExit009, symbolPhaseUseExit010, symbolPhaseUseExit011,
-    symbolPhaseUseExit012, symbolPhaseUseExit013, symbolPhaseUseExit014, symbolPhaseUseExit015,
-    symbolPhaseUseExit016, symbolPhaseUseExit017, symbolPhaseUseExit018, symbolPhaseUseExit019,
-    symbolPhaseUseExit020, symbolPhaseUseExit021, symbolPhaseUseExit022, symbolPhaseUseExit023,
-    symbolPhaseUseExit024, symbolPhaseUseExit025, symbolPhaseUseExit026, symbolPhaseUseExit027,
-    symbolPhaseUseExit028, symbolPhaseUseExit029, symbolPhaseUseExit030, symbolPhaseUseExit031,
-    symbolPhaseUseExit032, symbolPhaseUseExit033, symbolPhaseUseExit034, symbolPhaseUseExit035,
-    symbolPhaseUseExit036, symbolPhaseUseExit037, symbolPhaseUseExit038, symbolPhaseUseExit039,
-    symbolPhaseUseExit040, symbolPhaseUseExit041, symbolPhaseUseExit042, symbolPhaseUseExit043,
-    symbolPhaseUseExit044, symbolPhaseUseExit045, symbolPhaseUseExit046, symbolPhaseUseExit047,
-    symbolPhaseUseExit048, symbolPhaseUseExit049, symbolPhaseUseExit050, symbolPhaseUseExit051,
-    symbolPhaseUseExit052, symbolPhaseUseExit053, symbolPhaseUseExit054, symbolPhaseUseExit055,
-    symbolPhaseUseExit056, symbolPhaseUseExit057, symbolPhaseUseExit058, symbolPhaseUseExit059,
-    symbolPhaseUseExit060, symbolPhaseUseExit061, symbolPhaseUseExit062, symbolPhaseUseExit063,
-    symbolPhaseUseExit064, symbolPhaseUseExit065, symbolPhaseUseExit066, symbolPhaseUseExit067,
-    symbolPhaseUseExit068, symbolPhaseUseExit069, symbolPhaseUseExit070, symbolPhaseUseExit071,
-    symbolPhaseUseExit072, symbolPhaseUseExit073, symbolPhaseUseExit074, symbolPhaseUseExit075,
-    symbolPhaseUseExit076, symbolPhaseUseExit077, symbolPhaseUseExit078, symbolPhaseUseExit079,
-    symbolPhaseUseExit080, symbolPhaseUseExit081, symbolPhaseUseExit082, symbolPhaseUseExit083,
-    symbolPhaseUseExit084, symbolPhaseUseExit085, symbolPhaseUseExit086, symbolPhaseUseExit087,
-    symbolPhaseUseExit088, symbolPhaseUseExit089, symbolPhaseUseExit090, symbolPhaseUseExit091,
-    symbolPhaseUseExit092, symbolPhaseUseExit093, symbolPhaseUseExit094, symbolPhaseUseExit095,
-    symbolPhaseUseExit096, symbolPhaseUseExit097, symbolPhaseUseExit098, symbolPhaseUseExit099,
-    symbolPhaseUseExit100, symbolPhaseUseExit101, symbolPhaseUseExit102, symbolPhaseUseExit103,
-#else
-extern int symbolPhaseUseExit100, symbolPhaseUseExit101, symbolPhaseUseExit102, symbolPhaseUseExit103,
-#endif
-    symbolPhaseUseExit104, symbolPhaseUseExit105, symbolPhaseUseExit106, symbolPhaseUseExit107,
-    symbolPhaseUseExit108, symbolPhaseUseExit109, symbolPhaseUseExit110, symbolPhaseUseExit111,
-    symbolPhaseUseExit112, symbolPhaseUseExit113, symbolPhaseUseExit114, symbolPhaseUseExit115,
-    symbolPhaseUseExit116, symbolPhaseUseExit117, symbolPhaseUseExit118, symbolPhaseUseExit119,
-    symbolPhaseUseExit120, symbolPhaseUseExit121, symbolPhaseUseExit122, symbolPhaseUseExit123,
-    symbolPhaseUseExit124, symbolPhaseUseExit125, symbolPhaseUseExit126, symbolPhaseUseExit127,
-    symbolPhaseUseExit128, symbolPhaseUseExit129, symbolPhaseUseExit130, symbolPhaseUseExit131,
-    symbolPhaseUseExit132, symbolPhaseUseExit133, symbolPhaseUseExit134, symbolPhaseUseExit135,
-    symbolPhaseUseExit136, symbolPhaseUseExit137, symbolPhaseUseExit138, symbolPhaseUseExit139,
-    symbolPhaseUseExit140, symbolPhaseUseExit141, symbolPhaseUseExit142, symbolPhaseUseExit143,
-    symbolPhaseUseExit144, symbolPhaseUseExit145, symbolPhaseUseExit146, symbolPhaseUseExit147,
-    symbolPhaseUseExit148, symbolPhaseUseExit149, symbolPhaseUseExit150, symbolPhaseUseExit151,
-    symbolPhaseUseExit152, symbolPhaseUseExit153, symbolPhaseUseExit154, symbolPhaseUseExit155,
-    symbolPhaseUseExit156, symbolPhaseUseExit157, symbolPhaseUseExit158, symbolPhaseUseExit159,
-    symbolPhaseUseExit160, symbolPhaseUseExit161, symbolPhaseUseExit162, symbolPhaseUseExit163,
-    symbolPhaseUseExit164, symbolPhaseUseExit165, symbolPhaseUseExit166, symbolPhaseUseExit167,
-    symbolPhaseUseExit168, symbolPhaseUseExit169, symbolPhaseUseExit170, symbolPhaseUseExit171,
-    symbolPhaseUseExit172, symbolPhaseUseExit173, symbolPhaseUseExit174, symbolPhaseUseExit175,
-#if _SPANISH
-    symbolPhaseUseExit176, symbolPhaseUseExit177, symbolPhaseUseExit178, symbolPhaseUseExit179,
-    symbolPhaseUseExit180, symbolPhaseUseExit181, symbolPhaseUseExit182, symbolPhaseUseExit183,
-    symbolPhaseUseExit184, symbolPhaseUseExit185, symbolPhaseUseExit186, symbolPhaseUseExit187,
-    symbolPhaseUseExit188, symbolPhaseUseExit189, symbolPhaseUseExit190, symbolPhaseUseExit191,
-    symbolPhaseUseExit192, symbolPhaseUseExit193, symbolPhaseUseExit194, symbolPhaseUseExit195,
-    symbolPhaseUseExit196, symbolPhaseUseExit197, symbolPhaseUseExit198, symbolPhaseUseExit199,
-    symbolPhaseUseExit200, symbolPhaseAlt000, symbolPhaseAlt001, symbolPhaseAlt002,
-    symbolPhaseAlt003, symbolPhaseAlt004, symbolPhaseAlt005, symbolPhaseAlt006,
-    symbolPhaseAlt007, symbolPhaseAlt008, symbolPhaseAlt009, symbolPhaseAlt010,
-    symbolPhaseAlt011, symbolPhaseAlt012, symbolPhaseAlt013, symbolPhaseAlt014,
-    symbolPhaseAlt015, symbolPhaseAlt016, symbolPhaseAlt017, symbolPhaseAlt018,
-    symbolPhaseAlt019, symbolPhaseAlt020, symbolPhaseAlt021, symbolPhaseAlt022,
-    symbolPhaseAlt023, symbolPhaseAlt024, symbolPhaseAlt025, symbolPhaseAlt026,
-    symbolPhaseAlt027, symbolPhaseMs1useAlternateExit000, symbolPhaseMs1useAlternateExit001, symbolPhaseMs1useAlternateExit002,
-    symbolPhaseMs1useAlternateExit003, symbolPhaseMs1useAlternateExit004, symbolPhaseMs1useAlternateExit005, symbolPhaseMs1useAlternateExit006,
-    symbolPhaseMs1useAlternateExit007, symbolPhaseMs1useAlternateExit008, symbolPhaseMs1useAlternateExit009;
-#else
-    symbolPhaseUseExit176;
-#endif
-
 #define DROP_CELL (m_pState->worldCells[row][column])
 void CDeskcppView::dropItem(int x, int y, Tile *item)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    // Recorded sweep 0..31 with the reload if/else form: 14 gives 3164/3212.
-    // Round dri-2 (explicit 514 cleanup, Drop block 235): 6 gives 3175/3212.
-    // Round dp-1: 6 -> 4; textX/textY below are two of those declarations.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3
-#if !_SPANISH
-        , symbolPhaseLocal4, symbolPhaseLocal5, symbolPhaseLocal6, symbolPhaseLocal7,
-        symbolPhaseLocal8, symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11,
-        symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15,
-        symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19
-#endif
-        ;
     // Source-form hypothesis (round dp-1): the completion-text coordinates go through locals.
     int textX;
     int textY;
@@ -5284,137 +4267,6 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
 }
 #undef DROP_CELL
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Moves animateTransition and every later function to its recorded phase.
-// odr-cleanup: 205 -> 237 with animateTransition's in-body locals 14 -> 7
-// (recorded sweep: locals 0..31 x Anim shift 0..224 step 32 against the
-// Comp block); animateTransition 898 -> 902. Round easy-4: the locals
-// go to 0 and animateTransition becomes exact through the TU-end block.
-// Round lbu-1: 237 -> 221 compensates dropItem's two reload if/else forms
-// (+2) and its 14 in-body locals, keeping every later phase.
-// Round dri-2: 221 -> 223 with the TU-end block 45 -> 43 (recorded grid:
-// Anim 220..227 x TU-end 38..51) after dropItem's explicit 514 cleanup
-// (one label fewer, one inline ReleaseDC more) and the Drop/local moves.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseMs1useAlternateExit010, symbolPhaseMs1useAlternateExit011, symbolPhaseMs1useAlternateExit012, symbolPhaseMs1useAlternateExit013,
-    symbolPhaseMs1useAlternateExit014, symbolPhaseMs1useAlternateExit015, symbolPhaseMs1useAlternateExit016, symbolPhaseMs1useAlternateExit017,
-    symbolPhaseMs1useAlternateExit018, symbolPhaseMs1useAlternateExit019, symbolPhaseMs1useAlternateExit020, symbolPhaseUsePortal000,
-    symbolPhaseUsePortal001, symbolPhaseUsePortal002, symbolPhaseUsePortal003, symbolPhaseUsePortal004,
-    symbolPhaseUsePortal005, symbolPhaseUsePortal006, symbolPhaseUsePortal007, symbolPhaseUsePortal008,
-    symbolPhaseUsePortal009, symbolPhaseUsePortal010, symbolPhaseUsePortal011, symbolPhaseUsePortal012,
-    symbolPhaseUsePortal013, symbolPhaseMs1usePortal000, symbolPhaseMs1usePortal001, symbolPhaseMs1usePortal002,
-    symbolPhaseMs1usePortal003, symbolPhaseMs1usePortal004, symbolPhaseMs1usePortal005, symbolPhaseMs1usePortal006,
-    symbolPhaseMs1usePortal007, symbolPhaseMs1usePortal008, symbolPhaseMs1usePortal009, symbolPhaseMs1usePortal010,
-    symbolPhaseMs1usePortal011, symbolPhaseMs1usePortal012, symbolPhaseMs1usePortal013, symbolPhaseMs1usePortal014,
-    symbolPhaseMs1usePortal015, symbolPhaseMs1usePortal016, symbolPhaseMs1usePortal017, symbolPhaseMs1usePortal018,
-    symbolPhaseMs1usePortal019, symbolPhaseMs1usePortal020, symbolPhaseMs1usePortal021, symbolPhaseMs1usePortal022,
-    symbolPhaseMs1usePortal023, symbolPhaseMs1usePortal024, symbolPhaseMs1usePortal025, symbolPhaseMs1usePortal026,
-    symbolPhaseMs1usePortal027, symbolPhaseProcessCellObjects000, symbolPhaseProcessCellObjects001, symbolPhaseProcessCellObjects002,
-    symbolPhaseMs1processCellObjects000, symbolPhaseMs1processCellObjects001, symbolPhaseMs1processCellObjects002, symbolPhaseMs1processCellObjects003,
-    symbolPhaseMs1processCellObjects004, symbolPhaseDrawInformation000, symbolPhaseDrawInformation001, symbolPhaseDrawInformation002,
-    symbolPhaseDrawInformation003, symbolPhaseDrawInformation004, symbolPhaseDrawInformation005, symbolPhaseDrawInformation006,
-    symbolPhaseDrawInformation007, symbolPhaseDrawInformation008, symbolPhaseDrawInformation009, symbolPhaseDrawInformation010,
-    symbolPhaseDrawInformation011, symbolPhaseDrawInformation012, symbolPhaseDrawInformation013, symbolPhaseDrawInformation014,
-    symbolPhaseDrawInformation015, symbolPhaseDrawInformation016, symbolPhaseMs1drawInformation000, symbolPhaseMs1drawInformation001,
-    symbolPhaseMs1drawInformation002, symbolPhaseMs1drawInformation003, symbolPhaseMs1drawInformation004, symbolPhaseMs1drawInformation005,
-    symbolPhaseMs1drawInformation006, symbolPhaseMs1drawInformation007, symbolPhaseMs1drawInformation008, symbolPhaseMs1drawInformation009,
-    symbolPhaseMs1drawInformation010, symbolPhaseInteract000, symbolPhaseInteract001, symbolPhaseInteract002,
-    symbolPhaseInteract003, symbolPhaseInteract004, symbolPhaseInteract005, symbolPhaseInteract006,
-    symbolPhaseInteract007, symbolPhaseInteract008, symbolPhaseInteract009, symbolPhaseInteract010,
-    symbolPhaseInteract011, symbolPhaseInteract012, symbolPhaseInteract013, symbolPhaseInteract014,
-    symbolPhaseInteract015, symbolPhaseInteract016, symbolPhaseInteract017, symbolPhaseInteract018,
-    symbolPhaseInteract019, symbolPhaseInteract020, symbolPhaseInteract021, symbolPhaseInteract022,
-    symbolPhaseInteract023, symbolPhaseInteract024, symbolPhaseInteract025, symbolPhaseInteract026,
-    symbolPhaseInteract027, symbolPhaseInteract028, symbolPhaseInteract029, symbolPhaseInteract030,
-    symbolPhaseInteract031, symbolPhaseInteract032, symbolPhaseInteract033, symbolPhaseInteract034,
-    symbolPhaseInteract035, symbolPhaseInteract036, symbolPhaseInteract037, symbolPhaseInteract038,
-    symbolPhaseInteract039, symbolPhaseInteract040, symbolPhaseInteract041, symbolPhaseInteract042,
-    symbolPhaseInteract043, symbolPhaseInteract044, symbolPhaseInteract045, symbolPhaseInteract046,
-    symbolPhaseInteract047, symbolPhaseInteract048, symbolPhaseInteract049, symbolPhaseInteract050,
-    symbolPhaseInteract051, symbolPhaseInteract052, symbolPhaseInteract053, symbolPhaseInteract054,
-    symbolPhaseInteract055, symbolPhaseInteract056, symbolPhaseInteract057, symbolPhaseInteract058,
-    symbolPhaseInteract059, symbolPhaseInteract060, symbolPhaseInteract061, symbolPhaseInteract062,
-    symbolPhaseInteract063, symbolPhaseInteract064, symbolPhaseInteract065, symbolPhaseInteract066,
-    symbolPhaseInteract067, symbolPhaseInteract068, symbolPhaseInteract069, symbolPhaseInteract070,
-    symbolPhaseInteract071, symbolPhaseInteract072, symbolPhaseInteract073, symbolPhaseInteract074,
-    symbolPhaseInteract075, symbolPhaseInteract076, symbolPhaseInteract077, symbolPhaseInteract078,
-    symbolPhaseInteract079, symbolPhaseInteract080, symbolPhaseInteract081, symbolPhaseInteract082,
-    symbolPhaseInteract083, symbolPhaseInteract084, symbolPhaseInteract085, symbolPhaseInteract086,
-    symbolPhaseInteract087, symbolPhaseInteract088, symbolPhaseInteract089, symbolPhaseInteract090,
-    symbolPhaseMs1interactAt000, symbolPhaseMs1interactAt001, symbolPhaseMs1interactAt002, symbolPhaseMs1interactAt003,
-    symbolPhaseMs1interactAt004, symbolPhaseMs1interactAt005, symbolPhaseMs1interactAt006, symbolPhaseMs1interactAt007,
-    symbolPhaseMs1interactAt008, symbolPhaseMs1interactAt009, symbolPhaseMs1interactAt010, symbolPhaseMs1interactAt011,
-    symbolPhaseMs1interactAt012, symbolPhaseMs1interactAt013, symbolPhaseMs1interactAt014, symbolPhaseMs1interactAt015,
-    symbolPhaseMs1interactAt016, symbolPhaseMs1interactAt017, symbolPhaseMs1interactAt018, symbolPhaseMs1interactAt019,
-    symbolPhaseMs1interactAt020, symbolPhaseMs1interactAt021, symbolPhaseMs1interactAt022, symbolPhaseMs1interactAt023,
-    symbolPhaseMs1interactAt024, symbolPhaseMs1interactAt025, symbolPhaseMs1interactAt026, symbolPhaseMs1interactAt027,
-    symbolPhaseMs1interactAt028, symbolPhaseMs1interactAt029, symbolPhaseMs1interactAt030, symbolPhaseMs1interactAt031,
-    symbolPhaseMs1interactAt032, symbolPhaseMs1interactAt033, symbolPhaseMs1interactAt034, symbolPhaseMs1interactAt035,
-    symbolPhaseMs1interactAt036, symbolPhaseMs1interactAt037, symbolPhaseMs1interactAt038, symbolPhaseMs1interactAt039,
-    symbolPhaseMs1interactAt040, symbolPhaseMs1interactAt041, symbolPhaseMs1interactAt042;
-#else
-extern int symbolPhaseUseExit177, symbolPhaseUseExit178, symbolPhaseUseExit179, symbolPhaseUseExit180,
-    symbolPhaseUseExit181, symbolPhaseUseExit182, symbolPhaseUseExit183, symbolPhaseUseExit184,
-    symbolPhaseUseExit185, symbolPhaseUseExit186, symbolPhaseUseExit187, symbolPhaseUseExit188,
-    symbolPhaseUseExit189, symbolPhaseUseExit190, symbolPhaseUseExit191, symbolPhaseUseExit192,
-    symbolPhaseUseExit193, symbolPhaseUseExit194, symbolPhaseUseExit195, symbolPhaseUseExit196,
-    symbolPhaseUseExit197, symbolPhaseUseExit198, symbolPhaseUseExit199, symbolPhaseUseExit200,
-    symbolPhaseAlt000, symbolPhaseAlt001, symbolPhaseAlt002, symbolPhaseAlt003,
-    symbolPhaseAlt004, symbolPhaseAlt005, symbolPhaseAlt006, symbolPhaseAlt007,
-    symbolPhaseAlt008, symbolPhaseAlt009, symbolPhaseAlt010, symbolPhaseAlt011,
-    symbolPhaseAlt012, symbolPhaseAlt013, symbolPhaseAlt014, symbolPhaseAlt015,
-    symbolPhaseAlt016, symbolPhaseAlt017, symbolPhaseAlt018, symbolPhaseAlt019,
-    symbolPhaseAlt020, symbolPhaseAlt021, symbolPhaseAlt022, symbolPhaseAlt023,
-    symbolPhaseAlt024, symbolPhaseAlt025, symbolPhaseAlt026, symbolPhaseAlt027,
-    symbolPhaseMs1useAlternateExit000, symbolPhaseMs1useAlternateExit001, symbolPhaseMs1useAlternateExit002, symbolPhaseMs1useAlternateExit003,
-    symbolPhaseMs1useAlternateExit004, symbolPhaseMs1useAlternateExit005, symbolPhaseMs1useAlternateExit006, symbolPhaseMs1useAlternateExit007,
-    symbolPhaseMs1useAlternateExit008, symbolPhaseMs1useAlternateExit009, symbolPhaseMs1useAlternateExit010, symbolPhaseMs1useAlternateExit011,
-    symbolPhaseMs1useAlternateExit012, symbolPhaseMs1useAlternateExit013, symbolPhaseMs1useAlternateExit014, symbolPhaseMs1useAlternateExit015,
-    symbolPhaseMs1useAlternateExit016, symbolPhaseMs1useAlternateExit017, symbolPhaseMs1useAlternateExit018, symbolPhaseMs1useAlternateExit019,
-    symbolPhaseMs1useAlternateExit020, symbolPhaseUsePortal000, symbolPhaseUsePortal001, symbolPhaseUsePortal002,
-    symbolPhaseUsePortal003, symbolPhaseUsePortal004, symbolPhaseUsePortal005, symbolPhaseUsePortal006,
-    symbolPhaseUsePortal007, symbolPhaseUsePortal008, symbolPhaseUsePortal009, symbolPhaseUsePortal010,
-    symbolPhaseUsePortal011, symbolPhaseUsePortal012, symbolPhaseUsePortal013, symbolPhaseMs1usePortal000,
-    symbolPhaseMs1usePortal001, symbolPhaseMs1usePortal002, symbolPhaseMs1usePortal003, symbolPhaseMs1usePortal004,
-    symbolPhaseMs1usePortal005, symbolPhaseMs1usePortal006, symbolPhaseMs1usePortal007, symbolPhaseMs1usePortal008,
-    symbolPhaseMs1usePortal009, symbolPhaseMs1usePortal010, symbolPhaseMs1usePortal011, symbolPhaseMs1usePortal012,
-    symbolPhaseMs1usePortal013, symbolPhaseMs1usePortal014, symbolPhaseMs1usePortal015, symbolPhaseMs1usePortal016,
-    symbolPhaseMs1usePortal017, symbolPhaseMs1usePortal018, symbolPhaseMs1usePortal019, symbolPhaseMs1usePortal020,
-    symbolPhaseMs1usePortal021, symbolPhaseMs1usePortal022, symbolPhaseMs1usePortal023, symbolPhaseMs1usePortal024,
-    symbolPhaseMs1usePortal025, symbolPhaseMs1usePortal026, symbolPhaseMs1usePortal027, symbolPhaseProcessCellObjects000,
-    symbolPhaseProcessCellObjects001, symbolPhaseProcessCellObjects002, symbolPhaseMs1processCellObjects000, symbolPhaseMs1processCellObjects001,
-    symbolPhaseMs1processCellObjects002, symbolPhaseMs1processCellObjects003, symbolPhaseMs1processCellObjects004, symbolPhaseDrawInformation000,
-    symbolPhaseDrawInformation001, symbolPhaseDrawInformation002, symbolPhaseDrawInformation003, symbolPhaseDrawInformation004,
-    symbolPhaseDrawInformation005, symbolPhaseDrawInformation006, symbolPhaseDrawInformation007, symbolPhaseDrawInformation008,
-    symbolPhaseDrawInformation009, symbolPhaseDrawInformation010, symbolPhaseDrawInformation011, symbolPhaseDrawInformation012,
-    symbolPhaseDrawInformation013, symbolPhaseDrawInformation014, symbolPhaseDrawInformation015, symbolPhaseDrawInformation016,
-    symbolPhaseMs1drawInformation000, symbolPhaseMs1drawInformation001, symbolPhaseMs1drawInformation002, symbolPhaseMs1drawInformation003,
-    symbolPhaseMs1drawInformation004, symbolPhaseMs1drawInformation005, symbolPhaseMs1drawInformation006, symbolPhaseMs1drawInformation007,
-    symbolPhaseMs1drawInformation008, symbolPhaseMs1drawInformation009, symbolPhaseMs1drawInformation010, symbolPhaseInteract000,
-    symbolPhaseInteract001, symbolPhaseInteract002, symbolPhaseInteract003, symbolPhaseInteract004,
-    symbolPhaseInteract005, symbolPhaseInteract006, symbolPhaseInteract007, symbolPhaseInteract008,
-    symbolPhaseInteract009, symbolPhaseInteract010, symbolPhaseInteract011, symbolPhaseInteract012,
-    symbolPhaseInteract013, symbolPhaseInteract014, symbolPhaseInteract015, symbolPhaseInteract016,
-    symbolPhaseInteract017, symbolPhaseInteract018, symbolPhaseInteract019, symbolPhaseInteract020,
-    symbolPhaseInteract021, symbolPhaseInteract022, symbolPhaseInteract023, symbolPhaseInteract024,
-    symbolPhaseInteract025, symbolPhaseInteract026, symbolPhaseInteract027, symbolPhaseInteract028,
-    symbolPhaseInteract029, symbolPhaseInteract030, symbolPhaseInteract031, symbolPhaseInteract032,
-    symbolPhaseInteract033, symbolPhaseInteract034, symbolPhaseInteract035, symbolPhaseInteract036,
-    symbolPhaseInteract037, symbolPhaseInteract038, symbolPhaseInteract039, symbolPhaseInteract040,
-    symbolPhaseInteract041, symbolPhaseInteract042, symbolPhaseInteract043, symbolPhaseInteract044,
-    symbolPhaseInteract045, symbolPhaseInteract046, symbolPhaseInteract047, symbolPhaseInteract048,
-    symbolPhaseInteract049, symbolPhaseInteract050, symbolPhaseInteract051, symbolPhaseInteract052,
-    symbolPhaseInteract053, symbolPhaseInteract054, symbolPhaseInteract055, symbolPhaseInteract056,
-    symbolPhaseInteract057, symbolPhaseInteract058, symbolPhaseInteract059, symbolPhaseInteract060,
-    symbolPhaseInteract061, symbolPhaseInteract062, symbolPhaseInteract063, symbolPhaseInteract064,
-    symbolPhaseInteract065, symbolPhaseInteract066, symbolPhaseInteract067, symbolPhaseInteract068,
-    symbolPhaseInteract069, symbolPhaseInteract070, symbolPhaseInteract071, symbolPhaseInteract072,
-    symbolPhaseInteract073, symbolPhaseInteract074, symbolPhaseInteract075, symbolPhaseInteract076,
-    symbolPhaseInteract077, symbolPhaseInteract078, symbolPhaseInteract079, symbolPhaseInteract080,
-    symbolPhaseInteract081, symbolPhaseInteract082, symbolPhaseInteract083;
-#endif
-
 void CDeskcppView::animateTransition()
 {
     CDC *dc = CDC::FromHandle(::GetDC(m_hWnd));
@@ -5488,145 +4340,6 @@ void CDeskcppView::animateTransition()
     m_pState->mode = GAME_MODE_IDLE;
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Compensates the Anim block and animateTransition's in-body locals modulo
-// 256 (odr-cleanup: Anim +32 and locals -7 move
-// 15 to 15 - 25 = -10, i.e. 246), so the later
-// functions keep their measured running phase. Round easy-4: 253 = 490 - 237
-// with no animateTransition locals.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseMs1interactAt043, symbolPhaseMs1interactAt044, symbolPhaseMs1interactAt045, symbolPhaseMs1interactAt046,
-    symbolPhaseMs1interactAt047, symbolPhaseMs1interactAt048, symbolPhaseMs1interactAt049, symbolPhaseMs1interactAt050,
-    symbolPhaseMs1interactAt051, symbolPhaseMs1interactAt052, symbolPhaseMs1interactAt053, symbolPhaseMs1interactAt054,
-    symbolPhaseMs1interactAt055, symbolPhaseMs1interactAt056, symbolPhaseMs1interactAt057, symbolPhaseMs1interactAt058,
-    symbolPhaseMs1interactAt059, symbolPhaseMs1interactAt060, symbolPhaseMs1interactAt061, symbolPhaseMs1interactAt062,
-    symbolPhaseMs1interactAt063, symbolPhaseMs1interactAt064, symbolPhaseMs1interactAt065, symbolPhaseMs1interactAt066,
-    symbolPhaseMs1interactAt067, symbolPhaseMs1interactAt068, symbolPhaseMs1interactAt069, symbolPhaseMs1interactAt070,
-    symbolPhaseMs1interactAt071, symbolPhaseMs1interactAt072, symbolPhaseMs1interactAt073, symbolPhaseMs1interactAt074,
-    symbolPhaseMs1interactAt075, symbolPhaseMs1interactAt076, symbolPhaseMs1interactAt077, symbolPhaseMs1interactAt078,
-    symbolPhaseMs1interactAt079, symbolPhaseMs1interactAt080, symbolPhaseMs1interactAt081, symbolPhaseMs1interactAt082,
-    symbolPhaseMs1interactAt083, symbolPhaseMs1interactAt084, symbolPhaseMs1interactAt085, symbolPhaseMs1interactAt086,
-    symbolPhaseMs1interactAt087, symbolPhaseMs1interactAt088, symbolPhaseMs1interactAt089, symbolPhaseMs1interactAt090,
-    symbolPhaseMs1interactAt091, symbolPhaseMs1interactAt092, symbolPhaseMs1interactAt093, symbolPhaseMs1interactAt094,
-    symbolPhaseMs1interactAt095, symbolPhaseMs1interactAt096, symbolPhaseMs1interactAt097, symbolPhaseMs1interactAt098,
-    symbolPhaseMs1interactAt099, symbolPhaseMs1interactAt100, symbolPhaseMs1interactAt101, symbolPhaseMs1interactAt102,
-    symbolPhaseMs1interactAt103, symbolPhaseMs1interactAt104, symbolPhaseMs1interactAt105, symbolPhaseMs1interactAt106,
-    symbolPhaseMs1interactAt107, symbolPhaseMs1interactAt108, symbolPhaseMs1interactAt109, symbolPhaseMs1interactAt110,
-    symbolPhaseMs1interactAt111, symbolPhaseMs1interactAt112, symbolPhaseMs1interactAt113, symbolPhaseMs1interactAt114,
-    symbolPhaseMs1interactAt115, symbolPhaseMs1interactAt116, symbolPhaseMs1interactAt117, symbolPhaseMs1interactAt118,
-    symbolPhaseMs1interactAt119, symbolPhaseMs1interactAt120, symbolPhaseMs1interactAt121, symbolPhaseMs1interactAt122,
-    symbolPhaseMs1interactAt123, symbolPhaseMs1interactAt124, symbolPhaseMs1interactAt125, symbolPhaseMs1interactAt126,
-    symbolPhaseMs1interactAt127, symbolPhaseMs1interactAt128, symbolPhaseMs1interactAt129, symbolPhaseClassifyInteraction000,
-    symbolPhaseClassifyInteraction001, symbolPhaseClassifyInteraction002, symbolPhaseClassifyInteraction003, symbolPhaseClassifyInteraction004,
-    symbolPhaseClassifyInteraction005, symbolPhaseClassifyInteraction006, symbolPhaseClassifyInteraction007, symbolPhaseClassifyInteraction008,
-    symbolPhaseClassifyInteraction009, symbolPhaseClassifyInteraction010, symbolPhaseClassifyInteraction011, symbolPhaseClassifyInteraction012,
-    symbolPhaseClassifyInteraction013, symbolPhaseClassifyInteraction014, symbolPhaseClassifyInteraction015, symbolPhaseClassifyInteraction016,
-    symbolPhaseClassifyInteraction017, symbolPhaseClassifyInteraction018, symbolPhaseClassifyInteraction019, symbolPhaseClassifyInteraction020,
-    symbolPhaseClassifyInteraction021, symbolPhaseClassifyInteraction022, symbolPhaseClassifyInteraction023, symbolPhaseClassifyInteraction024,
-    symbolPhaseClassifyInteraction025, symbolPhaseClassifyInteraction026, symbolPhaseClassifyInteraction027, symbolPhaseClassifyInteraction028,
-    symbolPhaseMs1classifyInteraction000, symbolPhaseMs1classifyInteraction001, symbolPhaseMs1classifyInteraction002, symbolPhaseMs1classifyInteraction003,
-    symbolPhaseMs1classifyInteraction004, symbolPhaseMs1classifyInteraction005, symbolPhaseMs1classifyInteraction006, symbolPhaseMs1classifyInteraction007,
-    symbolPhaseMs1classifyInteraction008, symbolPhaseMs1classifyInteraction009, symbolPhaseMs1classifyInteraction010, symbolPhaseMs1classifyInteraction011,
-    symbolPhaseMs1classifyInteraction012, symbolPhaseMs1classifyInteraction013, symbolPhaseMs1classifyInteraction014, symbolPhaseMs1classifyInteraction015,
-    symbolPhaseMs1classifyInteraction016, symbolPhaseMs1classifyInteraction017, symbolPhaseMs1classifyInteraction018, symbolPhaseMs1classifyInteraction019,
-    symbolPhaseMs1classifyInteraction020, symbolPhaseMs1classifyInteraction021, symbolPhaseMs1classifyInteraction022, symbolPhaseMs1classifyInteraction023,
-    symbolPhaseMs1classifyInteraction024, symbolPhaseMs1classifyInteraction025, symbolPhaseMs1classifyInteraction026, symbolPhaseMs1classifyInteraction027,
-    symbolPhaseMs1classifyInteraction028, symbolPhaseMs1classifyInteraction029, symbolPhaseMs1classifyInteraction030, symbolPhaseMs1classifyInteraction031,
-    symbolPhaseMs1classifyInteraction032, symbolPhaseMs1classifyInteraction033, symbolPhaseMs1classifyInteraction034, symbolPhaseMs1classifyInteraction035,
-    symbolPhaseMs1classifyInteraction036, symbolPhaseMs1classifyInteraction037, symbolPhaseMs1classifyInteraction038, symbolPhaseMs1classifyInteraction039,
-    symbolPhaseMs1classifyInteraction040, symbolPhaseMs1classifyInteraction041, symbolPhaseMs1classifyInteraction042, symbolPhaseMs1classifyInteraction043,
-    symbolPhaseMs1classifyInteraction044, symbolPhaseMs1classifyInteraction045, symbolPhaseMs1classifyInteraction046, symbolPhaseMs1classifyInteraction047,
-    symbolPhaseMs1classifyInteraction048, symbolPhaseMs1classifyInteraction049, symbolPhaseMs1classifyInteraction050, symbolPhaseMs1classifyInteraction051,
-    symbolPhaseMs1classifyInteraction052, symbolPhaseMs1classifyInteraction053, symbolPhaseMs1classifyInteraction054, symbolPhaseMs1classifyInteraction055,
-    symbolPhaseMs1classifyInteraction056, symbolPhaseMs1classifyInteraction057, symbolPhaseMs1classifyInteraction058, symbolPhaseMs1classifyInteraction059,
-    symbolPhaseMs1classifyInteraction060, symbolPhaseMs1classifyInteraction061, symbolPhaseMs1classifyInteraction062, symbolPhaseMs1classifyInteraction063,
-    symbolPhaseMs1classifyInteraction064, symbolPhaseMs1classifyInteraction065, symbolPhaseMs1classifyInteraction066, symbolPhaseMs1classifyInteraction067,
-    symbolPhaseMs1classifyInteraction068, symbolPhaseMs1classifyInteraction069, symbolPhaseMs1classifyInteraction070, symbolPhaseMs1classifyInteraction071,
-    symbolPhaseMs1classifyInteraction072, symbolPhaseMs1classifyInteraction073, symbolPhaseMs1classifyInteraction074, symbolPhaseMs1classifyInteraction075,
-    symbolPhaseMs1classifyInteraction076, symbolPhaseMs1classifyInteraction077, symbolPhaseMs1classifyInteraction078, symbolPhaseMs1classifyInteraction079,
-    symbolPhaseMs1classifyInteraction080, symbolPhaseMs1classifyInteraction081, symbolPhaseMs1classifyInteraction082, symbolPhaseMs1classifyInteraction083,
-    symbolPhaseMs1classifyInteraction084, symbolPhaseMs1classifyInteraction085, symbolPhaseMs1classifyInteraction086, symbolPhaseMs1classifyInteraction087,
-    symbolPhaseMs1classifyInteraction088, symbolPhaseMs1classifyInteraction089, symbolPhaseMs1classifyInteraction090, symbolPhaseMs1classifyInteraction091,
-    symbolPhaseMs1classifyInteraction092, symbolPhaseMs1classifyInteraction093, symbolPhaseMs1classifyInteraction094, symbolPhaseMs1classifyInteraction095,
-    symbolPhaseDrop000, symbolPhaseDrop001, symbolPhaseDrop002, symbolPhaseDrop003,
-    symbolPhaseDrop004, symbolPhaseDrop005, symbolPhaseDrop006, symbolPhaseDrop007,
-    symbolPhaseDrop008, symbolPhaseDrop009, symbolPhaseDrop010, symbolPhaseDrop011,
-    symbolPhaseDrop012, symbolPhaseDrop013, symbolPhaseDrop014, symbolPhaseDrop015,
-    symbolPhaseDrop016, symbolPhaseDrop017, symbolPhaseDrop018, symbolPhaseDrop019,
-    symbolPhaseDrop020, symbolPhaseDrop021, symbolPhaseDrop022, symbolPhaseDrop023,
-    symbolPhaseDrop024, symbolPhaseDrop025, symbolPhaseDrop026, symbolPhaseDrop027,
-    symbolPhaseDrop028, symbolPhaseDrop029, symbolPhaseDrop030, symbolPhaseDrop031,
-    symbolPhaseDrop032, symbolPhaseDrop033, symbolPhaseDrop034, symbolPhaseDrop035,
-    symbolPhaseDrop036, symbolPhaseDrop037, symbolPhaseDrop038, symbolPhaseDrop039,
-    symbolPhaseDrop040;
-#else
-extern int symbolPhaseInteract084, symbolPhaseInteract085, symbolPhaseInteract086, symbolPhaseInteract087,
-    symbolPhaseInteract088, symbolPhaseInteract089, symbolPhaseInteract090, symbolPhaseMs1interactAt000,
-    symbolPhaseMs1interactAt001, symbolPhaseMs1interactAt002, symbolPhaseMs1interactAt003, symbolPhaseMs1interactAt004,
-    symbolPhaseMs1interactAt005, symbolPhaseMs1interactAt006, symbolPhaseMs1interactAt007, symbolPhaseMs1interactAt008,
-    symbolPhaseMs1interactAt009, symbolPhaseMs1interactAt010, symbolPhaseMs1interactAt011, symbolPhaseMs1interactAt012,
-    symbolPhaseMs1interactAt013, symbolPhaseMs1interactAt014, symbolPhaseMs1interactAt015, symbolPhaseMs1interactAt016,
-    symbolPhaseMs1interactAt017, symbolPhaseMs1interactAt018, symbolPhaseMs1interactAt019, symbolPhaseMs1interactAt020,
-    symbolPhaseMs1interactAt021, symbolPhaseMs1interactAt022, symbolPhaseMs1interactAt023, symbolPhaseMs1interactAt024,
-    symbolPhaseMs1interactAt025, symbolPhaseMs1interactAt026, symbolPhaseMs1interactAt027, symbolPhaseMs1interactAt028,
-    symbolPhaseMs1interactAt029, symbolPhaseMs1interactAt030, symbolPhaseMs1interactAt031, symbolPhaseMs1interactAt032,
-    symbolPhaseMs1interactAt033, symbolPhaseMs1interactAt034, symbolPhaseMs1interactAt035, symbolPhaseMs1interactAt036,
-    symbolPhaseMs1interactAt037, symbolPhaseMs1interactAt038, symbolPhaseMs1interactAt039, symbolPhaseMs1interactAt040,
-    symbolPhaseMs1interactAt041, symbolPhaseMs1interactAt042, symbolPhaseMs1interactAt043, symbolPhaseMs1interactAt044,
-    symbolPhaseMs1interactAt045, symbolPhaseMs1interactAt046, symbolPhaseMs1interactAt047, symbolPhaseMs1interactAt048,
-    symbolPhaseMs1interactAt049, symbolPhaseMs1interactAt050, symbolPhaseMs1interactAt051, symbolPhaseMs1interactAt052,
-    symbolPhaseMs1interactAt053, symbolPhaseMs1interactAt054, symbolPhaseMs1interactAt055, symbolPhaseMs1interactAt056,
-    symbolPhaseMs1interactAt057, symbolPhaseMs1interactAt058, symbolPhaseMs1interactAt059, symbolPhaseMs1interactAt060,
-    symbolPhaseMs1interactAt061, symbolPhaseMs1interactAt062, symbolPhaseMs1interactAt063, symbolPhaseMs1interactAt064,
-    symbolPhaseMs1interactAt065, symbolPhaseMs1interactAt066, symbolPhaseMs1interactAt067, symbolPhaseMs1interactAt068,
-    symbolPhaseMs1interactAt069, symbolPhaseMs1interactAt070, symbolPhaseMs1interactAt071, symbolPhaseMs1interactAt072,
-    symbolPhaseMs1interactAt073, symbolPhaseMs1interactAt074, symbolPhaseMs1interactAt075, symbolPhaseMs1interactAt076,
-    symbolPhaseMs1interactAt077, symbolPhaseMs1interactAt078, symbolPhaseMs1interactAt079, symbolPhaseMs1interactAt080,
-    symbolPhaseMs1interactAt081, symbolPhaseMs1interactAt082, symbolPhaseMs1interactAt083, symbolPhaseMs1interactAt084,
-    symbolPhaseMs1interactAt085, symbolPhaseMs1interactAt086, symbolPhaseMs1interactAt087, symbolPhaseMs1interactAt088,
-    symbolPhaseMs1interactAt089, symbolPhaseMs1interactAt090, symbolPhaseMs1interactAt091, symbolPhaseMs1interactAt092,
-    symbolPhaseMs1interactAt093, symbolPhaseMs1interactAt094, symbolPhaseMs1interactAt095, symbolPhaseMs1interactAt096,
-    symbolPhaseMs1interactAt097, symbolPhaseMs1interactAt098, symbolPhaseMs1interactAt099, symbolPhaseMs1interactAt100,
-    symbolPhaseMs1interactAt101, symbolPhaseMs1interactAt102, symbolPhaseMs1interactAt103, symbolPhaseMs1interactAt104,
-    symbolPhaseMs1interactAt105, symbolPhaseMs1interactAt106, symbolPhaseMs1interactAt107, symbolPhaseMs1interactAt108,
-    symbolPhaseMs1interactAt109, symbolPhaseMs1interactAt110, symbolPhaseMs1interactAt111, symbolPhaseMs1interactAt112,
-    symbolPhaseMs1interactAt113, symbolPhaseMs1interactAt114, symbolPhaseMs1interactAt115, symbolPhaseMs1interactAt116,
-    symbolPhaseMs1interactAt117, symbolPhaseMs1interactAt118, symbolPhaseMs1interactAt119, symbolPhaseMs1interactAt120,
-    symbolPhaseMs1interactAt121, symbolPhaseMs1interactAt122, symbolPhaseMs1interactAt123, symbolPhaseMs1interactAt124,
-    symbolPhaseMs1interactAt125, symbolPhaseMs1interactAt126, symbolPhaseMs1interactAt127, symbolPhaseMs1interactAt128,
-    symbolPhaseMs1interactAt129, symbolPhaseClassifyInteraction000, symbolPhaseClassifyInteraction001, symbolPhaseClassifyInteraction002,
-    symbolPhaseClassifyInteraction003, symbolPhaseClassifyInteraction004, symbolPhaseClassifyInteraction005, symbolPhaseClassifyInteraction006,
-    symbolPhaseClassifyInteraction007, symbolPhaseClassifyInteraction008, symbolPhaseClassifyInteraction009, symbolPhaseClassifyInteraction010,
-    symbolPhaseClassifyInteraction011, symbolPhaseClassifyInteraction012, symbolPhaseClassifyInteraction013, symbolPhaseClassifyInteraction014,
-    symbolPhaseClassifyInteraction015, symbolPhaseClassifyInteraction016, symbolPhaseClassifyInteraction017, symbolPhaseClassifyInteraction018,
-    symbolPhaseClassifyInteraction019, symbolPhaseClassifyInteraction020, symbolPhaseClassifyInteraction021, symbolPhaseClassifyInteraction022,
-    symbolPhaseClassifyInteraction023, symbolPhaseClassifyInteraction024, symbolPhaseClassifyInteraction025, symbolPhaseClassifyInteraction026,
-    symbolPhaseClassifyInteraction027, symbolPhaseClassifyInteraction028, symbolPhaseMs1classifyInteraction000, symbolPhaseMs1classifyInteraction001,
-    symbolPhaseMs1classifyInteraction002, symbolPhaseMs1classifyInteraction003, symbolPhaseMs1classifyInteraction004, symbolPhaseMs1classifyInteraction005,
-    symbolPhaseMs1classifyInteraction006, symbolPhaseMs1classifyInteraction007, symbolPhaseMs1classifyInteraction008, symbolPhaseMs1classifyInteraction009,
-    symbolPhaseMs1classifyInteraction010, symbolPhaseMs1classifyInteraction011, symbolPhaseMs1classifyInteraction012, symbolPhaseMs1classifyInteraction013,
-    symbolPhaseMs1classifyInteraction014, symbolPhaseMs1classifyInteraction015, symbolPhaseMs1classifyInteraction016, symbolPhaseMs1classifyInteraction017,
-    symbolPhaseMs1classifyInteraction018, symbolPhaseMs1classifyInteraction019, symbolPhaseMs1classifyInteraction020, symbolPhaseMs1classifyInteraction021,
-    symbolPhaseMs1classifyInteraction022, symbolPhaseMs1classifyInteraction023, symbolPhaseMs1classifyInteraction024, symbolPhaseMs1classifyInteraction025,
-    symbolPhaseMs1classifyInteraction026, symbolPhaseMs1classifyInteraction027, symbolPhaseMs1classifyInteraction028, symbolPhaseMs1classifyInteraction029,
-    symbolPhaseMs1classifyInteraction030, symbolPhaseMs1classifyInteraction031, symbolPhaseMs1classifyInteraction032, symbolPhaseMs1classifyInteraction033,
-    symbolPhaseMs1classifyInteraction034, symbolPhaseMs1classifyInteraction035, symbolPhaseMs1classifyInteraction036, symbolPhaseMs1classifyInteraction037,
-    symbolPhaseMs1classifyInteraction038, symbolPhaseMs1classifyInteraction039, symbolPhaseMs1classifyInteraction040, symbolPhaseMs1classifyInteraction041,
-    symbolPhaseMs1classifyInteraction042, symbolPhaseMs1classifyInteraction043, symbolPhaseMs1classifyInteraction044, symbolPhaseMs1classifyInteraction045,
-    symbolPhaseMs1classifyInteraction046, symbolPhaseMs1classifyInteraction047, symbolPhaseMs1classifyInteraction048, symbolPhaseMs1classifyInteraction049,
-    symbolPhaseMs1classifyInteraction050, symbolPhaseMs1classifyInteraction051, symbolPhaseMs1classifyInteraction052, symbolPhaseMs1classifyInteraction053,
-    symbolPhaseMs1classifyInteraction054, symbolPhaseMs1classifyInteraction055, symbolPhaseMs1classifyInteraction056, symbolPhaseMs1classifyInteraction057,
-    symbolPhaseMs1classifyInteraction058, symbolPhaseMs1classifyInteraction059, symbolPhaseMs1classifyInteraction060, symbolPhaseMs1classifyInteraction061,
-    symbolPhaseMs1classifyInteraction062, symbolPhaseMs1classifyInteraction063, symbolPhaseMs1classifyInteraction064, symbolPhaseMs1classifyInteraction065,
-    symbolPhaseMs1classifyInteraction066, symbolPhaseMs1classifyInteraction067, symbolPhaseMs1classifyInteraction068, symbolPhaseMs1classifyInteraction069,
-    symbolPhaseMs1classifyInteraction070, symbolPhaseMs1classifyInteraction071, symbolPhaseMs1classifyInteraction072, symbolPhaseMs1classifyInteraction073,
-    symbolPhaseMs1classifyInteraction074, symbolPhaseMs1classifyInteraction075, symbolPhaseMs1classifyInteraction076, symbolPhaseMs1classifyInteraction077,
-    symbolPhaseMs1classifyInteraction078, symbolPhaseMs1classifyInteraction079, symbolPhaseMs1classifyInteraction080, symbolPhaseMs1classifyInteraction081,
-    symbolPhaseMs1classifyInteraction082, symbolPhaseMs1classifyInteraction083, symbolPhaseMs1classifyInteraction084, symbolPhaseMs1classifyInteraction085,
-    symbolPhaseMs1classifyInteraction086;
-#endif
-
 // Prior dllimport control emitted 542 versus original 527; remeasure after SDK correction.
 // Corrected SDK emits a complete 527-byte section; size equality is not byte identity.
 void CDeskcppView::initializeAudio()
@@ -5693,34 +4406,10 @@ void CDeskcppView::initializeAudio()
         m_pWaveThread = NULL;
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts OnLButtonDown at cumulative phase +416 (recorded whole-TU path sweep).
-// Round lbu-1: 11 -> 21 (compensated sweep 0..255 against the OnLButtonUp
-// block, plus in-body locals 0..31): OnLButtonDown 2741 -> 2746/2764.
-// The recovered ZONETYPE.H include supplies one serial; 20 stand-ins remain.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseDrop041, symbolPhaseDrop042, symbolPhaseDrop043, symbolPhaseDrop044,
-    symbolPhaseDrop045, symbolPhaseDrop046, symbolPhaseDrop047, symbolPhaseDrop048,
-    symbolPhaseDrop049, symbolPhaseDrop050, symbolPhaseDrop051, symbolPhaseDrop052,
-    symbolPhaseDrop053, symbolPhaseDrop054, symbolPhaseDrop055, symbolPhaseDrop056,
-    symbolPhaseDrop057, symbolPhaseDrop058, symbolPhaseDrop059, symbolPhaseDrop060;
-#else
-extern int symbolPhaseMs1classifyInteraction087, symbolPhaseMs1classifyInteraction088, symbolPhaseMs1classifyInteraction089, symbolPhaseMs1classifyInteraction090,
-    symbolPhaseMs1classifyInteraction091, symbolPhaseMs1classifyInteraction092, symbolPhaseMs1classifyInteraction093, symbolPhaseMs1classifyInteraction094,
-    symbolPhaseMs1classifyInteraction095, symbolPhaseDrop000, symbolPhaseDrop001, symbolPhaseDrop002,
-    symbolPhaseDrop003, symbolPhaseDrop004, symbolPhaseDrop005, symbolPhaseDrop006,
-    symbolPhaseDrop007, symbolPhaseDrop008, symbolPhaseDrop009, symbolPhaseDrop010;
-#endif
-
 #include "ZONETYPE.H"
 #define LB_CELL (m_pState->worldCells[row][column])
 void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
 {
-#if !_SPANISH
-    // English Ms1: 22 unused locals (recorded multi-target sweep).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15, symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19, symbolPhaseLocal20, symbolPhaseLocal21;
-#endif
     int i;
     Zone *zone;
     int count;
@@ -6055,45 +4744,8 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
     }
 }
 
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts OnLButtonUp at cumulative phase +454 (recorded whole-TU path sweep;
-// block sweep -24..24 after the useExit restructure: +3 gives 2579/2602;
-// with count in the function-top block, sweep 0..63 for both orders: 38 gives
-// 2581/2602, 2026-10-28). Round lbu-1: with the reload if/else forms,
-// sweep -16..15 x in-body locals 0..31 tops at 2593/2602 (block 47 = 38 + 9
-// locals); 47 -> 37 then compensates the OnLButtonDown block's +10.
-// English:34 here plus3 opening locals retain the previous37 total.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseDrop062, symbolPhaseDrop063, symbolPhaseDrop064, symbolPhaseDrop065,
-    symbolPhaseDrop066, symbolPhaseDrop067, symbolPhaseDrop068, symbolPhaseDrop069,
-    symbolPhaseDrop070, symbolPhaseDrop071, symbolPhaseDrop072, symbolPhaseDrop073,
-    symbolPhaseDrop074, symbolPhaseDrop075, symbolPhaseDrop076, symbolPhaseDrop077,
-    symbolPhaseDrop078, symbolPhaseDrop079, symbolPhaseDrop080, symbolPhaseDrop081,
-    symbolPhaseDrop082, symbolPhaseDrop083, symbolPhaseDrop084, symbolPhaseDrop085,
-    symbolPhaseDrop086, symbolPhaseDrop087, symbolPhaseDrop088, symbolPhaseDrop089,
-    symbolPhaseDrop090, symbolPhaseDrop091, symbolPhaseDrop092, symbolPhaseDrop093,
-    symbolPhaseDrop094, symbolPhaseDrop095, symbolPhaseDrop096, symbolPhaseDrop097,
-    symbolPhaseDrop098;
-#else
-// English Ms1: 22 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseDrop012, symbolPhaseDrop013, symbolPhaseDrop014, symbolPhaseDrop015,
-    symbolPhaseDrop016, symbolPhaseDrop017, symbolPhaseDrop018, symbolPhaseDrop019,
-    symbolPhaseDrop020, symbolPhaseDrop021, symbolPhaseDrop022, symbolPhaseDrop023,
-    symbolPhaseDrop024, symbolPhaseDrop025, symbolPhaseDrop026, symbolPhaseDrop027,
-    symbolPhaseDrop028, symbolPhaseDrop029, symbolPhaseDrop030, symbolPhaseDrop031,
-    symbolPhaseDrop032, symbolPhaseDrop033;
-#endif
-
 void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
 {
-#if !_SPANISH
-    // Existing unused declarations transferred here; zero credit.
-    // Before/local total stays37; all later phases unchanged.
-    // English Ms1: 14 unused locals (recorded multi-target sweep).
-int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13;
-#endif
     BOOL found;
     int i;
     int count;
@@ -6265,9 +4917,6 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
                                         playSound(SOUND_ID_FORCE_READY);
                                         break;
                                     }
-#if !_SPANISH
-                                    // English source-form hypothesis (olbu-tern-1): dropItem's reload ternary.
-#endif
                                     case TILE_ID_BLASTER:
                                     {
 #if _SPANISH
@@ -6475,120 +5124,9 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
 }
 #undef LB_CELL
 
-#if !_SPANISH
-// Front-end volume stand-in (user-approved 2026-11-03, zero-credit; see
-// AGENTS.md). Stands in for unknown unreferenced original code: its
-// front-end volume makes OnSetCursor's end flush the CBitmapButton
-// deleting destructor and OnMouseMove's end flush ~CBitmapButton, as in
-// the original. Recorded sweep at ten statements per line: 18..30 split
-// the pair as in the original (16 and below flush both after
-// OnMouseMove, 32 and above both after OnSetCursor); 24 selected. Round
-// olbu-tern-1: OnLButtonUp's dropItem-style reload ternaries compile less
-// front-end volume; a raw-source resweep (36..88) splits the pair only at
-// 52..60, so 56 is selected. Round ia-knob-1: interactAt's English source
-// forms add front-end volume; the raw-source resweep (24..120) splits the
-// pair only at 36..49, so 42 was selected. The recovered size header and
-// world-grid names replaced that volume with 24 statements. File-top
-// constants replace 16 more; eight preserve the same native flushes.
-// Its two declared symbols are
-// compensated in the block below. Never referenced; emits no code, data or
-// symbols.
-static void symbolVolumeSetCursor()
-{
-    1; 2; 3; 4; 5; 6; 7; 8;
-}
-#endif
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts prepareDragImage, OnSetCursor, OnMouseMove and OnEraseBkgnd at their
-// recorded phase. odr-cleanup: 6 -> 156 (paired sweep d=0..255 against the
-// MoveActor block; d = 150, 181, 182, 201, 232, 233 make OnMouseMove and
-// OnEraseBkgnd exact; the smallest is kept). Round lbu-1: 156 -> 145
-// compensates OnLButtonUp's two reload if/else forms (+2) and the net +9 of
-// the OnLButtonUp block, keeping every later phase. Round pd-2: 145 -> 144
-// compensates the restore branch's bytesPerPixel local. Round pd-3:
-// 144 -> 143 compensates its saved-background `back` temp. English
-// 141 compensates the two declared symbols of symbolVolumeSetCursor.
-// Never referenced, emits no code or storage.
-// Typed activation replaces one drag-context stand-in in each release.
-#if _SPANISH
-extern int symbolPhaseDrop099, symbolPhaseDrop100, symbolPhaseDrop101, symbolPhaseDrop102,
-    symbolPhaseDrop103, symbolPhaseDrop104, symbolPhaseDrop105, symbolPhaseDrop106,
-    symbolPhaseDrop107, symbolPhaseDrop108, symbolPhaseDrop109, symbolPhaseDrop110,
-    symbolPhaseDrop111, symbolPhaseDrop112, symbolPhaseDrop113, symbolPhaseDrop114,
-    symbolPhaseDrop115, symbolPhaseDrop116, symbolPhaseDrop117, symbolPhaseDrop118,
-    symbolPhaseDrop119, symbolPhaseDrop120, symbolPhaseDrop121, symbolPhaseDrop122,
-    symbolPhaseDrop123, symbolPhaseDrop124, symbolPhaseDrop125, symbolPhaseDrop126,
-    symbolPhaseDrop127, symbolPhaseDrop128, symbolPhaseDrop129, symbolPhaseDrop130,
-    symbolPhaseDrop131, symbolPhaseDrop132, symbolPhaseDrop133, symbolPhaseDrop134,
-    symbolPhaseDrop135, symbolPhaseDrop136, symbolPhaseDrop137, symbolPhaseDrop138,
-    symbolPhaseDrop139, symbolPhaseDrop140, symbolPhaseDrop141, symbolPhaseDrop142,
-    symbolPhaseDrop143, symbolPhaseDrop144, symbolPhaseDrop145, symbolPhaseDrop146,
-    symbolPhaseDrop147, symbolPhaseDrop148, symbolPhaseDrop149, symbolPhaseDrop150,
-    symbolPhaseDrop151, symbolPhaseDrop152, symbolPhaseDrop153, symbolPhaseDrop154,
-    symbolPhaseDrop155, symbolPhaseDrop156, symbolPhaseDrop157, symbolPhaseDrop158,
-    symbolPhaseDrop159, symbolPhaseDrop160, symbolPhaseDrop161, symbolPhaseDrop162,
-    symbolPhaseDrop163, symbolPhaseDrop164, symbolPhaseDrop165, symbolPhaseDrop166,
-    symbolPhaseDrop167, symbolPhaseDrop168, symbolPhaseDrop169, symbolPhaseDrop170,
-    symbolPhaseDrop171, symbolPhaseDrop172, symbolPhaseDrop173, symbolPhaseDrop174,
-    symbolPhaseDrop175, symbolPhaseDrop176, symbolPhaseDrop177, symbolPhaseDrop178,
-    symbolPhaseDrop179, symbolPhaseDrop180, symbolPhaseDrop181, symbolPhaseDrop182,
-    symbolPhaseDrop183, symbolPhaseDrop184, symbolPhaseDrop185, symbolPhaseDrop186,
-    symbolPhaseDrop187, symbolPhaseDrop188, symbolPhaseDrop189, symbolPhaseDrop190,
-    symbolPhaseDrop191, symbolPhaseDrop192, symbolPhaseDrop193, symbolPhaseDrop194,
-    symbolPhaseDrop195, symbolPhaseDrop196, symbolPhaseDrop197, symbolPhaseDrop198,
-    symbolPhaseDrop199, symbolPhaseDrop200, symbolPhaseDrop201, symbolPhaseDrop202,
-    symbolPhaseDrop203, symbolPhaseDrop204, symbolPhaseDrop205, symbolPhaseDrop206,
-    symbolPhaseDrop207, symbolPhaseDrop208, symbolPhaseDrop209, symbolPhaseDrop210,
-    symbolPhaseDrop211, symbolPhaseDrop212, symbolPhaseDrop213, symbolPhaseDrop214,
-    symbolPhaseDrop215, symbolPhaseDrop216, symbolPhaseDrop217, symbolPhaseDrop218,
-    symbolPhaseDrop219, symbolPhaseDrop220, symbolPhaseDrop221, symbolPhaseDrop222,
-    symbolPhaseDrop223, symbolPhaseDrop224, symbolPhaseDrop225, symbolPhaseDrop226,
-    symbolPhaseDrop227, symbolPhaseDrop228, symbolPhaseDrop229, symbolPhaseDrop230,
-    symbolPhaseDrop231, symbolPhaseDrop232, symbolPhaseDrop233, symbolPhaseDrop234,
-    symbolPhaseAnim000, symbolPhaseAnim001, symbolPhaseAnim002, symbolPhaseAnim003,
-    symbolPhaseAnim004, symbolPhaseAnim005;
-#else
-// English Ms1: 112 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseDrop034, symbolPhaseDrop035, symbolPhaseDrop036, symbolPhaseDrop037,
-    symbolPhaseDrop038, symbolPhaseDrop039, symbolPhaseDrop040, symbolPhaseDrop041,
-    symbolPhaseDrop042, symbolPhaseDrop043, symbolPhaseDrop044, symbolPhaseDrop045,
-    symbolPhaseDrop046, symbolPhaseDrop047, symbolPhaseDrop048, symbolPhaseDrop049,
-    symbolPhaseDrop050, symbolPhaseDrop051, symbolPhaseDrop052, symbolPhaseDrop053,
-    symbolPhaseDrop054, symbolPhaseDrop055, symbolPhaseDrop056, symbolPhaseDrop057,
-    symbolPhaseDrop058, symbolPhaseDrop059, symbolPhaseDrop060, symbolPhaseDrop061,
-    symbolPhaseDrop062, symbolPhaseDrop063, symbolPhaseDrop064, symbolPhaseDrop065,
-    symbolPhaseDrop066, symbolPhaseDrop067, symbolPhaseDrop068, symbolPhaseDrop069,
-    symbolPhaseDrop070, symbolPhaseDrop071, symbolPhaseDrop072, symbolPhaseDrop073,
-    symbolPhaseDrop074, symbolPhaseDrop075, symbolPhaseDrop076, symbolPhaseDrop077,
-    symbolPhaseDrop078, symbolPhaseDrop079, symbolPhaseDrop080, symbolPhaseDrop081,
-    symbolPhaseDrop082, symbolPhaseDrop083, symbolPhaseDrop084, symbolPhaseDrop085,
-    symbolPhaseDrop086, symbolPhaseDrop087, symbolPhaseDrop088, symbolPhaseDrop089,
-    symbolPhaseDrop090, symbolPhaseDrop091, symbolPhaseDrop092, symbolPhaseDrop093,
-    symbolPhaseDrop094, symbolPhaseDrop095, symbolPhaseDrop096, symbolPhaseDrop097,
-    symbolPhaseDrop098, symbolPhaseDrop099, symbolPhaseDrop100, symbolPhaseDrop101,
-    symbolPhaseDrop102, symbolPhaseDrop103, symbolPhaseDrop104, symbolPhaseDrop105,
-    symbolPhaseDrop106, symbolPhaseDrop107, symbolPhaseDrop108, symbolPhaseDrop109,
-    symbolPhaseDrop110, symbolPhaseDrop111, symbolPhaseDrop112, symbolPhaseDrop113,
-    symbolPhaseDrop114, symbolPhaseDrop115, symbolPhaseDrop116, symbolPhaseDrop117,
-    symbolPhaseDrop118, symbolPhaseDrop119, symbolPhaseDrop120, symbolPhaseDrop121,
-    symbolPhaseDrop122, symbolPhaseDrop123, symbolPhaseDrop124, symbolPhaseDrop125,
-    symbolPhaseDrop126, symbolPhaseDrop127, symbolPhaseDrop128, symbolPhaseDrop129,
-    symbolPhaseDrop130, symbolPhaseDrop131, symbolPhaseDrop132, symbolPhaseDrop133,
-    symbolPhaseDrop134, symbolPhaseDrop135, symbolPhaseDrop136, symbolPhaseDrop137,
-    symbolPhaseDrop138, symbolPhaseDrop139, symbolPhaseDrop140, symbolPhaseDrop141,
-    symbolPhaseDrop142, symbolPhaseDrop143, symbolPhaseDrop144, symbolPhaseDrop145,
-    symbolPhaseDrop146, symbolPhaseDrop147, symbolPhaseDrop148, symbolPhaseDrop149,
-    symbolPhaseDrop150, symbolPhaseDrop151, symbolPhaseDrop152, symbolPhaseDrop153,
-    symbolPhaseDrop154, symbolPhaseDrop155, symbolPhaseDrop156;
-#endif
-
 // Native extent 1246 equals the original; byte identity is measured separately.
 void CDeskcppView::prepareDragImage(int restoreOnly)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    int symbolPhaseLocal0;
     ::SetCursor(NULL);
     CDC *dc = GetDC();
     if (dc == NULL)
@@ -6684,14 +5222,6 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
     ReleaseDC(dc);
     delete bitmap;
 }
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English Ms1: 8 (recorded multi-target sweep). Never referenced,
-// emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseDrop157, symbolPhaseDrop158, symbolPhaseDrop159, symbolPhaseDrop160,
-    symbolPhaseDrop161, symbolPhaseDrop162, symbolPhaseDrop163, symbolPhaseDrop164;
-#endif
 
 BOOL CDeskcppView::OnSetCursor(CWnd *window, UINT hitTest, UINT message)
 {
@@ -7101,52 +5631,6 @@ void CDeskcppView::redrawActorCell()
 
     redrawCell(x, y);
 }
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts moveActor at cumulative phase +480 (recorded whole-TU path sweep);
-// odr-cleanup: 20 -> 126 compensates the PrepareDragImage block modulo 256.
-// Round lbu-1: 126 -> 104 (sweep 0..255 compensated by the ActorDirection
-// block; 72 and 104 give moveActor 3846 -> 4634/4636, smallest change kept).
-// English: 30 here and 95 before refreshActorFrame preserve the total125
-// (bounded 0..125 partition sweep); Spanish keeps104/21.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseAnim006, symbolPhaseAnim007, symbolPhaseAnim008, symbolPhaseAnim009,
-    symbolPhaseAnim010, symbolPhaseAnim011, symbolPhaseAnim012, symbolPhaseAnim013,
-    symbolPhaseAnim014, symbolPhaseAnim015, symbolPhaseAnim016, symbolPhaseAnim017,
-    symbolPhaseAnim018, symbolPhaseAnim019, symbolPhaseAnim020, symbolPhaseAnim021,
-    symbolPhaseAnim022, symbolPhaseAnim023, symbolPhaseAnim024, symbolPhaseAnim025,
-    symbolPhaseAnim026, symbolPhaseAnim027, symbolPhaseAnim028, symbolPhaseAnim029,
-    symbolPhaseAnim030, symbolPhaseAnim031, symbolPhaseAnim032, symbolPhaseAnim033,
-    symbolPhaseAnim034, symbolPhaseAnim035, symbolPhaseAnim036, symbolPhaseAnim037,
-    symbolPhaseAnim038, symbolPhaseAnim039, symbolPhaseAnim040, symbolPhaseAnim041,
-    symbolPhaseAnim042, symbolPhaseAnim043, symbolPhaseAnim044, symbolPhaseAnim045,
-    symbolPhaseAnim046, symbolPhaseAnim047, symbolPhaseAnim048, symbolPhaseAnim049,
-    symbolPhaseAnim050, symbolPhaseAnim051, symbolPhaseAnim052, symbolPhaseAnim053,
-    symbolPhaseAnim054, symbolPhaseAnim055, symbolPhaseAnim056, symbolPhaseAnim057,
-    symbolPhaseAnim058, symbolPhaseAnim059, symbolPhaseAnim060, symbolPhaseAnim061,
-    symbolPhaseAnim062, symbolPhaseAnim063, symbolPhaseAnim064, symbolPhaseAnim065,
-    symbolPhaseAnim066, symbolPhaseAnim067, symbolPhaseAnim068, symbolPhaseAnim069,
-    symbolPhaseAnim070, symbolPhaseAnim071, symbolPhaseAnim072, symbolPhaseAnim073,
-    symbolPhaseAnim074, symbolPhaseAnim075, symbolPhaseAnim076, symbolPhaseAnim077,
-    symbolPhaseAnim078, symbolPhaseAnim079, symbolPhaseAnim080, symbolPhaseAnim081,
-    symbolPhaseAnim082, symbolPhaseAnim083, symbolPhaseAnim084, symbolPhaseAnim085,
-    symbolPhaseAnim086, symbolPhaseAnim087, symbolPhaseAnim088, symbolPhaseAnim089,
-    symbolPhaseAnim090, symbolPhaseAnim091, symbolPhaseAnim092, symbolPhaseAnim093,
-    symbolPhaseAnim094, symbolPhaseAnim095, symbolPhaseAnim096, symbolPhaseAnim097,
-    symbolPhaseAnim098, symbolPhaseAnim099, symbolPhaseAnim100, symbolPhaseAnim101,
-    symbolPhaseAnim102, symbolPhaseAnim103, symbolPhaseAnim104, symbolPhaseAnim105,
-    symbolPhaseAnim106, symbolPhaseAnim107, symbolPhaseAnim108, symbolPhaseAnim109;
-#else
-extern int symbolPhaseDrop165, symbolPhaseDrop166, symbolPhaseDrop167, symbolPhaseDrop168,
-    symbolPhaseDrop169, symbolPhaseDrop170, symbolPhaseDrop171, symbolPhaseDrop172,
-    symbolPhaseDrop173, symbolPhaseDrop174, symbolPhaseDrop175, symbolPhaseDrop176,
-    symbolPhaseDrop177, symbolPhaseDrop178, symbolPhaseDrop179, symbolPhaseDrop180,
-    symbolPhaseDrop181, symbolPhaseDrop182, symbolPhaseDrop183, symbolPhaseDrop184,
-    symbolPhaseDrop185, symbolPhaseDrop186, symbolPhaseDrop187, symbolPhaseDrop188,
-    symbolPhaseDrop189, symbolPhaseDrop190, symbolPhaseDrop191, symbolPhaseDrop192,
-    symbolPhaseDrop193, symbolPhaseDrop194;
-#endif
 
 // Primary4636 excludes compiler tables/alignment; native extent/placement
 // differences remain measured source-first defects, not additional credit.
@@ -7649,56 +6133,8 @@ end:
 }
 #undef MOVE_FRAME
 
-// Symbol-phase stand-in (user-approved, zero-credit; see AGENTS.md).
-// 21 unused extern declarations stand in for unknown original declarations.
-// Never referenced; emit no code or storage. Count minimized in cleanup-minimum.
-#if _SPANISH
-extern int symbolPhaseAnim110, symbolPhaseAnim111, symbolPhaseAnim112, symbolPhaseAnim113,
-    symbolPhaseAnim114, symbolPhaseAnim115, symbolPhaseAnim116, symbolPhaseAnim117,
-    symbolPhaseAnim118, symbolPhaseAnim119, symbolPhaseAnim120, symbolPhaseAnim121,
-    symbolPhaseAnim122, symbolPhaseAnim123, symbolPhaseAnim124, symbolPhaseAnim125,
-    symbolPhaseAnim126, symbolPhaseAnim127, symbolPhaseAnim128, symbolPhaseAnim129,
-    symbolPhaseAnim130;
-#else
-extern int symbolPhaseDrop195, symbolPhaseDrop196, symbolPhaseDrop197, symbolPhaseDrop198,
-    symbolPhaseDrop199, symbolPhaseDrop200, symbolPhaseDrop201, symbolPhaseDrop202,
-    symbolPhaseDrop203, symbolPhaseDrop204, symbolPhaseDrop205, symbolPhaseDrop206,
-    symbolPhaseDrop207, symbolPhaseDrop208, symbolPhaseDrop209, symbolPhaseDrop210,
-    symbolPhaseDrop211, symbolPhaseDrop212, symbolPhaseDrop213, symbolPhaseDrop214,
-    symbolPhaseDrop215, symbolPhaseDrop216, symbolPhaseDrop217, symbolPhaseDrop218,
-    symbolPhaseDrop219, symbolPhaseDrop220, symbolPhaseDrop221, symbolPhaseDrop222,
-    symbolPhaseDrop223, symbolPhaseDrop224, symbolPhaseDrop225, symbolPhaseDrop226,
-    symbolPhaseDrop227, symbolPhaseDrop228, symbolPhaseDrop229, symbolPhaseDrop230,
-    symbolPhaseDrop231, symbolPhaseDrop232, symbolPhaseDrop233, symbolPhaseDrop234,
-    symbolPhaseAnim000, symbolPhaseAnim001, symbolPhaseAnim002, symbolPhaseAnim003,
-    symbolPhaseAnim004, symbolPhaseAnim005, symbolPhaseAnim006, symbolPhaseAnim007,
-    symbolPhaseAnim008, symbolPhaseAnim009, symbolPhaseAnim010, symbolPhaseAnim011,
-    symbolPhaseAnim012, symbolPhaseAnim013, symbolPhaseAnim014, symbolPhaseAnim015,
-    symbolPhaseAnim016, symbolPhaseAnim017, symbolPhaseAnim018, symbolPhaseAnim019,
-    symbolPhaseAnim020, symbolPhaseAnim021, symbolPhaseAnim022, symbolPhaseAnim023,
-    symbolPhaseAnim024, symbolPhaseAnim025, symbolPhaseAnim026, symbolPhaseAnim027,
-    symbolPhaseAnim028, symbolPhaseAnim029, symbolPhaseAnim030, symbolPhaseAnim031,
-    symbolPhaseAnim032, symbolPhaseAnim033, symbolPhaseAnim034, symbolPhaseAnim035,
-    symbolPhaseAnim036, symbolPhaseAnim037, symbolPhaseAnim038, symbolPhaseAnim039,
-    symbolPhaseAnim040, symbolPhaseAnim041, symbolPhaseAnim042, symbolPhaseAnim043,
-    symbolPhaseAnim044, symbolPhaseAnim045, symbolPhaseAnim046, symbolPhaseAnim047,
-    symbolPhaseAnim048, symbolPhaseAnim049, symbolPhaseAnim050, symbolPhaseAnim051,
-    symbolPhaseAnim052, symbolPhaseAnim053, symbolPhaseAnim054;
-#endif
-
 void CDeskcppView::refreshActorFrame()
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-#if _SPANISH
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6, symbolPhaseLocal7, symbolPhaseLocal8,
-        symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11,
-        symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14,
-        symbolPhaseLocal15, symbolPhaseLocal16, symbolPhaseLocal17,
-        symbolPhaseLocal18, symbolPhaseLocal19;
-#endif
     CDeskcppDoc *state = m_pState;
     m_bBusy = 1;
     state->heroFrame = (Tile *)state->actorAnim->selectBaseFrame(
@@ -7707,16 +6143,6 @@ void CDeskcppView::refreshActorFrame()
     present(NULL);
     m_bBusy = 0;
 }
-
-#if !_SPANISH
-// Symbol-phase continuation: transfer unused opening locals here.
-// Zero-credit, never referenced; total remains20. See AGENTS.md.
-extern int symbolPhaseAnim055, symbolPhaseAnim056, symbolPhaseAnim057, symbolPhaseAnim058,
-    symbolPhaseAnim059, symbolPhaseAnim060, symbolPhaseAnim061, symbolPhaseAnim062,
-    symbolPhaseAnim063, symbolPhaseAnim064, symbolPhaseAnim065, symbolPhaseAnim066,
-    symbolPhaseAnim067, symbolPhaseAnim068, symbolPhaseAnim069, symbolPhaseAnim070,
-    symbolPhaseAnim071, symbolPhaseAnim072, symbolPhaseAnim073, symbolPhaseAnim074;
-#endif
 
 void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
 {
@@ -7960,10 +6386,6 @@ void CDeskcppView::OnDestroy()
 
 void CDeskcppView::cyclePalette()
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5;
     PALETTEENTRY savedEntry;
     RGBQUAD savedColor;
     CDC *dc;
@@ -8385,75 +6807,3 @@ BOOL CStatisticsDlg::OnInitDialog()
 }
 
 // Layout checks.
-#if _SPANISH
-extern int symbolPhaseAnim131, symbolPhaseAnim132, symbolPhaseAnim133, symbolPhaseAnim134,
-#else
-extern int symbolPhaseAnim075, symbolPhaseAnim076, symbolPhaseAnim077, symbolPhaseAnim078,
-    symbolPhaseAnim079, symbolPhaseAnim080, symbolPhaseAnim081, symbolPhaseAnim082,
-    symbolPhaseAnim083, symbolPhaseAnim084, symbolPhaseAnim085, symbolPhaseAnim086,
-    symbolPhaseAnim087, symbolPhaseAnim088, symbolPhaseAnim089, symbolPhaseAnim090,
-    symbolPhaseAnim091, symbolPhaseAnim092, symbolPhaseAnim093, symbolPhaseAnim094,
-    symbolPhaseAnim095, symbolPhaseAnim096, symbolPhaseAnim097, symbolPhaseAnim098,
-    symbolPhaseAnim099, symbolPhaseAnim100, symbolPhaseAnim101, symbolPhaseAnim102,
-    symbolPhaseAnim103, symbolPhaseAnim104, symbolPhaseAnim105, symbolPhaseAnim106,
-    symbolPhaseAnim107, symbolPhaseAnim108, symbolPhaseAnim109, symbolPhaseAnim110,
-    symbolPhaseAnim111, symbolPhaseAnim112, symbolPhaseAnim113, symbolPhaseAnim114,
-    symbolPhaseAnim115, symbolPhaseAnim116, symbolPhaseAnim117, symbolPhaseAnim118,
-    symbolPhaseAnim119, symbolPhaseAnim120, symbolPhaseAnim121, symbolPhaseAnim122,
-    symbolPhaseAnim123, symbolPhaseAnim124, symbolPhaseAnim125, symbolPhaseAnim126,
-    symbolPhaseAnim127, symbolPhaseAnim128, symbolPhaseAnim129, symbolPhaseAnim130,
-    symbolPhaseAnim131, symbolPhaseAnim132, symbolPhaseAnim133, symbolPhaseAnim134,
-#endif
-    symbolPhaseAnim135, symbolPhaseAnim136, symbolPhaseAnim137, symbolPhaseAnim138,
-    symbolPhaseAnim139, symbolPhaseAnim140, symbolPhaseAnim141, symbolPhaseAnim142,
-    symbolPhaseAnim143, symbolPhaseAnim144, symbolPhaseAnim145, symbolPhaseAnim146,
-    symbolPhaseAnim147, symbolPhaseAnim148, symbolPhaseAnim149, symbolPhaseAnim150,
-    symbolPhaseAnim151, symbolPhaseAnim152, symbolPhaseAnim153, symbolPhaseAnim154,
-    symbolPhaseAnim155, symbolPhaseAnim156, symbolPhaseAnim157, symbolPhaseAnim158,
-    symbolPhaseAnim159, symbolPhaseAnim160, symbolPhaseAnim161, symbolPhaseAnim162,
-    symbolPhaseAnim163, symbolPhaseAnim164, symbolPhaseAnim165, symbolPhaseAnim166,
-    symbolPhaseAnim167, symbolPhaseAnim168, symbolPhaseAnim169, symbolPhaseAnim170,
-    symbolPhaseAnim171, symbolPhaseAnim172, symbolPhaseAnim173, symbolPhaseAnim174,
-    symbolPhaseAnim175, symbolPhaseAnim176, symbolPhaseAnim177, symbolPhaseAnim178,
-    symbolPhaseAnim179, symbolPhaseAnim180, symbolPhaseAnim181, symbolPhaseAnim182,
-    symbolPhaseAnim183, symbolPhaseAnim184, symbolPhaseAnim185, symbolPhaseAnim186,
-    symbolPhaseAnim187, symbolPhaseAnim188, symbolPhaseAnim189, symbolPhaseAnim190,
-    symbolPhaseAnim191, symbolPhaseAnim192, symbolPhaseAnim193, symbolPhaseAnim194,
-    symbolPhaseAnim195, symbolPhaseAnim196, symbolPhaseAnim197, symbolPhaseAnim198,
-    symbolPhaseAnim199, symbolPhaseAnim200, symbolPhaseAnim201, symbolPhaseAnim202,
-    symbolPhaseAnim203, symbolPhaseAnim204, symbolPhaseAnim205, symbolPhaseAnim206,
-    symbolPhaseAnim207, symbolPhaseAnim208, symbolPhaseAnim209, symbolPhaseAnim210,
-    symbolPhaseAnim211, symbolPhaseAnim212, symbolPhaseAnim213, symbolPhaseAnim214,
-    symbolPhaseAnim215, symbolPhaseAnim216, symbolPhaseAnim217, symbolPhaseAnim218,
-    symbolPhaseAnim219, symbolPhaseAnim220, symbolPhaseAnim221, symbolPhaseAnim222,
-    symbolPhaseAnim223, symbolPhaseAnim224, symbolPhaseAnim225, symbolPhaseAnim226,
-    symbolPhaseAnim227, symbolPhaseAnim228, symbolPhaseAnim229, symbolPhaseAnim230,
-    symbolPhaseAnim231, symbolPhaseAnim232, symbolPhaseAnim233, symbolPhaseAnim234,
-    symbolPhaseComp000, symbolPhaseComp001, symbolPhaseComp002, symbolPhaseComp003,
-    symbolPhaseComp004, symbolPhaseComp005, symbolPhaseComp006, symbolPhaseComp007,
-    symbolPhaseComp008, symbolPhaseComp009, symbolPhaseComp010, symbolPhaseComp011,
-    symbolPhaseComp012, symbolPhaseComp013, symbolPhaseComp014, symbolPhaseComp015,
-    symbolPhaseComp016, symbolPhaseComp017, symbolPhaseComp018, symbolPhaseComp019,
-    symbolPhaseComp020, symbolPhaseComp021, symbolPhaseComp022, symbolPhaseComp023,
-    symbolPhaseComp024, symbolPhaseComp025, symbolPhaseComp026, symbolPhaseComp027,
-    symbolPhaseComp028, symbolPhaseComp029, symbolPhaseComp030, symbolPhaseComp031,
-    symbolPhaseComp032, symbolPhaseComp033, symbolPhaseComp034, symbolPhaseComp035,
-    symbolPhaseComp036, symbolPhaseComp037, symbolPhaseComp038, symbolPhaseComp039,
-    symbolPhaseComp040, symbolPhaseComp041, symbolPhaseComp042, symbolPhaseComp043,
-    symbolPhaseComp044, symbolPhaseComp045, symbolPhaseComp046, symbolPhaseComp047,
-    symbolPhaseComp048, symbolPhaseComp049, symbolPhaseComp050, symbolPhaseComp051,
-#if _SPANISH
-    symbolPhaseComp052, symbolPhaseComp053, symbolPhaseComp054, symbolPhaseComp055,
-    symbolPhaseComp056, symbolPhaseComp057, symbolPhaseComp058, symbolPhaseComp059,
-    symbolPhaseComp060, symbolPhaseComp061, symbolPhaseComp062, symbolPhaseComp063,
-    symbolPhaseComp064, symbolPhaseComp065, symbolPhaseComp066, symbolPhaseComp067,
-    symbolPhaseComp068, symbolPhaseComp069, symbolPhaseComp070, symbolPhaseComp071,
-    symbolPhaseComp072, symbolPhaseComp073, symbolPhaseComp074, symbolPhaseComp075,
-    symbolPhaseComp076, symbolPhaseComp077, symbolPhaseComp078, symbolPhaseComp079,
-    symbolPhaseComp080, symbolPhaseComp081, symbolPhaseComp082, symbolPhaseComp083,
-    symbolPhaseComp084, symbolPhaseComp085, symbolPhaseComp086, symbolPhaseComp087,
-    symbolPhaseComp088, symbolPhaseComp089, symbolPhaseComp090, symbolPhaseComp091,
-    symbolPhaseComp092, symbolPhaseComp093;
-#else
-    symbolPhaseComp052, symbolPhaseComp053;
-#endif

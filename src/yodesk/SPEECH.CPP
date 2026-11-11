@@ -1,14 +1,4 @@
 // Origin: fn_00412820, fn_004128d0, fn_00413200, fn_00413380, fn_00413930, fn_004139d0, fn_00413a60, fn_00413af0, fn_00413b60, fn_00413bd0, fn_00413be0, fn_00413bf0, fn_00413c40, fn_00413dd0, fn_00413e40, fn_00413eb0, fn_00413ec0, fn_00413ed0, fn_00413f20, fn_004140b0, fn_00414120, fn_00414190, fn_004141a0, fn_004141b0, fn_00414200, fn_00414380
-#if !_SPANISH
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English round rm-header-1: nine of CONVERSE's 25 header stand-ins precede
-// the SDK declarations instead. Recorded sweep 0..25: 9..14 restore
-// RunModal's cached import registers without changing any other native body.
-// Never referenced, emits no code or storage; the TU total is unchanged.
-extern int symbolPhaseSpeechHeader000, symbolPhaseSpeechHeader001, symbolPhaseSpeechHeader002, symbolPhaseSpeechHeader003,
-    symbolPhaseSpeechHeader004, symbolPhaseSpeechHeader005, symbolPhaseSpeechHeader006, symbolPhaseSpeechHeader007,
-    symbolPhaseSpeechHeader008;
-#endif
 #include <afxwin.h>
 #if !_SPANISH
 #include <afxext.h>
@@ -52,14 +42,6 @@ BOOL CDifficultyDlg::OnInitDialog()
 void CDifficultyDlg::OnHScroll(UINT scrollCode, UINT thumbPosition,
     CScrollBar* pScrollBar)
 {
-#if !_SPANISH
-    // Unknown original locals; unused, zero credit (AGENTS.md).
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6, symbolPhaseLocal7, symbolPhaseLocal8,
-        symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11,
-        symbolPhaseLocal12;
-#endif
     if (GetDlgItem(IDC_DIFFICULTY) != pScrollBar)
         return;
 
@@ -155,84 +137,9 @@ BOOL CSpeedDlg::OnInitDialog()
     return TRUE;
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// English consumes 64 slots for the canonical document declarations: 184 here.
-// The smaller period-32 count changes Speed's two CMP bytes.
-// Never referenced, emits no code or storage.
-extern int symbolPhaseSpeed0, symbolPhaseSpeed1, symbolPhaseSpeed2,
-    symbolPhaseSpeed3, symbolPhaseSpeed4
-#if !_SPANISH
-    , symbolPhaseSpeed5, symbolPhaseSpeed6, symbolPhaseSpeed7,
-    symbolPhaseSpeed8, symbolPhaseSpeed9, symbolPhaseSpeed10,
-    symbolPhaseSpeed11, symbolPhaseSpeed12, symbolPhaseSpeed13,
-    symbolPhaseSpeed14, symbolPhaseSpeed15, symbolPhaseSpeed16,
-    symbolPhaseSpeed17, symbolPhaseSpeed18, symbolPhaseSpeed19,
-    symbolPhaseSpeed20, symbolPhaseSpeed21, symbolPhaseSpeed22,
-    symbolPhaseSpeed23, symbolPhaseSpeed24, symbolPhaseSpeed25,
-    symbolPhaseSpeed26, symbolPhaseSpeed27, symbolPhaseSpeed28,
-    symbolPhaseSpeed29, symbolPhaseSpeed30, symbolPhaseSpeed31,
-    symbolPhaseSpeed32, symbolPhaseSpeed33, symbolPhaseSpeed34,
-    symbolPhaseSpeed35, symbolPhaseSpeed36, symbolPhaseSpeed37,
-    symbolPhaseSpeed38, symbolPhaseSpeed39, symbolPhaseSpeed40,
-    symbolPhaseSpeed41, symbolPhaseSpeed42, symbolPhaseSpeed43,
-    symbolPhaseSpeed44, symbolPhaseSpeed45, symbolPhaseSpeed46,
-    symbolPhaseSpeed47, symbolPhaseSpeed48, symbolPhaseSpeed49,
-    symbolPhaseSpeed50, symbolPhaseSpeed51, symbolPhaseSpeed52,
-    symbolPhaseSpeed53, symbolPhaseSpeed54, symbolPhaseSpeed55,
-    symbolPhaseSpeed56, symbolPhaseSpeed57, symbolPhaseSpeed58,
-    symbolPhaseSpeed59, symbolPhaseSpeed60, symbolPhaseSpeed61,
-    symbolPhaseSpeed62, symbolPhaseSpeed63, symbolPhaseSpeed64,
-    symbolPhaseSpeed65, symbolPhaseSpeed66, symbolPhaseSpeed67,
-    symbolPhaseSpeed68, symbolPhaseSpeed69, symbolPhaseSpeed70,
-    symbolPhaseSpeed71, symbolPhaseSpeed72, symbolPhaseSpeed73,
-    symbolPhaseSpeed74, symbolPhaseSpeed75, symbolPhaseSpeed76,
-    symbolPhaseSpeed77, symbolPhaseSpeed78, symbolPhaseSpeed79,
-    symbolPhaseSpeed80, symbolPhaseSpeed81, symbolPhaseSpeed82,
-    symbolPhaseSpeed83, symbolPhaseSpeed84, symbolPhaseSpeed85,
-    symbolPhaseSpeed86, symbolPhaseSpeed87, symbolPhaseSpeed88,
-    symbolPhaseSpeed89, symbolPhaseSpeed90, symbolPhaseSpeed91,
-    symbolPhaseSpeed92, symbolPhaseSpeed93, symbolPhaseSpeed94,
-    symbolPhaseSpeed95, symbolPhaseSpeed96, symbolPhaseSpeed97,
-    symbolPhaseSpeed98, symbolPhaseSpeed99, symbolPhaseSpeed100,
-    symbolPhaseSpeed101, symbolPhaseSpeed102, symbolPhaseSpeed103,
-    symbolPhaseSpeed104, symbolPhaseSpeed105, symbolPhaseSpeed106,
-    symbolPhaseSpeed107, symbolPhaseSpeed108, symbolPhaseSpeed109,
-    symbolPhaseSpeed110, symbolPhaseSpeed111, symbolPhaseSpeed112,
-    symbolPhaseSpeed113, symbolPhaseSpeed114, symbolPhaseSpeed115,
-    symbolPhaseSpeed116, symbolPhaseSpeed117, symbolPhaseSpeed118,
-    symbolPhaseSpeed119, symbolPhaseSpeed120, symbolPhaseSpeed121,
-    symbolPhaseSpeed122, symbolPhaseSpeed123, symbolPhaseSpeed124,
-    symbolPhaseSpeed125, symbolPhaseSpeed126, symbolPhaseSpeed127,
-    symbolPhaseSpeed128, symbolPhaseSpeed129, symbolPhaseSpeed130,
-    symbolPhaseSpeed131, symbolPhaseSpeed132, symbolPhaseSpeed133,
-    symbolPhaseSpeed134, symbolPhaseSpeed135, symbolPhaseSpeed136,
-    symbolPhaseSpeed137, symbolPhaseSpeed138, symbolPhaseSpeed139,
-    symbolPhaseSpeed140, symbolPhaseSpeed141, symbolPhaseSpeed142,
-    symbolPhaseSpeed143, symbolPhaseSpeed144, symbolPhaseSpeed145,
-    symbolPhaseSpeed146, symbolPhaseSpeed147, symbolPhaseSpeed148,
-    symbolPhaseSpeed149, symbolPhaseSpeed150, symbolPhaseSpeed151,
-    symbolPhaseSpeed152, symbolPhaseSpeed153, symbolPhaseSpeed154,
-    symbolPhaseSpeed155, symbolPhaseSpeed156, symbolPhaseSpeed157,
-    symbolPhaseSpeed158, symbolPhaseSpeed159, symbolPhaseSpeed160,
-    symbolPhaseSpeed161, symbolPhaseSpeed162, symbolPhaseSpeed163,
-    symbolPhaseSpeed164, symbolPhaseSpeed165, symbolPhaseSpeed166,
-    symbolPhaseSpeed167, symbolPhaseSpeed168, symbolPhaseSpeed169,
-    symbolPhaseSpeed170, symbolPhaseSpeed171, symbolPhaseSpeed172,
-    symbolPhaseSpeed173, symbolPhaseSpeed174, symbolPhaseSpeed175,
-    symbolPhaseSpeed176, symbolPhaseSpeed177, symbolPhaseSpeed178,
-    symbolPhaseSpeed179, symbolPhaseSpeed180, symbolPhaseSpeed181,
-    symbolPhaseSpeed182, symbolPhaseSpeed183
-#endif
-    ;
 void CSpeedDlg::OnHScroll(UINT scrollCode, UINT thumbPosition,
     CScrollBar* pScrollBar)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2, symbolPhaseLocal3,
-        symbolPhaseLocal4, symbolPhaseLocal5, symbolPhaseLocal6, symbolPhaseLocal7,
-        symbolPhaseLocal8, symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11;
     CWnd* pWnd = GetDlgItem(IDC_GAME_SPEED);
     if (pWnd == pScrollBar)
     {
@@ -324,21 +231,6 @@ BOOL CWorldSizeDlg::OnInitDialog()
     return TRUE;
 }
 
-#if !_SPANISH
-// Unknown original declarations, zero credit; never referenced, no code/storage.
-// Bounded last-callback sweep: 12 before, none inside; other bodies unchanged.
-extern int symbolPhaseWorldSizeScroll00, symbolPhaseWorldSizeScroll01, symbolPhaseWorldSizeScroll02, symbolPhaseWorldSizeScroll03,
-    symbolPhaseWorldSizeScroll04, symbolPhaseWorldSizeScroll05, symbolPhaseWorldSizeScroll06, symbolPhaseWorldSizeScroll07,
-    symbolPhaseWorldSizeScroll08, symbolPhaseWorldSizeScroll09, symbolPhaseWorldSizeScroll10, symbolPhaseWorldSizeScroll11;
-#endif
-
-#if !_SPANISH
-extern int symbolPhaseRandomPacked096, symbolPhaseRandomPacked097, symbolPhaseRandomPacked098, symbolPhaseRandomPacked099,
-    symbolPhaseRandomPacked100, symbolPhaseRandomPacked101, symbolPhaseRandomPacked102, symbolPhaseRandomPacked103,
-    symbolPhaseRandomPacked104, symbolPhaseRandomPacked105, symbolPhaseRandomPacked106, symbolPhaseRandomPacked107,
-    symbolPhaseRandomPacked108, symbolPhaseRandomPacked109, symbolPhaseRandomPacked110;
-
-#endif
 void CWorldSizeDlg::OnHScroll(UINT scrollCode, UINT thumbPosition,
     CScrollBar* pScrollBar)
 {

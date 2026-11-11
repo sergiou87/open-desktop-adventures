@@ -1,16 +1,6 @@
 // Shared body; releases retain different native definition boundaries.
-#if _SPANISH
-extern int symbolPhase00, symbolPhase01, symbolPhase02, symbolPhase03,
-    symbolPhase04, symbolPhase05, symbolPhase06, symbolPhase07,
-    symbolPhase08;
-
-#endif
 void ConversationController::LayoutControls()
 {
-    // Symbol-phase stand-in (user-approved, zero-credit; see AGENTS.md).
-    // Existing English local precedes geometry; Spanish's three follow use.
-    // Never referenced; emit no code or storage.
-
     int halfWidth = m_nWidth / 2;
     int rightEdge;
     int x, y;
@@ -83,10 +73,4 @@ void ConversationController::LayoutControls()
         m_nSide = 2;
     }
     drawBubble(x, y, 0);
-#if !_SPANISH
-    int symbolPhaseLocal00;
-#endif
-#if _SPANISH
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2;
-#endif
 }

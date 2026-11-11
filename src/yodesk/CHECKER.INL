@@ -3,14 +3,6 @@
 void CDeskcppView::drawCheckerboard()
 {
 #if !_SPANISH
-    // English: 1 unused local (round dcb-assoc-1 sweep).
-    int symbolPhaseLocal00;
-#endif
-#if _SPANISH
-    // Unused stand-ins for unknown original locals (symbol-phase, zero-credit).
-    int symbolPhaseLocal0;
-#endif
-#if !_SPANISH
     // Source-form hypothesis: C-style opening declarations, original init points.
     // pixels first: with the retained declaration context its record key
     // groups pixels + column before the strength-reduced row offset.
@@ -48,7 +40,4 @@ void CDeskcppView::drawCheckerboard()
         dc->SelectPalette(oldPalette, FALSE);
         ::ReleaseDC(m_hWnd, dc->m_hDC);
     }
-#if _SPANISH
-    int symbolPhaseLocal1, symbolPhaseLocal2;
-#endif
 }

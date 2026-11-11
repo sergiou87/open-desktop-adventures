@@ -25,28 +25,6 @@
 #include "ITEMPLAC.H"
 #include "RESOURCE.H"
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original header/file-scope declarations
-// (30 since DESKVIEW.H declares the inline GetDocument, swept 0..255).
-// Never referenced, emits no code or storage.
-// Round te-objat-1: 30 -> 25 since DESKVIEW.H declares objectAt (five symbols).
-// English round rm-header-1: nine move before SPDLG's SDK include, leaving
-// sixteen here; method parameters and the TU total keep their phase.
-// History declarations and the shared layout include consume existing slots.
-// Spanish's remaining slots split around layout/modal definitions.
-// RESOURCE.H replaces one more original header-declaration slot.
-extern int symbolPhaseConverseHead001,
-    symbolPhaseConverseHead002, symbolPhaseConverseHead003,
-    symbolPhaseConverseHead004, symbolPhaseConverseHead005,
-    symbolPhaseConverseHead006, symbolPhaseConverseHead007,
-    symbolPhaseConverseHead008, symbolPhaseConverseHead009,
-    symbolPhaseConverseHead010, symbolPhaseConverseHead011,
-    symbolPhaseConverseHead012
-#if _SPANISH
-    , symbolPhaseConverseHead013
-#endif
-    ;
-
 const char *conversationFontFace = "MS Sans Serif";
 #if _SPANISH
 CDeskcppDoc *g_pDoc = NULL;
@@ -72,12 +50,6 @@ ConversationController::ConversationController(CDeskcppView *view)
 
 // Preserve the original font/DC ownership quirks and message filtering.
 // Complete native/EH/switch extents are provisional, not padded to fit.
-#if _SPANISH
-extern int symbolPhaseCell091, symbolPhaseCell092, symbolPhaseCell093, symbolPhaseCell094,
-    symbolPhaseCell095, symbolPhaseCell096, symbolPhaseCell097, symbolPhaseCell098,
-    symbolPhaseCell099, symbolPhaseCell100, symbolPhaseCell101, symbolPhaseCell102;
-
-#endif
 BOOL ConversationController::RunModal()
 {
     MSG msg;
@@ -271,27 +243,12 @@ BOOL ConversationController::RunModal()
     return TRUE;
 }
 
-#if _SPANISH
-extern int symbolPhaseConverseHead017, symbolPhaseConverseHead018, symbolPhaseConverseHead019, symbolPhaseConverseHead020,
-    symbolPhaseConverseHead021, symbolPhaseConverseHead022, symbolPhaseConverseHead023, symbolPhaseConverseHead024;
-#endif
-
 #if !_SPANISH
 #include "CONVLAY.INL"
 #endif
 
 // The original primary excludes trailing compiler-generated switch data.
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English: one remains; the real right-edge accumulator consumes the other
-// former Ms2 declaration. Never referenced, emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseMs2drawBubble000;
-#endif
 
-#if !_SPANISH
-extern int symbolPhaseRandomPacked128;
-
-#endif
 void ConversationController::drawBubble(int x, int y, int unused)
 {
 #if !_SPANISH
@@ -512,12 +469,3 @@ void ConversationController::OnTimer(UINT timerId)
 }
 
 // Layout checks.
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English count before the shared slider definitions (or TU end).
-// Selected by the bounded 0..31 whole-family sweep.
-// Never referenced; emits no code or storage. Spanish declarations stay intact.
-#if !_SPANISH
-extern int symbolPhaseEnglishTotal00, symbolPhaseEnglishTotal01, symbolPhaseEnglishTotal02, symbolPhaseEnglishTotal03,
-    symbolPhaseEnglishTotal04, symbolPhaseEnglishTotal05, symbolPhaseEnglishTotal06;
-#endif

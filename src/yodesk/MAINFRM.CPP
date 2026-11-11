@@ -142,12 +142,7 @@ void CMainFrame::OnPaletteChanged(CWnd *focus)
 
 // Reuse the existing marker across compilers; the real size header replaces
 // one former English-only reservation. These declarations emit no storage.
-extern int symbolPhasePaletteChanging00;
 
-#if !_SPANISH
-extern int symbolPhaseMs3restoreCityCells063;
-
-#endif
 void CMainFrame::OnPaletteIsChanging(CWnd *realize)
 {
     Default();

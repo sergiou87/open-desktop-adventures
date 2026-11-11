@@ -35,39 +35,7 @@ enum {
     RegionCorner = 99
 };
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for the unknown original header and file-scope declaration
-// count before the first function (chosen modulo 256 by a whole-TU sweep;
-// 110 since DESKVIEW.H declares the inline GetDocument, swept 0..255);
-// never referenced, emits no code or storage.
-// Round te-objat-1: 110 -> 105 since DESKVIEW.H declares objectAt (five symbols).
-// The recovered zone-type header replaces one reservation.
-extern int symbolPhaseMs2classify002, symbolPhaseMs2classify003, symbolPhaseMs2classify004, symbolPhaseMs2classify005,
-    symbolPhaseMs2classify006, symbolPhaseMs2classify007, symbolPhaseMs2classify008, symbolPhaseMs2classify009,
-    symbolPhaseMs2classify010, symbolPhaseMs2classify011, symbolPhaseMs2classify012, symbolPhaseMs2classify013,
-    symbolPhaseMs2affectEntity000, symbolPhaseMs2affectEntity001, symbolPhaseMs2affectEntity002, symbolPhaseMs2affectEntity003,
-    symbolPhaseMs2affectEntity004, symbolPhaseMs2affectEntity005, symbolPhaseMs2affectEntity006, symbolPhaseMs2affectEntity007,
-    symbolPhaseMs2affectEntity008, symbolPhaseRead00, symbolPhaseRead01, symbolPhaseRead02,
-    symbolPhaseReadZone00, symbolPhaseReadZone01, symbolPhaseReadZone02, symbolPhaseReadZone03,
-    symbolPhaseReadZone04, symbolPhaseReadZone05, symbolPhaseReadZone06, symbolPhaseWriteZone00,
-    symbolPhaseWriteZone01, symbolPhaseWriteZone02, symbolPhaseWriteZone03, symbolPhaseWriteZone04,
-    symbolPhaseWriteZone05, symbolPhaseWriteZone06, symbolPhaseWriteZone07, symbolPhaseDetour00;
-
 // ---- 0x421de0 ZENTITY.CPP
-
-extern int symbolPhaseHead001, symbolPhaseHead002, symbolPhaseHead003, symbolPhaseHead004,
-    symbolPhaseHead005, symbolPhaseHead006, symbolPhaseHead007, symbolPhaseHead008,
-    symbolPhaseHead009, symbolPhaseHead010, symbolPhaseHead011, symbolPhaseHead012,
-    symbolPhaseHead013, symbolPhaseHead014, symbolPhaseHead015, symbolPhaseHead016,
-    symbolPhaseHead017, symbolPhaseHead018, symbolPhaseHead019, symbolPhaseHead020,
-    symbolPhaseHead021, symbolPhaseHead022, symbolPhaseHead023, symbolPhaseHead024,
-    symbolPhaseHead025, symbolPhaseHead026, symbolPhaseHead027, symbolPhaseHead028,
-    symbolPhaseHead029, symbolPhaseHead030, symbolPhaseHead031, symbolPhaseHead032,
-    symbolPhaseHead033, symbolPhaseHead034, symbolPhaseHead035, symbolPhaseHead036,
-    symbolPhaseHead037, symbolPhaseHead038, symbolPhaseHead039, symbolPhaseHead040,
-    symbolPhaseMs2findEnabledObject000, symbolPhaseMs2findEnabledObject001, symbolPhaseMs2findEnabledObject002, symbolPhaseMs2findEnabledObject003,
-    symbolPhaseMs2findEnabledObject004, symbolPhaseMs2findEnabledObject005, symbolPhaseMs2findEnabledObject006, symbolPhaseMs2findEnabledObject007,
-    symbolPhaseMs2findEnabledObject008, symbolPhaseMs2findEnabledObject009, symbolPhaseMs2classify000, symbolPhaseMs2classify001;
 
 ZoneEntity::ZoneEntity()
 {
@@ -188,12 +156,6 @@ ZoneHotspot::~ZoneHotspot()
 
 Zone::Zone(short zoneWidth, short zoneHeight)
 {
-#if !_SPANISH
-    // Unknown-local context; unused, zero-credit, no emitted storage.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6, symbolPhaseLocal7;
-#endif
     int column, row;
 
     width = zoneWidth;
@@ -213,14 +175,6 @@ Zone::Zone(short zoneWidth, short zoneHeight)
     trailingStateB = -1;
 }
 
-#if !_SPANISH
-// Symbol-phase reservation: completes the constructor's +32 context.
-// Unused, zero-credit; the evaluator block gives back the same 32 symbols.
-// English Ms2: 10 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseDetour01, symbolPhaseDetour02, symbolPhaseDetour03, symbolPhaseDetour04,
-    symbolPhaseDetour05, symbolPhaseDetour06, symbolPhaseDetour07, symbolPhaseDetour08,
-    symbolPhaseDetour09, symbolPhaseDetour10;
-#endif
 // ---- 0x422480 ZENTITY.CPP
 
 ZoneHotspot* Zone::findEnabledHotspot(int x, int y)
@@ -237,16 +191,6 @@ ZoneHotspot* Zone::findEnabledHotspot(int x, int y)
     return result;
 }
 // ---- 0x4224d0 ZENTITY.CPP
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English Ms2: 14 (recorded multi-target sweep). Never referenced,
-// emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseDetour11, symbolPhaseDetour12, symbolPhaseDetour13, symbolPhaseDetour14,
-    symbolPhaseDetour15, symbolPhaseDetour16, symbolPhaseDetour17, symbolPhaseDetour18,
-    symbolPhaseDetour19, symbolPhaseDetour20, symbolPhaseDetour21, symbolPhaseDetour22,
-    symbolPhaseDetour23, symbolPhaseDetour24;
-#endif
 
 int Zone::classify(int x, int y)
 {
@@ -338,14 +282,6 @@ void Zone::enableLoadedHotspots()
 int Zone::damageEntity(int x, int y, CObArray *animations, int damage,
     CDeskcppDoc *state, CDeskcppView *view)
 {
-    // Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-    int symbolPhaseLocal0, symbolPhaseLocal1
-#if _SPANISH
-        , symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6, symbolPhaseLocal7, symbolPhaseLocal8
-#endif
-        ;
     int entityCount = entities.GetSize();
     int animationId;
     int animationCount = animations->GetSize();
@@ -428,24 +364,11 @@ int Zone::damageEntity(int x, int y, CObArray *animations, int damage,
     }
     return 0;
 }
-#if !_SPANISH
-// Symbol-phase reservation: moves seven of damageEntity's nine stand-ins.
-// Unused, zero-credit; cumulative and TU totals stay unchanged.
-// English Ms2: 9 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseDetour25, symbolPhaseDetour26, symbolPhaseMs2detour000, symbolPhaseMs2detour001,
-    symbolPhaseMs2detour002, symbolPhaseMs2detour003, symbolPhaseMs2detour004, symbolPhaseMs2detour005,
-    symbolPhaseMs2detour006;
-#endif
 // ---- 0x422b20 ZENTITY.CPP
 
 int Zone::affectEntity(int x, int y, CObArray *animations, int value,
     CDeskcppDoc *state, CDeskcppView *view)
 {
-#if !_SPANISH
-    // Unknown-local context; unused, zero-credit, no emitted storage.
-    // English Ms2: 1 unused locals (recorded multi-target sweep).
-int symbolPhaseLocal00;
-#endif
     int entityCount = entities.GetSize();
     int animationCount = animations->GetSize();
     int entityIndex;
@@ -488,16 +411,6 @@ int symbolPhaseLocal00;
 
 #pragma intrinsic(strcmp)
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseDetour01, symbolPhaseDetour02, symbolPhaseDetour03;
-#else
-// English Ms2: 0 (recorded multi-target sweep; Spanish unchanged).
-
-#endif
-
 void Zone::read(CFile* file)
 {
     char tag[5];
@@ -524,19 +437,10 @@ void Zone::read(CFile* file)
 }
 // ---- 0x422d20 ZENTITY.CPP
 
-#if !_SPANISH
-// Unknown original declarations, zero credit; unused, no code/data/storage.
-// Measured serializer family: seven here and eight before writeZone.
-extern int symbolPhaseMs2detour007, symbolPhaseMs2detour008, symbolPhaseMs2detour009, symbolPhaseEval00,
-    symbolPhaseEval01, symbolPhaseEval02, symbolPhaseEval03;
-#endif
-
 void Zone::readZone(CFile* file, int includeFullState)
 {
 #if _SPANISH
     int count;
-#else
-    // English source-form hypothesis: iterator before the stationary Read buffer.
 #endif
     int index;
 #if !_SPANISH
@@ -651,13 +555,6 @@ void Zone::readZone(CFile* file, int includeFullState)
     }
 }
 // ---- 0x423080 ZENTITY.CPP
-
-#if !_SPANISH
-// Unknown original declarations, zero credit; unused, no code/data/storage.
-// Cumulative context15; detour's existing block supplies all fifteen.
-extern int symbolPhaseEval04, symbolPhaseEval05, symbolPhaseEval06, symbolPhaseEval07,
-    symbolPhaseEval08, symbolPhaseEval09, symbolPhaseEval10, symbolPhaseEval11;
-#endif
 
 void Zone::writeZone(CFile* file, int includeFullState)
 {
@@ -873,33 +770,9 @@ enum {
     DetourAdjustUp = 5
 };
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseDetour04, symbolPhaseDetour05, symbolPhaseDetour06, symbolPhaseDetour07,
-    symbolPhaseDetour08, symbolPhaseDetour09, symbolPhaseDetour10, symbolPhaseDetour11,
-    symbolPhaseDetour12, symbolPhaseDetour13, symbolPhaseDetour14, symbolPhaseDetour15,
-    symbolPhaseDetour16, symbolPhaseDetour17, symbolPhaseDetour18, symbolPhaseDetour19,
-    symbolPhaseDetour20, symbolPhaseDetour21, symbolPhaseDetour22, symbolPhaseDetour23,
-    symbolPhaseDetour24, symbolPhaseDetour25, symbolPhaseDetour26, symbolPhaseMs2detour000,
-    symbolPhaseMs2detour001, symbolPhaseMs2detour002, symbolPhaseMs2detour003;
-#else
-// English serializer family: 25 -> 10 supplies seven/eight above.
-// True TU total and all subsequent contexts remain fixed; Spanish unchanged.
-extern int symbolPhaseEval12, symbolPhaseEval13, symbolPhaseEval14, symbolPhaseEval15,
-    symbolPhaseEval16, symbolPhaseEval17, symbolPhaseEval18, symbolPhaseEval19,
-    symbolPhaseEval20, symbolPhaseEval21;
-#endif
-
 int Zone::detour(int x, int y, int dx, int dy,
     CObArray* resources, int allowOccupiedDetour)
 {
-#if !_SPANISH
-    // Unknown original locals; unused, zero credit (AGENTS.md).
-    // English Ms2: 26 unused locals (recorded multi-target sweep).
-int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15, symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19, symbolPhaseLocal20, symbolPhaseLocal21, symbolPhaseLocal22, symbolPhaseLocal23, symbolPhaseLocal24, symbolPhaseLocal25;
-#endif
     int nextX, nextY;
     int sideBias, foundDetour;
     short intendedX, intendedY;
@@ -984,104 +857,9 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
 }
 // ---- 0x4238d0 ZENTITY.CPP
 
-#if _SPANISH
-extern int symbolPhaseMs2detour004, symbolPhaseMs2detour005, symbolPhaseMs2detour006, symbolPhaseMs2detour007,
-    symbolPhaseMs2detour008, symbolPhaseMs2detour009, symbolPhaseEval00, symbolPhaseEval01,
-    symbolPhaseEval02, symbolPhaseEval03, symbolPhaseEval04, symbolPhaseEval05,
-    symbolPhaseEval06, symbolPhaseEval07, symbolPhaseEval08, symbolPhaseEval09,
-    symbolPhaseEval10, symbolPhaseEval11, symbolPhaseEval12, symbolPhaseEval13,
-    symbolPhaseEval14, symbolPhaseEval15, symbolPhaseEval16, symbolPhaseEval17,
-    symbolPhaseEval18, symbolPhaseEval19, symbolPhaseEval20, symbolPhaseEval21,
-    symbolPhaseEval22, symbolPhaseEval23, symbolPhaseEval24, symbolPhaseEval25,
-#else
-extern int symbolPhaseEval22, symbolPhaseEval23, symbolPhaseEval24, symbolPhaseEval25,
-#endif
-    symbolPhaseEval26, symbolPhaseEval27, symbolPhaseEval28, symbolPhaseEval29,
-    symbolPhaseEval30, symbolPhaseEval31, symbolPhaseEval32, symbolPhaseEval33,
-    symbolPhaseEval34, symbolPhaseEval35, symbolPhaseEval36, symbolPhaseEval37,
-    symbolPhaseEval38, symbolPhaseEval39, symbolPhaseEval40, symbolPhaseEval41,
-    symbolPhaseEval42, symbolPhaseEval43, symbolPhaseEval44, symbolPhaseEval45,
-    symbolPhaseEval46, symbolPhaseEval47, symbolPhaseEval48, symbolPhaseEval49,
-    symbolPhaseEval50, symbolPhaseEval51, symbolPhaseEval52, symbolPhaseEval53,
-    symbolPhaseEval54, symbolPhaseEval55, symbolPhaseEval56, symbolPhaseEval57,
-    symbolPhaseEval58, symbolPhaseEval59, symbolPhaseEval60, symbolPhaseEval61,
-    symbolPhaseEval62, symbolPhaseEval63, symbolPhaseEval64, symbolPhaseEval65,
-    symbolPhaseEval66, symbolPhaseEval67, symbolPhaseEval68, symbolPhaseEval69,
-#if _SPANISH
-    symbolPhaseEval70, symbolPhaseEval71, symbolPhaseEval72, symbolPhaseEval73,
-    symbolPhaseEval74, symbolPhaseEval75, symbolPhaseEval76, symbolPhaseEval77,
-    symbolPhaseEval78, symbolPhaseEval79, symbolPhaseEval80, symbolPhaseEval81,
-    symbolPhaseEval82, symbolPhaseEval83, symbolPhaseEval84, symbolPhaseEval85,
-    symbolPhaseEval86, symbolPhaseEval87, symbolPhaseEval88, symbolPhaseEval89,
-    symbolPhaseEval90, symbolPhaseEval91, symbolPhaseEval92, symbolPhaseEval93,
-    symbolPhaseEval94, symbolPhaseEval95, symbolPhaseEval96, symbolPhaseEval97,
-    symbolPhaseEval98, symbolPhaseEval99, symbolPhaseEval100, symbolPhaseEval101,
-    symbolPhaseEval102, symbolPhaseEval103, symbolPhaseEval104, symbolPhaseEval105,
-    symbolPhaseEval106, symbolPhaseEval107, symbolPhaseEval108, symbolPhaseEval109,
-    symbolPhaseEval110, symbolPhaseEval111, symbolPhaseEval112, symbolPhaseEval113,
-    symbolPhaseEval114, symbolPhaseEval115, symbolPhaseEval116, symbolPhaseEval117,
-    symbolPhaseEval118, symbolPhaseEval119, symbolPhaseEval120, symbolPhaseEval121,
-    symbolPhaseEval122, symbolPhaseEval123, symbolPhaseEval124, symbolPhaseEval125,
-    symbolPhaseEval126, symbolPhaseEval127, symbolPhaseEval128, symbolPhaseEval129,
-    symbolPhaseEval130, symbolPhaseEval131, symbolPhaseEval132, symbolPhaseEval133,
-    symbolPhaseEval134, symbolPhaseEval135, symbolPhaseEval136, symbolPhaseEval137,
-    symbolPhaseEval138, symbolPhaseEval139, symbolPhaseEval140, symbolPhaseEval141,
-    symbolPhaseEval142, symbolPhaseEval143, symbolPhaseEval144, symbolPhaseEval145,
-    symbolPhaseEval146, symbolPhaseEval147, symbolPhaseEval148, symbolPhaseEval149,
-    symbolPhaseEval150, symbolPhaseEval151, symbolPhaseEval152, symbolPhaseEval153,
-    symbolPhaseEval154, symbolPhaseEval155, symbolPhaseEval156, symbolPhaseEval157,
-    symbolPhaseEval158, symbolPhaseEval159, symbolPhaseEval160, symbolPhaseEval161,
-    symbolPhaseEval162, symbolPhaseEval163, symbolPhaseEval164, symbolPhaseEval165,
-    symbolPhaseEval166, symbolPhaseEval167, symbolPhaseEval168, symbolPhaseEval169,
-    symbolPhaseEval170, symbolPhaseEval171, symbolPhaseEval172, symbolPhaseEval173,
-    symbolPhaseEval174, symbolPhaseEval175, symbolPhaseEval176, symbolPhaseEval177,
-    symbolPhaseEval178, symbolPhaseEval179, symbolPhaseEval180, symbolPhaseEval181,
-    symbolPhaseEval182, symbolPhaseEval183, symbolPhaseEval184, symbolPhaseEval185,
-    symbolPhaseEval186, symbolPhaseEval187, symbolPhaseEval188, symbolPhaseEval189,
-    symbolPhaseEval190, symbolPhaseEval191, symbolPhaseEval192, symbolPhaseEval193,
-    symbolPhaseEval194, symbolPhaseEval195, symbolPhaseEval196, symbolPhaseEval197,
-    symbolPhaseEval198, symbolPhaseEval199, symbolPhaseEval200, symbolPhaseEval201,
-    symbolPhaseEval202, symbolPhaseEval203, symbolPhaseEval204, symbolPhaseEval205,
-    symbolPhaseEval206, symbolPhaseEval207, symbolPhaseEval208, symbolPhaseEval209,
-    symbolPhaseEval210, symbolPhaseEval211, symbolPhaseEval212, symbolPhaseEval213,
-    symbolPhaseEval214, symbolPhaseEval215, symbolPhaseEval216, symbolPhaseEval217,
-    symbolPhaseEval218, symbolPhaseEval219, symbolPhaseEval220, symbolPhaseEval221,
-    symbolPhaseEval222, symbolPhaseEval223, symbolPhaseEval224, symbolPhaseEval225,
-    symbolPhaseEval226, symbolPhaseEval227, symbolPhaseEval228, symbolPhaseEval229,
-    symbolPhaseEval230, symbolPhaseEval231, symbolPhaseEval232, symbolPhaseEval233,
-    symbolPhaseEval234, symbolPhaseEval235, symbolPhaseEval236, symbolPhaseExecuteAction003,
-    symbolPhaseExecuteAction004, symbolPhaseExecuteAction005, symbolPhaseExecuteAction006, symbolPhaseExecuteAction007,
-    symbolPhaseExecuteAction008, symbolPhaseExecuteAction009, symbolPhaseExecuteAction010, symbolPhaseExecuteAction011,
-    symbolPhaseExecuteAction012, symbolPhaseExecuteAction013, symbolPhaseExecuteAction014, symbolPhaseExecuteAction015,
-    symbolPhaseExecuteAction016, symbolPhaseExecuteAction017, symbolPhaseExecuteAction018, symbolPhaseExecuteAction019,
-    symbolPhaseExecuteAction020, symbolPhaseExecuteAction021, symbolPhaseExecuteAction022, symbolPhaseExecuteAction023,
-    symbolPhaseExecuteAction024, symbolPhaseExecuteAction025, symbolPhaseExecuteAction026, symbolPhaseExecuteAction027,
-    symbolPhaseExecuteAction028, symbolPhaseExecuteAction029, symbolPhaseExecuteAction030, symbolPhaseExecuteAction031,
-    symbolPhaseExecuteAction032;
-#else
-    symbolPhaseEval70, symbolPhaseEval71, symbolPhaseEval72;
-#endif
-
 int Zone::evaluateActions(int event, int x, int y, int dx, int dy,
     int unused, CDC *dc, CDeskcppDoc *state, CDeskcppView *view)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6, symbolPhaseLocal7, symbolPhaseLocal8,
-        symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11,
-        symbolPhaseLocal12, symbolPhaseLocal13
-#if !_SPANISH
-        , symbolPhaseLocal14, symbolPhaseLocal15, symbolPhaseLocal16,
-        symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19,
-        symbolPhaseLocal20, symbolPhaseLocal21, symbolPhaseLocal22,
-        symbolPhaseLocal23, symbolPhaseLocal24,
-        // eva-model-1: six more from the before block.
-        symbolPhaseLocal25, symbolPhaseLocal26, symbolPhaseLocal27,
-        symbolPhaseLocal28, symbolPhaseLocal29, symbolPhaseLocal30
-#endif
-        ;
 #if _SPANISH
     int resultFlags = 0;
     int actionCount = actions.GetSize();
@@ -1090,10 +868,6 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy,
     ZoneAction *action;
     BOOL matches;
     int conditionCount;
-#else
-    // English source-form hypothesis (eva-model-1, eva-p160-1): opening
-    // declaration order chosen by the traced VC4.1 allocator model; same
-    // declarators, and the two initialized ones keep their relative order.
 #endif
     int conditionIndex;
     int activeCount;
@@ -1483,104 +1257,12 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy,
 }
 // ---- 0x424240 ZENTITY.CPP
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts executeAction at cumulative phase +345 (recorded whole-TU path sweep;
-// 106 here compensates the 237-extern and 14-local evaluateActions blocks
-// plus the TU symbols added by the round ea-1 case-12 guard and the round
-// ea-3 case-30 second-scan guard).
-// English's fixed-total sweeps select 25 evaluator locals, 73 here and
-// 23 at the TU tail; their total121 equals the former 14/106/1.
-// Never referenced, emits no code or storage.
-#if _SPANISH
-// Typed inventory borrows replace three former declaration slots.
-extern int symbolPhaseExecuteAction033, symbolPhaseExecuteAction034, symbolPhaseExecuteAction035, symbolPhaseExecuteAction036,
-    symbolPhaseExecuteAction037, symbolPhaseExecuteAction038, symbolPhaseExecuteAction039, symbolPhaseExecuteAction040,
-    symbolPhaseExecuteAction041, symbolPhaseExecuteAction042, symbolPhaseExecuteAction043, symbolPhaseExecuteAction044,
-    symbolPhaseExecuteAction045, symbolPhaseExecuteAction046, symbolPhaseExecuteAction047, symbolPhaseExecuteAction048,
-    symbolPhaseExecuteAction049, symbolPhaseExecuteAction050, symbolPhaseExecuteAction051, symbolPhaseExecuteAction052,
-    symbolPhaseExecuteAction053, symbolPhaseExecuteAction054, symbolPhaseExecuteAction055, symbolPhaseExecuteAction056,
-    symbolPhaseExecuteAction057, symbolPhaseExecuteAction058, symbolPhaseExecuteAction059, symbolPhaseExecuteAction060,
-    symbolPhaseExecuteAction061, symbolPhaseExecuteAction062, symbolPhaseExecuteAction063, symbolPhaseExecuteAction064,
-    symbolPhaseExecuteAction065, symbolPhaseExecuteAction066, symbolPhaseExecuteAction067, symbolPhaseExecuteAction068,
-    symbolPhaseExecuteAction069, symbolPhaseExecuteAction070, symbolPhaseExecuteAction071, symbolPhaseExecuteAction072,
-    symbolPhaseExecuteAction073, symbolPhaseExecuteAction074, symbolPhaseExecuteAction075, symbolPhaseExecuteAction076,
-    symbolPhaseExecuteAction077, symbolPhaseExecuteAction078, symbolPhaseExecuteAction079, symbolPhaseExecuteAction080,
-    symbolPhaseExecuteAction081, symbolPhaseExecuteAction082, symbolPhaseExecuteAction083, symbolPhaseExecuteAction084,
-    symbolPhaseExecuteAction085, symbolPhaseExecuteAction086, symbolPhaseExecuteAction087, symbolPhaseExecuteAction088,
-    symbolPhaseExecuteAction089, symbolPhaseExecuteAction090, symbolPhaseExecuteAction091, symbolPhaseExecuteAction092,
-    symbolPhaseExecuteAction093, symbolPhaseExecuteAction094, symbolPhaseExecuteAction095, symbolPhaseExecuteAction096,
-    symbolPhaseExecuteAction097, symbolPhaseExecuteAction098, symbolPhaseExecuteAction099, symbolPhaseExecuteAction100,
-    symbolPhaseExecuteAction101, symbolPhaseExecuteAction102, symbolPhaseExecuteAction103, symbolPhaseExecuteAction104,
-    symbolPhaseExecuteAction105, symbolPhaseMs2executeAction000, symbolPhaseMs2executeAction001, symbolPhaseMs2executeAction002,
-    symbolPhaseMs2executeAction003, symbolPhaseMs2executeAction004, symbolPhaseMs2executeAction005, symbolPhaseMs2executeAction006,
-    symbolPhaseMs2executeAction007, symbolPhaseMs2executeAction008, symbolPhaseMs2executeAction009, symbolPhaseMs2executeAction010,
-    symbolPhaseMs2executeAction011, symbolPhaseMs2executeAction012, symbolPhaseMs2executeAction013, symbolPhaseMs2executeAction014,
-    symbolPhaseMs2executeAction015, symbolPhaseMs2executeAction016, symbolPhaseMs2executeAction017, symbolPhaseMs2executeAction018,
-    symbolPhaseMs2executeAction019, symbolPhaseMs2executeAction020, symbolPhaseMs2executeAction021, symbolPhaseMs2executeAction022,
-    symbolPhaseMs2executeAction023, symbolPhaseMs2executeAction024, symbolPhaseMs2executeAction025, symbolPhaseMs2executeAction026,
-    symbolPhaseMs2executeAction027, symbolPhaseMs2executeAction028, symbolPhaseMs2executeAction029;
-#else
-// English Ms2: 18 (round exa-lpc-1: the two English LPCTSTR casts below add
-// two front-end symbols, so later phases are unchanged; Spanish unchanged).
-// Round eva-p160-1: 178, compensating the 160 moved out of evaluateActions'
-// English block so every later phase is unchanged.
-extern int symbolPhaseEval73, symbolPhaseEval74, symbolPhaseEval75, symbolPhaseEval76,
-    symbolPhaseEval77, symbolPhaseEval78, symbolPhaseEval79, symbolPhaseEval80,
-    symbolPhaseEval81, symbolPhaseEval82, symbolPhaseEval83, symbolPhaseEval84,
-    symbolPhaseEval85, symbolPhaseEval86, symbolPhaseEval87, symbolPhaseEval88,
-    symbolPhaseEval89, symbolPhaseEval90, symbolPhaseEval91, symbolPhaseEval92,
-    symbolPhaseEval93, symbolPhaseEval94, symbolPhaseEval95, symbolPhaseEval96,
-    symbolPhaseEval97, symbolPhaseEval98, symbolPhaseEval99, symbolPhaseEval100,
-    symbolPhaseEval101, symbolPhaseEval102, symbolPhaseEval103, symbolPhaseEval104,
-    symbolPhaseEval105, symbolPhaseEval106, symbolPhaseEval107, symbolPhaseEval108,
-    symbolPhaseEval109, symbolPhaseEval110, symbolPhaseEval111, symbolPhaseEval112,
-    symbolPhaseEval113, symbolPhaseEval114, symbolPhaseEval115, symbolPhaseEval116,
-    symbolPhaseEval117, symbolPhaseEval118, symbolPhaseEval119, symbolPhaseEval120,
-    symbolPhaseEval121, symbolPhaseEval122, symbolPhaseEval123, symbolPhaseEval124,
-    symbolPhaseEval125, symbolPhaseEval126, symbolPhaseEval127, symbolPhaseEval128,
-    symbolPhaseEval129, symbolPhaseEval130, symbolPhaseEval131, symbolPhaseEval132,
-    symbolPhaseEval133, symbolPhaseEval134, symbolPhaseEval135, symbolPhaseEval136,
-    symbolPhaseEval137, symbolPhaseEval138, symbolPhaseEval139, symbolPhaseEval140,
-    symbolPhaseEval141, symbolPhaseEval142, symbolPhaseEval143, symbolPhaseEval144,
-    symbolPhaseEval145, symbolPhaseEval146, symbolPhaseEval147, symbolPhaseEval148,
-    symbolPhaseEval149, symbolPhaseEval150, symbolPhaseEval151, symbolPhaseEval152,
-    symbolPhaseEval153, symbolPhaseEval154, symbolPhaseEval155, symbolPhaseEval156,
-    symbolPhaseEval157, symbolPhaseEval158, symbolPhaseEval159, symbolPhaseEval160,
-    symbolPhaseEval161, symbolPhaseEval162, symbolPhaseEval163, symbolPhaseEval164,
-    symbolPhaseEval165, symbolPhaseEval166, symbolPhaseEval167, symbolPhaseEval168,
-    symbolPhaseEval169, symbolPhaseEval170, symbolPhaseEval171, symbolPhaseEval172,
-    symbolPhaseEval173, symbolPhaseEval174, symbolPhaseEval175, symbolPhaseEval176,
-    symbolPhaseEval177, symbolPhaseEval178, symbolPhaseEval179, symbolPhaseEval180,
-    symbolPhaseEval181, symbolPhaseEval182, symbolPhaseEval183, symbolPhaseEval184,
-    symbolPhaseEval185, symbolPhaseEval186, symbolPhaseEval187, symbolPhaseEval188,
-    symbolPhaseEval189, symbolPhaseEval190, symbolPhaseEval191, symbolPhaseEval192,
-    symbolPhaseEval193, symbolPhaseEval194, symbolPhaseEval195, symbolPhaseEval196,
-    symbolPhaseEval197, symbolPhaseEval198, symbolPhaseEval199, symbolPhaseEval200,
-    symbolPhaseEval201, symbolPhaseEval202, symbolPhaseEval203, symbolPhaseEval204,
-    symbolPhaseEval205, symbolPhaseEval206, symbolPhaseEval207, symbolPhaseEval208,
-    symbolPhaseEval209, symbolPhaseEval210, symbolPhaseEval211, symbolPhaseEval212,
-    symbolPhaseEval213, symbolPhaseEval214, symbolPhaseEval215, symbolPhaseEval216,
-    symbolPhaseEval217, symbolPhaseEval218, symbolPhaseEval219, symbolPhaseEval220,
-    symbolPhaseEval221, symbolPhaseEval222, symbolPhaseEval223, symbolPhaseEval224,
-    symbolPhaseEval225, symbolPhaseEval226, symbolPhaseEval227, symbolPhaseEval228,
-    symbolPhaseEval229, symbolPhaseEval230, symbolPhaseEval231, symbolPhaseEval232,
-    symbolPhaseEval233, symbolPhaseEval234, symbolPhaseEval235, symbolPhaseEval236,
-    symbolPhaseExecuteAction003, symbolPhaseExecuteAction004, symbolPhaseExecuteAction005, symbolPhaseExecuteAction006,
-    symbolPhaseExecuteAction007, symbolPhaseExecuteAction008, symbolPhaseExecuteAction009, symbolPhaseExecuteAction010,
-    symbolPhaseExecuteAction011, symbolPhaseExecuteAction012, symbolPhaseExecuteAction013, symbolPhaseExecuteAction014,
-    symbolPhaseExecuteAction015, symbolPhaseExecuteAction016;
-#endif
-
 // Source-form hypothesis (round exa-lpc-1): English reads each resource
 // name's initial through the LPCTSTR conversion; VC4.1's renamer then loads
 // the string pointer into eax as the original does.
 int Zone::executeAction(int actionIndex, CDC *dc,
     CDeskcppDoc *state, CDeskcppView *view)
 {
-#if !_SPANISH
-    // English Ms2: 30 unused locals (recorded multi-target sweep).
-    int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04, symbolPhaseLocal05, symbolPhaseLocal06, symbolPhaseLocal07, symbolPhaseLocal08, symbolPhaseLocal09, symbolPhaseLocal10, symbolPhaseLocal11, symbolPhaseLocal12, symbolPhaseLocal13, symbolPhaseLocal14, symbolPhaseLocal15, symbolPhaseLocal16, symbolPhaseLocal17, symbolPhaseLocal18, symbolPhaseLocal19, symbolPhaseLocal20, symbolPhaseLocal21, symbolPhaseLocal22, symbolPhaseLocal23, symbolPhaseLocal24, symbolPhaseLocal25, symbolPhaseLocal26, symbolPhaseLocal27, symbolPhaseLocal28, symbolPhaseLocal29;
-#endif
     // VC4.2 needs this borrow among the original function-top declarations.
 #if _SPANISH
     Tile *resource;
@@ -1970,16 +1652,6 @@ int Zone::executeAction(int actionIndex, CDC *dc,
             break;
         case ZCMD_DISABLE_ALL_ENTITIES:
             {
-                // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused
-                // block locals for unknown original declarations.
-                int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-                    symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-                    symbolPhaseLocal6, symbolPhaseLocal7, symbolPhaseLocal8,
-                    symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11,
-                    symbolPhaseLocal12, symbolPhaseLocal13,
-                    symbolPhaseLocal14, symbolPhaseLocal15,
-                    symbolPhaseLocal16, symbolPhaseLocal17,
-                    symbolPhaseLocal18;
                 int entityCount = entities.GetSize();
                 for (int entityIndex = 0; entityIndex < entityCount;
                      ++entityIndex) {
@@ -2115,23 +1787,4 @@ int Zone::executeAction(int actionIndex, CDC *dc,
 // English retains the separate Indy-style item/world translation unit.
 #if _SPANISH
 #include "ITEMS.INL"
-#endif
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English fixed-total VM sweeps select 23, compensating the method blocks.
-// Never referenced; emits no code or storage. Spanish declarations stay intact.
-#if !_SPANISH
-// English Ms2: 46 (recorded multi-target sweep; Spanish unchanged).
-extern int symbolPhaseExecuteAction017, symbolPhaseExecuteAction018, symbolPhaseExecuteAction019, symbolPhaseExecuteAction020,
-    symbolPhaseExecuteAction021, symbolPhaseExecuteAction022, symbolPhaseExecuteAction023, symbolPhaseExecuteAction024,
-    symbolPhaseExecuteAction025, symbolPhaseExecuteAction026, symbolPhaseExecuteAction027, symbolPhaseExecuteAction028,
-    symbolPhaseExecuteAction029, symbolPhaseExecuteAction030, symbolPhaseExecuteAction031, symbolPhaseExecuteAction032,
-    symbolPhaseExecuteAction033, symbolPhaseExecuteAction034, symbolPhaseExecuteAction035, symbolPhaseExecuteAction036,
-    symbolPhaseExecuteAction037, symbolPhaseExecuteAction038, symbolPhaseExecuteAction039, symbolPhaseExecuteAction040,
-    symbolPhaseExecuteAction041, symbolPhaseExecuteAction042, symbolPhaseExecuteAction043, symbolPhaseExecuteAction044,
-    symbolPhaseExecuteAction045, symbolPhaseExecuteAction046, symbolPhaseExecuteAction047, symbolPhaseExecuteAction048,
-    symbolPhaseExecuteAction049, symbolPhaseExecuteAction050, symbolPhaseExecuteAction051, symbolPhaseExecuteAction052,
-    symbolPhaseExecuteAction053, symbolPhaseExecuteAction054, symbolPhaseExecuteAction055, symbolPhaseExecuteAction056,
-    symbolPhaseExecuteAction057, symbolPhaseExecuteAction058, symbolPhaseExecuteAction059, symbolPhaseExecuteAction060,
-    symbolPhaseExecuteAction061, symbolPhaseExecuteAction062;
 #endif

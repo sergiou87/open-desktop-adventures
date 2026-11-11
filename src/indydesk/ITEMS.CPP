@@ -4,9 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-class InventoryEntry;
-class MapCell;
-class ItemPlacement;
 #include "DESKDOC.H"
 #include "WORLD.H"
 #include "RENDER.H"

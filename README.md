@@ -5,6 +5,9 @@ Adventures** and **Star Wars: Yoda Stories**, based on the byte-matching
 decompilations in [indydesk-decomp](https://github.com/sergiou87/indydesk-decomp)
 and [yodesk-decomp](https://github.com/sergiou87/yodesk-decomp).
 
+Portable sources omit decompilation-only symbol-phase reservations and volume
+fillers; the linked repositories remain the byte-matching references.
+
 **Current milestone: English Yoda native bring-up.** The launcher verifies
 original installations, offers game selection, and starts Yoda's real engine in
 a separate SDL process. Original data loading, title rendering, world generation,

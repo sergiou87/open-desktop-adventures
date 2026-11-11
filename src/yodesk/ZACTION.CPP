@@ -11,21 +11,6 @@ char commandTextBuffer[ACTION_TEXT_BUFFER_SIZE];
 char commandTextBuffer[ACTION_TEXT_BUFFER_SIZE];
 #endif
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Puts ZoneAction at cumulative phase +2 (recorded whole-TU path sweep).
-// Never referenced, emits no code or storage.
-extern int symbolPhaseZoneAction000, symbolPhaseZoneAction001;
-
-#if !_SPANISH
-extern int symbolPhaseMs3restoreCityCells126, symbolPhaseMs3restoreCityCells127, symbolPhaseMs3restoreCityCells128, symbolPhaseMs3restoreCityCells129,
-    symbolPhaseMs3restoreCityCells130;
-
-#endif
-#if _SPANISH
-extern int symbolPhaseStart098, symbolPhaseStart099, symbolPhaseStart100, symbolPhaseStart101,
-    symbolPhaseStart102;
-
-#endif
 ZoneAction::ZoneAction()
 {
     state = 0;

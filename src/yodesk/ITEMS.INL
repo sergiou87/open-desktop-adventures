@@ -3,22 +3,6 @@
 #define MAP_NEIGHBOR_RIGHT   0x04
 #define MAP_NEIGHBOR_LEFT    0x08
 
-#if !_SPANISH
-extern int symbolPhaseWorld01, symbolPhaseWorld02, symbolPhaseWorld03, symbolPhaseWorld04,
-    symbolPhaseWorld05, symbolPhaseWorld06, symbolPhaseWorld07, symbolPhaseWorld08,
-    symbolPhaseWorld09, symbolPhaseWorld10, symbolPhaseWorld11, symbolPhaseWorld12,
-    symbolPhaseWorld13, symbolPhaseWorld14, symbolPhaseWorld15, symbolPhaseWorld16,
-    symbolPhaseWorld17, symbolPhaseWorld18, symbolPhaseWorld19, symbolPhaseWorld20,
-    symbolPhaseWorld21, symbolPhaseWorld22, symbolPhaseWorld23, symbolPhaseWorld24,
-    symbolPhaseWorld25, symbolPhaseWorld26, symbolPhaseWorld27, symbolPhaseWorld28,
-    symbolPhaseWorld29, symbolPhaseWorld30, symbolPhaseWorld31, symbolPhaseWorld32,
-    symbolPhaseWorld33, symbolPhaseWorld34, symbolPhaseWorld35, symbolPhaseWorld36,
-    symbolPhaseWorld37, symbolPhaseWorld38, symbolPhaseWorld39, symbolPhaseWorld40,
-    symbolPhaseWorld41, symbolPhaseWorld42, symbolPhaseWorld43, symbolPhaseWorld44,
-    symbolPhaseWorld45, symbolPhaseWorld46, symbolPhaseWorld47, symbolPhaseWorld48,
-    symbolPhaseWorld49, symbolPhaseWorld50, symbolPhaseWorld51, symbolPhaseWorld52;
-#endif
-
 // Origin: fn_00424f90, fn_00425010, fn_00425030, fn_00425080, fn_00425100, fn_00425120, fn_004251b0, fn_00425220, fn_00425240, fn_004252b0, fn_00425300, fn_00425340, fn_00425580, fn_00425630, fn_00425870, fn_004258f0, fn_00425910, fn_00425930, fn_00425970, fn_00425d50, fn_00426130, fn_00426510, fn_00426520, fn_00426870, fn_00426bc0, fn_00426f10, fn_00426f20, fn_00426ff0, fn_00427100, fn_00427170, fn_00427260, fn_00427300, fn_004273c0, fn_00427470, fn_004274a0, fn_004277a0, fn_00427a40, fn_00427a70, fn_00427aa0, fn_00427ae0, fn_00427c80
 // ---- 0x424f90 ITEMS.CPP
 
@@ -83,8 +67,6 @@ void CDeskcppDoc::calculateScore()
 
 int CDeskcppDoc::completedCellScore()
 {
-    // Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-    int symbolPhaseLocal0, symbolPhaseLocal1;
     float completed = 0.0f;
     int points = 0;
     for (int row = 0; row < WORLD_GRID_SIZE; ++row)
@@ -152,10 +134,6 @@ int CDeskcppDoc::difficultyScore()
 
 int CDeskcppDoc::visitedCellScore()
 {
-    // Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6;
     float total = 0.0f;
     int points = 0;
     float visited = 0.0f;
@@ -306,40 +284,6 @@ enum { RecentWorldHistory = 3 };
 // ---- 0x425d50 ITEMS.CPP
 
 #include "RESOURCE.H"
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage.
-// The real resource header replaces one former file-scope stand-in.
-#if _SPANISH
-extern int symbolPhaseWorld01, symbolPhaseWorld02, symbolPhaseWorld03, symbolPhaseWorld04,
-    symbolPhaseWorld05, symbolPhaseWorld06, symbolPhaseWorld07, symbolPhaseWorld08,
-    symbolPhaseWorld09, symbolPhaseWorld10, symbolPhaseWorld11, symbolPhaseWorld12,
-    symbolPhaseWorld13, symbolPhaseWorld14, symbolPhaseWorld15, symbolPhaseWorld16,
-    symbolPhaseWorld17, symbolPhaseWorld18, symbolPhaseWorld19, symbolPhaseWorld20,
-    symbolPhaseWorld21, symbolPhaseWorld22, symbolPhaseWorld23, symbolPhaseWorld24,
-    symbolPhaseWorld25, symbolPhaseWorld26, symbolPhaseWorld27, symbolPhaseWorld28,
-    symbolPhaseWorld29, symbolPhaseWorld30, symbolPhaseWorld31, symbolPhaseWorld32,
-    symbolPhaseWorld33, symbolPhaseWorld34, symbolPhaseWorld35, symbolPhaseWorld36,
-    symbolPhaseWorld37, symbolPhaseWorld38, symbolPhaseWorld39, symbolPhaseWorld40,
-    symbolPhaseWorld41, symbolPhaseWorld42, symbolPhaseWorld43, symbolPhaseWorld44,
-    symbolPhaseWorld45, symbolPhaseWorld46, symbolPhaseWorld47, symbolPhaseWorld48,
-    symbolPhaseWorld49, symbolPhaseWorld50, symbolPhaseWorld51, symbolPhaseWorld52,
-    symbolPhaseWorld53, symbolPhaseWorld54, symbolPhaseWorld55, symbolPhaseWorld56,
-#else
-extern int symbolPhaseWorld53, symbolPhaseWorld54, symbolPhaseWorld55, symbolPhaseWorld56,
-#endif
-    symbolPhaseWorld57, symbolPhaseWorld58, symbolPhaseWorld59, symbolPhaseWorld60,
-    symbolPhaseWorld61, symbolPhaseWorld62, symbolPhaseWorld63, symbolPhaseWorld64,
-    symbolPhaseWorld65, symbolPhaseWorld66, symbolPhaseWorld67, symbolPhaseWorld68,
-#if _SPANISH
-    symbolPhaseWorld69, symbolPhaseWorld70, symbolPhaseWorld71, symbolPhaseWorld72,
-    symbolPhaseWorld73, symbolPhaseWorld74, symbolPhaseWorld75, symbolPhaseWorld76,
-    symbolPhaseWorld77, symbolPhaseWorld78, symbolPhaseWorld79, symbolPhaseWorld80,
-    symbolPhaseWorld81, symbolPhaseWorld82, symbolPhaseWorld83, symbolPhaseWorld84;
-#else
-    symbolPhaseWorld69, symbolPhaseWorld70, symbolPhaseWorld71, symbolPhaseWorld72;
-#endif
 
 void CDeskcppDoc::readAlaskaGoalHistory()
 {
@@ -661,11 +605,6 @@ void CDeskcppDoc::finishWorldRecords()
 
 void CDeskcppDoc::filterExcludedZones()
 {
-    // Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2,
-        symbolPhaseLocal3, symbolPhaseLocal4, symbolPhaseLocal5,
-        symbolPhaseLocal6, symbolPhaseLocal7, symbolPhaseLocal8,
-        symbolPhaseLocal9;
     int entryIndex = 0;
     int entryCount = awardIds.GetSize();
     CWordArray keptIds;
@@ -679,27 +618,6 @@ void CDeskcppDoc::filterExcludedZones()
         awardIds.Add(keptIds[entryIndex]);
 }
 // ---- 0x426ff0 ITEMS.CPP
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseRefresh00, symbolPhaseRefresh01, symbolPhaseRefresh02, symbolPhaseRefresh03,
-#else
-extern int symbolPhaseWorld73, symbolPhaseWorld74, symbolPhaseWorld75, symbolPhaseWorld76,
-    symbolPhaseWorld77, symbolPhaseWorld78, symbolPhaseWorld79, symbolPhaseWorld80,
-    symbolPhaseWorld81, symbolPhaseWorld82, symbolPhaseWorld83, symbolPhaseWorld84,
-    symbolPhaseRefresh00, symbolPhaseRefresh01, symbolPhaseRefresh02, symbolPhaseRefresh03,
-#endif
-    symbolPhaseRefresh04, symbolPhaseRefresh05, symbolPhaseRefresh06, symbolPhaseRefresh07,
-#if _SPANISH
-    symbolPhaseRefresh08, symbolPhaseRefresh09, symbolPhaseRefresh10, symbolPhaseRefresh11,
-    symbolPhaseRefresh12, symbolPhaseRefresh13, symbolPhaseRefresh14, symbolPhaseRefresh15,
-    symbolPhaseRefresh16, symbolPhaseRefresh17, symbolPhaseRefreshObjectTiles000, symbolPhaseRefreshObjectTiles001,
-    symbolPhaseRefreshObjectTiles002, symbolPhaseRefreshObjectTiles003;
-#else
-    symbolPhaseRefresh08, symbolPhaseRefresh09;
-#endif
 
 // Original primary is 229 bytes; its switch support extends the span to 260.
 // Retain the complete native code/tables; extent and placement debt remain.
@@ -798,17 +716,6 @@ unsigned char CDeskcppDoc::neighborMask()
 }
 // ---- 0x427260 ITEMS.CPP
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseWriteLinks00, symbolPhaseWriteLinks01, symbolPhaseWriteLinks02, symbolPhaseWriteLinks03,
-    symbolPhaseWriteLinks04, symbolPhaseWriteLinks05;
-#else
-extern int symbolPhaseRefresh10, symbolPhaseRefresh11, symbolPhaseRefresh12, symbolPhaseRefresh13,
-    symbolPhaseRefresh14, symbolPhaseRefresh15;
-#endif
-
 void CDeskcppDoc::writeLinkedZones(CFile *file, short zoneIndex,
     int includeTiles)
 {
@@ -831,23 +738,6 @@ void CDeskcppDoc::writeLinkedZones(CFile *file, short zoneIndex,
     }
 }
 // ---- 0x427300 ITEMS.CPP
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage.
-#if _SPANISH
-extern int symbolPhaseLink00, symbolPhaseLink01, symbolPhaseLink02, symbolPhaseLink03,
-    symbolPhaseLink04, symbolPhaseLink05, symbolPhaseLink06, symbolPhaseLink07,
-    symbolPhaseLink08, symbolPhaseLink09, symbolPhaseLink10, symbolPhaseLink11,
-    symbolPhaseLink12, symbolPhaseLink13, symbolPhaseLink14, symbolPhaseLink15,
-    symbolPhaseLink16, symbolPhaseLink17, symbolPhaseLink18;
-#else
-extern int symbolPhaseRefresh16, symbolPhaseRefresh17, symbolPhaseRefreshObjectTiles000, symbolPhaseRefreshObjectTiles001,
-    symbolPhaseRefreshObjectTiles002, symbolPhaseRefreshObjectTiles003, symbolPhaseWriteLinks00, symbolPhaseWriteLinks01,
-    symbolPhaseWriteLinks02, symbolPhaseWriteLinks03, symbolPhaseWriteLinks04, symbolPhaseWriteLinks05,
-    symbolPhaseLink00, symbolPhaseLink01, symbolPhaseLink02, symbolPhaseLink03,
-    symbolPhaseLink04, symbolPhaseLink05, symbolPhaseLink06;
-#endif
 
 void CDeskcppDoc::readLinkedZones(CFile *file, short zoneIndex,
     int includeTiles)
@@ -1013,26 +903,6 @@ void CDeskcppDoc::OnUpdateReplayWorld(CCmdUI *pCmdUI)
     }
 }
 
-#if _SPANISH
-extern int symbolPhaseResetWorld00, symbolPhaseResetWorld01, symbolPhaseResetWorld02, symbolPhaseResetWorld03,
-#else
-extern int symbolPhaseLink07, symbolPhaseLink08, symbolPhaseLink09, symbolPhaseLink10,
-    symbolPhaseLink11, symbolPhaseLink12, symbolPhaseLink13, symbolPhaseLink14,
-    symbolPhaseLink15, symbolPhaseLink16, symbolPhaseLink17, symbolPhaseLink18,
-    symbolPhaseResetWorld00, symbolPhaseResetWorld01, symbolPhaseResetWorld02, symbolPhaseResetWorld03,
-#endif
-    symbolPhaseResetWorld04, symbolPhaseResetWorld05, symbolPhaseResetWorld06, symbolPhaseResetWorld07,
-    symbolPhaseResetWorld08, symbolPhaseResetWorld09, symbolPhaseResetWorld10, symbolPhaseResetWorld11,
-    symbolPhaseResetWorld12, symbolPhaseResetWorld13, symbolPhaseResetWorld14, symbolPhaseResetWorld15,
-#if _SPANISH
-    symbolPhaseResetWorld16, symbolPhaseResetWorld17, symbolPhaseResetWorld18, symbolPhaseResetWorld19,
-    symbolPhaseResetWorld20, symbolPhaseFindResource00, symbolPhaseFindResource01, symbolPhaseFindResource02,
-    symbolPhaseFindResource03, symbolPhaseGrid00, symbolPhaseGrid01, symbolPhaseGrid02,
-    symbolPhaseGrid03, symbolPhaseGrid04;
-#else
-    symbolPhaseResetWorld16, symbolPhaseResetWorld17;
-#endif
-
 void CDeskcppDoc::OnReplayWorld()
 {
     int savedMode = mode;
@@ -1105,63 +975,6 @@ void CDeskcppDoc::OnReplayWorld()
     }
 }
 // ---- 0x4277a0 ITEMS.CPP
-
-#if _SPANISH
-extern int symbolPhaseGrid05, symbolPhaseGrid06, symbolPhaseGrid07, symbolPhaseGrid08,
-#else
-extern int symbolPhaseResetWorld18, symbolPhaseResetWorld19, symbolPhaseResetWorld20, symbolPhaseFindResource00,
-    symbolPhaseFindResource01, symbolPhaseFindResource02, symbolPhaseFindResource03, symbolPhaseGrid00,
-    symbolPhaseGrid01, symbolPhaseGrid02, symbolPhaseGrid03, symbolPhaseGrid04,
-    symbolPhaseGrid05, symbolPhaseGrid06, symbolPhaseGrid07, symbolPhaseGrid08,
-#endif
-    symbolPhaseGrid09, symbolPhaseGrid10, symbolPhaseGrid11, symbolPhaseGrid12,
-    symbolPhaseGrid13, symbolPhaseGrid14, symbolPhaseGrid15, symbolPhaseGrid16,
-    symbolPhaseGrid17, symbolPhaseGrid18, symbolPhaseGrid19, symbolPhaseGrid20,
-    symbolPhaseGrid21, symbolPhaseGrid22, symbolPhaseGrid23, symbolPhaseGrid24,
-    symbolPhaseGrid25, symbolPhaseGrid26, symbolPhaseGrid27, symbolPhaseGrid28,
-    symbolPhaseGrid29, symbolPhaseGrid30, symbolPhaseGrid31, symbolPhaseGrid32,
-    symbolPhase00, symbolPhase01, symbolPhase02, symbolPhase03,
-    symbolPhase04, symbolPhase05, symbolPhase06, symbolPhase07,
-    symbolPhase08, symbolPhase09, symbolPhase10, symbolPhase11,
-    symbolPhase12, symbolPhase13, symbolPhase14, symbolPhase15,
-    symbolPhase16, symbolPhase17, symbolPhase18, symbolPhase19,
-    symbolPhase20, symbolPhase21, symbolPhase22, symbolPhase23,
-    symbolPhase24, symbolPhase25, symbolPhase26, symbolPhase27,
-    symbolPhase28, symbolPhase29, symbolPhase30, symbolPhase31,
-    symbolPhase32, symbolPhase33, symbolPhase34, symbolPhase35,
-    symbolPhase36, symbolPhase37, symbolPhase38, symbolPhase39,
-    symbolPhaseMs2executeAction030, symbolPhaseMs2executeAction031, symbolPhaseMs2executeAction032, symbolPhaseMs2executeAction033,
-    symbolPhaseMs2executeAction034, symbolPhaseMs2executeAction035, symbolPhaseMs2executeAction036, symbolPhaseMs2executeAction037,
-    symbolPhaseMs2executeAction038, symbolPhaseMs2executeAction039, symbolPhaseMs2executeAction040, symbolPhaseMs2executeAction041,
-    symbolPhaseMs2executeAction042, symbolPhaseMs2executeAction043, symbolPhaseMs2executeAction044, symbolPhaseMs2executeAction045,
-    symbolPhaseMs2executeAction046, symbolPhaseMs2executeAction047, symbolPhaseMs2executeAction048, symbolPhaseMs2executeAction049,
-    symbolPhaseMs2executeAction050, symbolPhaseMs2executeAction051, symbolPhaseMs2executeAction052, symbolPhaseMs2executeAction053,
-    symbolPhaseMs2executeAction054, symbolPhaseMs2executeAction055, symbolPhaseMs2executeAction056, symbolPhaseMs2executeAction057,
-    symbolPhaseMs2executeAction058, symbolPhaseMs2executeAction059, symbolPhaseMs2executeAction060, symbolPhaseMs2executeAction061,
-    symbolPhaseMs2executeAction062, symbolPhaseMs2executeAction063, symbolPhaseMs2executeAction064, symbolPhaseMs2executeAction065,
-    symbolPhaseMs2executeAction066, symbolPhaseMs2executeAction067, symbolPhaseMs2executeAction068, symbolPhaseMs2executeAction069,
-    symbolPhaseMs2executeAction070, symbolPhaseMs2executeAction071, symbolPhaseMs2executeAction072, symbolPhaseMs2executeAction073,
-    symbolPhaseMs2executeAction074, symbolPhaseMs2executeAction075, symbolPhaseMs2executeAction076, symbolPhaseMs2executeAction077,
-    symbolPhaseMs2executeAction078, symbolPhaseMs2executeAction079, symbolPhaseMs2executeAction080, symbolPhaseMs2executeAction081,
-    symbolPhaseMs2executeAction082, symbolPhaseMs2executeAction083, symbolPhaseMs2executeAction084, symbolPhaseMs2executeAction085,
-    symbolPhaseMs2executeAction086, symbolPhaseMs2executeAction087, symbolPhaseMs2executeAction088, symbolPhaseMs2executeAction089,
-    symbolPhaseMs2executeAction090, symbolPhaseMs2executeAction091, symbolPhaseMs2executeAction092, symbolPhaseMs2executeAction093,
-    symbolPhaseMs2executeAction094, symbolPhaseMs2executeAction095, symbolPhaseMs2executeAction096, symbolPhaseMs2executeAction097,
-    symbolPhaseMs2executeAction098, symbolPhaseMs2executeAction099, symbolPhaseMs2executeAction100, symbolPhaseMs2executeAction101,
-    symbolPhaseMs2executeAction102, symbolPhaseMs2executeAction103, symbolPhaseMs2executeAction104, symbolPhaseMs2executeAction105,
-    symbolPhaseMs2executeAction106, symbolPhaseMs2executeAction107, symbolPhaseMs2executeAction108, symbolPhaseMs2executeAction109,
-    symbolPhaseMs2executeAction110, symbolPhaseMs2executeAction111, symbolPhaseMs2executeAction112, symbolPhaseMs2executeAction113,
-    symbolPhaseMs2executeAction114, symbolPhaseMs2executeAction115, symbolPhaseMs2executeAction116, symbolPhaseMs2executeAction117,
-    symbolPhaseMs2executeAction118, symbolPhaseMs2executeAction119, symbolPhaseMs2executeAction120, symbolPhaseMs2executeAction121,
-    symbolPhaseMs2executeAction122, symbolPhaseMs2executeAction123, symbolPhaseMs2executeAction124, symbolPhaseMs2executeAction125,
-#if _SPANISH
-    symbolPhaseMs2executeAction126;
-
-#else
-    symbolPhaseMs2executeAction126, symbolPhaseMs2executeAction127, symbolPhaseMs2executeAction128, symbolPhaseMs2executeAction129,
-    symbolPhaseMs2executeAction130, symbolPhaseMs2executeAction131, symbolPhaseMs2executeAction132, symbolPhaseMs2executeAction133,
-    symbolPhaseMs2executeAction134, symbolPhaseMs2executeAction135;
-#endif
 
 int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
 {
@@ -1282,17 +1095,6 @@ Zone *CDeskcppDoc::zoneAtIndex(short index)
 }
 // ---- 0x427aa0 ITEMS.CPP
 
-#if !_SPANISH
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English round cf-1: 26 unused externs stand in for unknown original
-// declarations before findTile; they emit the loop compare with the
-// original operand order (recorded sweep 1..31: exact at 26 only). The
-// English adjustGrid block below gives the same 26 back. Never referenced.
-// The closed reset-world witness borrows 21 of these; the typed resourceAt
-// conversion replaces one more. Four remain here.
-extern int symbolPhaseMs2executeAction136, symbolPhaseMs2executeAction137, symbolPhaseMs2executeAction138, symbolPhaseMs2executeAction139;
-#endif
-
 // Return the first tile-table index with this pointer, or -1 if absent.
 int CDeskcppDoc::findTile(Tile *tile)
 {
@@ -1357,69 +1159,13 @@ void CDeskcppDoc::redrawZone()
         }
     }
 }
-#if _SPANISH
-extern int symbolPhaseMs2executeAction127, symbolPhaseMs2executeAction128, symbolPhaseMs2executeAction129, symbolPhaseMs2executeAction130,
-    symbolPhaseMs2executeAction131, symbolPhaseMs2executeAction132, symbolPhaseMs2executeAction133, symbolPhaseMs2executeAction134,
-    symbolPhaseMs2executeAction135, symbolPhaseMs2executeAction136, symbolPhaseMs2executeAction137, symbolPhaseMs2executeAction138;
-#else
-extern int symbolPhaseMs2executeAction140, symbolPhaseMs2executeAction141, symbolPhaseMs2executeAction142, symbolPhaseMs2executeAction143,
-    symbolPhaseMs2executeAction144, symbolPhaseMs2executeAction145, symbolPhaseMs2executeAction146, symbolPhaseMs2executeAction147,
-    symbolPhaseMs2executeAction148, symbolPhaseMs2executeAction149, symbolPhaseMs2executeAction150, symbolPhaseMs2executeAction151;
-#endif
 // ---- 0x427c80 GRIDALGO.CPP
 
 // Layout debt: original primary 1330 bytes; keep whole native output and tables.
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for unknown original declarations before the next function;
-// never referenced, emits no code or storage. Spanish round ag-3 keeps 34
-// and two locals. English VC4.1 selects before/local/tail 22/1/25;
-// both totals stay 48. English remains inexact; see compiler-findings.
-// Round ms-4: adjustGrid is the last function of the English ITEMCTOR TU
-// and no ITEMCTOR function depends on the TU total (tail sweep 0..82), so
-// its context is free: recorded sweep of before 0..31 x locals 0..31 plus
-// +32*m lifts of the 72 best pairs (2100 compiles) selects 52/5 (tail kept
-// at 25), the best reached; English still differs in loop 1's registers.
-// Round cf-1: English findTile's 26 come out of this block (52 -> 26),
-// so adjustGrid keeps its recorded cumulative phase.
-// The typed resourceAt conversion replaces one Spanish reservation here.
-#if _SPANISH
-extern int symbolPhaseMs2executeAction139, symbolPhaseMs2executeAction140, symbolPhaseMs2executeAction141, symbolPhaseMs2executeAction142,
-    symbolPhaseMs2executeAction143, symbolPhaseMs2executeAction144, symbolPhaseMs2executeAction145, symbolPhaseMs2executeAction146,
-    symbolPhaseMs2executeAction147, symbolPhaseMs2executeAction148, symbolPhaseMs2executeAction149, symbolPhaseMs2executeAction150,
-    symbolPhaseMs2executeAction151, symbolPhaseMs2executeAction152, symbolPhaseMs2executeAction153, symbolPhaseMs2executeAction154,
-    symbolPhaseMs2executeAction155, symbolPhaseMs2executeAction156, symbolPhaseMs2executeAction157, symbolPhaseMs2executeAction158,
-    symbolPhaseMs2executeAction159, symbolPhaseMs2executeAction160, symbolPhaseMs2executeAction161, symbolPhaseMs2executeAction162,
-    symbolPhaseMs2executeAction163, symbolPhaseMs2executeAction164, symbolPhaseMs2executeAction165, symbolPhaseMs2executeAction166,
-    symbolPhaseMs2executeAction167, symbolPhaseMs2executeAction168, symbolPhaseMs2executeAction169, symbolPhaseMs2executeAction170,
-    symbolPhaseMs2executeAction171;
-#else
-// English: 11 unused externs (grid-model-1 moved 14 and ag-orient-1 one more
-// to the TU tail block).
-extern int symbolPhaseMs2executeAction152, symbolPhaseMs2executeAction153, symbolPhaseMs2executeAction154, symbolPhaseMs2executeAction155,
-    symbolPhaseMs2executeAction156, symbolPhaseMs2executeAction157, symbolPhaseMs2executeAction158, symbolPhaseMs2executeAction159,
-    symbolPhaseMs2executeAction160, symbolPhaseMs2executeAction161, symbolPhaseMs2executeAction162;
-#endif
-
 int CDeskcppDoc::adjustGrid(short *grid, short *placementIds)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-    // Round ag-3: 26 -> 2 (recorded sweep 0..31 with the block above at 34).
-#if _SPANISH
-    int symbolPhaseLocal0, symbolPhaseLocal1;
-#else
-    // English VC4.1: round ms-4 selects 5 unused locals (see above).
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2, symbolPhaseLocal3,
-        symbolPhaseLocal4;
-#endif
-    // Source-form hypothesis (round ag-2): the rightward run scan (case 3)
-    // keeps its own position local. The original orders case 1 as
-    // [rowBase + scan] but case 3 as [scan + rowBase]; VC4.2 canonicalizes
-    // both spellings of one variable pair identically, so case 3 cannot
-    // share scanPosition. Declared first; the stand-in block above drops one.
-    // Round ag-3: function-top declaration order from a recorded
-    // move/swap search of the uninitialized locals (no other change).
+    // The rightward run scan uses its own position local.
 #if _SPANISH
     int rightEnd;
     int row;
@@ -1429,9 +1175,6 @@ int CDeskcppDoc::adjustGrid(short *grid, short *placementIds)
     int column;
     int lastRow;
     int rowBase;
-#else
-    // English source-form hypothesis: function-top declaration order selected by
-    // the traced VC4.1 allocator model, web targets and operand order (ag-orient-1).
 #endif
     int upClear;
 #if !_SPANISH
@@ -1731,23 +1474,3 @@ int CDeskcppDoc::adjustGrid(short *grid, short *placementIds)
     }
     return placementCount;
 }
-
-// Symbol-phase stand-in (user-approved, zero-credit; see AGENTS.md).
-// Spanish keeps 12 unused extern declarations; English uses 39 to preserve
-// the total with its one grid local (14 moved by grid-model-1). Never referenced; no code/storage.
-#if _SPANISH
-extern int symbolPhaseMs2executeAction172, symbolPhaseMs2executeAction173, symbolPhaseMs2executeAction174, symbolPhaseMs2executeAction175,
-    symbolPhaseMs2executeAction176, symbolPhaseMs2executeAction177, symbolPhaseMs2Tail000, symbolPhaseMs2Tail001,
-    symbolPhaseMs2Tail002, symbolPhaseMs2Tail003, symbolPhaseMs2Tail004, symbolPhaseMs2Tail005;
-#else
-extern int symbolPhaseMs2executeAction163, symbolPhaseMs2executeAction164, symbolPhaseMs2executeAction165, symbolPhaseMs2executeAction166,
-    symbolPhaseMs2executeAction167, symbolPhaseMs2executeAction168, symbolPhaseMs2executeAction169, symbolPhaseMs2executeAction170,
-    symbolPhaseMs2executeAction171, symbolPhaseMs2executeAction172, symbolPhaseMs2executeAction173, symbolPhaseMs2executeAction174,
-    symbolPhaseMs2executeAction175, symbolPhaseMs2executeAction176, symbolPhaseMs2executeAction177, symbolPhaseMs2Tail000,
-    symbolPhaseMs2Tail001, symbolPhaseMs2Tail002, symbolPhaseMs2Tail003, symbolPhaseMs2Tail004,
-    symbolPhaseMs2Tail005, symbolPhaseMs2Tail006, symbolPhaseMs2Tail007, symbolPhaseMs2Tail008,
-    symbolPhaseMs2Tail009, symbolPhaseMs2Tail010, symbolPhaseMs2Tail011, symbolPhaseMs2Tail012,
-    symbolPhaseMs2Tail013, symbolPhaseMs2Tail014, symbolPhaseMs2Tail015, symbolPhaseMs2Tail016,
-    symbolPhaseMs2Tail017, symbolPhaseMs2Tail018, symbolPhaseMs2Tail019, symbolPhaseMs2Tail020,
-    symbolPhaseMs2Tail021, symbolPhaseMs2Tail022, symbolPhaseMs2Tail023, symbolPhaseMs2Tail024;
-#endif

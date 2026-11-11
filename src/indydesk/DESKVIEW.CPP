@@ -4,7 +4,6 @@
 // The implementation includes below remain part of this translation unit.
 
 #include <afxwin.h>
-class CGotoZoneDlg;
 
 #include "DESKVIEW.H"
 #include "RESOURCE.H"

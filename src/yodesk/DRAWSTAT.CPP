@@ -50,12 +50,6 @@
 #define IDI_MAP_UP_ABSENT                202U
 #define IDI_MAP_UP_PRESENT               203U
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// Stands in for the unknown original header/file-scope declaration count;
-// recorded whole-TU sweep (7 since DESKVIEW.H declares the inline
-// GetDocument, swept 0..255). Never referenced, emits no code or storage.
-// Round te-objat-1 left two; the real document history declarations use both.
-
 // Shared quarter-turn offsets; original index25 access remains out of bounds.
 static int quarterOffsets[25] = {
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11,
@@ -208,10 +202,6 @@ void CDeskcppView::OnInitialUpdate()
 // Probe native extent 533 versus original 543; visible compiler/layout debt, no padding.
 void CDeskcppView::drawMapStatus(CDC *dc)
 {
-    // Symbol-phase locals (user-approved, zero-credit): stand in for unknown
-    // original locals; never referenced, emit no code.
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2, symbolPhaseLocal3,
-        symbolPhaseLocal4, symbolPhaseLocal5, symbolPhaseLocal6;
     CDC *drawingDC = dc;
     CPalette *previousPalette;
     BOOL ownDC = FALSE;
@@ -303,9 +293,6 @@ BOOL CDeskcppView::showConversation(const CString& text, int x, int y,
         return TRUE;
     return FALSE;
 }
-
-// Conversation controller layout used by the caller-owned instance above.
-class CMainFrame;
 
 // Original caller primary includes the controller's nested destructor/EH.
 // Its cleanup destroys only CString184; the copied wave session is borrowed.
@@ -553,55 +540,8 @@ void CDeskcppView::drawStatus(CDC *dc)
 #include "ZACTION.H"
 #include "MMX.H"
 
-// Symbol-phase stand-in (user-approved, zero-credit; see AGENTS.md).
-// 13 unused extern declarations stand in for unknown original declarations.
-// English moves these and the following stand-in into attackTiles' opening
-// local declaration: 0/27/0 rather than Spanish's 13/13/1, fixed total27.
-// Never referenced; emit no code or storage. Count minimized in cleanup-minimum.
-#if _SPANISH
-extern int symbolPhaseAttackTiles002, symbolPhaseAttackTiles003, symbolPhaseAttackTiles004, symbolPhaseAttackTiles005,
-    symbolPhaseAttackTiles006, symbolPhaseAttackTiles007, symbolPhaseAttackTiles008, symbolPhaseAttackTiles009,
-    symbolPhaseAttackTiles010, symbolPhaseAttackTiles011, symbolPhaseAttackTiles012;
-#endif
-
-// RESOURCE.H replaces one former file-scope stand-in in each release.
-
-#if !_SPANISH
-extern int symbolPhaseMs3restoreCityCells030, symbolPhaseMs3restoreCityCells031, symbolPhaseMs3restoreCityCells032, symbolPhaseMs3restoreCityCells033,
-    symbolPhaseMs3restoreCityCells034, symbolPhaseMs3restoreCityCells035, symbolPhaseMs3restoreCityCells036, symbolPhaseMs3restoreCityCells037,
-    symbolPhaseMs3restoreCityCells038, symbolPhaseMs3restoreCityCells039, symbolPhaseMs3restoreCityCells040, symbolPhaseMs3restoreCityCells041,
-    symbolPhaseMs3restoreCityCells042, symbolPhaseMs3restoreCityCells043, symbolPhaseMs3restoreCityCells044, symbolPhaseMs3restoreCityCells045,
-    symbolPhaseMs3restoreCityCells046, symbolPhaseMs3restoreCityCells047, symbolPhaseMs3restoreCityCells048, symbolPhaseMs3restoreCityCells049,
-    symbolPhaseMs3restoreCityCells050, symbolPhaseMs3restoreCityCells051, symbolPhaseMs3restoreCityCells052, symbolPhaseMs3restoreCityCells053,
-    symbolPhaseMs3restoreCityCells054, symbolPhaseMs3restoreCityCells055, symbolPhaseMs3restoreCityCells056, symbolPhaseMs3restoreCityCells057,
-    symbolPhaseMs3restoreCityCells058;
-
-#endif
-#if _SPANISH
-extern int symbolPhaseStart002, symbolPhaseStart003, symbolPhaseStart004, symbolPhaseStart005,
-    symbolPhaseStart006, symbolPhaseStart007, symbolPhaseStart008, symbolPhaseStart009,
-    symbolPhaseStart010, symbolPhaseStart011, symbolPhaseStart012, symbolPhaseStart013,
-    symbolPhaseStart014, symbolPhaseStart015, symbolPhaseStart016, symbolPhaseStart017,
-    symbolPhaseStart018, symbolPhaseStart019, symbolPhaseStart020, symbolPhaseStart021,
-    symbolPhaseStart022, symbolPhaseStart023, symbolPhaseStart024, symbolPhaseStart025,
-    symbolPhaseStart026, symbolPhaseStart027, symbolPhaseStart028, symbolPhaseStart029,
-    symbolPhaseStart030, symbolPhaseStart031;
-
-#endif
 void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
 {
-    // Symbol-phase stand-in (zero-credit; see AGENTS.md): unused locals for
-    // unknown original local declarations; never referenced, emit no code.
-#if _SPANISH
-    int symbolPhaseLocal0, symbolPhaseLocal1, symbolPhaseLocal2, symbolPhaseLocal3,
-        symbolPhaseLocal4, symbolPhaseLocal5, symbolPhaseLocal6, symbolPhaseLocal7,
-        symbolPhaseLocal8, symbolPhaseLocal9, symbolPhaseLocal10, symbolPhaseLocal11,
-        symbolPhaseLocal12
-        ;
-#else
-    // English Ms2: 5 unused locals (recorded multi-target sweep).
-int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal03, symbolPhaseLocal04;
-#endif
     BOOL hasAnimation = FALSE;
     BOOL isEffectWeapon = FALSE;
     Tile *savedResource;
@@ -818,28 +758,8 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
 }
 
 // Native extent 1042 equals the original primary.
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English Ms2: 8 (round aed-wrap-1 sweep; formerly 21, the other 13 less
-// the genuine `resource` local now precede OnWindowHideme). Never
-// referenced, emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseMs2applyExplosionDamage001, symbolPhaseMs2applyExplosionDamage002, symbolPhaseMs2applyExplosionDamage003, symbolPhaseMs2applyExplosionDamage004,
-    symbolPhaseMs2applyExplosionDamage005, symbolPhaseMs2applyExplosionDamage006, symbolPhaseMs2applyExplosionDamage007;
-#endif
 
-// Source-form hypothesis (round aed-wrap-1): the Tile lookup result is kept
-// in a named local. Its nine webs wrap VC4.1's class-1 numbering so the
-// English allocator picks x=edi/y=esi; in Spanish it replaces the former
-// one-extern stand-in for a lost declaration, leaving VC4.2 output unchanged.
-// Typed removal moves this existing context slot past attackTiles.
-#if _SPANISH
-extern int symbolPhaseAttackTiles001;
-#endif
 
-#if !_SPANISH
-extern int symbolPhaseRandomPacked160;
-
-#endif
 void CDeskcppView::applyExplosionDamage(int x, int y)
 {
     int tile;
@@ -918,20 +838,7 @@ void CDeskcppView::applyExplosionDamage(int x, int y)
     }
 }
 
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English: 12 (round aed-wrap-1) keep later functions at their measured
-// phase after applyExplosionDamage's Ms2 block moved to 8. Never
-// referenced, emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseOnWindowHideme000, symbolPhaseOnWindowHideme001, symbolPhaseOnWindowHideme002, symbolPhaseOnWindowHideme003,
-    symbolPhaseOnWindowHideme004, symbolPhaseOnWindowHideme005, symbolPhaseOnWindowHideme006, symbolPhaseOnWindowHideme007,
-    symbolPhaseOnWindowHideme008, symbolPhaseOnWindowHideme009, symbolPhaseOnWindowHideme010, symbolPhaseOnWindowHideme011;
-#endif
-
 // Keep the existing English slot after the explosion-damage body.
-#if !_SPANISH
-extern int symbolPhaseMs2applyExplosionDamage000;
-#endif
 
 void CDeskcppView::OnWindowHideme()
 {
@@ -991,19 +898,10 @@ void CDeskcppView::drawWeapon(CDC *dc)
 }
 
 // Historical extent probe: native466/original484; current reviewed extent484, no padding.
-// Symbol-phase stand-in (user-approved, zero-credit; see AGENTS.md).
-// 11 unused extern declarations stand in for unknown original declarations.
-// Never referenced; emit no code or storage. Count minimized in cleanup-minimum.
-extern int symbolPhaseCharge000, symbolPhaseCharge001, symbolPhaseCharge002, symbolPhaseCharge003,
-    symbolPhaseCharge004, symbolPhaseCharge005, symbolPhaseCharge006, symbolPhaseCharge007,
-    symbolPhaseCharge008, symbolPhaseCharge009, symbolPhaseCharge010;
 
 // The shared include consumes one existing slot; the rest split around its body.
 #if _SPANISH
-extern int symbolPhaseDrawCheckerboard000, symbolPhaseDrawCheckerboard001, symbolPhaseDrawCheckerboard002, symbolPhaseDrawCheckerboard003,
-    symbolPhaseDrawCheckerboard004, symbolPhaseDrawCheckerboard005, symbolPhaseDrawCheckerboard006, symbolPhaseDrawCheckerboard007;
 #include "CHECKER.INL"
-extern int symbolPhaseDrawCheckerboard009, symbolPhaseDrawCheckerboard010;
 #endif
 
 void CDeskcppView::drawWeaponCharge(CDC *dc)
@@ -1078,26 +976,7 @@ void CDeskcppView::drawWeaponCharge(CDC *dc)
 
 // The shared include consumes one existing English checkerboard slot.
 #if !_SPANISH
-extern int symbolPhaseMs2drawCheckerboard000, symbolPhaseMs2drawCheckerboard001, symbolPhaseMs2drawCheckerboard002, symbolPhaseMs2drawCheckerboard003,
-    symbolPhaseMs2drawCheckerboard004, symbolPhaseMs2drawCheckerboard005, symbolPhaseMs2drawCheckerboard006, symbolPhaseMs2drawCheckerboard007,
-    symbolPhaseMs2drawCheckerboard008, symbolPhaseMs2drawCheckerboard009, symbolPhaseMs2drawCheckerboard010, symbolPhaseMs2drawCheckerboard011,
-    symbolPhaseMs2drawCheckerboard012, symbolPhaseMs2drawCheckerboard013, symbolPhaseMs2drawCheckerboard014, symbolPhaseMs2drawCheckerboard015,
-    symbolPhaseMs2drawCheckerboard016, symbolPhaseMs2drawCheckerboard017, symbolPhaseMs2drawCheckerboard018, symbolPhaseMs2drawCheckerboard019,
-    symbolPhaseMs2drawCheckerboard020, symbolPhaseMs2drawCheckerboard021, symbolPhaseMs2drawCheckerboard022, symbolPhaseMs2drawCheckerboard023,
-    symbolPhaseMs2drawCheckerboard024;
 #include "CHECKER.INL"
-#endif
-
-// Symbol-phase reservation (user-approved, zero-credit; see AGENTS.md).
-// English Ms2: 19 (round dcb-assoc-1: +17 after drawCheckerboard's +15
-// moves the TU total by 32, keeping every other function's phase). Never
-// referenced, emits no code or storage.
-#if !_SPANISH
-extern int symbolPhaseMs2PreCreateWindow000, symbolPhaseMs2PreCreateWindow001, symbolPhaseMs2PreCreateWindow002, symbolPhaseMs2PreCreateWindow003,
-    symbolPhaseMs2PreCreateWindow004, symbolPhaseMs2PreCreateWindow005, symbolPhaseMs2PreCreateWindow006, symbolPhaseMs2PreCreateWindow007,
-    symbolPhaseMs2PreCreateWindow008, symbolPhaseMs2PreCreateWindow009, symbolPhaseMs2PreCreateWindow010, symbolPhaseMs2PreCreateWindow011,
-    symbolPhaseMs2PreCreateWindow012, symbolPhaseMs2PreCreateWindow013, symbolPhaseMs2PreCreateWindow014, symbolPhaseMs2PreCreateWindow015,
-    symbolPhaseMs2PreCreateWindow016, symbolPhaseMs2PreCreateWindow017, symbolPhaseMs2PreCreateWindow018;
 #endif
 
 BOOL CDeskcppView::PreCreateWindow(CREATESTRUCT &cs)
