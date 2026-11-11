@@ -8,8 +8,8 @@ and [yodesk-decomp](https://github.com/sergiou87/yodesk-decomp).
 **Current milestone: English Yoda native bring-up.** The launcher verifies
 original installations, offers game selection, and starts Yoda's real engine in
 a separate SDL process. Original data loading, title rendering, world generation,
-WAV playback, and normal exit are wired. This is not yet a claim of full
-gameplay/UI equivalence. Indy engine integration remains pending.
+the first scene/briefing, WAV playback, and normal exit are wired. This is not yet
+a claim of full gameplay/UI equivalence. Indy engine integration remains pending.
 
 Game mechanics are unchanged; Yoda source edits are platform/ABI adaptations
 (Win32 field widths, legacy C++ scope, raw sentinels, and equivalent grid

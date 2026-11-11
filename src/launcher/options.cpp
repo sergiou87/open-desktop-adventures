@@ -41,7 +41,7 @@ const char* usage()
         "  --verify           Verify known English/Spanish files and resources, without GUI\n"
         "  --help, -h         Show this help\n"
         "\n"
-        "Foundation preview only: game engines are not integrated yet.\n";
+        "Fonts are built in. See README for native-engine support and current limitations.\n";
 }
 
 } // namespace oda

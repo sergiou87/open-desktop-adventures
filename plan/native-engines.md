@@ -4,7 +4,8 @@
 
 The current build compiles the English Yoda engine and starts it through
 `oda-yodesk`, a separate process using SDL3 display/input and core WAV streams.
-Original data loading/title rendering, world generation, and exit work.
+Original data loading/title rendering, world generation, the first scene/briefing,
+and exit work.
 Headless checks use explicit null backends and separate state directories.
 Indy integration and full original-game equivalence remain pending.
 
@@ -68,7 +69,9 @@ runtime parameters and require no runtime files or FreeType.
   sanitizer-proven startup use-after-free while restoring selected objects.
 - DIB logical width is separate from row pitch: the 525-pixel view has a
   528-byte stride, not a widened/stretched 528-pixel game view. GDI, menu/frame
-  composition, BMP output, and SDL presentation honor pitch.
+  composition, BMP output, and SDL presentation honor pitch. Menu chrome keeps
+  the same logical width so composition cannot silently omit the bar or leave
+  mouse hit-testing shifted by its height.
 - WaveMix uses pointer-sized opaque native handles and the packed native
   parameter layout, not hardcoded Win32 offsets. Its existing mixing policy
   is retained. Playback failures propagate error status.
@@ -81,8 +84,9 @@ runtime parameters and require no runtime files or FreeType.
 
 The provided English revision loads 2,123 tiles, 658 zone slots, and 205 puzzles.
 Its visible game client is 525x310. Real macOS and SDL dummy startup/exit paths
-have been exercised; this is not a recorded adventure replay or Windows/Linux
-conformance claim.
+have been exercised, including the first briefing's close button and original
+exit confirmation under address/undefined-behavior sanitizers. This is not a
+recorded adventure replay or Windows/Linux conformance claim.
 
 1. Add width/layout assertions for serialized records and focused binary I/O
    tests. Keep host pointers native; do not assume original object offsets remain

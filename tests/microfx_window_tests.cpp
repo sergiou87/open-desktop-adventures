@@ -1,9 +1,12 @@
 #include <iostream>
 #include <stdexcept>
 
+#include "executable_resources.h"
+#include "resource_fixtures.h"
 #include <afxwin.h>
 #include <microfx.h>
 #include <mfxfonts.h>
+#include <mfxresources.h>
 #include <mfxwave.h>
 #include "mfxwnd.h"
 
@@ -49,10 +52,15 @@ END_MESSAGE_MAP()
 
 void window_lifecycle()
 {
+    using namespace resource_fixture;
+    Bytes menu(4);
+    append_word(menu, 0x90); text(menu, "File");
+    append_word(menu, 0x80); append_word(menu, 0x9001); text(menu, "Action");
+    MfxResourceScope resources(oda::ExecutableResources::parse(ne({{4, 2, {}, menu}})));
     CWinApp app("Synthetic microfx window");
     Frame frame;
     View view;
-    const RECT rectangle{0, 0, 32, 32};
+    const RECT rectangle{0, 0, 525, 32};
     check(frame.Create(nullptr, "Frame", WS_VISIBLE, rectangle, nullptr, 1), "frame creation");
     app.m_pMainWnd = &frame;
     check(view.Create(nullptr, "View", WS_VISIBLE | WS_CHILD, rectangle, &frame, AFX_IDW_PANE_FIRST), "view creation");
@@ -81,7 +89,11 @@ void window_lifecycle()
     view.UpdateWindow();
     MFXDIB screen{};
     check(view.paints == 1 && MfxGetDCDib(::GetDC(view.m_hWnd), &screen), "dirty view paints once into screen DIB");
-    check(screen.pBits[2 * screen.nWidth + 1] == 255, "window paint uses actual bitmap glyphs");
+    check(screen.pBits[2 * MfxDIBPitch(&screen) + 1] == 255, "window paint uses actual bitmap glyphs");
+    MfxMenuInit();
+    MFXDIB chrome{};
+    check(MfxMenuGetChromeDib(&chrome) && chrome.nWidth == screen.nWidth && MfxDIBPitch(&chrome) == 528,
+          "menu chrome must retain logical width so composition cannot silently omit it");
 
     auto* dc = view.GetDC();
     CFont font;

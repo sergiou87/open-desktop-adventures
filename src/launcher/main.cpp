@@ -70,7 +70,7 @@ int main(int argc, char** argv)
                       << " icons, " << consumed.cursors << " cursors, " << consumed.bitmaps << " bitmaps.\n";
         }
         if (options.verify) {
-            std::cout << "Verification only. Gameplay is not integrated; Spanish gameplay is deferred.\n";
+            std::cout << "Verification only; no engine launched. Spanish gameplay remains deferred.\n";
             return 0;
         }
         for (const auto& installation : installations)

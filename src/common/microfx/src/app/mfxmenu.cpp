@@ -126,9 +126,6 @@ static void MfxMenuParse()
 static int   g_bChromeReady = 0;
 static HDC   g_hChromeDC = 0;
 static int   g_nChromeW = 0;      // logical width (hit-testing space)
-static int   g_nChromePadW = 0;   // DIBSection's actual (4-aligned) width — fill/paint use THIS,
-                                   // or the 1-3 padding columns at the right edge are left
-                                   // whatever they were allocated as (black) and show through.
 static HFONT g_hMenuFont = 0;
 static int   g_nMenuOpenTop = -1;
 
@@ -182,14 +179,14 @@ static void MfxMenuPaintBar()
         ::SetDIBColorTable(g_hChromeDC, 0, 256, dibGame.pPal);
 
     HDC hdc = g_hChromeDC;
-    RECT rcAll = { 0, 0, g_nChromePadW, MFX_MENUBAR_H };
+    RECT rcAll = { 0, 0, g_nChromeW, MFX_MENUBAR_H };
     CBrush brFace(GetSysColor(COLOR_3DFACE));
     ::FillRect(hdc, &rcAll, (HBRUSH)brFace.m_hObject);
 
     HPEN hPen = ::CreatePen(PS_SOLID, 1, GetSysColor(COLOR_BTNSHADOW));
     HGDIOBJ hOldPen = ::SelectObject(hdc, (HGDIOBJ)hPen);
     ::MoveToEx(hdc, 0, MFX_MENUBAR_H - 1, 0);
-    ::LineTo(hdc, g_nChromePadW, MFX_MENUBAR_H - 1);
+    ::LineTo(hdc, g_nChromeW, MFX_MENUBAR_H - 1);
     ::SelectObject(hdc, hOldPen);
     ::DeleteObject((HGDIOBJ)hPen);
 
@@ -418,12 +415,11 @@ void MfxMenuInit()
     if (!g_nTop || g_bChromeReady) return;
     HWND hRoot = MfxRootWnd();
     g_nChromeW = hRoot ? hRoot->rc.right - hRoot->rc.left : 640;
-    g_nChromePadW = (g_nChromeW + 3) & ~3;
     g_hChromeDC = ::CreateCompatibleDC(0);
     struct { BITMAPINFOHEADER h; RGBQUAD pal[256]; } bmi;
     memset(&bmi, 0, sizeof bmi);
     bmi.h.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.h.biWidth = g_nChromePadW;
+    bmi.h.biWidth = g_nChromeW;
     bmi.h.biHeight = -MFX_MENUBAR_H;
     bmi.h.biPlanes = 1;
     bmi.h.biBitCount = 8;
