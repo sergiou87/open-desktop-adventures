@@ -52,8 +52,8 @@ void CDeskcppDoc::updateTimingValue()
 {
     time_t now = time(NULL);
     double elapsedSeconds = fabs(difftime(this->startSec, now));
-    long delta = (long)elapsedSeconds / this->scale - 10L * this->scale;
-    long timePart;
+    LONG delta = (LONG)elapsedSeconds / this->scale - 10L * this->scale;
+    LONG timePart;
 
     if (delta >= 0)
         timePart = 300L - delta / 4L;
@@ -75,7 +75,7 @@ void CDeskcppDoc::updateTimingValue()
         if (sampleAverage > 100) sampleAverage = 100;
     }
 
-    long samplePart = 4L * sampleAverage;
+    LONG samplePart = 4L * sampleAverage;
     if (samplePart > 400) samplePart = 400;
     if (samplePart < 1) samplePart = 1;
 
@@ -131,7 +131,7 @@ void CDeskcppDoc::readGoalHistory()
         else {
             CString field = recordText.Left(recordText.Find(","));
             CString remainingText;
-            long savedSeed = atol(field);
+            LONG savedSeed = atol(field);
             remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
             recordText = remainingText;
             field = recordText.Left(recordText.Find(","));
@@ -179,7 +179,7 @@ void CDeskcppDoc::readExcludedZoneHistory()
         else {
             CString field = recordText.Left(recordText.Find(","));
             CString remainingText;
-            long savedSeed = atol(field);
+            LONG savedSeed = atol(field);
             remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
             recordText = remainingText;
             field = recordText.Left(recordText.Find(","));
@@ -231,7 +231,7 @@ void CDeskcppDoc::writeGoalHistory()
         int remainingCount = entryCount % 10;
         int groupIndex;
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
-            sprintf(fieldText, "%ld,", this->seed);
+            sprintf(fieldText, "%ld,", static_cast<long>(this->seed));
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -253,7 +253,7 @@ void CDeskcppDoc::writeGoalHistory()
         if (remainingCount > 0) {
             sprintf(fieldText, "%d", groupIndex);
             CString key = keyPrefix + fieldText;
-            sprintf(fieldText, "%ld,", this->seed);
+            sprintf(fieldText, "%ld,", static_cast<long>(this->seed));
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -287,7 +287,7 @@ void CDeskcppDoc::finishWorldA()
         int remainingCount = entryCount % 10;
         int groupIndex;
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
-            sprintf(fieldText, "%ld,", this->seed);
+            sprintf(fieldText, "%ld,", static_cast<long>(this->seed));
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -309,7 +309,7 @@ void CDeskcppDoc::finishWorldA()
         if (remainingCount > 0) {
             sprintf(fieldText, "%d", groupIndex);
             CString key = keyPrefix + fieldText;
-            sprintf(fieldText, "%ld,", this->seed);
+            sprintf(fieldText, "%ld,", static_cast<long>(this->seed));
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -334,7 +334,8 @@ void CDeskcppDoc::filterExcludedZones()
 {
     int entryCount = this->excludedZones.GetSize();
     CWordArray keptIds;
-    for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+    int entryIndex;
+    for (entryIndex = 0; entryIndex < entryCount; entryIndex++) {
         if (((Zone *)this->zones[this->excludedZones[entryIndex]])->type != 1)
             keptIds.Add(this->excludedZones[entryIndex]);
     }
@@ -422,12 +423,12 @@ unsigned char CDeskcppDoc::neighborMask()
 
 // Depth-first stream: two Win16 words (zone ID, tile flag), then zone data.
 // Type-9 links must be acyclic and are visited in object order.
-void CDeskcppDoc::writeLinkedZones(CFile *file, int zoneIndex, int includeTiles)
+void CDeskcppDoc::writeLinkedZones(CFile *file, SHORT zoneIndex, int includeTiles)
 {
     Zone *zone = (Zone *)this->zones[zoneIndex];
 
     file->Write(&zoneIndex, sizeof(zoneIndex));
-    int tilesFlag = includeTiles;
+    SHORT tilesFlag = includeTiles;
     file->Write(&tilesFlag, sizeof(tilesFlag));
     zone->writeZone(file, tilesFlag);
 
@@ -447,13 +448,13 @@ void CDeskcppDoc::readLinkedZones(CFile *file, int zoneIndex, int includeTiles)
     Zone *zone = (Zone *)this->zones[zoneIndex];
     zone->readZone(file, includeTiles);
     int objectCount = zone->objects.GetSize();
-    int loadedIncludeTiles;
+    SHORT loadedIncludeTiles;
     for (int objectIndex = 0; objectIndex < objectCount; objectIndex++) {
         ZoneHotspot *object = (ZoneHotspot *)zone->objects[objectIndex];
         if (object->type == ZOBJ_DOOR_IN) {
             int expectedIndex = object->param;
             if (expectedIndex >= 0) {
-                int loadedIndex;
+                SHORT loadedIndex;
                 file->Read(&loadedIndex, sizeof(loadedIndex));
                 file->Read(&loadedIncludeTiles, sizeof(loadedIncludeTiles));
                 if (loadedIndex != expectedIndex) return;
@@ -598,7 +599,7 @@ void CDeskcppDoc::OnReplayWorld()
 
 // Clear inventory/map and reload zone data after the reset animation.
 // Loading a saved game skips generation; its caller restores the saved world.
-int CDeskcppDoc::resetWorld(unsigned long seed, int loadingGame)
+int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
 {
     int transitionStep, index, row, inventoryCount;
 

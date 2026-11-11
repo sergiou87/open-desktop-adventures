@@ -2,7 +2,7 @@
 #include "RESOURCE.H"
 
 // Shared command-text scratch space; each command takes its own CString copy.
-char __near commandTextBuffer[ACTION_TEXT_BUFFER_SIZE];
+char commandTextBuffer[ACTION_TEXT_BUFFER_SIZE];
 
 ZoneAction::ZoneAction()
 {
@@ -14,7 +14,8 @@ ZoneAction::ZoneAction()
 ZoneAction::~ZoneAction()
 {
     int count = conditions.GetSize();
-    for (int index = 0; index < count; index++)
+    int index;
+    for (index = 0; index < count; index++)
         delete conditions[index];
     conditions.RemoveAll();
     count = commands.GetSize();
@@ -29,8 +30,8 @@ void ZoneAction::read(CFile *file)
 {
     char chunkTag[5];
     DWORD chunkSize;
-    int conditionCount;
-    int commandCount;
+    SHORT conditionCount;
+    SHORT commandCount;
     int index;
 
     file->Read(chunkTag, 4);
@@ -80,7 +81,7 @@ ActionCondition::~ActionCondition() {}
 void ActionCondition::read(CFile *file)
 {
     // Seven words on disk; only the opcode and five operands are retained.
-    int instructionWords[ACTION_CONDITION_WORDS];
+    SHORT instructionWords[ACTION_CONDITION_WORDS];
 
     file->Read(instructionWords, sizeof(instructionWords));
     opcode = instructionWords[0];
@@ -97,8 +98,8 @@ ActionCommand::~ActionCommand() {}
 
 void ActionCommand::read(CFile *file)
 {
-    int instructionWords[ACTION_COMMAND_WORDS];
-    int textLength;
+    SHORT instructionWords[ACTION_COMMAND_WORDS];
+    SHORT textLength;
 
     file->Read(instructionWords, sizeof(instructionWords));
     opcode = instructionWords[0];

@@ -610,7 +610,7 @@ int CDeskcppDoc::placeZoneChain(int zoneIndex, int tileId, int placementDepth)
                 candidates.RemoveAll();
 
                 Tile *tile = (Tile *)this->resources.GetAt(tileId);
-                unsigned long kind = ZOBJ_QUEST_ITEM;
+                ULONG kind = ZOBJ_QUEST_ITEM;
                 if (tile->flags & TILE_FLAG_WEAPON)
                     kind = ZOBJ_QUEST_WEAPON;
                 else if (tile->flags & TILE_FLAG_ITEM_LOCATOR)

@@ -23,7 +23,7 @@ void CDeskcppDoc::readBitmapRows(CFile *file)
         return;
     }
 
-    unsigned char __huge *destination = bitmap->dibPixels();
+    unsigned char *destination = bitmap->dibPixels();
     int remaining = VIEWPORT_SIZE;
     do {
         file->Read(destination, VIEWPORT_SIZE);
@@ -207,19 +207,19 @@ void CDeskcppDoc::OnMusic()
 
 void CDeskcppDoc::OnUpdateMusic(CCmdUI *pCmdUI) { pCmdUI->SetCheck(musicEnabled); }
 
-unsigned long CDeskcppDoc::randomPackedValue()
+ULONG CDeskcppDoc::randomPackedValue()
 {
-    unsigned long firstDraw, secondDraw, thirdDraw, fourthDraw;
+    ULONG firstDraw, secondDraw, thirdDraw, fourthDraw;
     // Retained byte-packing scratch; final packing below uses the scalar draws.
     union {
-        unsigned long value;
+        ULONG value;
         unsigned char bytes[4];
     } result;
     POINT cursorPosition;
 
     result.value = 0;
     GetCursorPos(&cursorPosition);
-    srand((unsigned int)(time(NULL) + clock()));
+    srand(static_cast<WORD>(time(NULL) + clock()));
 
     firstDraw = rand();
     secondDraw = rand();
@@ -268,7 +268,7 @@ void CDeskcppDoc::OnNewWorld()
         answer = IDYES;
 
     if (answer == IDYES) {
-        unsigned long newSeed = this->randomPackedValue();
+        ULONG newSeed = this->randomPackedValue();
         CWaitDlg *waitDlg = new CWaitDlg(AfxGetApp()->m_pMainWnd);
         CString progressText;
         progressText.LoadString(IDS_STATUS_BUILDING_WORLD);

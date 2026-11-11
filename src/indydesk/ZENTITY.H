@@ -33,22 +33,22 @@ class ZoneEntity;
 class ZoneEntity : public CObject
 {
   public:
-    int id; // Animation-table index, not the entity-array index.
-    int x;
-    int y;
-    int damage;     // Accumulated damage, not remaining health.
-    int active;     // Enables updates and combat interaction.
-    int aiPhase;    // Chase/avoid phase for movement behavior 6.
-    int secondaryX; // Projectile position or falling origin.
-    int secondaryY;
-    int behaviorCount; // Pursuit/retreat counter for movement behavior 1.
-    int falling;
-    int retreat;
-    int auxWord; // Saved opaque state; no gameplay reader identified.
-    int shot_dx; // Secondary projectile direction, in tiles.
-    int shot_dy;
-    int auxStep; // Projectile step count or falling-origin init flag.
-    int animIdx; // Four-step frame selector for falling entities.
+    SHORT id; // Animation-table index, not the entity-array index.
+    SHORT x;
+    SHORT y;
+    SHORT damage;     // Accumulated damage, not remaining health.
+    SHORT active;     // Enables updates and combat interaction.
+    SHORT aiPhase;    // Chase/avoid phase for movement behavior 6.
+    SHORT secondaryX; // Projectile position or falling origin.
+    SHORT secondaryY;
+    SHORT behaviorCount; // Pursuit/retreat counter for movement behavior 1.
+    SHORT falling;
+    SHORT retreat;
+    SHORT auxWord; // Saved opaque state; no gameplay reader identified.
+    SHORT shot_dx; // Secondary projectile direction, in tiles.
+    SHORT shot_dy;
+    SHORT auxStep; // Projectile step count or falling-origin init flag.
+    SHORT animIdx; // Four-step frame selector for falling entities.
 
     ZoneEntity();
     virtual ~ZoneEntity();
@@ -62,21 +62,22 @@ class CDeskcppView;
 class Zone : public CObject
 {
   public:
-    unsigned long type;
-    int entered;
-    int width;
-    int height;
-    int tiles[ZONE_MAX_SIZE][ZONE_MAX_SIZE][ZONE_LAYER_COUNT];
+    ULONG type;
+    SHORT entered;
+    SHORT width;
+    SHORT height;
+    SHORT tiles[ZONE_MAX_SIZE][ZONE_MAX_SIZE][ZONE_LAYER_COUNT];
     CObArray objects;
     CObArray actions;
     CObArray entities;
     CWordArray reqIds;
     CWordArray outIds;
     CWordArray useIds;
-    int savedState[ZONE_STATE_COUNT]; // Last two words preserve actor x/y on exit.
+    SHORT savedState[ZONE_STATE_COUNT]; // Last two words preserve actor x/y on exit.
 
     Zone(int width, int height);
     ~Zone();
+    void read(CFile *file);
     ZoneHotspot *findEnabledHotspot(int x, int y);
     int classify(int x, int y);
     int cell(int x, int y, int layer);
@@ -103,11 +104,11 @@ class Zone : public CObject
 class ZoneHotspot : public CObject
 {
   public:
-    unsigned long type; // ZOBJ_* hotspot kind, separate from Zone::type.
-    int enabled;
-    int x;
-    int y;
-    int param;
+    ULONG type; // ZOBJ_* hotspot kind, separate from Zone::type.
+    SHORT enabled;
+    SHORT x;
+    SHORT y;
+    SHORT param;
 
     ZoneHotspot();
     void readTypedRecord(CFile *file);

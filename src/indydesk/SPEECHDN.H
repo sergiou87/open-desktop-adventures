@@ -15,8 +15,7 @@ class CSpeechDnBt : public CBitmapButton
     afx_msg UINT OnGetDlgCode();
 
   protected:
-    static AFX_MSGMAP AFXAPP_DATA messageMap;
-    virtual AFX_MSGMAP *GetMessageMap() const;
+    DECLARE_MESSAGE_MAP()
 };
 
 #endif

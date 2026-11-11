@@ -30,7 +30,7 @@
 
 // Build map topology, link the puzzle chain, then place queued and filler zones.
 // Return zero when the caller must retry with a new seed.
-int CDeskcppDoc::generateWorld(long seed)
+int CDeskcppDoc::generateWorld(LONG seed)
 {
     POSITION pos;
     CDeskcppView *view;
@@ -65,7 +65,8 @@ int CDeskcppDoc::generateWorld(long seed)
     this->diffHist.RemoveAll();
     this->scale = 0;
     this->seed = seed;
-    srand((unsigned)(seed < 0 ? -seed : seed));
+    const ULONG seedMagnitude = seed < 0 ? 0u - static_cast<ULONG>(seed) : static_cast<ULONG>(seed);
+    srand(static_cast<WORD>(seedMagnitude));
 
     extraLimit = rand() % 3;
     limitB = rand() % 4;
@@ -833,7 +834,7 @@ int CDeskcppDoc::planGridZones(int *grid)
 }
 
 // Square-ring depth: 1 in the central 2x2 square, through 5 at the outer edge.
-int __near cells[WORLD_GRID_SIZE][WORLD_GRID_SIZE] = {
+int cells[WORLD_GRID_SIZE][WORLD_GRID_SIZE] = {
     {5, 5, 5, 5, 5, 5, 5, 5, 5, 5}, {5, 4, 4, 4, 4, 4, 4, 4, 4, 5}, {5, 4, 3, 3, 3, 3, 3, 3, 4, 5},
     {5, 4, 3, 2, 2, 2, 2, 3, 4, 5}, {5, 4, 3, 2, 1, 1, 2, 3, 4, 5}, {5, 4, 3, 2, 1, 1, 2, 3, 4, 5},
     {5, 4, 3, 2, 2, 2, 2, 3, 4, 5}, {5, 4, 3, 3, 3, 3, 3, 3, 4, 5}, {5, 4, 4, 4, 4, 4, 4, 4, 4, 5},
@@ -842,7 +843,7 @@ int __near cells[WORLD_GRID_SIZE][WORLD_GRID_SIZE] = {
 class CDeskcppDoc;
 
 // The current document, set by its constructor.
-CDeskcppDoc *__near g_pDoc = 0;
+CDeskcppDoc *g_pDoc = 0;
 
 #include "WORLD.H"
 

@@ -15,8 +15,8 @@ class ActionCondition;
 class ActionCommand : public CObject
 {
   public:
-    int opcode; // ZCMD_*; separate from the ZCOND_* table.
-    int operands[ACTION_OPERAND_COUNT];
+    SHORT opcode; // ZCMD_*; separate from the ZCOND_* table.
+    SHORT operands[ACTION_OPERAND_COUNT];
     CString text;
 
     ActionCommand();
@@ -31,7 +31,7 @@ class ZoneAction : public CObject
   public:
     CObArray conditions;
     CObArray commands;
-    int state;
+    SHORT state;
 
     ZoneAction();
     ~ZoneAction();
@@ -42,8 +42,8 @@ class ZoneAction : public CObject
 class ActionCondition : public CObject
 {
   public:
-    int opcode; // ZCOND_*; command opcodes use a separate table.
-    int operands[ACTION_OPERAND_COUNT];
+    SHORT opcode; // ZCOND_*; command opcodes use a separate table.
+    SHORT operands[ACTION_OPERAND_COUNT];
 
     ActionCondition();
     ~ActionCondition();

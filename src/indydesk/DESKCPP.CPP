@@ -6,7 +6,11 @@
 #include "ABOUTDLG.H"
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
+#ifdef ODA_PORTABLE
+#include <mfxruntime.h>
+#else
 #include <direct.h>
+#endif
 #include <stdio.h>
 
 #define MIN_FREE_BYTES 3500000L
@@ -38,8 +42,6 @@ CDeskcppApp::CDeskcppApp() {}
 /////////////////////////////////////////////////////////////////////////////
 // The one and only CDeskcppApp object
 
-CDeskcppApp NEAR theApp;
-
 /////////////////////////////////////////////////////////////////////////////
 // CDeskcppApp initialization
 
@@ -62,6 +64,7 @@ BOOL CDeskcppApp::InitInstance()
     }
 
     // Memory is in bytes; GDI and USER reserves are percentages.
+#ifndef ODA_PORTABLE
     DWORD dwFreeBytes = ::GetFreeSpace(0);
     UINT nGdiFreePercent = ::GetFreeSystemResources(GFSR_GDIRESOURCES);
     UINT nUserFreePercent = ::GetFreeSystemResources(GFSR_USERRESOURCES);
@@ -70,6 +73,7 @@ BOOL CDeskcppApp::InitInstance()
         AfxMessageBox(IDS_MSG_NOT_ENOUGH_MEMORY);
         return FALSE;
     }
+#endif
 
     WORD wWindowsVersion = LOWORD(::GetVersion());
     int nMinorVersion = HIBYTE(wWindowsVersion);
@@ -86,11 +90,15 @@ BOOL CDeskcppApp::InitInstance()
     } else
         m_mci = 40;
 
+#ifdef ODA_PORTABLE
+    m_strDataPath = MfxResolvePath("DESKTOP.DAW", false).u8string().c_str();
+#else
     char szCurrentDir[300];
     _getcwd(szCurrentDir, sizeof szCurrentDir);
     m_strDataPath = szCurrentDir;
     if (m_strDataPath[m_strDataPath.GetLength() - 1] != '\\') m_strDataPath += "\\";
     m_strDataPath += "DESKTOP.DAW";
+#endif
 
     HDC hDC = ::GetDC(NULL);
     int nBitsPerPixel = ::GetDeviceCaps(hDC, BITSPIXEL);

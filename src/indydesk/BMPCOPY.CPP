@@ -13,7 +13,7 @@ void GameBitmapSurface::copyPixels(const unsigned char *source, int width, int h
     int bitmapHeight;
 
     this->extent(&bitmapWidth, &bitmapHeight);
-    destRow = this->pixels + ((long)bitmapWidth * y + x);
+    destRow = this->pixels + ((LONG)bitmapWidth * y + x);
     copyWidth = (width + x - 1 >= bitmapWidth) ? bitmapWidth - x : width;
     copyHeight = (height + y - 1 >= bitmapHeight) ? bitmapHeight - y : height;
     sourceRow = source;
@@ -33,7 +33,7 @@ void GameBitmapSurface::copyTransparent(const unsigned char *source, int width, 
     int bitmapHeight;
     this->extent(&bitmapWidth, &bitmapHeight);
 
-    unsigned char *destRow = this->pixels + ((long)bitmapWidth * y + x);
+    unsigned char *destRow = this->pixels + ((LONG)bitmapWidth * y + x);
     int copyWidth = (width + x - 1 >= bitmapWidth) ? bitmapWidth - x : width;
     int copyHeight = (height + y - 1 >= bitmapHeight) ? bitmapHeight - y : height;
     const unsigned char *sourceRow = source;

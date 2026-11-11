@@ -9,7 +9,7 @@ void GameBitmapSurface::clear()
 
     unsigned char *pixelBase = this->pixels;
     for (int row = 0; row < height; ++row)
-        memset(pixelBase + (long)width * row, 0, (UINT)width);
+        memset(pixelBase + (LONG)width * row, 0, (UINT)width);
 }
 
 void GameBitmapSurface::clear(unsigned char color)
@@ -19,5 +19,5 @@ void GameBitmapSurface::clear(unsigned char color)
 
     unsigned char *pixelBase = this->pixels;
     for (int row = 0; row < height; ++row)
-        memset(pixelBase + (long)width * row, color, (UINT)width);
+        memset(pixelBase + (LONG)width * row, color, (UINT)width);
 }

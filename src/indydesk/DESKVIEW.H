@@ -17,8 +17,6 @@
 #define CURSOR_PICKUP 10
 #define CURSOR_COUNT 11
 
-struct ViewMessageTables;
-
 // AppWizard view: input, game ticks, rendering and audio for one document.
 // Resource/zone pointers are borrowed; drawing and drag buffers are owned.
 // Numbered members retain names whose original purpose is not established.
@@ -29,8 +27,6 @@ class ZoneHotspot;
 class Tile;
 class GameBitmapSurface;
 
-#pragma pack(1)
-
 class CDeskcppView : public CView
 {
   protected: // create from serialization only
@@ -39,63 +35,62 @@ class CDeskcppView : public CView
 
     // Attributes (names provisional)
   public:
-    static ViewMessageTables BASED_CODE sharedMessageTables;
     CDeskcppDoc *GetDocument();
     class CDeskScrollBar *m_pScrollBar;
     CDeskcppDoc *m_pState;
     CSpeechDlg *m_pSpeechDlg;
-    int m_bBusy;
-    int theme; // Deferred theme music has started.
-    int curOn; // Custom cursor enabled while the view is active.
-    int m_nInitialUpdateCount;
-    int mciMk; // MIDILoad profile marker has been checked.
-    int sMode; // Document mode saved across pause/resume.
+    SHORT m_bBusy;
+    SHORT theme; // Deferred theme music has started.
+    SHORT curOn; // Custom cursor enabled while the view is active.
+    SHORT m_nInitialUpdateCount;
+    SHORT mciMk; // MIDILoad profile marker has been checked.
+    SHORT sMode; // Document mode saved across pause/resume.
     UINT m_nTimer;
-    int steer; // Mouse-driven movement/capture, not mere containment.
-    int invDn; // Inventory mouse-press latch.
-    int objDn; // Pending pickup mouse-press latch.
-    int keyDn; // Pending direction-key event.
-    int kbCtl; // Continuous keyboard control of movement.
-    int enter;
-    int m_nMoveKey;
-    int noEvt;
-    int blink;
+    SHORT steer; // Mouse-driven movement/capture, not mere containment.
+    SHORT invDn; // Inventory mouse-press latch.
+    SHORT objDn; // Pending pickup mouse-press latch.
+    SHORT keyDn; // Pending direction-key event.
+    SHORT kbCtl; // Continuous keyboard control of movement.
+    SHORT enter;
+    SHORT m_nMoveKey;
+    SHORT noEvt;
+    SHORT blink;
     CPoint m_mouse;
-    int palCt;
-    int exits;
+    SHORT palCt;
+    SHORT exits;
     char *pBack; // Saved display-format pixels behind the drag image.
     char *pScrn; // Display-format screen-capture scratch buffer.
-    int ticks;   // Entity-update tick count.
-    int m_nGameSpeed;
-    int unused; // Initialization-only leftover in the recovered release.
-    int inMov;  // Movement is being processed.
-    int mapGo;  // Overview allows travel, rather than display only.
+    SHORT ticks; // Entity-update tick count.
+    SHORT m_nGameSpeed;
+    SHORT unused; // Initialization-only leftover in the recovered release.
+    SHORT inMov;  // Movement is being processed.
+    SHORT mapGo;  // Overview allows travel, rather than display only.
     HANDLE m_hWaveMix;
     HCURSOR m_hCursors[CURSOR_COUNT];
-    int aMark; // Set on attack start; no recovered consumer.
-    int atkDx;
-    int atkDy;
-    int aStep; // Current actor action phase.
-    int itemX;
-    int itemY;
-    int pickupTileId;           // Tile-table index of the pending pickup.
+    SHORT aMark; // Set on attack start; no recovered consumer.
+    SHORT atkDx;
+    SHORT atkDy;
+    SHORT aStep; // Current actor action phase.
+    SHORT itemX;
+    SHORT itemY;
+    SHORT pickupTileId;         // Tile-table index of the pending pickup.
     ZoneHotspot *pickupHotspot; // Optional borrowed hotspot for a pending pickup.
-    int nZone;                  // Pending room-entry destination.
-    int nStep;                  // Mode-local sequence/blink/delay counter.
-    int shift;
-    int keySt; // Reset-only input scratch word; original purpose unknown.
-    int walkF;
-    int moveX;
-    int moveY;
-    int mapOn;
+    SHORT nZone;                // Pending room-entry destination.
+    SHORT nStep;                // Mode-local sequence/blink/delay counter.
+    SHORT shift;
+    SHORT keySt; // Reset-only input scratch word; original purpose unknown.
+    SHORT walkF;
+    SHORT moveX;
+    SHORT moveY;
+    SHORT mapOn;
     Zone *pZone;              // Borrowed active zone saved while the map is open.
     GameBitmapSurface *pIcon; // Owned 32x32 inventory/drag bitmap.
     Tile *pDrag;              // Borrowed dragged tile.
-    int iDrag;                // Absolute dragged inventory index; -1 means none.
-    int bDrag;                // Inventory drag in progress.
-    int m_nDragX;             // Previous client coordinates for background restore.
-    int m_nDragY;
-    int unusedInit; // Only cleared by initial update; retain the original slot.
+    SHORT iDrag;              // Absolute dragged inventory index; -1 means none.
+    SHORT bDrag;              // Inventory drag in progress.
+    SHORT m_nDragX;           // Previous client coordinates for background restore.
+    SHORT m_nDragY;
+    SHORT unusedInit; // Only cleared by initial update; retain the original slot.
 
     // Overrides
   public:
@@ -179,8 +174,6 @@ class CDeskcppView : public CView
     //}}AFX_MSG
     DECLARE_MESSAGE_MAP()
 };
-
-#pragma pack()
 
 #ifndef _DEBUG // debug version in DESKVIEW.CPP
 inline CDeskcppDoc *CDeskcppView::GetDocument() { return (CDeskcppDoc *)m_pDocument; }

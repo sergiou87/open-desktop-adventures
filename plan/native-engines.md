@@ -9,17 +9,19 @@ and exit work.
 Headless checks use explicit null backends and separate state directories.
 Indy integration and full original-game equivalence remain pending. There is no
 installed Yoda worker executable; only the headless diagnostic remains separate.
-Indy's original bitmap/animation/tile/puzzle sources now build as `oda_indy_core`.
-This is a portability prerequisite, not a second playable engine or worker.
+Indy's complete engine now builds as `oda_indy_engine`, retaining its independently
+testable `oda_indy_core`. Its real MFC lifecycle renders the title, loads original
+data, and generates worlds in a headless check. It is not yet a playable launcher
+option, and the diagnostic executable is not installed as a worker.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
 
 | Area | Evidence | Required work |
 | --- | --- | --- |
-| Indy ABI | `GAME.H`, `PUZZLE.H`, `TILE.H`, `DESKDOC.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Core animation words and puzzle IDs/values/lengths now use `SHORT`; tile/puzzle flags use `DWORD`. Document loaders, zone/script/save fields, signed conversions, RNG seed truncation, and remaining arithmetic still need explicit Win16 treatment. A global textual replacement is not a proof of equivalence. |
+| Indy ABI | `GAME.H`, `PUZZLE.H`, `TILE.H`, `DESKDOC.H`, `ZENTITY.H`, `ZACTION.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Record/document/map/entity/script words and transfers now use `SHORT`; long scalars use `LONG`/`ULONG`/`DWORD`. RNG seeds retain Win16 truncation, and native objects are not packed. Replay/save/arithmetic equivalence still needs proof; compilation is not that proof. |
 | Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP` | Original Win32 `long` is 32 bits; macOS/Linux LP64 `long` is 64 bits. Fix field widths and arithmetic without changing algorithms. |
-| Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Hand-expanded MFC 1.x message maps, placement construction, near/far/segment annotations, and inline SDK headers differ from microfx's MFC 4.2 interface. Preserve routing and command IDs. |
+| Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Real entries now use native maps/factories with original IDs/handlers; segmented metadata/packing is removed. SDI opening, modeless loading dialogs, message peeking and validation are wired. Typed interactive dialog/control and lifetime behavior still need native playthrough checks. |
 | Yoda drawing | `BMPCOPY.CPP` | Portable C++ now replaces the original x86/MMX loops. CPU probing, assembly files, and MMX-only declarations are removed. Preserve original clipping and fixed-width row behavior; full pixel/replay comparison remains a fidelity gate. |
 | WinG | `indydesk/WINGAPI.H`, `microfx/include/mfxwing.h` | The game's top-down 8-bit RGB calls now use portable GDI objects directly. No original DLL is needed. Broader format/query support and exact halftone palette parity remain open. |
 | Source composition | `yodesk/SPEECH.CPP`, `ZENTITY.CPP` | Some `.CPP`/`.INL` files are included by another translation unit. Use explicit source lists, not a glob that introduces duplicate definitions. |
@@ -136,12 +138,12 @@ recorded adventure replay or Windows/Linux conformance claim.
    INI files, logs, saves, or extracted assets into the supplied game folders.
    Preserve original serialization independently of storage location.
 
-## Indy portability core completed
+## Indy portability and headless startup completed
 
 - An explicit source list compiles the original bitmap family plus animation,
   tile, and puzzle primitives. Tile construction/destruction moved unchanged
-  from `ZENTITY.CPP` to `TILE.CPP` so those real types can link without dragging
-  in the still-unported document/script engine.
+  from `ZENTITY.CPP` to `TILE.CPP` so those real types can still link independently
+  from the complete document/script engine.
 - `SHORT` preserves signed 16-bit animation fields/frame IDs and puzzle
   IDs/values/text lengths. `DWORD` preserves 32-bit tile/puzzle flags. Native
   object pointers and `CString` use native alignment; original object packing
@@ -171,11 +173,39 @@ not invoke `CDeskcppDoc::loadGameData`, world generation, or application startup
 The common halftone palette remains the borrowed approximation; exact original
 WinG palette/pixel comparison is still required, not implied by API bring-up.
 
-Next: compile/adapt the original MFC 1.x document/frame/view maps and factories,
-finish document/zone/script/save word widths and Win16 arithmetic, replace global
-application activation with scoped startup, bind Indy resources/storage, then
-wire its actual lifecycle into the existing executable. Keep those changes
-separate from replay-based fidelity fixes.
+The application check additionally:
+
+- Constructs the original application only after binding verified resources
+  and isolated storage. Original `InitInstance`, SDI creation, `Serialize`,
+  first paint, complete data loading, and world generation run. `ExitInstance`
+  releases view/frame/document state before the app and scopes disappear.
+- Preserves MFC command/control IDs and handlers while replacing compiler-era
+  tables and placement factories with portable MFC maps/factories. Resource
+  controls for the modeless loading dialog are created by the same parser as
+  modal dialogs and owned until destruction. Creation does not re-enter game
+  drawing; invalid dialog input cannot close with `IDOK`.
+- Uses asset-root paths instead of changing process cwd, skips obsolete Win16
+  USER/GDI heap-percentage probes, and removes global app activation. CString
+  varargs explicitly pass character pointers, and Win16 for-scope declarations
+  are lifted without changing loop order.
+- Initial zone-record reading is a real `Zone::read` method, not a call through
+  an unrelated empty receiver-view class. Its byte transfers and control flow
+  are unchanged; native C++ no longer invokes a member on the wrong object type.
+- Keeps serialized words at 16 bits and long fields at 32 bits, including zone
+  tiles/hotspots/entities, script instructions, map/save fields, and counts.
+  Signed history formatting uses host `long` casts. Signed seed magnitude is
+  computed without C++ overflow and then truncated to the original 16-bit
+  `srand` argument; the stored seed remains 32 bits.
+- Loads 1,144 tiles, 366 zones, 27 animations, and 157 puzzles, captures a 509x314
+  title, and exercises the original reset/world-generation path. The original
+  `OnDraw` increments `loadCount` before calling `loadGameData`, which increments
+  it again: the initialized guard is **2**, not a count of loader invocations.
+  Do not call `loadGameData` again merely to inspect startup.
+
+Next: verify typed interactive dialog/control and native lifetime behavior,
+intro/input, WAV/MIDI sequencing and save round-trips before adding the Indy
+entry to the launcher. Keep those checks separate from recorded original-versus-
+port fidelity comparisons; the headless result is not a claim of full gameplay.
 
 ## Single-executable target
 
@@ -191,10 +221,10 @@ Yoda symbols now live in `oda::yoda`, with independent MFC runtime-class records
 and message maps proven against same-named foreign classes. The headless
 diagnostic still invokes the same runtime entry without a display.
 
-**Remaining before combined Indy/Yoda packaging:** native Indy ABI/MFC/WinG
-integration, its scoped application startup, and real dual-engine selection
-checks. Only one engine runs per invocation; returning to the selector and live
-game switching are not currently supported.
+**Remaining before combined Indy/Yoda packaging:** interactive Indy runtime
+integration, dialog/input/audio/save verification, and real dual-engine selection
+checks. Indy now has scoped headless startup. Only one engine runs per invocation;
+returning to the selector and live game switching are not currently supported.
 
 1. Keep Yoda-owned classes, functions, and globals in `oda::yoda` and engine
    headers private. Give Indy its own startup entry; namespace its implementation
@@ -202,7 +232,7 @@ game switching are not currently supported.
    namespace. Leave game algorithms and serialized representations unchanged.
 2. Audit runtime-class registration and application globals as well as linker
    names when bringing in Indy. Keep Yoda's selected-only application lifecycle;
-   replace Indy's global `theApp` too. Verification/help must not activate either
+   keep Indy's global `theApp` removed too. Verification/help must not activate either
    engine's application.
 3. Pass the selected, verified installation/resource snapshot directly into
    startup. Scope resource caches, file roots, profiles, and window/document

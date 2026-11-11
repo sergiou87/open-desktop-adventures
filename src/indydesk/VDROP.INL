@@ -213,7 +213,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
         DROP_STATE->mode = GAME_MODE_SCRIPT;
         int result =
             DROP_STATE->activeZone->evaluateActions(3, cx, cy, 0, 0, 0, dc, DROP_STATE, this);
-        unsigned long type = DROP_STATE->activeZone->type;
+        ULONG type = DROP_STATE->activeZone->type;
         if (type == 6 || type == 7) this->tryExit();
         if (oldMode == GAME_MODE_DRAGGING) {
             if (DROP_STATE->mode != GAME_MODE_PICKUP &&

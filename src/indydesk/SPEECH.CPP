@@ -25,109 +25,32 @@
 #define MAX_SPEECH_LINES 5
 #define BUTTON_STATE_PUSHED 0x0004
 
-// Independent code-backed arrays preserve both storage and relocation order.
-struct SpeechMessageTables {
-#if _SPANISH
-#pragma code_seg("SPEECH_UP_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_UP_MAP_TEXT")) up[];
-#pragma code_seg("WAIT_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("WAIT_MAP_TEXT")) wait[];
-#pragma code_seg("SPEECH_DOWN_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_DOWN_MAP_TEXT")) down[];
-#pragma code_seg("SPEECH_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_MAP_TEXT")) speech[];
-#pragma code_seg("WORLD_SIZE_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("WORLD_SIZE_MAP_TEXT")) world[];
-#pragma code_seg("SPEED_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEED_MAP_TEXT")) speed[];
-#pragma code_seg("DIFFICULTY_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("DIFFICULTY_MAP_TEXT")) difficulty[];
-#pragma code_seg("SPEECH_OK_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_OK_MAP_TEXT")) ok[];
-#else
-#pragma code_seg("SPEED_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEED_MAP_TEXT")) speed[];
-#pragma code_seg("DIFFICULTY_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("DIFFICULTY_MAP_TEXT")) difficulty[];
-#pragma code_seg("SPEECH_OK_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_OK_MAP_TEXT")) ok[];
-#pragma code_seg("SPEECH_UP_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_UP_MAP_TEXT")) up[];
-#pragma code_seg("WAIT_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("WAIT_MAP_TEXT")) wait[];
-#pragma code_seg("SPEECH_DOWN_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_DOWN_MAP_TEXT")) down[];
-#pragma code_seg("SPEECH_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("SPEECH_MAP_TEXT")) speech[];
-#pragma code_seg("WORLD_SIZE_MAP_TEXT")
-    static AFX_MSGMAP_ENTRY __based(__segname("WORLD_SIZE_MAP_TEXT")) world[];
-#endif
-};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CSpeechDlg, CDialog)
+    ON_EN_SETFOCUS(IDC_SPEECH_TEXT, OnSetfocusText)
+    ON_WM_CTLCOLOR()
+    ON_WM_PAINT()
+    ON_BN_CLICKED(IDC_SPEECH_ACCEPT, OnAccept)
+    ON_BN_CLICKED(IDC_SPEECH_UP, OnUp)
+    ON_BN_CLICKED(IDC_SPEECH_DOWN, OnDown)
+    ON_WM_TIMER()
+    ON_WM_KEYDOWN()
+    ON_WM_ACTIVATE()
+END_MESSAGE_MAP()
 
-AFX_MSGMAP *CSpeechDlg::GetMessageMap() const { return &CSpeechDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CSpeechDlg::messageMap = {
-    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::speech)};
+BEGIN_MESSAGE_MAP(CSpeechOkBt, CBitmapButton)
+    ON_WM_KEYDOWN()
+    ON_WM_GETDLGCODE()
+END_MESSAGE_MAP()
 
-#pragma code_seg("SPEECH_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("SPEECH_MAP_TEXT")) SpeechMessageTables::speech[] = {
-    {EN_SETFOCUS, IDC_SPEECH_TEXT, AfxSig_vv, (AFX_PMSG)&CSpeechDlg::OnSetfocusText},
-    {WM_CTLCOLOR, 0, AfxSig_hDWw,
-     (AFX_PMSG)(AFX_PMSGW)(HBRUSH (AFX_MSG_CALL CWnd::*)(CDC *, CWnd *, UINT)) &
-         CSpeechDlg::OnCtlColor},
-    {WM_PAINT, 0, AfxSig_vv,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(void)) & CSpeechDlg::OnPaint},
-    {BN_CLICKED, IDC_SPEECH_ACCEPT, AfxSig_vv, (AFX_PMSG)&CSpeechDlg::OnAccept},
-    {BN_CLICKED, IDC_SPEECH_UP, AfxSig_vv, (AFX_PMSG)&CSpeechDlg::OnUp},
-    {BN_CLICKED, IDC_SPEECH_DOWN, AfxSig_vv, (AFX_PMSG)&CSpeechDlg::OnDown},
-    {WM_TIMER, 0, AfxSig_vw,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT)) & CSpeechDlg::OnTimer},
-    {WM_KEYDOWN, 0, AfxSig_vwww,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, UINT)) & CSpeechDlg::OnKeyDown},
-    {WM_ACTIVATE, 0, AfxSig_vwWb,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, CWnd *, BOOL)) &
-         CSpeechDlg::OnActivate},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CSpeechUpBt, CBitmapButton)
+    ON_WM_KEYDOWN()
+    ON_WM_GETDLGCODE()
+END_MESSAGE_MAP()
 
-AFX_MSGMAP *CSpeechOkBt::GetMessageMap() const { return &CSpeechOkBt::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CSpeechOkBt::messageMap = {
-    &(CBitmapButton::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::ok)};
-
-#pragma code_seg("SPEECH_OK_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("SPEECH_OK_MAP_TEXT")) SpeechMessageTables::ok[] = {
-    {WM_KEYDOWN, 0, AfxSig_vwww,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, UINT)) & CSpeechOkBt::OnKeyDown},
-    {WM_GETDLGCODE, 0, AfxSig_wv,
-     (AFX_PMSG)(AFX_PMSGW)(UINT (AFX_MSG_CALL CWnd::*)(void)) & CSpeechOkBt::OnGetDlgCode},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
-
-AFX_MSGMAP *CSpeechUpBt::GetMessageMap() const { return &CSpeechUpBt::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CSpeechUpBt::messageMap = {
-    &(CBitmapButton::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::up)};
-
-#pragma code_seg("SPEECH_UP_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("SPEECH_UP_MAP_TEXT")) SpeechMessageTables::up[] = {
-    {WM_KEYDOWN, 0, AfxSig_vwww,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, UINT)) & CSpeechUpBt::OnKeyDown},
-    {WM_GETDLGCODE, 0, AfxSig_wv,
-     (AFX_PMSG)(AFX_PMSGW)(UINT (AFX_MSG_CALL CWnd::*)(void)) & CSpeechUpBt::OnGetDlgCode},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
-
-AFX_MSGMAP *CSpeechDnBt::GetMessageMap() const { return &CSpeechDnBt::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CSpeechDnBt::messageMap = {
-    &(CBitmapButton::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::down)};
-
-#pragma code_seg("SPEECH_DOWN_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("SPEECH_DOWN_MAP_TEXT")) SpeechMessageTables::down[] = {
-    {WM_KEYDOWN, 0, AfxSig_vwww,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, UINT)) & CSpeechDnBt::OnKeyDown},
-    {WM_GETDLGCODE, 0, AfxSig_wv,
-     (AFX_PMSG)(AFX_PMSGW)(UINT (AFX_MSG_CALL CWnd::*)(void)) & CSpeechDnBt::OnGetDlgCode},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CSpeechDnBt, CBitmapButton)
+    ON_WM_KEYDOWN()
+    ON_WM_GETDLGCODE()
+END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
 // Speech dialog buttons
@@ -240,8 +163,11 @@ BOOL CSpeechDlg::OnInitDialog()
     CDialog::OnInitDialog();
 
     pEdit = (CEdit *)GetDlgItem(IDC_SPEECH_TEXT);
+    // Portable speech text is already read-only, without a selection or caret.
+#ifndef ODA_PORTABLE
     pEdit->SetSel(-1, 0);
     pEdit->HideCaret();
+#endif
     m_nLines = pEdit->GetLineCount();
 
     pDC = pEdit->GetDC();
@@ -507,8 +433,10 @@ void CSpeechDlg::OnPaint()
     }
 
     CEdit *pEdit = (CEdit *)GetDlgItem(IDC_SPEECH_TEXT);
+#ifndef ODA_PORTABLE
     pEdit->HideCaret();
     pEdit->SetSel(-1, 0);
+#endif
 
     CPaintDC dc(this);
     CPen pen(PS_SOLID, 1, RGB(255, 255, 255));
@@ -574,7 +502,12 @@ void CSpeechDlg::OnPaint()
     dc.SelectObject(pOldPen);
 }
 
-void CSpeechDlg::OnSetfocusText() { ((CEdit *)GetDlgItem(IDC_SPEECH_TEXT))->SetSel(-1, 0); }
+void CSpeechDlg::OnSetfocusText()
+{
+#ifndef ODA_PORTABLE
+    ((CEdit *)GetDlgItem(IDC_SPEECH_TEXT))->SetSel(-1, 0);
+#endif
+}
 
 void CSpeechDlg::OnTimer(UINT nIDEvent)
 {
@@ -640,14 +573,8 @@ void CWaitDlg::DoDataExchange(CDataExchange *pDX)
     //}}AFX_DATA_MAP
 }
 
-AFX_MSGMAP *CWaitDlg::GetMessageMap() const { return &CWaitDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CWaitDlg::messageMap = {
-    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::wait)};
-
-#pragma code_seg("WAIT_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("WAIT_MAP_TEXT")) SpeechMessageTables::wait[] = {
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CWaitDlg, CDialog)
+END_MESSAGE_MAP()
 
 BOOL CWaitDlg::OnInitDialog()
 {
@@ -712,17 +639,9 @@ void CDifficultyDlg::DoDataExchange(CDataExchange *pDX)
     //}}AFX_DATA_MAP
 }
 
-AFX_MSGMAP *CDifficultyDlg::GetMessageMap() const { return &CDifficultyDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CDifficultyDlg::messageMap = {
-    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::difficulty)};
-
-#pragma code_seg("DIFFICULTY_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("DIFFICULTY_MAP_TEXT")) SpeechMessageTables::difficulty[] = {
-    {WM_HSCROLL, 0, AfxSig_vwwW,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, CScrollBar *)) &
-         CDifficultyDlg::OnHScroll},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CDifficultyDlg, CDialog)
+    ON_WM_HSCROLL()
+END_MESSAGE_MAP()
 
 BOOL CDifficultyDlg::OnInitDialog()
 {
@@ -737,7 +656,7 @@ BOOL CDifficultyDlg::OnInitDialog()
 
 void CDifficultyDlg::OnHScroll(UINT scrollCode, UINT thumbPosition, CScrollBar *pScrollBar)
 {
-    if (CWnd::FromHandle(::GetDlgItem(m_hWnd, IDC_DIFFICULTY)) != pScrollBar) return;
+    if (GetDlgItem(IDC_DIFFICULTY) != pScrollBar) return;
 
     int difficulty = m_nDifficulty;
     int minimum = 1;
@@ -811,17 +730,9 @@ void CSpeedDlg::DoDataExchange(CDataExchange *pDX)
     //}}AFX_DATA_MAP
 }
 
-AFX_MSGMAP *CSpeedDlg::GetMessageMap() const { return &CSpeedDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CSpeedDlg::messageMap = {
-    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::speed)};
-
-#pragma code_seg("SPEED_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("SPEED_MAP_TEXT")) SpeechMessageTables::speed[] = {
-    {WM_HSCROLL, 0, AfxSig_vwwW,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, CScrollBar *)) &
-         CSpeedDlg::OnHScroll},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CSpeedDlg, CDialog)
+    ON_WM_HSCROLL()
+END_MESSAGE_MAP()
 
 BOOL CSpeedDlg::OnInitDialog()
 {
@@ -836,7 +747,7 @@ BOOL CSpeedDlg::OnInitDialog()
 
 void CSpeedDlg::OnHScroll(UINT scrollCode, UINT thumbPosition, CScrollBar *pScrollBar)
 {
-    if (CWnd::FromHandle(::GetDlgItem(m_hWnd, IDC_GAME_SPEED)) == pScrollBar) {
+    if (GetDlgItem(IDC_GAME_SPEED) == pScrollBar) {
         int speed = m_nSpeed;
         int minimum = 1;
         int maximum = 90;
@@ -912,17 +823,9 @@ void CWorldSizeDlg::DoDataExchange(CDataExchange *pDX)
     //}}AFX_DATA_MAP
 }
 
-AFX_MSGMAP *CWorldSizeDlg::GetMessageMap() const { return &CWorldSizeDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CWorldSizeDlg::messageMap = {
-    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&(SpeechMessageTables::world)};
-
-#pragma code_seg("WORLD_SIZE_MAP_TEXT")
-AFX_MSGMAP_ENTRY __based(__segname("WORLD_SIZE_MAP_TEXT")) SpeechMessageTables::world[] = {
-    {WM_HSCROLL, 0, AfxSig_vwwW,
-     (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, CScrollBar *)) &
-         CWorldSizeDlg::OnHScroll},
-    {0, 0, AfxSig_end, (AFX_PMSG)0}};
-#pragma code_seg()
+BEGIN_MESSAGE_MAP(CWorldSizeDlg, CDialog)
+    ON_WM_HSCROLL()
+END_MESSAGE_MAP()
 
 BOOL CWorldSizeDlg::OnInitDialog()
 {
@@ -937,7 +840,7 @@ BOOL CWorldSizeDlg::OnInitDialog()
 
 void CWorldSizeDlg::OnHScroll(UINT scrollCode, UINT thumbPosition, CScrollBar *pScrollBar)
 {
-    if (CWnd::FromHandle(::GetDlgItem(m_hWnd, IDC_WORLD_SIZE)) == pScrollBar) {
+    if (GetDlgItem(IDC_WORLD_SIZE) == pScrollBar) {
         int worldSize = m_nWorldSize;
         int minimum = 1;
         int maximum = 3;

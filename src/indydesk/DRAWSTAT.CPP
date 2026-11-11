@@ -95,7 +95,7 @@ int CDeskcppView::showInteraction(const CString &text, int anchorX, int anchorY,
     dialog.m_strText = text;
     dialog.m_nAnchorX = anchorX;
     dialog.m_nAnchorY = anchorY;
-    dialog.m_bSound = (int)this->m_hWaveMix;
+    dialog.m_bSound = this->m_hWaveMix != nullptr;
     int savedMode = this->m_pState->mode;
     ::ReleaseCapture();
     this->m_pState->mode = GAME_MODE_DIALOG;

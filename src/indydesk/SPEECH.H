@@ -55,8 +55,7 @@ class CSpeechDlg : public CDialog
     afx_msg void OnActivate(UINT nState, CWnd *pWndOther, BOOL bMinimized);
 
   protected:
-    static AFX_MSGMAP AFXAPP_DATA messageMap;
-    virtual AFX_MSGMAP *GetMessageMap() const;
+    DECLARE_MESSAGE_MAP()
 };
 
 #endif

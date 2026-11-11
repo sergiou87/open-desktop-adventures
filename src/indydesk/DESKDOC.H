@@ -12,8 +12,6 @@ class Zone;
 class ActorAnimation;
 class GameBitmapSurface;
 
-#pragma pack(1)
-
 // Application object (DESKCPP.CPP).
 class CDeskcppApp : public CWinApp
 {
@@ -21,7 +19,7 @@ class CDeskcppApp : public CWinApp
     CDeskcppApp();
 
     CString m_strDataPath;
-    int m_mci; // Win3-era MIDI compatibility level: 30 or 40.
+    SHORT m_mci; // Win3-era MIDI compatibility level: 30 or 40.
 
     // Overrides
     virtual BOOL InitInstance();
@@ -47,17 +45,17 @@ class CDeskcppDoc : public CDocument
     DECLARE_DYNCREATE(CDeskcppDoc)
 
   public:
-    int zoneIdx;
-    int zoneNum;    // Snapshot of the number of loaded zones.
-    int scale;      // World-complexity divisor for elapsed-time scoring.
-    int mode;       // GAME_MODE_* dispatch state, not animation mode.
-    int transition; // SCREEN_KIND_* in screen mode; otherwise zone-entry effects.
-    int endState;   // Pending win/loss request: 1/-1.
-    int result;     // Persistent game outcome, separate from the request.
-    int questPick;  // Forced final puzzle index; -1 chooses automatically.
-    int score;
-    int mciMode;
-    long startSec;
+    SHORT zoneIdx;
+    SHORT zoneNum;    // Snapshot of the number of loaded zones.
+    SHORT scale;      // World-complexity divisor for elapsed-time scoring.
+    SHORT mode;       // GAME_MODE_* dispatch state, not animation mode.
+    SHORT transition; // SCREEN_KIND_* in screen mode; otherwise zone-entry effects.
+    SHORT endState;   // Pending win/loss request: 1/-1.
+    SHORT result;     // Persistent game outcome, separate from the request.
+    SHORT questPick;  // Forced final puzzle index; -1 chooses automatically.
+    SHORT score;
+    SHORT mciMode;
+    LONG startSec;
     // CObArray entries are owned CObject-derived game records.
     CObArray resources;
     CObArray zones;
@@ -76,24 +74,24 @@ class CDeskcppDoc : public CDocument
     Zone *activeZone;
     CPalette *palette;
     unsigned char unknown1AA[2];
-    long seed;
+    LONG seed;
     // Parallel world-coordinate grids: assigned Zone pointers and per-square
     // metadata. Visible world cells need not yet have an assigned Zone.
     Zone *worldZones[WORLD_GRID_SIZE][WORLD_GRID_SIZE];
     Tile *overviewSprites[MAP_ICON_COUNT]; // Borrowed from resources.
     MapCell worldCells[WORLD_GRID_SIZE][WORLD_GRID_SIZE];
-    int column;
-    int row;
+    SHORT column;
+    SHORT row;
     unsigned char unknownC2C[2];
     ActorAnimation *animation;
-    int weaponCode;
-    int resetTmp; // Generation/reset leftover; starts at -1, then cleared.
-    int goalTile;
-    int hideHero;
-    int noPrompt;
-    int cycleEnabled;
-    int revealMap;
-    int bareRoom;
+    SHORT weaponCode;
+    SHORT resetTmp; // Generation/reset leftover; starts at -1, then cleared.
+    SHORT goalTile;
+    SHORT hideHero;
+    SHORT noPrompt;
+    SHORT cycleEnabled;
+    SHORT revealMap;
+    SHORT bareRoom;
     WORD logicalPaletteVersion;
     WORD palNumEntries;
     PALETTEENTRY palEntries[DIB_COLOR_COUNT];
@@ -106,41 +104,41 @@ class CDeskcppDoc : public CDocument
     RECT statusRc;
     RECT viewport;
     CRect mapBoxRc;
-    int actorGuard;
-    int loadCount;
-    int savedX;
-    int savedY;
+    SHORT actorGuard;
+    SHORT loadCount;
+    SHORT savedX;
+    SHORT savedY;
     Zone *savedZone;
-    int soundEnabled;
-    int musicEnabled;
-    int status;
-    int band;
-    int difficulty;
-    int gameSpeed;
-    int worldSize;
-    int winCount;
-    int actorX;
-    int actorY;
-    int unusedMoveStateA;
-    int unusedMoveStateB;
-    int clickX;
-    int clickY;
+    SHORT soundEnabled;
+    SHORT musicEnabled;
+    SHORT status;
+    SHORT band;
+    SHORT difficulty;
+    SHORT gameSpeed;
+    SHORT worldSize;
+    SHORT winCount;
+    SHORT actorX;
+    SHORT actorY;
+    SHORT unusedMoveStateA;
+    SHORT unusedMoveStateB;
+    SHORT clickX;
+    SHORT clickY;
     Tile *heroFrame;
     ActorAnimation *actorAnim;
-    int scrollX;
-    int scrollDY;
-    int unusedStateA;
-    int unusedStateB;
-    int activeUse;
+    SHORT scrollX;
+    SHORT scrollDY;
+    SHORT unusedStateA;
+    SHORT unusedStateB;
+    SHORT activeUse;
     Tile *selectedResource;
-    int ignoreCollisions;
-    int busy; // Suppresses entry setup after restore/replay, not view reentry.
-    int awardTile;
-    int reqTileId;
-    int useTileId;
-    int questStep;
-    int nRoomType;
-    int recordIndex;
+    SHORT ignoreCollisions;
+    SHORT busy; // Suppresses entry setup after restore/replay, not view reentry.
+    SHORT awardTile;
+    SHORT reqTileId;
+    SHORT useTileId;
+    SHORT questStep;
+    SHORT nRoomType;
+    SHORT recordIndex;
 
   public:
     virtual ~CDeskcppDoc();
@@ -162,7 +160,7 @@ class CDeskcppDoc : public CDocument
     int readSounds(CFile *file);
     int loadGameData();
     // TILE records store DWORD flags followed by 32x32 indexed pixels.
-    int readTiles(CFile *file, long size);
+    int readTiles(CFile *file, LONG size);
     int mapDisplay(int x, int y, int mode);
     void loadResourceSlots();
     // Placement helpers share a 10x10 scratch grid. Keep RNG calls in order:
@@ -207,7 +205,7 @@ class CDeskcppDoc : public CDocument
     int getReqId(int zoneIndex, int mode);
     int generateZone(int a, int b, int c, int d);
     int zoneAvailable(int zone);
-    int generateWorld(long seed);
+    int generateWorld(LONG seed);
     int containsId(int id);
     int findGridCell(int limit, int *grid, int *x, int *y);
     int planGridZones(int *grid);
@@ -215,7 +213,7 @@ class CDeskcppDoc : public CDocument
     void drawOverview(CDC *pDC, int highlight, int mapMode);
     void updateViewport();
     void drawBevel(CDC *pDC, const RECT *rect, int style, int width);
-    unsigned long randomPackedValue();
+    ULONG randomPackedValue();
     void updateTimingValue();
     int findVictoryZoneIndex();
     Zone *findDefeatZone();
@@ -229,9 +227,9 @@ class CDeskcppDoc : public CDocument
     int findZoneCell(int zone, int *x, int *y);
     unsigned char neighborMask();
     // Follow linked-zone hotspots when saving/restoring mutable room state.
-    void writeLinkedZones(CFile *file, int a, int b);
+    void writeLinkedZones(CFile *file, SHORT a, int b);
     void readLinkedZones(CFile *file, int a, int b);
-    int resetWorld(unsigned long seed, int mode);
+    int resetWorld(ULONG seed, int mode);
     Tile *resourceAt(int index);
     Zone *zoneAtIndex(int index);
     int findTile(Tile *tile);
@@ -239,7 +237,6 @@ class CDeskcppDoc : public CDocument
     int adjustGrid(int *a, int *b);
 
   protected:
-    static struct DocumentMessageTables BASED_CODE sharedMessageTables;
     //{{AFX_MSG(CDeskcppDoc)
     afx_msg void OnSound();
     afx_msg void OnUpdateSound(CCmdUI *pCmdUI);
@@ -258,8 +255,6 @@ class CDeskcppDoc : public CDocument
     //}}AFX_MSG
     DECLARE_MESSAGE_MAP()
 };
-
-#pragma pack()
 
 #define GAME_MODE_SUSPENDED 0
 #define GAME_MODE_SCRIPT 1

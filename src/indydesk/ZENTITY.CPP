@@ -9,6 +9,7 @@
 #include "WORLD.H"
 #include "RUNTIME.H"
 #include <string.h>
+#include <ctype.h>
 #include "SPEECH.H"
 
 enum { ZoneTileLayers = ZONE_LAYER_COUNT };
@@ -54,8 +55,8 @@ ZoneHotspot::ZoneHotspot()
 // Type, x/y/enabled words, then a type-dependent extra word.
 void ZoneHotspot::readTypedRecord(CFile *file)
 {
-    int recordExtra;
-    int recordWords[3];
+    SHORT recordExtra;
+    SHORT recordWords[3];
 
     file->Read(&type, sizeof(type));
     file->Read(recordWords, sizeof(recordWords));
@@ -121,7 +122,7 @@ Zone::Zone(int zoneWidth, int zoneHeight)
 ZoneHotspot *Zone::findEnabledHotspot(int x, int y)
 {
     ZoneHotspot *result = 0;
-    int count = this->objects.GetSize();
+    SHORT count = this->objects.GetSize();
     for (int objectIndex = 0; objectIndex < count; ++objectIndex) {
         ZoneHotspot *object = (ZoneHotspot *)this->objects[objectIndex];
         if (object->x == x && object->y == y && object->enabled == 1) {
@@ -196,7 +197,7 @@ Zone::~Zone()
 
 void Zone::enableLoadedHotspots()
 {
-    int count = this->objects.GetSize();
+    SHORT count = this->objects.GetSize();
     for (int objectIndex = 0; objectIndex < count; ++objectIndex) {
         ZoneHotspot *object = (ZoneHotspot *)this->objects[objectIndex];
         switch (object->type) {
@@ -249,13 +250,11 @@ int Zone::damageEntity(int x, int y, CObArray *animations, int damage, CDeskcppD
     return 0;
 }
 
-#pragma intrinsic(strcmp)
-
 // Optional IZON chunk; a different tag rewinds the complete eight-byte header.
-void RoomTileReader::read(CFile *file)
+void Zone::read(CFile *file)
 {
     char tag[5];
-    unsigned long chunkSize;
+    ULONG chunkSize;
     int row;
 
     file->Read(tag, 4);
@@ -273,7 +272,7 @@ void RoomTileReader::read(CFile *file)
 
     for (row = 0; row < ((Zone *)this)->width; ++row)
         file->Read(((Zone *)this)->tiles[row],
-                   ((Zone *)this)->height * ZoneTileLayers * sizeof(int));
+                   ((Zone *)this)->height * ZoneTileLayers * sizeof(SHORT));
 }
 
 // Save format: objects/state always present; full state adds tiles, entities and actions.
@@ -281,7 +280,7 @@ void RoomTileReader::read(CFile *file)
 void Zone::readZone(CFile *file, int includeFullState)
 {
     int index;
-    int count;
+    SHORT count;
 
     if (includeFullState) {
         file->Read(&this->savedState[0], sizeof(this->savedState[0]));
@@ -290,7 +289,7 @@ void Zone::readZone(CFile *file, int includeFullState)
         file->Read(&this->savedState[3], sizeof(this->savedState[3]));
 
         for (index = 0; index < this->width; ++index)
-            file->Read(this->tiles[index], this->height * ZoneTileLayers * sizeof(int));
+            file->Read(this->tiles[index], this->height * ZoneTileLayers * sizeof(SHORT));
     }
 
     file->Read(&this->entered, sizeof(this->entered));
@@ -333,7 +332,7 @@ void Zone::readZone(CFile *file, int includeFullState)
 void Zone::writeZone(CFile *file, int includeFullState)
 {
     int index;
-    int count;
+    SHORT count;
 
     if (includeFullState) {
         file->Write(&this->savedState[0], sizeof(this->savedState[0]));
@@ -342,7 +341,7 @@ void Zone::writeZone(CFile *file, int includeFullState)
         file->Write(&this->savedState[3], sizeof(this->savedState[3]));
 
         for (index = 0; index < this->width; ++index) {
-            file->Write(this->tiles[index], this->height * ZoneTileLayers * sizeof(int));
+            file->Write(this->tiles[index], this->height * ZoneTileLayers * sizeof(SHORT));
         }
     }
 
@@ -390,7 +389,7 @@ void Zone::writeZone(CFile *file, int includeFullState)
 // ZAUX: one discarded word, counted id/x/y triples, then counted required-tile IDs.
 void Zone::readEntitiesAndItems(CFile *file)
 {
-    int count;
+    SHORT count;
     int entityIndex;
     int entityCount;
     int idIndex;
@@ -414,7 +413,7 @@ void Zone::readEntitiesAndItems(CFile *file)
     if (count > 0) {
         idCount = count;
         for (idIndex = 0; idIndex < idCount; idIndex++) {
-            int id;
+            SHORT id;
             file->Read(&id, sizeof(id));
             this->reqIds.Add(id);
         }
@@ -424,10 +423,10 @@ void Zone::readEntitiesAndItems(CFile *file)
 // Append the counted signed-word IDs from ZAX2.
 void Zone::readRewardItems(CFile *file)
 {
-    int count;
+    SHORT count;
     int idIndex;
     int idCount;
-    int id;
+    SHORT id;
 
     file->Read(&count, sizeof(count));
     if (count > 0) {
@@ -442,10 +441,10 @@ void Zone::readRewardItems(CFile *file)
 // Append the counted signed-word IDs from ZAX3.
 void Zone::readTriggerItems(CFile *file)
 {
-    int count;
+    SHORT count;
     int idIndex;
     int idCount;
-    int id;
+    SHORT id;
 
     file->Read(&count, sizeof(count));
     if (count > 0) {
@@ -712,7 +711,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
 
             case ZCOND_ENTITY_DEAD: {
                 // Original bound is >, not >=; negative indices are unchecked.
-                register int entityIndex = condition->operands[0];
+                int entityIndex = condition->operands[0];
                 if (entityIndex > this->entities.GetSize() ||
                     ((ZoneEntity *)this->entities[entityIndex])->id != -1)
                     matches = 0;

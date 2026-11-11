@@ -18,6 +18,25 @@ target_include_directories(oda_indy_core PRIVATE src/common/microfx/include src/
 target_compile_definitions(oda_indy_core PRIVATE ODA_PORTABLE _SPANISH=0)
 target_link_libraries(oda_indy_core PUBLIC oda_microfx_gdi)
 
+set(indy_engine_sources
+    src/indydesk/DESKCPP.CPP
+    src/indydesk/DESKDOC.CPP
+    src/indydesk/DESKVIEW.CPP
+    src/indydesk/DRAWSTAT.CPP
+    src/indydesk/ITEMS.CPP
+    src/indydesk/MAINFRM.CPP
+    src/indydesk/SPEECH.CPP
+    src/indydesk/STATDLG.CPP
+    src/indydesk/VIEWINIT.CPP
+    src/indydesk/ZACTION.CPP
+    src/indydesk/ZENTITY.CPP
+)
+set_source_files_properties(${indy_engine_sources} PROPERTIES LANGUAGE CXX)
+add_library(oda_indy_engine STATIC ${indy_engine_sources})
+target_include_directories(oda_indy_engine PRIVATE src/common/microfx/include src/indydesk)
+target_compile_definitions(oda_indy_engine PRIVATE ODA_PORTABLE _SPANISH=0)
+target_link_libraries(oda_indy_engine PUBLIC oda_indy_core oda_microfx_ui)
+
 if(BUILD_TESTING)
     add_executable(indy_platform_tests tests/indy_platform_tests.cpp)
     target_include_directories(indy_platform_tests PRIVATE src/common/microfx/include src/indydesk)
@@ -29,10 +48,16 @@ if(BUILD_TESTING)
         target_include_directories(indy_data_tests PRIVATE src/common/microfx/include src/indydesk)
         target_compile_definitions(indy_data_tests PRIVATE ODA_PORTABLE _SPANISH=0)
         target_link_libraries(indy_data_tests PRIVATE oda_indy_core oda_installations)
+        add_executable(oda-indydesk-check tests/indy_startup_tests.cpp)
+        target_include_directories(oda-indydesk-check PRIVATE src/common/microfx/include src/common/microfx/src/app src/indydesk)
+        target_compile_definitions(oda-indydesk-check PRIVATE ODA_PORTABLE _SPANISH=0)
+        target_link_libraries(oda-indydesk-check PRIVATE oda_indy_engine oda_installations oda_microfx_null)
         set(ODA_TEST_INDY_DIR "" CACHE PATH "Optional verified English Indy originals for local record checks")
         if(ODA_TEST_INDY_DIR)
             add_test(NAME indy_original_records COMMAND indy_data_tests "${ODA_TEST_INDY_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/test-state/indy")
             set_tests_properties(indy_original_records PROPERTIES TIMEOUT 60)
+            add_test(NAME indy_original_startup COMMAND oda-indydesk-check "${ODA_TEST_INDY_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/test-state/indy-startup")
+            set_tests_properties(indy_original_startup PROPERTIES TIMEOUT 60)
         endif()
     endif()
 endif()

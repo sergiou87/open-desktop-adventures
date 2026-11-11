@@ -15,8 +15,8 @@ class CMainFrame : public CFrameWnd
   public:
     BYTE m_reserved5A[8];    // +0x5A..0x61 not yet observed
     CPalette *m_pOldPalette; // +0x62, OnCreateClient
-    int m_reserved66;        // +0x66 not yet observed
-    int m_nSavedMode;        // +0x68, game mode saved by OnActivate
+    SHORT m_reserved66;      // +0x66 not yet observed
+    SHORT m_nSavedMode;      // +0x68, game mode saved by OnActivate
 
     // Overrides
   public:

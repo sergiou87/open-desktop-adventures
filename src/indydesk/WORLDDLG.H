@@ -21,8 +21,7 @@ class CWorldSizeDlg : public CDialog
     afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar *pScrollBar);
     //}}AFX_MSG
   protected:
-    static AFX_MSGMAP AFXAPP_DATA messageMap;
-    virtual AFX_MSGMAP *GetMessageMap() const;
+    DECLARE_MESSAGE_MAP()
 };
 
 #endif

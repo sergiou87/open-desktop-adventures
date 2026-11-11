@@ -9,7 +9,7 @@ include(CTest)
 option(ODA_BUILD_LAUNCHER "Build the SDL3 desktop launcher" ON)
 option(ODA_BUILD_MICROFX_UI "Build GDI/window compatibility with embedded bitmap fonts" ON)
 option(ODA_BUILD_YODA "Build the English Yoda engine" ON)
-option(ODA_BUILD_INDY "Build the English Indy bitmap and record portability core" ON)
+option(ODA_BUILD_INDY "Build the English Indy engine for native bring-up" ON)
 
 add_library(oda_resources src/common/resources/executable_resources.cpp)
 target_include_directories(oda_resources PUBLIC src/common/resources)

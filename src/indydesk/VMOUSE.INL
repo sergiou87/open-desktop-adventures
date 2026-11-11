@@ -380,8 +380,8 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
             this->bDrag = 1;
             this->pDrag = tile;
             this->iDrag = index;
-            unsigned char __huge *pixels = this->pIcon->dibPixels();
-            _fmemcpy((void *)pixels, tile->pixels, sizeof(tile->pixels));
+            unsigned char *pixels = this->pIcon->dibPixels();
+            memcpy((void *)pixels, tile->pixels, sizeof(tile->pixels));
             LB_STATE->mode = GAME_MODE_DRAGGING;
             this->drawInformation(NULL);
             this->steer = 0;
@@ -585,7 +585,7 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
                 bitmap->GetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
                                       this->pIcon->dibPixels());
                 int size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
-                _fmemcpy(this->pBack, this->pIcon->dibPixels(), size);
+                memcpy(this->pBack, this->pIcon->dibPixels(), size);
                 this->pIcon->copyTransparent(this->pDrag->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
                                              0, 0, 0);
                 bitmap->SetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
@@ -596,7 +596,7 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
                 bitmap->GetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
                                       this->pScrn);
                 int size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
-                _fmemcpy(this->pBack, this->pScrn, size);
+                memcpy(this->pBack, this->pScrn, size);
                 int index = 0;
                 for (int y = 0; y < TILE_PIXEL_SIZE; y++) {
                     for (int x = 0; x < TILE_PIXEL_SIZE; x++) {

@@ -14,7 +14,7 @@
 int CDeskcppDoc::readAnimations(CFile *file)
 {
     int done = 0;
-    int animationId;
+    SHORT animationId;
     ActorAnimation *loadedAnimation;
 
     do {
@@ -51,8 +51,6 @@ int CDeskcppDoc::readAnimations(CFile *file)
 #include <afxcoll.inl>
 #endif
 
-#pragma intrinsic(strcmp)
-
 // Rebuild the zone list from four-character-tag/DWORD-size game-data chunks.
 // VERS uses the size field as version 0x200; unknown chunks are skipped.
 int CDeskcppDoc::loadZoneData()
@@ -60,7 +58,7 @@ int CDeskcppDoc::loadZoneData()
     int result = 1;
     int done;
     char chunkTag[6];
-    long chunkSize;
+    LONG chunkSize;
     MSG msg;
     int zoneCount = zones.GetSize();
     for (int zoneIndex = 0; zoneIndex < zoneCount; zoneIndex++) {
@@ -125,7 +123,7 @@ int CDeskcppDoc::loadZoneData()
             } else if (strcmp(chunkTag, "ENDF") == 0)
                 done++;
             else {
-                long offset = chunkSize;
+                LONG offset = chunkSize;
                 file->Seek(offset, CFile::current);
             }
         }
@@ -141,7 +139,7 @@ int CDeskcppDoc::loadGameData()
     int result = 1;
     int done;
     char chunkTag[6];
-    long chunkSize;
+    LONG chunkSize;
     MSG msg;
 
     CFile *file = new CFile;
@@ -262,7 +260,7 @@ int CDeskcppDoc::loadGameData()
             } else if (strcmp(chunkTag, "ENDF") == 0)
                 done++;
             else {
-                long offset = chunkSize;
+                LONG offset = chunkSize;
                 file->Seek(offset, CFile::current);
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
             }
@@ -282,7 +280,7 @@ int CDeskcppDoc::loadGameData()
     waitDlg->SetText(progressText, 1);
     zoneNum = zones.GetSize();
     loadResourceSlots();
-    long seed = this->randomPackedValue();
+    LONG seed = this->randomPackedValue();
     PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
     int worldCreated = 0;
     while (!worldCreated) {
@@ -308,7 +306,7 @@ int CDeskcppDoc::readTileGenders(CFile *file)
     Tile *tile;
     int count = resources.GetSize();
     int index;
-    int gender;
+    SHORT gender;
 
     for (index = 0; index < count; index++) {
         tile = (Tile *)resources[index];
@@ -330,7 +328,7 @@ int CDeskcppDoc::readTileGenders(CFile *file)
 int CDeskcppDoc::readPuzzles(CFile *file)
 {
     Puzzle *puzzle;
-    int puzzleId;
+    SHORT puzzleId;
     int done;
 
     done = 0;
@@ -415,7 +413,7 @@ int CDeskcppDoc::readZoneRewardItems(CFile *file)
 int CDeskcppDoc::readAnimationFlags(CFile *file)
 {
     ActorAnimation *loadedAnimation;
-    int animationIndex;
+    SHORT animationIndex;
     int done = 0;
 
     do {
@@ -437,7 +435,7 @@ int CDeskcppDoc::readAnimationFlags(CFile *file)
 int CDeskcppDoc::readAnimationState(CFile *file)
 {
     ActorAnimation *loadedAnimation;
-    int animationIndex;
+    SHORT animationIndex;
     int done = 0;
 
     do {
@@ -468,7 +466,7 @@ int CDeskcppDoc::readAnimationState(CFile *file)
 int CDeskcppDoc::readTileNames(CFile *file)
 {
     Tile *tile;
-    int tileId;
+    SHORT tileId;
     char tileName[TILE_NAME_SIZE];
     int done = 0;
 
@@ -493,9 +491,9 @@ int CDeskcppDoc::readTileNames(CFile *file)
 // SNDS stores a negated count; retain only the DOS basename and extension.
 int CDeskcppDoc::readSounds(CFile *file)
 {
-    int soundCount;
+    SHORT soundCount;
     int soundIndex;
-    int pathLength;
+    SHORT pathLength;
     char storedPath[SOUND_PATH_BUFFER_SIZE];
     char soundName[SOUND_NAME_BUFFER_SIZE];
     char baseName[SOUND_BASENAME_BUFFER_SIZE];
@@ -530,9 +528,9 @@ int CDeskcppDoc::readSounds(CFile *file)
 int CDeskcppDoc::readActions(CFile *file)
 {
     int done = 0;
-    int zoneId;
+    SHORT zoneId;
     Zone *zone;
-    int actionCount;
+    SHORT actionCount;
     int actionIndex;
     ZoneAction *action;
     MSG msg;
@@ -578,9 +576,9 @@ int CDeskcppDoc::readActions(CFile *file)
 int CDeskcppDoc::readHotspots(CFile *file)
 {
     int done = 0;
-    int zoneId;
+    SHORT zoneId;
     Zone *zone;
-    int objectCount;
+    SHORT objectCount;
     int objectIndex;
     ZoneHotspot *object;
     MSG msg;
@@ -620,8 +618,6 @@ int CDeskcppDoc::readHotspots(CFile *file)
 #include "RUNTIME.H"
 #include "WAITDLG.H"
 
-#pragma intrinsic(strcmp)
-
 // MFC document loading handles the STUP startup bitmap.
 // Saved worlds use the separate OnFileSave/OnLoadGame WLD stream.
 void CDeskcppDoc::Serialize(CArchive &archive)
@@ -630,7 +626,7 @@ void CDeskcppDoc::Serialize(CArchive &archive)
         CFile *file = archive.GetFile();
         int done = 0;
         char chunkTag[6];
-        long chunkSize;
+        LONG chunkSize;
         while (!done) {
             TRY
             {
@@ -667,7 +663,7 @@ void CDeskcppDoc::Serialize(CArchive &archive)
                 } else if (strcmp(chunkTag, "ENDF") == 0)
                     done++;
                 else {
-                    long offset = chunkSize;
+                    LONG offset = chunkSize;
                     file->Seek(offset, CFile::current);
                 }
             }

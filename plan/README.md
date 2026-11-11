@@ -38,10 +38,10 @@ gameplay adaptations in the project from which microfx was borrowed.
    replay-backed equivalence remain open. The
    [single-executable migration](native-engines.md#single-executable-target)
    has removed Yoda's worker, scoped application startup, and isolated its
-   symbols/runtime-class records. Native Indy document/frame/view integration and
-   scoped startup remain next. The original Indy bitmap/record core now builds with
-   Win16 data widths and a portable WinG bridge; document/frame/view startup,
-   world generation, saves, and MIDI are not integrated yet.
+   symbols/runtime-class records. Indy now builds its complete engine with
+   Win16 data widths, portable maps/factories, scoped headless startup, original
+   title/data loading, and world generation. Interactive controls/input,
+   WAV/MIDI sequencing, saves, and launcher integration remain gated.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.
 4. [Assets and distribution](assets-and-distribution.md): complete resource

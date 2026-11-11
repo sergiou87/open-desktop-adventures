@@ -6,7 +6,7 @@
 
 #define MOVE_STATE (this->m_pState)
 #define MOVE_ZONE (MOVE_STATE->activeZone)
-#define MOVE_REGION ((Zone __far *)MOVE_ZONE)
+#define MOVE_REGION ((Zone *)MOVE_ZONE)
 #define MOVE_FRAME()                                                                               \
     MOVE_STATE->heroFrame = MOVE_STATE->actorAnim->selectDirectionFrame(                           \
         this->moveX, this->moveY, &MOVE_STATE->resources, this->walkF)
@@ -28,7 +28,7 @@ void CDeskcppView::moveActor(int dx, int dy)
     int targetCellX;
     Tile *tile;
     int pushMode;
-    unsigned long zoneType;
+    ULONG zoneType;
     Zone *zone;
     ZoneHotspot *object;
 

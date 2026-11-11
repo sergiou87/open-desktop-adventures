@@ -20,8 +20,8 @@ void CDeskcppDoc::OnFileSave()
 {
     CString fileName;
     CString filter;
-    int count, index, mapColumn, inventoryCount, sampleCount, endMarker, zoneIndex, sampleTotal;
-    long savedElapsed;
+    SHORT count, index, mapColumn, inventoryCount, sampleCount, endMarker, zoneIndex, sampleTotal;
+    LONG savedElapsed;
     filter.LoadString(IDS_SAVE_WORLD_FILTER);
 
     if (mode == GAME_MODE_SCRIPT || mode == GAME_MODE_SCREEN || mode == GAME_MODE_ZONE_TRANSITION ||
@@ -86,7 +86,7 @@ void CDeskcppDoc::OnFileSave()
         count = questIds.GetSize();
         file->Write(&count, sizeof(count));
         for (index = 0; index < count; index++) {
-            int value = questIds[index];
+            SHORT value = questIds[index];
             file->Write(&value, sizeof(value));
         }
         for (index = 0; index < WORLD_GRID_SIZE; index++) {
@@ -120,7 +120,7 @@ void CDeskcppDoc::OnFileSave()
         file->Write(&inventoryCount, sizeof(inventoryCount));
         for (index = 0; index < inventoryCount; index++) {
             InventoryEntry *item = (InventoryEntry *)inventory[index];
-            int id = findTile(item->tile);
+            SHORT id = findTile(item->tile);
             file->Write(&id, sizeof(id));
         }
         zoneIndex = this->findZone(activeZone);
@@ -128,13 +128,13 @@ void CDeskcppDoc::OnFileSave()
         file->Write(&column, sizeof(column));
         file->Write(&row, sizeof(row));
         if (animation == NULL) {
-            int none = -1;
+            SHORT none = -1;
             file->Write(&none, sizeof(none));
         } else {
             count = animations.GetSize();
             for (index = 0; index < count; index++) {
                 if (animations[index] == animation) {
-                    int animationIndex = index;
+                    SHORT animationIndex = index;
                     file->Write(&animationIndex, sizeof(animationIndex));
                     break;
                 }
@@ -146,7 +146,7 @@ void CDeskcppDoc::OnFileSave()
         file->Write(&band, sizeof(band));
         file->Write(&difficulty, sizeof(difficulty));
         // Original saves baseline - now; the loader subtracts that signed value.
-        savedElapsed = (long)difftime(startSec, time(NULL));
+        savedElapsed = (LONG)difftime(startSec, time(NULL));
         file->Write(&savedElapsed, sizeof(savedElapsed));
         file->Write(&scale, sizeof(scale));
         sampleCount = diffHist.GetSize();
@@ -260,13 +260,13 @@ void CDeskcppDoc::OnLoadGame()
         this->result = 0;
         this->endState = 0;
         file->Read(&this->seed, sizeof(this->seed));
-        int selectionCount;
+        SHORT selectionCount;
         file->Read(&selectionCount, sizeof(selectionCount));
         this->questIds.RemoveAll();
         this->questIds.SetSize(selectionCount);
         int i;
         for (i = 0; i < selectionCount; i++) {
-            int value;
+            SHORT value;
             file->Read(&value, sizeof(value));
             this->questIds[i] = value;
             if (selectionCount - i - 1 == 0) {
@@ -277,7 +277,7 @@ void CDeskcppDoc::OnLoadGame()
         }
 
         MapCell *cell;
-        int mapColumn;
+        SHORT mapColumn;
         for (i = 0; i < WORLD_GRID_SIZE; i++) {
             for (mapColumn = 0; mapColumn < WORLD_GRID_SIZE; mapColumn++) {
                 cell = &worldCells[i][mapColumn];
@@ -297,13 +297,13 @@ void CDeskcppDoc::OnLoadGame()
 
         int done = 0;
         do {
-            int savedRow, savedColumn;
+            SHORT savedRow, savedColumn;
             file->Read(&savedRow, sizeof(savedRow));
             file->Read(&savedColumn, sizeof(savedColumn));
             if (savedColumn == -1 && savedRow == -1)
                 done++;
             else {
-                int zoneIndex, includeTiles;
+                SHORT zoneIndex, includeTiles;
                 file->Read(&zoneIndex, sizeof(zoneIndex));
                 file->Read(&includeTiles, sizeof(includeTiles));
                 this->readLinkedZones(file, zoneIndex, includeTiles);
@@ -311,7 +311,7 @@ void CDeskcppDoc::OnLoadGame()
         } while (!done);
 
         CObject *entry;
-        int inventoryCount = this->inventory.GetSize();
+        SHORT inventoryCount = this->inventory.GetSize();
         for (i = 0; i < inventoryCount; i++) {
             // This is a slot-address check, not a test of the stored object pointer.
             if (this->mode == GAME_MODE_SUSPENDED && &this->inventory[i] != NULL) {
@@ -325,7 +325,7 @@ void CDeskcppDoc::OnLoadGame()
         this->inventory.RemoveAll();
         file->Read(&inventoryCount, sizeof(inventoryCount));
         for (i = 0; i < inventoryCount; i++) {
-            int tileId;
+            SHORT tileId;
             file->Read(&tileId, sizeof(tileId));
             Tile *tile = (Tile *)this->resources[tileId];
             InventoryEntry *item;
@@ -342,13 +342,13 @@ void CDeskcppDoc::OnLoadGame()
             this->inventory.Add(item);
         }
 
-        int zoneTarget;
+        SHORT zoneTarget;
         file->Read(&zoneTarget, sizeof(zoneTarget));
         view->nZone = zoneTarget;
         view->nStep = 0;
         file->Read(&this->column, sizeof(this->column));
         file->Read(&this->row, sizeof(this->row));
-        int animationIndex;
+        SHORT animationIndex;
         file->Read(&animationIndex, sizeof(animationIndex));
         if (animationIndex < 0)
             this->animation = NULL;
@@ -359,13 +359,13 @@ void CDeskcppDoc::OnLoadGame()
         file->Read(&this->status, sizeof(this->status));
         file->Read(&this->band, sizeof(this->band));
         file->Read(&this->difficulty, sizeof(this->difficulty));
-        long savedElapsed;
+        LONG savedElapsed;
         file->Read(&savedElapsed, sizeof(savedElapsed));
-        long currentTime = time(NULL);
+        LONG currentTime = time(NULL);
         this->startSec = currentTime - savedElapsed;
         file->Read(&this->scale, sizeof(this->scale));
         this->diffHist.RemoveAll();
-        int sampleCount, sampleTotal;
+        SHORT sampleCount, sampleTotal;
         file->Read(&sampleCount, sizeof(sampleCount));
         file->Read(&sampleTotal, sizeof(sampleTotal));
         if (sampleCount > 0 && sampleTotal > 0) {

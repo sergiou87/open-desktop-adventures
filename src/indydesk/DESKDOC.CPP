@@ -99,39 +99,24 @@ RGBQUAD NEAR gamePalette[DIB_COLOR_COUNT] = {
     {0x00, 0x00, 0x00, 0x00}, {0x00, 0x00, 0x00, 0x00}, {0x00, 0x00, 0x00, 0x00},
     {0xFF, 0xFF, 0xFF, 0x00}};
 
-// Own the real message entries and runtime-class name in native order.
-struct DocumentMessageTables {
-    AFX_MSGMAP_ENTRY document[15];
-    char className[sizeof("CDeskcppDoc")];
-};
+IMPLEMENT_DYNCREATE(CDeskcppDoc, CDocument)
 
-void PASCAL CDeskcppDoc::Construct(void *p) { new (p) CDeskcppDoc; }
-
-CRuntimeClass AFXAPP_DATA CDeskcppDoc::classCDeskcppDoc = {
-    sharedMessageTables.className, sizeof(CDeskcppDoc),      0xFFFF,
-    CDeskcppDoc::Construct,        RUNTIME_CLASS(CDocument), NULL};
-static AFX_CLASSINIT _init_CDeskcppDoc(&CDeskcppDoc::classCDeskcppDoc);
-CRuntimeClass *CDeskcppDoc::GetRuntimeClass() const { return &CDeskcppDoc::classCDeskcppDoc; }
-
-AFX_MSGMAP *CDeskcppDoc::GetMessageMap() const { return &CDeskcppDoc::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CDeskcppDoc::messageMap = {
-    &(CDocument::messageMap),
-    (AFX_MSGMAP_ENTRY FAR *)&CDeskcppDoc::sharedMessageTables.document[0]};
-DocumentMessageTables BASED_CODE CDeskcppDoc::sharedMessageTables = {
-    {//{{AFX_MSG_MAP(CDeskcppDoc)
-     ON_COMMAND(ID_OPTIONS_SOUND, OnSound) ON_UPDATE_COMMAND_UI(ID_OPTIONS_SOUND, OnUpdateSound)
-         ON_COMMAND(ID_OPTIONS_MUSIC, OnMusic) ON_UPDATE_COMMAND_UI(ID_OPTIONS_MUSIC, OnUpdateMusic)
-             ON_COMMAND(ID_NEW_WORLD, OnNewWorld) ON_COMMAND(ID_FILE_SAVE, OnFileSave)
-                 ON_COMMAND(ID_LOAD_GAME, OnLoadGame) ON_COMMAND(ID_REPLAY_WORLD, OnReplayWorld)
-                     ON_UPDATE_COMMAND_UI(ID_FILE_SAVE, OnUpdateFileSave)
-                         ON_UPDATE_COMMAND_UI(ID_APP_EXIT, OnUpdateAppExit)
-                             ON_UPDATE_COMMAND_UI(ID_WINDOW_HIDEME, OnUpdateWindowHideme)
-                                 ON_UPDATE_COMMAND_UI(ID_NEW_WORLD, OnUpdateNewWorld)
-                                     ON_UPDATE_COMMAND_UI(ID_LOAD_GAME, OnUpdateLoadGame)
-                                         ON_UPDATE_COMMAND_UI(ID_REPLAY_WORLD, OnUpdateReplayWorld)
-     //}}AFX_MSG_MAP
-     {0, 0, AfxSig_end, (AFX_PMSG)0}},
-    "CDeskcppDoc"};
+BEGIN_MESSAGE_MAP(CDeskcppDoc, CDocument)
+    ON_COMMAND(ID_OPTIONS_SOUND, OnSound)
+    ON_UPDATE_COMMAND_UI(ID_OPTIONS_SOUND, OnUpdateSound)
+    ON_COMMAND(ID_OPTIONS_MUSIC, OnMusic)
+    ON_UPDATE_COMMAND_UI(ID_OPTIONS_MUSIC, OnUpdateMusic)
+    ON_COMMAND(ID_NEW_WORLD, OnNewWorld)
+    ON_COMMAND(ID_FILE_SAVE, OnFileSave)
+    ON_COMMAND(ID_LOAD_GAME, OnLoadGame)
+    ON_COMMAND(ID_REPLAY_WORLD, OnReplayWorld)
+    ON_UPDATE_COMMAND_UI(ID_FILE_SAVE, OnUpdateFileSave)
+    ON_UPDATE_COMMAND_UI(ID_APP_EXIT, OnUpdateAppExit)
+    ON_UPDATE_COMMAND_UI(ID_WINDOW_HIDEME, OnUpdateWindowHideme)
+    ON_UPDATE_COMMAND_UI(ID_NEW_WORLD, OnUpdateNewWorld)
+    ON_UPDATE_COMMAND_UI(ID_LOAD_GAME, OnUpdateLoadGame)
+    ON_UPDATE_COMMAND_UI(ID_REPLAY_WORLD, OnUpdateReplayWorld)
+END_MESSAGE_MAP()
 
 #include "ZONETYPE.H"
 #include "GAME.H"
@@ -162,11 +147,9 @@ int CDeskcppDoc::adjacentTile(int column, int row, const int *grid)
 #include <afxwin.h>
 #include "TILE.H"
 
-#pragma pack(1)
-
 // TILE records contain DWORD flags followed by 32x32 indexed pixels.
 // Allocate every tile before reading any records.
-int CDeskcppDoc::readTiles(CFile *file, long chunkSize)
+int CDeskcppDoc::readTiles(CFile *file, LONG chunkSize)
 {
     Tile *tile = NULL;
     int tileCount = chunkSize / (sizeof(tile->flags) + sizeof(tile->pixels));
@@ -629,7 +612,7 @@ BOOL CDeskcppDoc::OnNewDocument()
 
 int CDeskcppDoc::readZones(CFile *file)
 {
-    int zoneCount;
+    SHORT zoneCount;
     Zone *zone;
     int zoneIndex;
     MSG msg;
@@ -648,7 +631,7 @@ int CDeskcppDoc::readZones(CFile *file)
         END_CATCH_ALL
         if (zone == NULL) return 0;
         zones[zoneIndex] = zone;
-        ((RoomTileReader *)zone)->read(file);
+        zone->read(file);
     }
     return 1;
 }

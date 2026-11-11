@@ -10,8 +10,6 @@ class ZoneHotspot;
 #include <stdlib.h>
 #include <time.h>
 
-#pragma pack(1)
-
 // Inventory entry (0x10 bytes, CObject-derived in the original): +4 tile
 // resource, +8 name copied from the tile.
 class InventoryEntry : public CObject
@@ -24,7 +22,5 @@ class InventoryEntry : public CObject
     InventoryEntry(Tile *pTile, const char *pszName);
     ~InventoryEntry();
 };
-
-#pragma pack()
 
 #endif

@@ -39,53 +39,35 @@ WORD MusicDeviceOpen[MCI_DEVICE_COUNT] = {0};
 /////////////////////////////////////////////////////////////////////////////
 // CDeskcppView
 
-// Keep the runtime-class name and three real message tables in release order.
-struct ViewMessageTables {
-    char className[sizeof("CDeskcppView")];
-    AFX_MSGMAP_ENTRY gotoZone[1];
-    AFX_MSGMAP_ENTRY view[22];
-    AFX_MSGMAP_ENTRY scrollBar[2];
-};
+IMPLEMENT_DYNCREATE(CDeskcppView, CView)
 
-void PASCAL CDeskcppView::Construct(void *p) { new (p) CDeskcppView; }
+BEGIN_MESSAGE_MAP(CDeskcppView, CView)
+    ON_COMMAND(ID_WINDOW_HIDEME, OnWindowHideme)
+    ON_WM_LBUTTONDOWN()
+    ON_WM_LBUTTONUP()
+    ON_WM_SETCURSOR()
+    ON_WM_MOUSEMOVE()
+    ON_WM_ERASEBKGND()
+    ON_WM_RBUTTONDOWN()
+    ON_WM_KEYDOWN()
+    ON_WM_KEYUP()
+    ON_WM_TIMER()
+    ON_WM_DESTROY()
+    ON_WM_VSCROLL()
+    ON_COMMAND(ID_APP_EXIT, OnAppExit)
+    ON_COMMAND(ID_OPTIONS_DIFFICULTY, OnOptionsDifficulty)
+    ON_COMMAND(ID_OPTIONS_PAUSE, OnOptionsPause)
+    ON_UPDATE_COMMAND_UI(ID_OPTIONS_PAUSE, OnUpdateOptionsPause)
+    ON_COMMAND(ID_OPTIONS_SPEED, OnOptionsSpeed)
+    ON_UPDATE_COMMAND_UI(ID_OPTIONS_SPEED, OnUpdateOptionsSpeed)
+    ON_COMMAND(ID_OPTIONS_WORLDSIZE, OnOptionsWorldSize)
+    ON_UPDATE_COMMAND_UI(ID_OPTIONS_WORLDSIZE, OnUpdateOptionsWorldSize)
+    ON_UPDATE_COMMAND_UI(ID_OPTIONS_DIFFICULTY, OnUpdateOptionsDifficulty)
+END_MESSAGE_MAP()
 
-// Ordinary MFC registration, using the class name owned by the shared block.
-CRuntimeClass AFXAPP_DATA CDeskcppView::classCDeskcppView = {
-    sharedMessageTables.className, sizeof(CDeskcppView), 0xFFFF,
-    CDeskcppView::Construct,       RUNTIME_CLASS(CView), NULL};
-static AFX_CLASSINIT _init_CDeskcppView(&CDeskcppView::classCDeskcppView);
-CRuntimeClass *CDeskcppView::GetRuntimeClass() const { return &CDeskcppView::classCDeskcppView; }
-
-AFX_MSGMAP *CDeskcppView::GetMessageMap() const { return &CDeskcppView::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CDeskcppView::messageMap = {
-    &(CView::messageMap), (AFX_MSGMAP_ENTRY FAR *)&CDeskcppView::sharedMessageTables.view[0]};
-
-ViewMessageTables BASED_CODE CDeskcppView::sharedMessageTables = {
-    "CDeskcppView",
-    {{0, 0, AfxSig_end, (AFX_PMSG)0}},
-    {//{{AFX_MSG_MAP(CDeskcppView)
-     ON_COMMAND(ID_WINDOW_HIDEME, OnWindowHideme) ON_WM_LBUTTONDOWN() ON_WM_LBUTTONUP()
-         ON_WM_SETCURSOR() ON_WM_MOUSEMOVE() ON_WM_ERASEBKGND() ON_WM_RBUTTONDOWN() ON_WM_KEYDOWN()
-             ON_WM_KEYUP() ON_WM_TIMER() ON_WM_DESTROY() ON_WM_VSCROLL() ON_COMMAND(
-                 ID_APP_EXIT, OnAppExit) ON_COMMAND(ID_OPTIONS_DIFFICULTY, OnOptionsDifficulty)
-                 ON_COMMAND(ID_OPTIONS_PAUSE, OnOptionsPause) ON_UPDATE_COMMAND_UI(
-                     ID_OPTIONS_PAUSE, OnUpdateOptionsPause) ON_COMMAND(ID_OPTIONS_SPEED,
-                                                                        OnOptionsSpeed)
-                     ON_UPDATE_COMMAND_UI(ID_OPTIONS_SPEED, OnUpdateOptionsSpeed)
-                         ON_COMMAND(ID_OPTIONS_WORLDSIZE, OnOptionsWorldSize) ON_UPDATE_COMMAND_UI(
-                             ID_OPTIONS_WORLDSIZE, OnUpdateOptionsWorldSize)
-                             ON_UPDATE_COMMAND_UI(ID_OPTIONS_DIFFICULTY, OnUpdateOptionsDifficulty)
-     //}}AFX_MSG_MAP
-     {0, 0, AfxSig_end, (AFX_PMSG)0}},
-    {{WM_VSCROLL, 0, AfxSig_vwwW,
-      (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, CScrollBar *)) &
-          CDeskScrollBar::OnVScroll},
-     {0, 0, AfxSig_end, (AFX_PMSG)0}}};
-
-AFX_MSGMAP *CDeskScrollBar::GetMessageMap() const { return &CDeskScrollBar::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CDeskScrollBar::messageMap = {
-    &(CScrollBar::messageMap),
-    (AFX_MSGMAP_ENTRY FAR *)&CDeskcppView::sharedMessageTables.scrollBar[0]};
+BEGIN_MESSAGE_MAP(CDeskScrollBar, CScrollBar)
+    ON_WM_VSCROLL()
+END_MESSAGE_MAP()
 
 // Document declarations must follow the MFC maps to preserve VC1.52 data order.
 #include "DESKDOC.H"
@@ -216,7 +198,7 @@ void CDeskcppView::OnUpdate(CView *pSender, LPARAM lHint, CObject *pHint)
             if (m_pState->mciMode == 30)
                 wsprintf(command, "open sequencer!%s alias ", (LPCSTR) "themw3.mid");
             else
-                wsprintf(command, "open sequencer!%s alias ", m_pState->audio[15]);
+                wsprintf(command, "open sequencer!%s alias ", (LPCSTR)m_pState->audio[15]);
             strcat(command, MusicDeviceAliases[1]);
             DWORD result = mciSendString(command, response, sizeof(response), m_hWnd);
             if (result == 0) {
@@ -228,8 +210,8 @@ void CDeskcppView::OnUpdate(CView *pSender, LPARAM lHint, CObject *pHint)
         HDC hdc = ::GetDC(NULL);
         if (hdc == NULL) return;
         {
-            long bitsPixel = ::GetDeviceCaps(hdc, BITSPIXEL);
-            long size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
+            LONG bitsPixel = ::GetDeviceCaps(hdc, BITSPIXEL);
+            LONG size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
             TRY
             {
                 pBack = new char[size];
@@ -465,8 +447,6 @@ void CDeskcppView::redrawSquare()
 #include <string.h>
 #include "TILE.H"
 
-#pragma intrinsic(memset)
-
 #define SEQ_STATE (this->m_pState)
 
 // first is the destination zone index; second is the transition step.
@@ -686,7 +666,7 @@ void CDeskcppView::drawCell(int x, int y, int layer)
     if (!this->m_pState->bitmap) return;
 
     Zone *zone = this->m_pState->activeZone;
-    int *cell = zone->tiles[y][x];
+    SHORT *cell = zone->tiles[y][x];
     int limit = zone->width;
 
     // The original computes the cell pointer first and uses one dimension
@@ -1060,7 +1040,7 @@ void CDeskcppView::OnTimer(UINT id)
             int r = TS->activeZone->evaluateActions(1, x, y, 0, 0, 0, NULL, TS, this);
         }
         {
-            unsigned long type = TS->activeZone->type;
+            ULONG type = TS->activeZone->type;
             if (type == 6 || type == 7) this->tryExit();
         }
         break;
@@ -1492,7 +1472,7 @@ void CDeskcppView::processCellObjects()
         object = (ZoneHotspot *)this->m_pState->activeZone->objects[index];
         if (object->enabled == 0) continue;
 
-        switch ((unsigned int)object->type) {
+        switch ((WORD)object->type) {
         case ZOBJ_QUEST_ITEM:
         case ZOBJ_QUEST_WEAPON:
         case ZOBJ_ITEM:
@@ -1655,7 +1635,6 @@ void CDeskcppView::drawInformation(CDC *dc)
 // ---- INTERACT
 
 // Keep the debug dialog ahead of the first real puzzle-model declaration.
-#pragma pack(1)
 class CGotoZoneDlg : public CDialog
 {
     // Construction
@@ -1677,7 +1656,6 @@ class CGotoZoneDlg : public CDialog
     //}}AFX_MSG
     DECLARE_MESSAGE_MAP()
 };
-#pragma pack()
 
 #include "PUZZLE.H"
 
@@ -1837,7 +1815,7 @@ void CDeskcppView::animateTransition()
     CDC *dc = CDC::FromHandle(::GetDC(this->m_hWnd));
 
     if (this->mciMk == 0) {
-        CWinApp *app = afxCurrentWinApp;
+        CWinApp *app = AfxGetApp();
         if (app->GetProfileInt("OPTIONS", "MIDILoad", -1) == (UINT)-1)
             app->WriteProfileInt("OPTIONS", "MIDILoad", 1);
         this->mciMk = 1;
@@ -2002,7 +1980,7 @@ void CDeskcppView::initializeAudio()
         skip = (i == MUSIC_ID_THEME && MusicDeviceOpen[i - MUSIC_ID_FLOURISH] == 1);
         if (this->m_pState->audio[i].GetLength() > 0 && !skip) {
             // The original variadic call passes all eight bytes of CString.
-            wsprintf(command, "open sequencer!%s alias ", this->m_pState->audio[i]);
+            wsprintf(command, "open sequencer!%s alias ", (LPCSTR)this->m_pState->audio[i]);
             strcat(command, MusicDeviceAliases[i - MUSIC_ID_FLOURISH]);
             if (mciSendString(command, response, sizeof(response), this->m_hWnd) == 0)
                 MusicDeviceOpen[i - MUSIC_ID_FLOURISH] = 1;
@@ -2434,7 +2412,7 @@ void CDeskcppView::cyclePalette()
     this->m_pState->colors[160 + 69] = savedColor;
     this->m_pState->palEntries[160 + 69] = savedEntry;
 
-    if (((unsigned int &)this->palCt)++ % 2) {
+    if (((WORD &)this->palCt)++ % 2) {
         savedEntry = this->m_pState->palEntries[160 + 78];
         savedColor = this->m_pState->colors[160 + 78];
         // The observed loop also copies entry 84 before restoring slot 83.
@@ -2487,9 +2465,8 @@ void CGotoZoneDlg::DoDataExchange(CDataExchange *pDX)
     //}}AFX_DATA_MAP
 }
 
-AFX_MSGMAP *CGotoZoneDlg::GetMessageMap() const { return &CGotoZoneDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CGotoZoneDlg::messageMap = {
-    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&CDeskcppView::sharedMessageTables.gotoZone[0]};
+BEGIN_MESSAGE_MAP(CGotoZoneDlg, CDialog)
+END_MESSAGE_MAP()
 
 // ---- VIEWVSCR
 #include <afxwin.h>
@@ -2524,7 +2501,7 @@ void CDeskcppView::confirmQuit()
 
     if (AfxMessageBox(IDS_MSG_CONFIRM_QUIT, MB_YESNO, 0) == IDYES) {
         this->m_pState->OnCloseDocument();
-        CWinApp *app = afxCurrentWinApp;
+        CWinApp *app = AfxGetApp();
         if (this->m_pState->musicEnabled) app->WriteProfileInt("OPTIONS", "MIDILoad", 1);
         PostQuitMessage(0);
     }
