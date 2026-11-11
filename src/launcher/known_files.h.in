@@ -1,0 +1,5 @@
+#pragma once
+
+namespace oda {
+inline constexpr char known_files_tsv[] = R"ODA(@ODA_KNOWN_FILES@)ODA";
+}

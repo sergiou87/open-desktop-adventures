@@ -1,0 +1,81 @@
+#include "installations.h"
+#include "options.h"
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+
+int select_game()
+{
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, oda::game_title(oda::Game::indydesk)},
+        {0, 1, oda::game_title(oda::Game::yodesk)},
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, -1, "Cancel"}
+    };
+    const SDL_MessageBoxData dialog = {
+        SDL_MESSAGEBOX_INFORMATION, nullptr, "Open Desktop Adventures",
+        "Choose a game.\n\nFoundation preview: gameplay is not integrated yet.",
+        3, buttons, nullptr
+    };
+    int choice = -1;
+    if (!SDL_ShowMessageBox(&dialog, &choice))
+        throw std::runtime_error(std::string("Cannot show game selection: ") + SDL_GetError());
+    return choice;
+}
+
+struct SdlLifetime {
+    ~SdlLifetime() { SDL_Quit(); }
+};
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    try {
+        auto options = oda::parse_options(argc, argv);
+        if (options.help) {
+            std::cout << oda::usage();
+            return 0;
+        }
+        std::vector<oda::Installation> installations;
+        if (options.indydesk)
+            installations.push_back(oda::verify_installation(oda::Game::indydesk, *options.indydesk));
+        if (options.yodesk)
+            installations.push_back(oda::verify_installation(oda::Game::yodesk, *options.yodesk));
+        for (const auto& installation : installations) {
+            std::cout << oda::game_title(installation.game) << " ["
+                      << (installation.language == "en" ? "English" : "Spanish")
+                      << "]: verified " << installation.verified_files << " files; loaded "
+                      << installation.resources.entries().size() << " EXE resources ("
+                      << (installation.resources.format() == oda::ExecutableResources::Format::ne ? "NE" : "PE")
+                      << ").\n";
+        }
+        if (options.verify) {
+            std::cout << "Verification only. Gameplay is not integrated; Spanish gameplay is deferred.\n";
+            return 0;
+        }
+        for (const auto& installation : installations)
+            if (installation.language != "en")
+                throw std::runtime_error("Spanish edition recognized, but Spanish gameplay support is deferred. "
+                                         "Use --verify to check its files; select English installations for this preview.");
+        if (!SDL_Init(SDL_INIT_VIDEO))
+            throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
+        SdlLifetime sdl;
+        int selected = installations.size() == 1 ? 0 : select_game();
+        if (selected < 0) return 0;
+        const auto& installation = installations.at(static_cast<std::size_t>(selected));
+        if (!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, oda::game_title(installation.game),
+                "Original files verified; executable resources loaded into memory.\n\n"
+                "Game engine integration is not implemented yet. This is a foundation preview, not a playable port.\n\n"
+                "No files were written to the original installation.", nullptr))
+            throw std::runtime_error(std::string("Cannot show preview status: ") + SDL_GetError());
+        return 3;
+    } catch (const std::exception& error) {
+        std::cerr << "desktop-adventures: " << error.what() << '\n';
+        return 1;
+    }
+}
