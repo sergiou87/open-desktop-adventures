@@ -16,6 +16,16 @@ else()
     target_compile_options(oda_resources PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+add_library(oda_microfx_core
+    src/common/microfx/src/core/mfxcore.cpp
+    src/common/microfx/src/app/mfxmessage.cpp
+)
+target_include_directories(oda_microfx_core PRIVATE src/common/microfx/include)
+target_include_directories(oda_microfx_core PUBLIC src/common)
+if(MSVC)
+    target_compile_definitions(oda_microfx_core PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
 if(ODA_BUILD_LAUNCHER)
     find_package(SDL3 3.2 REQUIRED CONFIG)
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
@@ -39,5 +49,9 @@ if(BUILD_TESTING)
     add_executable(resource_tests tests/resource_tests.cpp)
     target_link_libraries(resource_tests PRIVATE oda_resources)
     add_test(NAME executable_resources COMMAND resource_tests)
+    add_executable(microfx_core_tests tests/microfx_core_tests.cpp)
+    target_include_directories(microfx_core_tests PRIVATE src/common/microfx/include)
+    target_link_libraries(microfx_core_tests PRIVATE oda_microfx_core)
+    add_test(NAME microfx_core_contracts COMMAND microfx_core_tests)
 endif()
 

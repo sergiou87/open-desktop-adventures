@@ -136,6 +136,13 @@ typedef struct tagBITMAPINFO {
     BITMAPINFOHEADER bmiHeader;
     RGBQUAD          bmiColors[1];
 } BITMAPINFO, *LPBITMAPINFO;
+
+#ifdef __cplusplus
+static_assert(sizeof(WORD) == 2 && sizeof(DWORD) == 4 && sizeof(LONG) == 4,
+              "Windows scalar widths must not follow the host long type");
+static_assert(sizeof(RGBQUAD) == 4 && sizeof(BITMAPINFOHEADER) == 40,
+              "DIB resource layouts must match the original Windows ABI");
+#endif
 typedef struct tagBITMAP {
     LONG   bmType, bmWidth, bmHeight, bmWidthBytes;
     WORD   bmPlanes, bmBitsPixel;

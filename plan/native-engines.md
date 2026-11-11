@@ -2,7 +2,8 @@
 
 ## First audit
 
-The current CMake build intentionally does not compile either game or microfx.
+The current CMake build compiles microfx's asset-free core, but not either game
+or the full UI/GDI/audio backend.
 The launcher must not pretend that selecting a game starts a playable engine.
 
 Before integration, inventory every platform dependency and distinguish it from
@@ -19,6 +20,13 @@ game logic. Relevant observations from the current sources:
 | Paths | Both `DESKCPP.CPP` files, microfx `CFile`/profile code | Indy uses cwd; Yoda uses module filename. Supply validated asset roots through platform adapters rather than copying files next to binaries or globally changing cwd. |
 
 ## Integration order
+
+Completed prerequisite: Windows scalar and DIB resource layout assertions,
+raw 16-/32-bit binary I/O fixtures, a known MSVC RNG sequence plus wrapping/seed
+checks, and wall-clock millisecond/present-hook checks. UI message-box
+implementations live separately so core tests need no fake window implementation
+or proprietary font bytes. These checks cover compatibility contracts, not game
+object layouts or proof against an original game replay.
 
 1. Add width/layout assertions for serialized records and focused binary I/O
    tests. Keep host pointers native; do not assume original object offsets remain
@@ -43,7 +51,8 @@ game logic. Relevant observations from the current sources:
 ## Timing, RNG, and audio
 
 microfx already redirects `rand`/`srand` to the MSVC LCG and `clock()` to
-monotonic milliseconds. Verify these against each game's actual CRT, including
+monotonic milliseconds. Its LCG state now explicitly wraps at 32 bits on LP64
+hosts. Verify these against each game's actual CRT, including
 32-bit state wrapping, seed conversion, Win16 `RAND_MAX`, timer intervals, pause
 accounting, and busy-wait animation visibility. Do not introduce a new timestep
 or "improve" game scheduling.

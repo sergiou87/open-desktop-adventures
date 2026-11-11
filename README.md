@@ -8,7 +8,9 @@ and [yodesk-decomp](https://github.com/sergiou87/yodesk-decomp).
 **Current milestone: foundation only, not playable.** The native launcher
 verifies original installations, reads their EXE resources into memory, and
 offers game selection. Neither game engine is compiled or executed yet.
-Game sources and their `_SPANISH` branches remain unchanged.
+Game sources and their `_SPANISH` branches remain unchanged. The asset-free
+microfx core now builds independently, with Windows scalar/DIB layout assertions
+and raw binary I/O, MSVC RNG, and millisecond clock contract checks.
 
 ## Build
 
@@ -102,7 +104,7 @@ are written to disk.
 
 `src/common/microfx` was borrowed from
 [shinyquagsire23/Yodecomp](https://github.com/shinyquagsire23/Yodecomp), whose
-top-level license is CC0. It is not built into this foundation. Its embedded
+top-level license is CC0. Only its asset-free core is currently built. Its embedded
 resource loader still needs connecting to the new archive, and its extracted
 Microsoft font data needs a separate provenance/remediation decision before
 engine distribution.

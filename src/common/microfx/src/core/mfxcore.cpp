@@ -627,29 +627,6 @@ HINSTANCE AfxGetInstanceHandle() { return g_mfxModuleState.m_hCurrentInstanceHan
 HINSTANCE AfxGetResourceHandle() { return g_mfxModuleState.m_hCurrentResourceHandle; }
 AFX_MODULE_STATE* AfxGetModuleState() { return &g_mfxModuleState; }
 
-// real in-window modal when the pump is live (app/mfxdlg.cpp); -1 → headless auto-answer
-extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, unsigned nType);
-
-int AfxMessageBox(LPCSTR lpszText, UINT nType, UINT)
-{
-    fprintf(stderr, "microfx: AfxMessageBox: %s\n", lpszText ? lpszText : "(null)");
-    // caption = app name, else the AFX_IDS_APP_TITLE string resource (0xE000 — "Yoda Stories" /
-    // "Desktop Adventures"), matching real MFC's InitApplication fallback chain
-    CString strTitle;
-    if (g_pMfxApp && g_pMfxApp->m_pszAppName) strTitle = g_pMfxApp->m_pszAppName;
-    else strTitle.LoadString(0xE000);
-    int n = MfxShowMessageBox(lpszText, strTitle, nType);
-    if (n > 0) return n;
-    return (nType & MB_YESNO) ? IDYES : IDOK;   // M-era auto-answer: smoke harnesses never block
-}
-
-int AfxMessageBox(UINT nIDPrompt, UINT nType, UINT nIDHelp)
-{
-    CString s;
-    s.LoadString(nIDPrompt);
-    return AfxMessageBox((LPCSTR)s, nType, nIDHelp);
-}
-
 void AfxAbort()
 {
     fprintf(stderr, "microfx: AfxAbort\n");
@@ -657,11 +634,11 @@ void AfxAbort()
 }
 
 // ── MSVC-4.2 CRT rand()/srand() (afxwin.h redirects the game TUs here) ───────────────────────
-static unsigned long g_mfxHoldrand = 1;    // MSVC CRT initial state
+static DWORD g_mfxHoldrand = 1;    // MSVC CRT state wraps at 32 bits on every host.
 extern "C" void mfx_srand(unsigned int nSeed) { g_mfxHoldrand = nSeed; }
 extern "C" int mfx_rand(void)
 {
-    g_mfxHoldrand = g_mfxHoldrand * 214013UL + 2531011UL;
+    g_mfxHoldrand = g_mfxHoldrand * 214013u + 2531011u;
     return (int)((g_mfxHoldrand >> 16) & 0x7fff);
 }
 
