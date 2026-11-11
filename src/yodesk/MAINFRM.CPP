@@ -189,7 +189,7 @@ void CMainFrame::OnActivate(UINT nState, CWnd *pWndOther, BOOL bMinimized)
         if (pView != NULL)
         {
             pView->m_pState->pausedSec +=
-                (long)difftime(pView->m_pState->startSec, time(NULL));
+                (LONG)difftime(pView->m_pState->startSec, time(NULL));
             switch (pView->m_pState->mode)
             {
             default:

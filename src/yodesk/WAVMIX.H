@@ -5,6 +5,9 @@
 #ifndef WAVMIX_H
 #define WAVMIX_H
 
+#ifdef ODA_PORTABLE
+#include <mfxwave.h>
+#else
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -94,4 +97,5 @@ void WINAPI WaveMixPump(void);
 }
 #endif
 
+#endif // ODA_PORTABLE
 #endif

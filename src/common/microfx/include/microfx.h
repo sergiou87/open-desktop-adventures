@@ -13,9 +13,16 @@ extern "C" {
 typedef struct MFXDIB {
     int            nWidth;
     int            nHeight;
-    unsigned char *pBits;     // 8bpp, top-down, pitch == nWidth
+    unsigned char *pBits;     // 8bpp, top-down
     const RGBQUAD *pPal;      // 256 entries (BGRA byte order, Win32 RGBQUAD)
+#ifdef __cplusplus
+    int            nPitch = 0; // 0 denotes tightly packed externally supplied pixels
+#else
+    int            nPitch;
+#endif
 } MFXDIB;
+
+static inline int MfxDIBPitch(const MFXDIB *dib) { return dib->nPitch ? dib->nPitch : dib->nWidth; }
 
 // Fill *pOut from hdc's selected DIB. Returns 1 on success, 0 if hdc has no DIB selected.
 int MfxGetDCDib(HDC hdc, MFXDIB *pOut);

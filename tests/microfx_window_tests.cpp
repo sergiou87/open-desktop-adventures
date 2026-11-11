@@ -4,9 +4,8 @@
 #include <afxwin.h>
 #include <microfx.h>
 #include <mfxfonts.h>
+#include <mfxwave.h>
 #include "mfxwnd.h"
-
-extern "C" int WaveMixInit(void);
 
 namespace {
 void check(bool value, const char* message)
@@ -84,6 +83,24 @@ void window_lifecycle()
     check(view.paints == 1 && MfxGetDCDib(::GetDC(view.m_hWnd), &screen), "dirty view paints once into screen DIB");
     check(screen.pBits[2 * screen.nWidth + 1] == 255, "window paint uses actual bitmap glyphs");
 
+    auto* dc = view.GetDC();
+    CFont font;
+    LOGFONT requested{};
+    requested.lfHeight = -14;
+    requested.lfWeight = 400;
+    check(font.CreateFontIndirect(&requested), "native MFC font creation");
+    auto* old_font = dc->SelectObject(&font);
+    check(old_font && old_font->m_hObject == GetStockObject(SYSTEM_FONT), "new DC carries a real stock font");
+    const auto original_font = old_font->m_hObject;
+    for (int i = 0; i < 40; ++i) {
+        CPen pen(PS_SOLID, 1, RGB(i, i, i));
+        auto* previous = dc->SelectObject(&pen);
+        dc->SelectObject(previous);
+    }
+    check(old_font->m_hObject == original_font, "nested GDI selections must not recycle a saved wrapper");
+    dc->SelectObject(old_font);
+    view.ReleaseDC(dc);
+
     check(view.SetTimer(7, 10, nullptr) == 7, "timer registration");
     Sleep(20);
     check(MfxNextDueTimer(&message) && message.hwnd == view.m_hWnd && message.wParam == 7, "timer targets correct view");
@@ -93,11 +110,14 @@ void window_lifecycle()
 
     check(app.Run() == 0 && !MfxPumpIsUp(), "explicit null backend does not pretend a display exists");
     check(WaveMixInit() == 0, "explicit null audio backend reports no device");
+    CEdit child;
+    check(child.Create(WS_CHILD, rectangle, &view, 99), "owned child control creation");
     view.SetFocus();
     view.SetCapture();
     view.SetTimer(8, 10, nullptr);
     frame.SetActiveView(nullptr, FALSE);
     check(view.DestroyWindow() && view.m_hWnd == nullptr, "view window teardown");
+    check(child.m_hWnd == nullptr, "parent teardown destroys child HWNDs before member objects disappear");
     check(!g_mfxFocus && !g_mfxCapture, "teardown releases input ownership");
     Sleep(20);
     check(!MfxNextDueTimer(&message), "teardown removes owned timers");

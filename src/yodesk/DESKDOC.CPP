@@ -180,7 +180,7 @@ extern int symbolPhaseMs1readTiles000, symbolPhaseMs1readTiles001, symbolPhaseMs
     symbolPhaseMs1readTiles004, symbolPhaseMs1readTiles005;
 #endif
 
-int CDeskcppDoc::readTiles(CFile *file, long chunkSize)
+int CDeskcppDoc::readTiles(CFile *file, LONG chunkSize)
 {
     int tileIndex;
     Tile *tile = NULL;
@@ -277,7 +277,7 @@ int CDeskcppDoc::mapDisplay(int column, int row, int mapMode)
                 if (rewardTileId >= 0)
                     return rewardComplete != 0 ? MAP_ICON_QUEST_DONE : MAP_ICON_QUEST;
 
-                Zone *zone = (Zone *)zones[zoneId];
+                Zone *zone = reinterpret_cast<Zone *>(zones[zoneId]);
                 if (zone->objects.GetSize() > 0) {
 #if _SPANISH
                     for (int i = 0; i < zone->objects.GetSize(); ++i) {
@@ -2182,7 +2182,7 @@ int CDeskcppDoc::placeZoneChain(short zoneIndex, short tileId, short auxiliary)
             candidates.RemoveAll();
             Tile *tile = (Tile *)DOC_THIS->resources.GetAt(
                 (short)tileId);
-            unsigned long kind = ZOBJ_QUEST_ITEM;
+            ULONG kind = ZOBJ_QUEST_ITEM;
             if (tile->flags & TILE_FLAG_WEAPON)
                 kind = ZOBJ_QUEST_WEAPON;
             else if (tile->flags & TILE_FLAG_ITEM_LOCATOR)
@@ -3723,7 +3723,7 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
     candidates.SetSize(i);
 
     for (i = 0; i < zoneCount; ++i) {
-        zone = (Zone *)DOC_THIS->zones[i];
+        zone = reinterpret_cast<Zone *>(DOC_THIS->zones[i]);
         if (zone != (Zone *)-1
             && zone->trailingStateB == DOC_THIS->worldType) {
             switch (zoneType) {
@@ -3986,7 +3986,7 @@ int CDeskcppDoc::zoneAvailable(short zoneIndex)
     Zone *zone;
     int index, count;
     available = 1;
-    zone = (Zone *)zones[zoneIndex];
+    zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
     if (zone == NULL)
         return 0;
 
@@ -4040,7 +4040,7 @@ void CDeskcppDoc::collectLinkedObjects(short zoneIndex)
         ;
     // Source-form hypothesis (round gz-arm-1): operator[] rather than GetAt
     // (identical code; the recorded TU-label sweep keeps later functions).
-    Zone *zone = (Zone *)zones[zoneIndex];
+    Zone *    zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
 
     if (zone == NULL)
         return;
@@ -4106,7 +4106,7 @@ extern int symbolPhaseMs1generateWorld000, symbolPhaseMs1generateWorld001, symbo
     symbolPhaseMs1generateWorld004;
 #endif
 
-int CDeskcppDoc::generateWorld(long seed)
+int CDeskcppDoc::generateWorld(LONG seed)
 {
 #if !_SPANISH
     // English: 8 unused locals (Ms1 sweep 9; gw-anneal-1 moves one after it).
@@ -4535,7 +4535,7 @@ int CDeskcppDoc::generateWorld(long seed)
     DOC_THIS->placeEdgeRuns(extraCount, &mapCodes[0][0]);
     zoneCount = DOC_THIS->zones.GetSize();
     for (n = 0; n < zoneCount; n++) {
-        zone = (Zone *)DOC_THIS->zones[n];
+        zone = reinterpret_cast<Zone *>(DOC_THIS->zones[n]);
         if (zone != (Zone *)-1)
             zone->entered = 0;
     }
@@ -5269,10 +5269,10 @@ int CDeskcppDoc::planGridZones(short *grid)
             if (zoneIndex < 0)
                 return 0;
             index = y * WORLD_GRID_SIZE + x;
-            state->worldCells[0][index].type = ZONE_TYPE_FIND;
-            state->worldCells[0][index].rewardTileId = state->awardTile;
-            state->worldZones[0][index] = (Zone *)state->zones[zoneIndex];
-            state->worldCells[0][index].zoneId = zoneIndex;
+            state->worldCells[y][x].type = ZONE_TYPE_FIND;
+            state->worldCells[y][x].rewardTileId = state->awardTile;
+            state->worldZones[y][x] = reinterpret_cast<Zone *>(state->zones[zoneIndex]);
+            state->worldCells[y][x].zoneId = zoneIndex;
             grid[index] = WORLD_GRID_QUEST_SITE;
             state->excludeZone(zoneIndex);
         }
@@ -5397,13 +5397,13 @@ int CDeskcppDoc::planGridZones(short *grid)
 placed:
             {
                 index = y * WORLD_GRID_SIZE + x;
-                state->worldCells[0][index].type = ZONE_TYPE_EMPTY;
-                state->worldZones[0][index] = zone;
-                state->worldCells[0][index].zoneId = fillerZoneIndex;
-                state->worldCells[0][index].requiredTileId = -1;
-                state->worldCells[0][index].questStep = -1;
-                state->worldCells[0][index].rewardTileId = -1;
-                state->worldCells[0][index].interactionTileId = -1;
+                state->worldCells[y][x].type = ZONE_TYPE_EMPTY;
+                state->worldZones[y][x] = zone;
+                state->worldCells[y][x].zoneId = fillerZoneIndex;
+                state->worldCells[y][x].requiredTileId = -1;
+                state->worldCells[y][x].questStep = -1;
+                state->worldCells[y][x].rewardTileId = -1;
+                state->worldCells[y][x].interactionTileId = -1;
             }
             state->excludeZone(fillerZoneIndex);
             if (fillerZoneIndex == cachedZoneIndex)
@@ -5422,15 +5422,15 @@ placed:
         {
             x = candidateX;
             y = candidateY;
-            zone = (Zone *)DOC_THIS->zones[zoneIndex];
+            zone = reinterpret_cast<Zone *>(DOC_THIS->zones[zoneIndex]);
             int index = y * WORLD_GRID_SIZE + x;
-            state->worldCells[0][index].type = ZONE_TYPE_EMPTY;
-            state->worldZones[0][index] = zone;
-            state->worldCells[0][index].zoneId = zoneIndex;
-            state->worldCells[0][index].requiredTileId = -1;
-            state->worldCells[0][index].questStep = -1;
-            state->worldCells[0][index].rewardTileId = -1;
-            state->worldCells[0][index].interactionTileId = -1;
+            state->worldCells[y][x].type = ZONE_TYPE_EMPTY;
+            state->worldZones[y][x] = zone;
+            state->worldCells[y][x].zoneId = zoneIndex;
+            state->worldCells[y][x].requiredTileId = -1;
+            state->worldCells[y][x].questStep = -1;
+            state->worldCells[y][x].rewardTileId = -1;
+            state->worldCells[y][x].interactionTileId = -1;
             state->excludeZone(zoneIndex);
         }
     }
@@ -5607,7 +5607,7 @@ int CDeskcppDoc::loadZoneData()
     int result = 1;
     int done;
     char chunkTag[6];
-    long chunkSize;
+    LONG chunkSize;
     CProgressCtrl progress;
     int left, top, right, bottom;
     left = viewport.left;
@@ -5710,7 +5710,7 @@ int CDeskcppDoc::loadZoneData()
                 done++;
             else
             {
-                long offset = chunkSize;
+                LONG offset = chunkSize;
                 file->Seek(offset, CFile::current);
             }
         }
@@ -5734,14 +5734,14 @@ int CDeskcppDoc::loadGameData()
 {
     int result = 1;
     int done;
-    long chunkSize;
+    LONG chunkSize;
     CFile *file;
     CDeskcppApp *app;
     BOOL opened;
     int left, top, right, bottom;
     CWnd *mainWnd;
-    long offset;
-    long seed;
+    LONG offset;
+    LONG seed;
     int worldCreated;
     int worldResult;
     char chunkTag[6];
@@ -5937,7 +5937,7 @@ int CDeskcppDoc::loadGameData()
 
     zoneNum = zones.GetSize();
     loadResourceSlots();
-    seed = (long)randomPackedValue();
+    seed = (LONG)randomPackedValue();
     worldCreated = 0;
     while (!worldCreated)
     {
@@ -5945,7 +5945,7 @@ int CDeskcppDoc::loadGameData()
         if (worldResult)
             worldCreated++;
         else
-            seed = (long)randomPackedValue();
+            seed = (LONG)randomPackedValue();
     }
     AfxGetApp()->DoWaitCursor(-1);
     initializeWorld();
@@ -6087,7 +6087,7 @@ int CDeskcppDoc::readZones(CFile *file)
         Zone *zone = readZone(file, zoneIndex);
         if (zone == NULL)
             return 0;
-        zones[zoneIndex] = zone;
+        zones[zoneIndex] = reinterpret_cast<CObject *>(zone);
     }
     return 1;
 }
@@ -6153,7 +6153,7 @@ int CDeskcppDoc::readZoneEntitiesAndItems(CFile *file)
     for (int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
     {
         file->Read(groupHeader, sizeof groupHeader);
-        zone = (Zone *)zones.GetAt(zoneIndex);
+        zone = reinterpret_cast<Zone *>(zones.GetAt(zoneIndex));
         if (zone == 0)
             return 0;
         zone->readEntitiesAndItems(file);
@@ -6188,7 +6188,7 @@ int CDeskcppDoc::method(CFile *file) \
     char groupHeader[8]; \
     for (zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex) { \
         file->Read(groupHeader, sizeof(groupHeader)); \
-        zone = (Zone *)zones.GetAt(zoneIndex); \
+        zone = reinterpret_cast<Zone *>(zones.GetAt(zoneIndex)); \
         if (!zone) \
             return 0; \
         zone->reader(file); \
@@ -6352,7 +6352,7 @@ int CDeskcppDoc::readActions(CFile *file)
             done++;
         else
         {
-            zone = (Zone *)zones[zoneId];
+            zone = reinterpret_cast<Zone *>(zones[zoneId]);
             file->Read(&actionCount, sizeof(actionCount));
             zone->actions.SetSize(actionCount);
             for (actionIndex = 0; actionIndex < actionCount; actionIndex++)
@@ -6396,7 +6396,7 @@ int CDeskcppDoc::readHotspots(CFile *file)
         else
         {
             file->Read(&objectCount, sizeof(objectCount));
-            zone = (Zone *)zones[zoneId];
+            zone = reinterpret_cast<Zone *>(zones[zoneId]);
             zone->objects.SetSize(objectCount);
             for (objectIndex = 0; objectIndex < objectCount; objectIndex++)
             {
@@ -6457,7 +6457,7 @@ void CDeskcppDoc::loadStartupBitmap()
 
     int done = 0;
     char chunkTag[6];
-    long chunkSize;
+    LONG chunkSize;
     while (!done)
     {
         TRY
@@ -6503,7 +6503,7 @@ void CDeskcppDoc::loadStartupBitmap()
                 done++;
             else
             {
-                long offset = chunkSize;
+                LONG offset = chunkSize;
                 file->Seek(offset, CFile::current);
             }
         }
@@ -6555,7 +6555,7 @@ void CDeskcppDoc::Serialize(CArchive& ar)
                 } else if (strcmp(tag, "ENDF") == 0)
                     done++;
                 else
-                    file->Seek((long)chunkSize, CFile::current);
+                    file->Seek((LONG)chunkSize, CFile::current);
             }
         }
         UpdateAllViews(NULL);
@@ -6570,7 +6570,7 @@ void CDeskcppDoc::selectInitialZone()
     int symbolPhaseLocal0;
     int count = zones.GetSize();
     for (int index = 0; index < count; ++index) {
-        Zone *zone = (Zone *)zones[index];
+        Zone *zone = reinterpret_cast<Zone *>(zones[index]);
         if (zone->type == ZONE_TYPE_LOADING) {
             activeZone = zone;
             redrawZone();
@@ -6601,7 +6601,7 @@ int CDeskcppDoc::findZone(Zone *zone)
 {
     int count = zones.GetSize();
     for (int i = 0; i < count; ++i) {
-        if ((Zone *)zones[i] == zone)
+        if (reinterpret_cast<Zone *>(zones[i]) == zone)
             return i;
     }
     return -1;
@@ -6886,10 +6886,10 @@ extern int symbolPhaseRandomPacked000, symbolPhaseRandomPacked001, symbolPhaseRa
     symbolPhaseRandomPacked188, symbolPhaseRandomPacked189, symbolPhaseRandomPacked190, symbolPhaseRandomPacked191;
 #endif
 
-unsigned long CDeskcppDoc::randomPackedValue()
+ULONG CDeskcppDoc::randomPackedValue()
 {
     union {
-        unsigned long value;
+        ULONG value;
         unsigned char bytes[4];
     } result;
     POINT cursorPosition;
@@ -6900,10 +6900,10 @@ unsigned long CDeskcppDoc::randomPackedValue()
     clock_t currentClock = clock();
     srand((unsigned int)(currentClock + currentTime));
 
-    unsigned long firstDraw = rand();
-    unsigned long secondDraw = rand();
-    unsigned long thirdDraw = rand();
-    unsigned long fourthDraw = rand();
+    ULONG firstDraw = rand();
+    ULONG secondDraw = rand();
+    ULONG thirdDraw = rand();
+    ULONG fourthDraw = rand();
 
     switch (rand() % 3) {
     case 0:
@@ -6946,7 +6946,7 @@ void CDeskcppDoc::OnNewWorld()
         answer = IDYES;
 
     if (answer == IDYES) {
-        unsigned long newSeed = randomPackedValue();
+        ULONG newSeed = randomPackedValue();
         AfxGetApp()->DoWaitCursor(1);
         int worldCreated = resetWorld(newSeed, 0);
         AfxGetApp()->DoWaitCursor(-1);
@@ -7011,7 +7011,7 @@ void CDeskcppDoc::OnFileSave()
     CString filter;
     int inventoryCount, index, mapColumn, endMarker;
     short count, zoneIndex, sampleCount, sampleTotal;
-    long savedElapsed;
+    LONG savedElapsed;
     filter.LoadString(IDS_SAVE_WORLD_FILTER);
 
     if (mode == GAME_MODE_SCRIPT || mode == GAME_MODE_SCREEN ||
@@ -7226,7 +7226,7 @@ void CDeskcppDoc::OnFileSave()
         file->Write(&status, sizeof(status));
         file->Write(&band, sizeof(band));
         file->Write(&difficulty, sizeof(difficulty));
-        savedElapsed = (long)difftime(startSec, time(NULL));
+        savedElapsed = (LONG)difftime(startSec, time(NULL));
         file->Write(&savedElapsed, sizeof(savedElapsed));
         file->Write(&scale, sizeof(scale));
         sampleCount = (short)words248.GetSize();
@@ -7420,7 +7420,7 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
     // (class-1 numbering of the worldType case-2 loop; same code).
     int index;
     short runtimeWord;
-    long savedElapsed;
+    LONG savedElapsed;
     int sampleShare;
     int sample;
     POSITION pos;
@@ -7430,7 +7430,7 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
     // English source-form hypothesis: opening declaration order selected by the
     // traced VC4.1 allocator model (olg-model-1); same declarators, the
     // CString object keeps its place among the block's class objects.
-    long savedElapsed;
+    LONG savedElapsed;
     short count;
     CFile *file;
     int inventoryCount;
@@ -7654,7 +7654,7 @@ int symbolPhaseLocal00, symbolPhaseLocal01, symbolPhaseLocal02, symbolPhaseLocal
             file->Read(&cell->type, sizeof(cell->type));
             file->Read(&cell->questSource, sizeof(cell->questSource));
             if (cell->zoneId >= 0)
-                worldZones[index][mapColumn] = (Zone *)zones[cell->zoneId];
+                worldZones[index][mapColumn] = reinterpret_cast<Zone *>(zones[cell->zoneId]);
         }
     }
     done = 0;
@@ -8299,7 +8299,7 @@ Zone *CDeskcppDoc::readZone(CFile *file, int zoneIndex)
         break;
     }
     short terrain;
-    long blockLength;
+    LONG blockLength;
     file->Read(&terrain, sizeof(terrain));
     file->Read(&blockLength, sizeof(blockLength));
     if (worldType != terrain && !alwaysLoad)

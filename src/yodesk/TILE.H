@@ -60,7 +60,7 @@ public:
     ~Tile();
 
     unsigned char pixels[TILE_PIXEL_SIZE * TILE_PIXEL_SIZE];
-    unsigned long flags;
+    ULONG flags;
     CString name;
 #if _SPANISH
     short recordWord; // Spanish grammatical gender: 1 selects feminine forms.

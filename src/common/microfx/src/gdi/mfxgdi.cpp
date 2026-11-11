@@ -4,7 +4,8 @@
 // then BitBlt'd to the screen DC. This file makes those objects REAL — pure C++, no SDL
 // dependency (worldgen_smoke stays headless-buildable): a DIB is pixels + a 256-entry color
 // table; a memory DC is a selection slot for one DIB. Presentation (SDL window / BMP dump)
-// reads the DIB back out through the microfx.h extension API. The M2 screen DC will be one of
+// reads the DIB back out through the microfx.h extension API, with logical width separate
+// from DWORD-aligned scanline pitch. The M2 screen DC will be one of
 // these DIBs too — BitBlt-to-screen lands in it, and the pump presents it per frame.
 //
 // Only what the game exercises: 8bpp, DIB_RGB_COLORS, SRCCOPY (every Canvas::BitBlt / OnDraw
@@ -14,6 +15,7 @@
 // pixels). Colors are COLORREFs mapped to the nearest entry of the target DIB's color table
 // at draw time — Win32-on-8bpp behavior.
 
+#include <mfxruntime.h>
 #include <windows.h>
 #include <microfx.h>
 #include <mfxfonts.h>
@@ -37,7 +39,8 @@ struct HBITMAP__ {               // an 8bpp DIB section
     unsigned int   nTag;
     int            nWidth;
     int            nHeight;      // stored positive; pixels are top-down
-    unsigned char *pBits;        // pitch == nWidth (all game widths are 4-aligned)
+    int            nPitch;
+    unsigned char *pBits;
     RGBQUAD        aPal[256];
 };
 
@@ -67,6 +70,7 @@ struct MfxFont {                 // CreateFont (text drawing itself lands with m
     int          nHeight;        // as passed (negative = char height request)
     int          nWeight;        // 400 normal / 700 bold
     char         szFace[32];
+    int          bStock;
 };
 
 struct HDC__ {                   // a memory DC: one DIB selection slot + full draw state
@@ -102,6 +106,7 @@ static MfxBrush g_brGray   = { MFX_TAG_BRU, 0, RGB(128,128,128), 1 };
 static MfxBrush g_brDkGray = { MFX_TAG_BRU, 0, RGB(64,64,64),    1 };
 static MfxBrush g_brBlack  = { MFX_TAG_BRU, 0, RGB(0,0,0),       1 };
 static MfxBrush g_brNull   = { MFX_TAG_BRU, 1, 0,                1 };
+static MfxFont  g_fontSystem = { MFX_TAG_FNT, 0, 400, "MS Sans Serif", 1 };
 
 static MfxPen   *MfxDcPen(HDC hdc)    { return hdc->pPen   ? hdc->pPen   : &g_penBlack; }
 static MfxBrush *MfxDcBrush(HDC hdc)  { return hdc->pBrush ? hdc->pBrush : &g_brWhite;  }
@@ -116,6 +121,7 @@ HDC CreateCompatibleDC(HDC)
     h->crText  = RGB(0, 0, 0);         // Win32 defaults: black text on white, OPAQUE,
     h->crBk    = RGB(255, 255, 255);   // BLACK_PEN / WHITE_BRUSH (the 0 slots)
     h->nBkMode = OPAQUE;
+    h->pFont = &g_fontSystem;
     return h;
 }
 
@@ -143,7 +149,8 @@ HBITMAP CreateDIBSection(HDC, const BITMAPINFO *pbmi, UINT /*DIB_RGB_COLORS*/,
     hDib->nTag    = MFX_TAG_DIB;
     hDib->nWidth  = (int)w;
     hDib->nHeight = (int)h;
-    hDib->pBits   = (unsigned char *)calloc((size_t)w * (size_t)h, 1);
+    hDib->nPitch  = ((int)w + 3) & ~3;
+    hDib->pBits   = (unsigned char *)calloc((size_t)hDib->nPitch * (size_t)h, 1);
     if (!hDib->pBits) { free(hDib); if (ppvBits) *ppvBits = 0; return 0; }
     // Win32 initializes the DIB color table from bmiColors (Canvas passes its palette[256],
     // which sits right after the header in the object — the cast is load-bearing there)
@@ -167,16 +174,17 @@ HBITMAP CreateBitmap(int nWidth, int nHeight, UINT nPlanes, UINT nBitCount, cons
     hBmp->nTag    = MFX_TAG_DIB;
     hBmp->nWidth  = nWidth;
     hBmp->nHeight = nHeight;
-    hBmp->pBits   = (unsigned char *)calloc((size_t)nWidth * (size_t)nHeight, 1);
+    hBmp->nPitch  = (nWidth + 1) & ~1;
+    hBmp->pBits   = (unsigned char *)calloc((size_t)hBmp->nPitch * (size_t)nHeight, 1);
     if (!hBmp->pBits) { free(hBmp); return 0; }
-    if (lpBits) memcpy(hBmp->pBits, lpBits, (size_t)nWidth * (size_t)nHeight);
+    if (lpBits) memcpy(hBmp->pBits, lpBits, (size_t)hBmp->nPitch * (size_t)nHeight);
     return hBmp;
 }
 
 LONG SetBitmapBits(HBITMAP hbm, DWORD cb, const void *pvBits)
 {
     if (!MfxIsDib(hbm) || !pvBits) return 0;
-    size_t nMax = (size_t)hbm->nWidth * (size_t)hbm->nHeight;
+    size_t nMax = (size_t)hbm->nPitch * (size_t)hbm->nHeight;
     if (cb > nMax) cb = (DWORD)nMax;
     memcpy(hbm->pBits, pvBits, cb);
     return (LONG)cb;
@@ -185,7 +193,7 @@ LONG SetBitmapBits(HBITMAP hbm, DWORD cb, const void *pvBits)
 LONG GetBitmapBits(HBITMAP hbm, LONG cb, LPVOID pvBits)
 {
     if (!MfxIsDib(hbm) || !pvBits || cb < 0) return 0;
-    size_t nMax = (size_t)hbm->nWidth * (size_t)hbm->nHeight;
+    size_t nMax = (size_t)hbm->nPitch * (size_t)hbm->nHeight;
     if ((size_t)cb > nMax) cb = (LONG)nMax;
     memcpy(pvBits, hbm->pBits, (size_t)cb);
     return cb;
@@ -204,11 +212,21 @@ BOOL DeleteObject(HGDIOBJ h)
     }
     else if ((MfxIsPen(h) && !((MfxPen *)h)->bStock) ||
              (MfxIsBrush(h) && !((MfxBrush *)h)->bStock) ||
-             MfxIsFont(h)) {
+             (MfxIsFont(h) && !((MfxFont *)h)->bStock)) {
         *(unsigned int *)h = 0;
         free(h);
     }
     return TRUE;
+}
+
+DWORD GetObjectType(HGDIOBJ object)
+{
+    if (MfxIsDib(object)) return OBJ_BITMAP;
+    if (MfxIsPal(object)) return OBJ_PAL;
+    if (MfxIsPen(object)) return OBJ_PEN;
+    if (MfxIsBrush(object)) return OBJ_BRUSH;
+    if (MfxIsFont(object)) return OBJ_FONT;
+    return 0;
 }
 
 HGDIOBJ SelectObject(HDC hdc, HGDIOBJ h)
@@ -334,13 +352,13 @@ BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy
     // are clobbered before they're read.
     if (pDst->pBits == pSrc->pBits && y > sy)
         for (int row = cy - 1; row >= 0; row--)
-            memmove(pDst->pBits + (size_t)(y + row) * pDst->nWidth + x,
-                    pSrc->pBits + (size_t)(sy + row) * pSrc->nWidth + sx,
+            memmove(pDst->pBits + (size_t)(y + row) * pDst->nPitch + x,
+                    pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx,
                     (size_t)cx);
     else
         for (int row = 0; row < cy; row++)
-            memmove(pDst->pBits + (size_t)(y + row) * pDst->nWidth + x,
-                    pSrc->pBits + (size_t)(sy + row) * pSrc->nWidth + sx,
+            memmove(pDst->pBits + (size_t)(y + row) * pDst->nPitch + x,
+                    pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx,
                     (size_t)cx);
     MfxTouch(hdcDst);
     return TRUE;
@@ -381,7 +399,7 @@ static BYTE MfxMapColor(HDC hdc, COLORREF cr)
 static void MfxPutPixel(HBITMAP__ *pDib, int x, int y, BYTE ix)
 {
     if (x < 0 || y < 0 || x >= pDib->nWidth || y >= pDib->nHeight) return;
-    pDib->pBits[(size_t)y * pDib->nWidth + x] = ix;
+    pDib->pBits[(size_t)y * pDib->nPitch + x] = ix;
 }
 
 static void MfxHLine(HBITMAP__ *pDib, int x0, int x1, int y, BYTE ix)
@@ -391,7 +409,7 @@ static void MfxHLine(HBITMAP__ *pDib, int x0, int x1, int y, BYTE ix)
     if (x0 < 0) x0 = 0;
     if (x1 >= pDib->nWidth) x1 = pDib->nWidth - 1;
     if (x0 > x1) return;
-    memset(pDib->pBits + (size_t)y * pDib->nWidth + x0, ix, (size_t)(x1 - x0 + 1));
+    memset(pDib->pBits + (size_t)y * pDib->nPitch + x0, ix, (size_t)(x1 - x0 + 1));
 }
 
 static void MfxFillRectIx(HBITMAP__ *pDib, int l, int t, int r, int b, BYTE ix)
@@ -449,6 +467,8 @@ HGDIOBJ GetStockObject(int nIndex)
     case DKGRAY_BRUSH: return (HGDIOBJ)&g_brDkGray;
     case BLACK_BRUSH:  return (HGDIOBJ)&g_brBlack;
     case NULL_BRUSH:   return (HGDIOBJ)&g_brNull;
+    case SYSTEM_FONT:
+    case DEFAULT_GUI_FONT: return (HGDIOBJ)&g_fontSystem;
     default:           return 0;
     }
 }
@@ -559,7 +579,7 @@ COLORREF GetPixel(HDC hdc, int x, int y)
     if (!MfxIsDc(hdc) || !hdc->hDib) return (COLORREF)-1;
     HBITMAP__ *pDib = hdc->hDib;
     if (x < 0 || y < 0 || x >= pDib->nWidth || y >= pDib->nHeight) return (COLORREF)-1;
-    RGBQUAD *pQ = &pDib->aPal[pDib->pBits[(size_t)y * pDib->nWidth + x]];
+    RGBQUAD *pQ = &pDib->aPal[pDib->pBits[(size_t)y * pDib->nPitch + x]];
     return RGB(pQ->rgbRed, pQ->rgbGreen, pQ->rgbBlue);
 }
 
@@ -685,7 +705,7 @@ void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg)
             if (dest_x < 0 || dest_y < 0 || dest_x >= pDib->nWidth || dest_y >= pDib->nHeight) continue;
             size_t n = (size_t)row * pImg->nWidth + col;
             if (pImg->pMask && pImg->pMask[n] && MfxCompositeImagePixel(pImg, n, 0) == 0) continue;
-            size_t destination = (size_t)dest_y * pDib->nWidth + dest_x;
+            size_t destination = (size_t)dest_y * pDib->nPitch + dest_x;
             const auto& background = pDib->aPal[pDib->pBits[destination]];
             auto color = MfxCompositeImagePixel(pImg, n, RGB(background.rgbRed, background.rgbGreen, background.rgbBlue));
             MfxPutPixel(pDib, dest_x, dest_y, MfxMapColor(hdc, color));
@@ -1004,18 +1024,29 @@ extern "C" int MfxGetDCDib(HDC hdc, MFXDIB *pOut)
     pOut->nHeight = hdc->hDib->nHeight;
     pOut->pBits   = hdc->hDib->pBits;
     pOut->pPal    = hdc->hDib->aPal;
+    pOut->nPitch  = hdc->hDib->nPitch;
     return 1;
 }
 
 extern "C" int MfxWriteMFXDIBToBMP(const MFXDIB *pDib, const char *pszPath)
 {
     if (!pDib || !pDib->pBits) return 0;
-    FILE *f = fopen(pszPath, "wb");
-    if (!f) return 0;
+    const auto path = MfxResolvePath(pszPath, true);
+    if (path.empty()) return 0;
+#ifdef _WIN32
+    FILE* f = _wfopen(path.c_str(), L"wb");
+#else
+    FILE* f = fopen(path.c_str(), "wb");
+#endif
+    if (!f) {
+        fprintf(stderr, "microfx: cannot create framebuffer file: %s\n", pszPath);
+        return 0;
+    }
 
     const unsigned nPalBytes = 256 * 4;
     const unsigned nOffBits  = 14 + 40 + nPalBytes;
-    const unsigned nImage    = (unsigned)pDib->nWidth * (unsigned)pDib->nHeight; // width is 4-aligned
+    const unsigned filePitch = ((unsigned)pDib->nWidth + 3) & ~3u;
+    const unsigned nImage    = filePitch * (unsigned)pDib->nHeight;
     unsigned char hdr[14 + 40] = { 'B', 'M' };
     unsigned nSize = nOffBits + nImage;
     memcpy(hdr + 2,  &nSize,   4);
@@ -1025,12 +1056,18 @@ extern "C" int MfxWriteMFXDIBToBMP(const MFXDIB *pDib, const char *pszPath)
     int h = pDib->nHeight;           memcpy(hdr + 22, &h, 4);   // positive = bottom-up
     unsigned short one = 1, bpp = 8; memcpy(hdr + 26, &one, 2); memcpy(hdr + 28, &bpp, 2);
     unsigned nClr = 256;             memcpy(hdr + 34, &nImage, 4); memcpy(hdr + 46, &nClr, 4);
-    fwrite(hdr, 1, sizeof(hdr), f);
-    fwrite(pDib->pPal, 1, nPalBytes, f);              // RGBQUAD is already BMP palette order
+    bool written = fwrite(hdr, 1, sizeof(hdr), f) == sizeof(hdr) &&
+                   fwrite(pDib->pPal, 1, nPalBytes, f) == nPalBytes;
+    const unsigned char padding[3] = {};
     for (int row = pDib->nHeight - 1; row >= 0; row--) // our bits are top-down; BMP wants bottom-up
-        fwrite(pDib->pBits + (size_t)row * pDib->nWidth, 1, (size_t)pDib->nWidth, f);
-    fclose(f);
-    return 1;
+        if (written) {
+            written = fwrite(pDib->pBits + (size_t)row * MfxDIBPitch(pDib), 1, (size_t)pDib->nWidth, f) ==
+                      (size_t)pDib->nWidth &&
+                      fwrite(padding, 1, filePitch - pDib->nWidth, f) == filePitch - pDib->nWidth;
+        }
+    if (fclose(f) != 0) written = false;
+    if (!written) fprintf(stderr, "microfx: framebuffer write failed: %s\n", pszPath);
+    return written ? 1 : 0;
 }
 
 extern "C" int MfxWriteDibBMP(HDC hdc, const char *pszPath)

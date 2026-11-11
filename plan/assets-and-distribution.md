@@ -28,8 +28,8 @@ Remaining work:
 
 - The archive is now connected to `microfx/src/res/mfxres.cpp`; carry the
   `MfxResourceScope` binding into actual engine startup/teardown. Use each game's
-  own resources and IDs, never Yoda substitutes for Indy. The launcher currently
-  exercises resource consumption but does not instantiate game windows.
+  own resources and IDs, never Yoda substitutes for Indy. English Yoda now binds
+  its archive for the full native engine lifetime; Indy wiring remains pending.
 - String consumers convert UTF-16 to Windows-1252, including punctuation in the
   0x80..0x9f range. Indexed 1/4/8-bit DIBs, RGBTRIPLE core bitmaps, RLE4/RLE8,
   cursor hotspots, and separate XOR/AND planes have synthetic checks. All

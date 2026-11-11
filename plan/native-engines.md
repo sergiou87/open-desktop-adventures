@@ -2,11 +2,11 @@
 
 ## First audit
 
-The current CMake build compiles microfx's asset-free core, GDI, and portable
-window/control/pump libraries, but not either game. Null video/audio backends
-are linked explicitly for headless checks; native backend/engine integration
-remains pending.
-The launcher must not pretend that selecting a game starts a playable engine.
+The current build compiles the English Yoda engine and starts it through
+`oda-yodesk`, a separate process using SDL3 display/input and core WAV streams.
+Original data loading/title rendering, world generation, and exit work.
+Headless checks use explicit null backends and separate state directories.
+Indy integration and full original-game equivalence remain pending.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
@@ -50,6 +50,40 @@ See [fonts.md](fonts.md) for the selected font source, compile-time conversion
 and embedding, and remaining metric/rasterization fidelity gates. Fonts are not
 runtime parameters and require no runtime files or FreeType.
 
+## English Yoda bring-up completed
+
+- `LONG`/`ULONG` preserve original Win32 serialized fields and seed arithmetic on
+  LP64 hosts. Decimal history formatting explicitly passes host `long` values.
+- The portable tile blitter follows the original scalar x86 path: fixed
+  32-byte rows even when width is 28, original bottom clipping, and transparent
+  key handling. All original game transparency calls use key zero. MMX probing
+  remains in non-portable source; native portable builds select equivalent
+  scalar drawing rather than executing x86 assembly.
+- Legacy flat `worldCells[0][index]` accesses now use the same row/column cell;
+  zone-array casts preserve opaque `-1` sentinel bits without invalid C++
+  base-pointer adjustments. No extra bounds clamp, RNG draw, or game-rule fix
+  was introduced.
+- Temporary GDI wrappers are stable borrowed per-handle objects, not a recycled
+  eight-object ring. DCs have a real non-owning stock font. This fixes a
+  sanitizer-proven startup use-after-free while restoring selected objects.
+- DIB logical width is separate from row pitch: the 525-pixel view has a
+  528-byte stride, not a widened/stretched 528-pixel game view. GDI, menu/frame
+  composition, BMP output, and SDL presentation honor pitch.
+- WaveMix uses pointer-sized opaque native handles and the packed native
+  parameter layout, not hardcoded Win32 offsets. Its existing mixing policy
+  is retained. Playback failures propagate error status.
+- `MfxRuntimeScope` supplies the logical original module/data root and a
+  separate writable profile/save root. Asset lookup normalizes Windows
+  separators/casing without `chdir`; original writes and relative traversal
+  are refused. Profile/file-picker paths use per-game user storage.
+- Shutdown destroys view/control HWNDs and then releases document-owned data
+  while path/resource scopes still exist.
+
+The provided English revision loads 2,123 tiles, 658 zone slots, and 205 puzzles.
+Its visible game client is 525x310. Real macOS and SDL dummy startup/exit paths
+have been exercised; this is not a recorded adventure replay or Windows/Linux
+conformance claim.
+
 1. Add width/layout assertions for serialized records and focused binary I/O
    tests. Keep host pointers native; do not assume original object offsets remain
    valid on a 64-bit machine. Audit pointer casts, unaligned packed members,
@@ -83,12 +117,12 @@ hosts. Verify these against each game's actual CRT, including
 accounting, and busy-wait animation visibility. Do not introduce a new timestep
 or "improve" game scheduling.
 
-Keep the video/input and sound backend contracts separate. SDL3 is the foundation
-launcher's dependency; engine backend choice remains open. Do not link SDL2 and
+Keep the video/input and sound backend contracts separate. Yoda now uses SDL3
+core video/input/WAV streams. Do not link SDL2 and
 SDL3 into the same process. Indy needs WAV plus MIDI and may need a user-supplied
 or freely redistributable soundfont; Yoda uses WAV files in `SFX`. Match WaveMix
 channel/LRU/loop semantics and MCI sequencing rather than changing game calls.
 
-Exit gate: both English games start through the real original application
+Next exit gate: both English games start through the real original application
 lifecycle using user-owned assets, with reproducible data/RNG checks and explicit
 documentation of any remaining fidelity gaps.

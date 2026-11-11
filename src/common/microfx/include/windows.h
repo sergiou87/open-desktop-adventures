@@ -253,6 +253,16 @@ typedef struct tagOPENFILENAME {
 #define HTERROR    (-2)
 #define HTNOWHERE  0
 #define HTCLIENT   1
+#define HTCLOSE    20
+#define CTLCOLOR_EDIT 1
+#define PC_RESERVED 1
+#define MAX_PATH 260
+#define OBJ_PEN 1
+#define OBJ_BRUSH 2
+#define OBJ_PAL 5
+#define OBJ_FONT 6
+#define OBJ_BITMAP 7
+#define DEFAULT_GUI_FONT 17
 #define HTCAPTION  2
 #define BM_GETSTATE 0x00f2
 #define BM_SETSTATE 0x00f3
@@ -574,6 +584,7 @@ BOOL     DeleteDC(HDC hdc);
 HGDIOBJ  SelectObject(HDC hdc, HGDIOBJ h);
 BOOL     DeleteObject(HGDIOBJ h);
 int      GetObjectA(HGDIOBJ h, int cb, LPVOID pv);
+DWORD    GetObjectType(HGDIOBJ object);
 #define GetObject GetObjectA
 HBITMAP  CreateDIBSection(HDC hdc, const BITMAPINFO* pbmi, UINT usage,
                           void** ppvBits, HANDLE hSection, DWORD offset);
@@ -653,6 +664,8 @@ BOOL     CloseHandle(HANDLE hObject);
 LONG     RegOpenKeyExA(HKEY hKey, LPCSTR lpSubKey, DWORD ulOptions, DWORD samDesired, HKEY* phkResult);
 LONG     RegQueryValueExA(HKEY hKey, LPCSTR lpValueName, LPDWORD lpReserved, LPDWORD lpType,
                           LPBYTE lpData, LPDWORD lpcbData);
+#define RegOpenKeyEx RegOpenKeyExA
+#define RegQueryValueEx RegQueryValueExA
 LONG     RegCloseKey(HKEY hKey);
 UINT     GetDriveTypeA(LPCSTR lpRootPathName);
 #define GetDriveType GetDriveTypeA

@@ -71,6 +71,29 @@ void image_composition()
           "unmasked bitmaps overwrite destination colors");
 }
 
+void unaligned_dib_rows()
+{
+    struct { BITMAPINFOHEADER header; RGBQUAD colors[256]; } info{};
+    info.header.biSize = sizeof(BITMAPINFOHEADER);
+    info.header.biWidth = 525; info.header.biHeight = -2;
+    info.header.biPlanes = 1; info.header.biBitCount = 8; info.header.biClrUsed = 256;
+    for (int i = 0; i < 256; ++i) info.colors[i] = {BYTE(i), BYTE(i), BYTE(i), 0};
+    auto dc = CreateCompatibleDC(nullptr);
+    void* bits = nullptr;
+    auto bitmap = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO*>(&info), DIB_RGB_COLORS, &bits, nullptr, 0);
+    check(bitmap != nullptr, "unaligned logical bitmap width");
+    SelectObject(dc, bitmap);
+    MFXDIB view{};
+    check(MfxGetDCDib(dc, &view) && view.nWidth == 525 && MfxDIBPitch(&view) == 528, "logical width must not include alignment padding");
+    SetPixel(dc, 524, 0, RGB(41, 41, 41));
+    SetPixel(dc, 0, 1, RGB(83, 83, 83));
+    check(view.pBits[524] == 41 && view.pBits[528] == 83 && view.pBits[525] == 0,
+          "row addressing must use DWORD-aligned pitch");
+    BitBlt(dc, 1, 1, 524, 1, dc, 0, 0, SRCCOPY);
+    check(view.pBits[528] == 83 && view.pBits[528 + 524] == 0, "unaligned-row blits preserve clipping and pitch");
+    DeleteDC(dc); DeleteObject(bitmap);
+}
+
 void fonts_and_text()
 {
     Canvas canvas;
@@ -121,6 +144,7 @@ int main()
 {
     try {
         image_composition();
+        unaligned_dib_rows();
         fonts_and_text();
         std::cout << "Microfx GDI rendering passed\n";
         return 0;

@@ -2,6 +2,8 @@
 #ifndef WORLDGEN_H
 #define WORLDGEN_H
 
+#include <afxwin.h>
+
 // Method-only receiver view; no storage or instance is supplied.
 class CWordArray;
 class Zone;
@@ -19,7 +21,7 @@ public:
     void writeWorldOregonHistory();
     int selectRecord(short requiredId, short unusedNextId, short zoneType, int unusedFirstSelection);
     short generateZone(short zoneType, short selectionIndex, short outputIndex, short requiredId, short outputId, short placementDepth, short useQuestList);
-    int generateWorld(long seed);
+    int generateWorld(LONG seed);
     int planGridZones(short *grid);
     void prepareWorldRecords();
     void finishWorldRecords();

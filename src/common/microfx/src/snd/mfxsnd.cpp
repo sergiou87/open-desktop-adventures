@@ -9,15 +9,15 @@
 // without a device, a port's own TU elsewhere). The contract was distilled from the game code
 // and hard-won in playtests — do NOT re-derive it per backend:
 //
-//  - WaveMixInit() returns a nonzero int session, 0 = audio unavailable — the game then sets
+//  - WaveMixInit() returns an opaque session, 0 = audio unavailable — the game then sets
 //    nSoundEnabled=nMusicEnabled=0 and never retries (the graceful fallback whenever the
 //    backend can't open, and forced by YODA_NOSOUND=1).
-//  - Wave handles are stored in `int g_waveHandles[64]` (32-bit) — so handles are 1-based
-//    indices into an internal wave table, never pointers (LP64).
+//  - Opaque native wave handles encode 1-based indices into an internal table.
+//    Their pointer-sized representation matches the portable SDK declarations.
 //  - WaveMixOpenChannel / WaveMixActivate return 0 on SUCCESS; nonzero makes SoundInit tear
 //    the whole session down and disable sound.
-//  - WaveMixPlay(void*) receives the PACKED 0x18-byte MIXPLAYPARAMS (WORD wSize then 4-byte
-//    fields at unaligned offsets — read via memcpy). The game always plays iChannel=0 with
+//  - WaveMixPlay receives the packed native MIXPLAYPARAMS (unaligned fields copied safely).
+//    The game always plays iChannel=0 with
 //    dwFlags=2 — per the MS WaveMix sample's flag values (WAVMIX32.DLL is its 32-bit port:
 //    WMIX_QUEUEWAVE=0 WMIX_CLEARQUEUE=1 WMIX_USELRUCHANNEL=2 WMIX_HIPRIORITY=4) that is
 //    USELRUCHANNEL: iChannel is IGNORED and the wave plays on the least-recently-used
@@ -37,7 +37,9 @@
 //
 // Debug: YODA_SNDLOG=1 traces opens/plays/MCI to stderr (audibility itself needs a human).
 
+#include <mfxruntime.h>
 #include <windows.h>
+#include <mfxwave.h>
 #include <mmsystem.h>
 #include <mfxplat.h>
 #include <stdio.h>
@@ -90,26 +92,28 @@ static bool SndEnsureSession(void)
 
 extern "C" {
 
-UINT WaveMixPump(void) { return 0; }   // backends self-mix; nothing to feed
+void WaveMixPump(void) {}   // backends self-mix; nothing to feed
 
-int WaveMixInit(void)
+HANDLE WaveMixInit(void)
 {
     s_bSndLog = (getenv("YODA_SNDLOG") != NULL);
-    return SndEnsureSession() ? 1 : 0;   // any nonzero int = the session handle
+    return SndEnsureSession() ? reinterpret_cast<HANDLE>(1) : nullptr;
 }
 
-int WaveMixOpenWave(int hMixSession, char* szWaveFilename, int /*hInst*/, DWORD /*dwFlags*/)
+LPMIXWAVE WaveMixOpenWave(HANDLE /*session*/, char* szWaveFilename, HINSTANCE /*instance*/, DWORD /*flags*/)
 {
     if (!s_bSessionOpen || szWaveFilename == NULL || szWaveFilename[0] == 0)
         return 0;
     char szPath[512];
     SndNormalizePath(szPath, sizeof szPath, szWaveFilename);
-    void* pWave = MfxSndPlatLoadWave(szPath);
+    auto resolved = MfxResolvePath(szPath, false).u8string();
+    void* pWave = resolved.empty() ? nullptr : MfxSndPlatLoadWave(resolved.c_str());
     if (pWave == NULL)
     {
         for (char* p = szPath; *p; p++)
             *p = (char)tolower((unsigned char)*p);
-        pWave = MfxSndPlatLoadWave(szPath);
+        resolved = MfxResolvePath(szPath, false).u8string();
+        pWave = resolved.empty() ? nullptr : MfxSndPlatLoadWave(resolved.c_str());
     }
     if (pWave == NULL)
     {
@@ -122,19 +126,19 @@ int WaveMixOpenWave(int hMixSession, char* szWaveFilename, int /*hInst*/, DWORD 
         {
             s_apWaves[i] = pWave;
             SNDLOG((stderr, "[snd] open \"%s\" -> handle %d\n", szWaveFilename, i + 1));
-            return i + 1;
+            return reinterpret_cast<LPMIXWAVE>(static_cast<ULONG_PTR>(i + 1));
         }
     }
     MfxSndPlatFreeWave(pWave);
     return 0;
 }
 
-int WaveMixOpenChannel(int /*hMixSession*/, int /*iChannel*/, DWORD /*dwFlags*/)
+UINT WaveMixOpenChannel(HANDLE /*session*/, int /*channel*/, DWORD /*flags*/)
 {
     return s_bSessionOpen ? 0 : 1;     // 0 = success (channels pre-allocated by the backend)
 }
 
-int WaveMixActivate(int /*hMixSession*/, BOOL fActivate)
+UINT WaveMixActivate(HANDLE /*session*/, BOOL fActivate)
 {
     if (!s_bSessionOpen)
         return 1;
@@ -145,17 +149,23 @@ int WaveMixActivate(int /*hMixSession*/, BOOL fActivate)
 
 static DWORD s_anChannelStart[MFXSND_CHANNELS];   // last play-start tick, for LRU stealing
 
-int WaveMixPlay(void* lpMixPlayParams)
+UINT WaveMixPlay(LPMIXPLAYPARAMS lpMixPlayParams)
 {
     if (!s_bSessionOpen || lpMixPlayParams == NULL)
         return 1;
-    // packed MIXPLAYPARAMS: WORD wSize@0, session@2, iChannel@6, lpMixWave@0xa,
-    // hWndNotify@0xe, dwFlags@0x12, WORD wReserved@0x16 — unaligned; memcpy each field.
-    const char* p = (const char*)lpMixPlayParams;
-    int nChannel, nWave, nFlags;
-    memcpy(&nChannel, p + 0x06, 4);
-    memcpy(&nWave,    p + 0x0a, 4);
-    memcpy(&nFlags,   p + 0x12, 4);
+    WORD size;
+    memcpy(&size, lpMixPlayParams, sizeof size);
+    if (size < sizeof(MIXPLAYPARAMS)) {
+        fprintf(stderr, "microfx sound: truncated native WaveMix parameters\n");
+        return 1;
+    }
+    MIXPLAYPARAMS parameters;
+    memcpy(&parameters, lpMixPlayParams, sizeof parameters);
+    int nChannel = parameters.iChannel;
+    const auto token = reinterpret_cast<ULONG_PTR>(parameters.lpMixWave);
+    if (token < 1 || token > kMaxWaves) return 1;
+    const int nWave = static_cast<int>(token);
+    const DWORD nFlags = parameters.dwFlags;
     if (nWave < 1 || nWave > kMaxWaves || s_apWaves[nWave - 1] == NULL)
         return 1;                      // 0 = failed open; anything else = the sic garbage int
     if (nFlags & 2)                    // WMIX_USELRUCHANNEL — iChannel ignored, sounds mix
@@ -179,13 +189,14 @@ int WaveMixPlay(void* lpMixPlayParams)
             MfxSndPlatHalt(nChannel);
         nChannel = MfxSndPlatPlay(s_apWaves[nWave - 1], nChannel);
     }
+    if (nChannel < 0 || nChannel >= MFXSND_CHANNELS) return 1;
     if (nChannel >= 0 && nChannel < MFXSND_CHANNELS)
         s_anChannelStart[nChannel] = GetTickCount();
     SNDLOG((stderr, "[snd] play handle %d ch %d flags 0x%x\n", nWave, nChannel, nFlags));
     return 0;
 }
 
-int WaveMixFlushChannel(int /*hMixSession*/, int iChannel, DWORD dwFlags)
+UINT WaveMixFlushChannel(HANDLE /*session*/, int iChannel, DWORD dwFlags)
 {
     if (!s_bSessionOpen)
         return 1;
@@ -194,8 +205,11 @@ int WaveMixFlushChannel(int /*hMixSession*/, int iChannel, DWORD dwFlags)
     return 0;
 }
 
-int WaveMixFreeWave(int /*hMixSession*/, int lpMixWave)
+UINT WaveMixFreeWave(HANDLE /*session*/, LPMIXWAVE wave)
 {
+    const auto token = reinterpret_cast<ULONG_PTR>(wave);
+    if (token < 1 || token > kMaxWaves) return 1;
+    const int lpMixWave = static_cast<int>(token);
     if (lpMixWave < 1 || lpMixWave > kMaxWaves || s_apWaves[lpMixWave - 1] == NULL)
         return 1;
     MfxSndPlatFreeWave(s_apWaves[lpMixWave - 1]);   // backend halts it first if playing
@@ -203,14 +217,14 @@ int WaveMixFreeWave(int /*hMixSession*/, int lpMixWave)
     return 0;
 }
 
-int WaveMixCloseChannel(int /*hMixSession*/, int /*iChannel*/, DWORD /*dwFlags*/)
+UINT WaveMixCloseChannel(HANDLE /*session*/, int /*channel*/, DWORD /*flags*/)
 {
     if (s_bSessionOpen)
         MfxSndPlatHalt(-1);
     return 0;
 }
 
-int WaveMixCloseSession(int /*hMixSession*/)
+UINT WaveMixCloseSession(HANDLE /*session*/)
 {
     if (!s_bSessionOpen)
         return 0;

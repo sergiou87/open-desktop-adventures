@@ -285,8 +285,8 @@ void CDeskcppView::OnUpdate(CView *pSender, LPARAM lHint, CObject *pHint)
         if (hdc == NULL)
             return;
         {
-            long bitsPixel = ::GetDeviceCaps(hdc, BITSPIXEL);
-            long size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
+            LONG bitsPixel = ::GetDeviceCaps(hdc, BITSPIXEL);
+            LONG size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
             TRY
             {
                 pBack = new char[size];
@@ -3937,7 +3937,7 @@ void CDeskcppView::usePortal(ZoneHotspot *hotspot)
 void CDeskcppView::enableZoneHotspots()
 {
 #if !_SPANISH
-    unsigned long type;
+    ULONG type;
     ZoneHotspot *object;
 #endif
     int count = m_pState->activeZone->objects.GetSize();
@@ -3945,7 +3945,7 @@ void CDeskcppView::enableZoneHotspots()
     {
 #if _SPANISH
         ZoneHotspot *object = (ZoneHotspot *)m_pState->activeZone->objects.GetAt(i);
-        unsigned long type = object->type;
+        ULONG type = object->type;
 #else
         object = (ZoneHotspot *)m_pState->activeZone->objects.GetAt(i);
         type = object->type;
@@ -5266,7 +5266,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
         m_pState->mode = GAME_MODE_SCRIPT;
         int result = m_pState->activeZone->evaluateActions(
             3, cx, cy, 0, 0, 0, dc, m_pState, this);
-        unsigned long type = m_pState->activeZone->type;
+        ULONG type = m_pState->activeZone->type;
         if (type == 6 || type == 7 || type == 11)
             tryExit();
         if (oldMode == GAME_MODE_DRAGGING)
@@ -8164,7 +8164,7 @@ void CDeskcppView::OnOptionsPause()
     {
         sMode = m_pState->mode;
         m_pState->mode = GAME_MODE_PAUSED;
-        m_pState->pausedSec += (long)difftime(m_pState->startSec, time(NULL));
+        m_pState->pausedSec += (LONG)difftime(m_pState->startSec, time(NULL));
     }
     else
     {

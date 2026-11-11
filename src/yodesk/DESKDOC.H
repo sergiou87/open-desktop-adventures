@@ -21,7 +21,7 @@ public:
     // mode uses GAME_MODE_*; transition selects SCREEN_KIND_* or zone-entry effects.
     int zoneIdx, zoneNum, scale, mode, transition, endState;
     int result, questPick, score, mciMode;
-    long startSec, pausedSec;
+    LONG startSec, pausedSec;
     CObArray resources, zones, inventory, animations, puzzles;
     CString audio[SOUND_SLOT_COUNT];
     CWordArray questIds, usedRecs, excludedZones, awardIds, diffHist, words248;
@@ -31,7 +31,7 @@ public:
     CPalette *palette;
     // Unrecovered field-layout scaffolding [712,716); zero source/data credit.
     unsigned char unrecovered_02C8[4];
-    long seed;
+    LONG seed;
     // Parallel world-coordinate grids, not the current Zone's tile layers.
     Zone *worldZones[WORLD_GRID_SIZE][WORLD_GRID_SIZE];
     CObject *overviewSprites[MAP_ICON_COUNT]; // Borrowed Tiles; native-sensitive base type.
@@ -109,7 +109,7 @@ public:
     void snapshotWorld();
     void restoreWorld();
     void selectInitialZone();
-    int resetWorld(unsigned long seed, int loadingGame);
+    int resetWorld(ULONG seed, int loadingGame);
     void resetWorldCells();
     int configureStartingZone(short zoneIndex, short itemId);
     void snapshotCityCells();
@@ -122,7 +122,7 @@ public:
     void loadStartupBitmap();
     void readBitmapRows(CFile *file);
     int loadZoneData();
-    int readTiles(CFile *file, long chunkSize);
+    int readTiles(CFile *file, LONG chunkSize);
     int readAnimations(CFile *file);
     int readZones(CFile *file);
     Zone *readZone(CFile *file, int zoneIndex);
@@ -139,7 +139,7 @@ public:
     int readSounds(CFile *file);
     int readActions(CFile *file);
     int readHotspots(CFile *file);
-    unsigned long randomPackedValue();
+    ULONG randomPackedValue();
     void filterExcludedZones();
     void refreshObjectTiles(short zoneIndex);
     void calculateScore();
@@ -206,7 +206,7 @@ public:
     void writeWorldOregonHistory();
     int selectRecord(short requiredId, short unusedNextId, short zoneType, int unusedFirstSelection);
     short generateZone(short zoneType, short selectionIndex, short outputIndex, short requiredId, short outputId, short placementDepth, short useQuestList);
-    int generateWorld(long seed);
+    int generateWorld(LONG seed);
     int planGridZones(short *grid);
     void prepareWorldRecords();
     void finishWorldRecords();

@@ -14,6 +14,7 @@
 // shared screen DIB exactly like the M4 bubble controls; the dialog paints its frame as a
 // first child (KIND_DLGFRAME), the real controls on top (MfxPaintChildren z-order).
 
+#include <mfxruntime.h>
 #include <afxwin.h>
 #include <microfx.h>
 #include "mfxwnd.h"
@@ -655,7 +656,9 @@ int CFileDialog::DoModal()
     // graceful fallback here instead of silently scanning (and saving into) a directory that
     // was never going to exist — used for BOTH the row-list scan and the resolved save path
     // below, so Save and Load always agree on the same real directory.
-    const char *pszDir = (m_ofn.lpstrInitialDir && *m_ofn.lpstrInitialDir) ? m_ofn.lpstrInitialDir : ".";
+    const auto state_directory = MfxStateDirectory().u8string();
+    const char *pszDir = !state_directory.empty() ? state_directory.c_str() :
+        (m_ofn.lpstrInitialDir && *m_ofn.lpstrInitialDir) ? m_ofn.lpstrInitialDir : ".";
     std::error_code ecDir;
     if (!std::filesystem::is_directory(pszDir, ecDir)) pszDir = ".";
 #ifdef __ANDROID__

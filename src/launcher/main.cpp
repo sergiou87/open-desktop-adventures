@@ -22,7 +22,11 @@ int select_game()
     };
     const SDL_MessageBoxData dialog = {
         SDL_MESSAGEBOX_INFORMATION, nullptr, "Open Desktop Adventures",
-        "Choose a game.\n\nFoundation preview: gameplay is not integrated yet.",
+#ifdef ODA_HAS_YODA_ENGINE
+        "Choose a game.\n\nYoda: native engine bring-up.\nIndy: engine integration pending.",
+#else
+        "Choose a game.\n\nNative game engines are disabled in this build.",
+#endif
         3, buttons, nullptr
     };
     int choice = -1;
@@ -79,6 +83,30 @@ int main(int argc, char** argv)
         int selected = installations.size() == 1 ? 0 : select_game();
         if (selected < 0) return 0;
         const auto& installation = installations.at(static_cast<std::size_t>(selected));
+        if (installation.game == oda::Game::yodesk) {
+#ifdef ODA_HAS_YODA_ENGINE
+            const char* base = SDL_GetBasePath();
+            if (!base) throw std::runtime_error(std::string("Cannot locate game runtime: ") + SDL_GetError());
+            auto runtime = std::filesystem::u8path(base) /
+#ifdef _WIN32
+                "oda-yodesk.exe";
+#else
+                "oda-yodesk";
+#endif
+            const auto executable = runtime.u8string();
+            const auto directory = installation.directory.u8string();
+            const char* arguments[] = {executable.c_str(), directory.c_str(), nullptr};
+            auto* process = SDL_CreateProcess(arguments, false);
+            if (!process) throw std::runtime_error(std::string("Cannot start Yoda runtime: ") + SDL_GetError());
+            int result = 1;
+            const bool waited = SDL_WaitProcess(process, true, &result);
+            SDL_DestroyProcess(process);
+            if (!waited) throw std::runtime_error(std::string("Cannot wait for Yoda runtime: ") + SDL_GetError());
+            return result;
+#else
+            throw std::runtime_error("Yoda engine was disabled at build time");
+#endif
+        }
         if (!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, oda::game_title(installation.game),
                 "Original files verified; executable resources loaded into memory.\n\n"
                 "Game engine integration is not implemented yet. This is a foundation preview, not a playable port.\n\n"

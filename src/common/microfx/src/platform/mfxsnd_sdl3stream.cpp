@@ -37,13 +37,13 @@ extern "C" int MfxSndPlatOpen(void)
     s_bLog = (getenv("YODA_SNDLOG") != NULL);
     if (!SDL_Init(SDL_INIT_AUDIO))
     {
-        SNDLOG((stderr, "[snd] SDL_Init(AUDIO): %s\n", SDL_GetError()));
+        fprintf(stderr, "microfx audio: SDL_Init(AUDIO): %s\n", SDL_GetError());
         return 0;
     }
     s_nDev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
     if (s_nDev == 0)
     {
-        SNDLOG((stderr, "[snd] SDL_OpenAudioDevice: %s\n", SDL_GetError()));
+        fprintf(stderr, "microfx audio: SDL_OpenAudioDevice: %s\n", SDL_GetError());
         return 0;
     }
     // per-channel streams; input format is retargeted per wave at play time and SDL converts
@@ -51,11 +51,11 @@ extern "C" int MfxSndPlatOpen(void)
     for (int i = 0; i < MFXSND_CHANNELS; i++)
     {
         s_apStreams[i] = SDL_CreateAudioStream(&spec, NULL);
-        if (s_apStreams[i] && !SDL_BindAudioStream(s_nDev, s_apStreams[i]))
+        if (!s_apStreams[i] || !SDL_BindAudioStream(s_nDev, s_apStreams[i]))
         {
-            SNDLOG((stderr, "[snd] bind ch%d: %s\n", i, SDL_GetError()));
-            SDL_DestroyAudioStream(s_apStreams[i]);
-            s_apStreams[i] = 0;
+            fprintf(stderr, "microfx audio: channel %d initialization: %s\n", i, SDL_GetError());
+            MfxSndPlatClose();
+            return 0;
         }
     }
     return 1;

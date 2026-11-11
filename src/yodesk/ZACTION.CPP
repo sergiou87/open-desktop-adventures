@@ -36,7 +36,8 @@ ZoneAction::ZoneAction()
 ZoneAction::~ZoneAction()
 {
     int count = conditions.GetSize();
-    for (int index = 0; index < count; index++)
+    int index;
+    for (index = 0; index < count; index++)
         delete conditions[index];
     conditions.RemoveAll();
     count = commands.GetSize();

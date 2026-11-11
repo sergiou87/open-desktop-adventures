@@ -5,10 +5,15 @@ Adventures** and **Star Wars: Yoda Stories**, based on the byte-matching
 decompilations in [indydesk-decomp](https://github.com/sergiou87/indydesk-decomp)
 and [yodesk-decomp](https://github.com/sergiou87/yodesk-decomp).
 
-**Current milestone: foundation only, not playable.** The native launcher
-verifies original installations, reads their EXE resources into memory, and
-offers game selection. Neither game engine is compiled or executed yet.
-Game sources and their `_SPANISH` branches remain unchanged. The asset-free
+**Current milestone: English Yoda native bring-up.** The launcher verifies
+original installations, offers game selection, and starts Yoda's real engine in
+a separate SDL process. Original data loading, title rendering, world generation,
+WAV playback, and normal exit are wired. This is not yet a claim of full
+gameplay/UI equivalence. Indy engine integration remains pending.
+
+Game mechanics are unchanged; Yoda source edits are platform/ABI adaptations
+(Win32 field widths, legacy C++ scope, raw sentinels, and equivalent grid
+addressing). `_SPANISH` branches are retained but Spanish gameplay is not enabled. The
 microfx core now builds independently, with Windows scalar/DIB layout assertions
 and raw binary I/O, MSVC RNG, and millisecond clock contract checks. Its MFC
 resource consumers now use runtime EXE archives instead of embedded game assets.
@@ -55,8 +60,14 @@ repository, embedded in binaries, or executed. At least one folder is required:
 ```
 
 Two English installations show a native selection dialog. A single installation
-skips selection. Selecting either game currently shows an explicit
-**engine integration pending** message, not gameplay.
+skips selection. Yoda launches the sibling `oda-yodesk` runtime; Indy still shows
+an explicit **engine integration pending** message. Build/install both launcher
+and runtime together. `ODA_BUILD_YODA=OFF` disables Yoda bring-up explicitly.
+
+Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
+(`OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
+start there. Asset filenames are resolved case-insensitively without changing
+the process working directory; writes to original files are refused.
 
 To verify originals without opening a window:
 
@@ -77,9 +88,9 @@ casing, and symlinks escaping the game folder are rejected with an error.
 Filename matching is case-insensitive on all hosts; original files remain
 read-only, and the launcher does not change the working directory.
 
-Exit codes: `0` for successful verification/help or selection cancellation,
+Exit codes: `0` for normal game exit, successful verification/help, or selection cancellation,
 `1` for invalid input, verification, resource, or display errors, and `3` for
-the selected game's unimplemented engine.
+the pending Indy engine. A launched Yoda process propagates its exit status.
 
 | Game | Files checked per edition |
 | --- | --- |
@@ -91,7 +102,8 @@ Only runtime dependencies are checked, not installers, Windows DLLs, help files,
 wallpaper, saves, or unused audio. The inventory follows data-file `SNDS`
 references plus Indy's explicit audio filenames, including its legacy
 `THEMW3.MID` fallback. Audio is required for verification even though this
-foundation does not play it.
+headless verification does not play it. The Yoda runtime uses SDL3 core WAV
+streams; no original WaveMix DLL is required.
 
 To reproduce an edition's manifest rows locally:
 
@@ -143,8 +155,28 @@ resource-blob dependency has been removed. `MfxResourceScope` owns the selected
 EXE archive and decoded shared handles for one runtime; ending its lifetime
 clears the game resource cache. The extracted Microsoft font byte arrays have
 been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, GDI,
-and portable window/control/pump libraries build separately. Real display/audio
-backend integration and both game-engine bootstraps remain pending.
+and portable window/control/pump libraries build separately. English Yoda links
+the real SDL3 display/input/WAV backend and its original MFC application lifecycle.
+
+## Local engine checks
+
+Synthetic tests need no original games. To opt into real-data startup checks:
+
+```sh
+cmake -S . -B build -DODA_TEST_YODESK_DIR="/games/Yoda Stories"
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+The opt-in check verifies originals, invokes the actual Yoda application/data
+loaders, generates a world, and records a startup framebuffer under
+`build/test-state/yoda/`. It uses explicit null display/audio backends and isolated
+test settings. Never commit those generated captures, saves, or original files.
+
+For manual bring-up, run `--yodesk`, observe the title/intro and File/Options
+menus, then exit through the original confirmation. Full adventure replays,
+save compatibility, dialog fidelity, cursor compositing, and original timing/audio
+comparisons remain gates before declaring the port accurate.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and

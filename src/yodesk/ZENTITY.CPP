@@ -122,7 +122,7 @@ ZoneHotspot::ZoneHotspot()
 }
 // ---- 0x4220c0 ZENTITY.CPP
 
-ZoneHotspot::ZoneHotspot(unsigned long objectType, short objectX, short objectY)
+ZoneHotspot::ZoneHotspot(ULONG objectType, short objectX, short objectY)
 {
     // This overload leaves enabled for its caller to set.
     type = objectType;
@@ -501,7 +501,7 @@ extern int symbolPhaseDetour01, symbolPhaseDetour02, symbolPhaseDetour03;
 void Zone::read(CFile* file)
 {
     char tag[5];
-    unsigned long chunkSize;
+    ULONG chunkSize;
     int row;
 
     file->Read(tag, 4);
@@ -759,7 +759,7 @@ void Zone::writeZone(CFile* file, int includeFullState)
 void Zone::readEntitiesAndItems(CFile* file)
 {
     char tag[5];
-    unsigned long chunkSize;
+    ULONG chunkSize;
     short count;
     int entityIndex;
     short entityCount;
@@ -810,7 +810,7 @@ void Zone::readEntitiesAndItems(CFile* file)
 void Zone::readRewardItems(CFile* file)
 {
     char tag[5];
-    unsigned long chunkSize;
+    ULONG chunkSize;
     short count;
     int idIndex;
     short idCount;
@@ -832,7 +832,7 @@ void Zone::readRewardItems(CFile* file)
 void Zone::readTriggerItems(CFile* file)
 {
     char tag[5];
-    unsigned long chunkSize;
+    ULONG chunkSize;
     short count;
     int idIndex;
     short idCount;
@@ -854,7 +854,7 @@ void Zone::readTriggerItems(CFile* file)
 void Zone::readIgnoredGroup(CFile* file)
 {
     char tag[5];
-    unsigned long chunkSize;
+    ULONG chunkSize;
     short count;
 
     file->Read(tag, 4);
@@ -1285,9 +1285,9 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy,
                     matches = FALSE;
                 else {
                     int cell = state->mapRow * 10 + state->mapColumn;
-                    short alternateId = state->worldCells[0][cell].alternateRequiredTileId;
-                    // Source-form hypothesis (round ea-1): the second read
-                    // recomputes the row/column subscript instead of `cell`.
+                    short alternateId = state->worldCells[state->mapRow][state->mapColumn].alternateRequiredTileId;
+                    // The original flattened this grid; row/column indexing
+                    // preserves the same cell without crossing a row's bounds.
                     short primaryId =
                         state->worldCells[state->mapRow][state->mapColumn].requiredTileId;
                     if (primaryId == condition->operands[0])

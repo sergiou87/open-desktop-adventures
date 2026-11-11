@@ -1,6 +1,10 @@
 // microfx app/window layer — M0 STUBS. Every body here is a placeholder that keeps pure-logic
 // milestones linking; the real implementations land with M1 (gdi/), M2 (event pump), M4 (ui).
 // A stub that must not be silently hit at runtime logs once via MFX_STUB.
+#include <mfxruntime.h>
+#include <memory>
+#include <stdexcept>
+#include <unordered_map>
 #include <afxwin.h>
 #include <afxcmn.h>
 #include <mfxplat.h>           // MfxPlatMinimize (SC_MINIMIZE / "Hide Me!")
@@ -97,32 +101,52 @@ BOOL CGdiObject::DeleteObject()
     return TRUE;
 }
 HGDIOBJ CGdiObject::GetSafeHandle() const { return this ? m_hObject : 0; }
+template<class T> struct MfxBorrowedGdiMap {
+    std::unordered_map<HGDIOBJ, std::unique_ptr<T>> objects;
+    ~MfxBorrowedGdiMap() { for (auto& entry : objects) entry.second->Detach(); }
+    T* get(HGDIOBJ handle)
+    {
+        if (!handle) return nullptr;
+        auto& object = objects[handle];
+        if (!object) object = std::make_unique<T>();
+        object->m_hObject = handle;
+        return object.get();
+    }
+};
 CBitmap* CBitmap::FromHandle(HBITMAP h)
-    { static CBitmap wrap; wrap.Detach(); wrap.m_hObject = (HGDIOBJ)h; return &wrap; }
+    { static MfxBorrowedGdiMap<CBitmap> map; return map.get(h); }
 CPalette* CPalette::FromHandle(HPALETTE h)
-    { static CPalette wrap; wrap.Detach(); wrap.m_hObject = (HGDIOBJ)h; return &wrap; }
+    { static MfxBorrowedGdiMap<CPalette> map; return map.get(h); }
 CFont* CFont::FromHandle(HFONT h)
-    { static CFont wrap; wrap.Detach(); wrap.m_hObject = (HGDIOBJ)h; return &wrap; }
+    { static MfxBorrowedGdiMap<CFont> map; return map.get(h); }
+CBrush* CBrush::FromHandle(HBRUSH h)
+    { static MfxBorrowedGdiMap<CBrush> map; return map.get(h); }
+CPen* CPen::FromHandle(HPEN h)
+    { static MfxBorrowedGdiMap<CPen> map; return map.get(h); }
 BOOL CBitmap::LoadBitmap(UINT) { MFX_STUB(); return FALSE; }
-BOOL CFont::CreateFontIndirect(const LOGFONT*) { MFX_STUB(); return FALSE; }
+BOOL CFont::CreateFontIndirect(const LOGFONT* font)
+{
+    if (!font) return FALSE;
+    return Attach(::CreateFontA(font->lfHeight, font->lfWidth, font->lfEscapement, font->lfOrientation,
+        font->lfWeight, font->lfItalic, font->lfUnderline, font->lfStrikeOut, font->lfCharSet,
+        font->lfOutPrecision, font->lfClipPrecision, font->lfQuality, font->lfPitchAndFamily, font->lfFaceName));
+}
 
 CDC::~CDC() {}
 HDC CDC::GetSafeHdc() const { return this ? m_hDC : 0; }
 CDC* CDC::FromHandle(HDC hDC)
     { static CDC wrap; wrap.m_hDC = hDC; return &wrap; }
 BOOL CDC::DeleteDC() { BOOL b = ::DeleteDC(m_hDC); m_hDC = 0; return b; }
-// A small ring of wrap objects (MFC's FromHandle temp-map, poor-man's edition): the game
-// holds pOldPen AND pOldBrush from consecutive calls (DrawHealthNeedle), so one static
-// would alias them and the restores would select the wrong object.
 static CGdiObject* MfxWrapGdiObj(HGDIOBJ h)
 {
-    static CGdiObject aWrap[8];
-    static int nNext = 0;
-    CGdiObject* p = &aWrap[nNext];
-    nNext = (nNext + 1) % 8;
-    p->Detach();
-    p->m_hObject = h;
-    return p;
+    switch (::GetObjectType(h)) {
+    case OBJ_PEN: return CPen::FromHandle((HPEN)h);
+    case OBJ_BRUSH: return CBrush::FromHandle((HBRUSH)h);
+    case OBJ_FONT: return CFont::FromHandle((HFONT)h);
+    case OBJ_BITMAP: return CBitmap::FromHandle((HBITMAP)h);
+    case OBJ_PAL: return CPalette::FromHandle((HPALETTE)h);
+    default: { static MfxBorrowedGdiMap<CGdiObject> map; return map.get(h); }
+    }
 }
 
 CGdiObject* CDC::SelectObject(CGdiObject* pObject)
@@ -291,7 +315,28 @@ CWinApp::CWinApp(LPCSTR lpszAppName)
 }
 CWinApp::~CWinApp() { if (g_pMfxApp == this) g_pMfxApp = 0; }
 BOOL CWinApp::InitInstance() { return TRUE; }
-int  CWinApp::ExitInstance() { return 0; }
+int CWinApp::ExitInstance()
+{
+    if (m_pMainWnd) {
+        if (m_pMainWnd->IsKindOf(RUNTIME_CLASS(CFrameWnd))) {
+            auto* frame = static_cast<CFrameWnd*>(m_pMainWnd);
+            if (auto* view = frame->GetActiveView()) {
+                if (view->m_hWnd) view->DestroyWindow();
+                frame->SetActiveView(nullptr, FALSE);
+                delete view;
+            }
+        }
+        if (m_pMainWnd->m_hWnd) m_pMainWnd->DestroyWindow();
+        delete m_pMainWnd;
+        m_pMainWnd = nullptr;
+    }
+    if (m_pDocTemplate) {
+        delete m_pDocTemplate->m_pDoc;
+        delete m_pDocTemplate;
+        m_pDocTemplate = nullptr;
+    }
+    return 0;
+}
 BOOL CWinApp::OnIdle(LONG) { return FALSE; }
 void CWinApp::AddDocTemplate(CDocTemplate* pTemplate) { m_pDocTemplate = pTemplate; }
 HCURSOR CWinApp::LoadCursor(UINT nID) const { return ::LoadCursorA(AfxGetResourceHandle(), MAKEINTRESOURCE(nID)); }
@@ -313,6 +358,12 @@ void CWinApp::OnContextHelp() {}
 // INI can be copied over verbatim — that is how the M0 worldgen oracle aligns settings).
 static void MfxProfilePath(char* szIni, size_t nCap)
 {
+    const auto configured = ::MfxProfilePath().u8string();
+    if (!configured.empty()) {
+        if (configured.size() >= nCap) throw std::runtime_error("Game profile path exceeds legacy buffer capacity");
+        memcpy(szIni, configured.c_str(), configured.size() + 1);
+        return;
+    }
     char szExe[1024];
     GetModuleFileNameA(0, szExe, sizeof(szExe));
     strncpy(szIni, szExe, nCap - 5);
@@ -329,11 +380,21 @@ static int MfxStrICmp(const char* a, const char* b)
         if (d || !*a) return d;
     }
 }
+static FILE* MfxOpenProfile(const char* filename, bool write)
+{
+    const auto path = MfxResolvePath(filename, write);
+    if (path.empty()) return nullptr;
+#ifdef _WIN32
+    return _wfopen(path.c_str(), write ? L"wb" : L"rb");
+#else
+    return fopen(path.c_str(), write ? "w" : "r");
+#endif
+}
 static BOOL MfxProfileLookup(LPCSTR lpszSection, LPCSTR lpszEntry, CString& strOut)
 {
     char szIni[1100];
     MfxProfilePath(szIni, sizeof(szIni));
-    FILE* f = fopen(szIni, "r");
+    FILE* f = MfxOpenProfile(szIni, false);
     if (!f) return FALSE;
     char line[512];
     int bInSection = 0;
@@ -363,7 +424,7 @@ static BOOL MfxProfileWrite(LPCSTR lpszSection, LPCSTR lpszEntry, LPCSTR lpszVal
     CString strOut;
     char line[512];
     int bInSection = 0, bWritten = 0;
-    FILE* f = fopen(szIni, "r");
+    FILE* f = MfxOpenProfile(szIni, false);
     if (f) {
         while (fgets(line, sizeof(line), f)) {
             size_t n = strlen(line);
@@ -404,11 +465,15 @@ static BOOL MfxProfileWrite(LPCSTR lpszSection, LPCSTR lpszEntry, LPCSTR lpszVal
         strOut += "["; strOut += lpszSection; strOut += "]\n";
         strOut += lpszEntry; strOut += "="; strOut += lpszValue; strOut += "\n";
     }
-    f = fopen(szIni, "w");
-    if (!f) return FALSE;
-    fputs((const char*)strOut, f);
-    fclose(f);
-    return TRUE;
+    f = MfxOpenProfile(szIni, true);
+    if (!f) {
+        fprintf(stderr, "microfx: cannot write user profile: %s\n", szIni);
+        return FALSE;
+    }
+    bool written = fputs((const char*)strOut, f) >= 0;
+    if (fclose(f) != 0) written = false;
+    if (!written) fprintf(stderr, "microfx: user profile write failed: %s\n", szIni);
+    return written ? TRUE : FALSE;
 }
 UINT CWinApp::GetProfileInt(LPCSTR lpszSection, LPCSTR lpszEntry, int nDefault)
 {
@@ -516,6 +581,13 @@ DWORD    GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
     // (InitInstance: _splitpath/_makepath, then appends "\\<GAME>.DTA" — CFile::Open
     // normalizes the mixed separators back to '/')
     if (nSize == 0) return 0;
+    const auto logical = MfxModulePath().u8string();
+    if (!logical.empty()) {
+        size_t length = logical.size() < nSize ? logical.size() : nSize - 1;
+        memcpy(lpFilename, logical.data(), length);
+        lpFilename[length] = 0;
+        return (DWORD)length;
+    }
     char szBuf[1024];
     szBuf[0] = 0;
 #if defined(__EMSCRIPTEN__)

@@ -215,7 +215,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch) == 0) {
         for (int y = 0; y < pDib->nHeight; y++) {
             Uint32 *pDstRow = (Uint32 *)((Uint8 *)pPix + (size_t)y * nPitch);
-            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * pDib->nWidth;
+            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * MfxDIBPitch(pDib);
             for (int x = 0; x < pDib->nWidth; x++) pDstRow[x] = aArgb[pSrcRow[x]];
         }
         SDL_UnlockTexture(s_pFrameTex);
@@ -251,7 +251,7 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
     if (s_pRen && s_pFrameTex) { MfxPresentAccel(pDib, xCur, yCur); return; }
 
     SDL_Surface *pSrc = SDL_CreateRGBSurfaceWithFormatFrom(pDib->pBits,
-        pDib->nWidth, pDib->nHeight, 8, pDib->nWidth, SDL_PIXELFORMAT_INDEX8);
+        pDib->nWidth, pDib->nHeight, 8, MfxDIBPitch(pDib), SDL_PIXELFORMAT_INDEX8);
     if (!pSrc) return;
     SDL_Color aColors[256];
     for (int i = 0; i < 256; i++) {

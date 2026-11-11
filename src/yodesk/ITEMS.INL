@@ -198,14 +198,14 @@ int CDeskcppDoc::visitedCellScore()
 
 int CDeskcppDoc::elapsedTimeScore()
 {
-    long elapsedSeconds;
+    LONG elapsedSeconds;
     if (pausedSec) {
         time_t now = time(NULL);
-        elapsedSeconds = (long)difftime(startSec, now);
+        elapsedSeconds = (LONG)difftime(startSec, now);
         elapsedSeconds += pausedSec;
     } else {
         time_t now = time(NULL);
-        elapsedSeconds = (long)difftime(startSec, now);
+        elapsedSeconds = (LONG)difftime(startSec, now);
     }
     int delta = elapsedSeconds / 60 - 5 * scale;
     if (delta <= 0)
@@ -219,7 +219,7 @@ int CDeskcppDoc::elapsedTimeScore()
 
 int CDeskcppDoc::findVictoryZoneIndex()
 {
-    if (((Zone *)zones[ZONE_ID_VICTORY])->type == ZONE_TYPE_VICTORY)
+    if ((reinterpret_cast<Zone *>(zones[ZONE_ID_VICTORY]))->type == ZONE_TYPE_VICTORY)
         return ZONE_ID_VICTORY;
     return -1;
 }
@@ -227,7 +227,7 @@ int CDeskcppDoc::findVictoryZoneIndex()
 
 Zone *CDeskcppDoc::findDefeatZone()
 {
-    Zone *zone = (Zone *)zones[ZONE_ID_DEFEAT];
+    Zone *zone = reinterpret_cast<Zone *>(zones[ZONE_ID_DEFEAT]);
     if (zone->type == ZONE_TYPE_DEFEAT)
         return zone;
     return NULL;
@@ -265,7 +265,7 @@ void CDeskcppDoc::readGoalHistory()
         else {
             CString field = recordText.Left(recordText.Find(","));
             CString remainingText;
-            long savedSeed = atol(field);
+            LONG savedSeed = (LONG)atol(field);
             remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
             recordText = remainingText;
             field = recordText.Left(recordText.Find(","));
@@ -360,7 +360,7 @@ void CDeskcppDoc::readAlaskaGoalHistory()
         else {
             CString field = recordText.Left(recordText.Find(","));
             CString remainingText;
-            long savedSeed;
+            LONG savedSeed;
             int entryCount;
             int idOffset;
             savedSeed = atol(field);
@@ -413,7 +413,7 @@ void CDeskcppDoc::prepareWorldOregon()
         else {
             CString field = recordText.Left(recordText.Find(","));
             CString remainingText;
-            long savedSeed = atol(field);
+            LONG savedSeed = (LONG)atol(field);
             remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
             recordText = remainingText;
             field = recordText.Left(recordText.Find(","));
@@ -486,7 +486,7 @@ void CDeskcppDoc::writeGoalHistory()
         remainingCount = entryCount % 10;
 #endif
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
-            sprintf(fieldText, "%ld,", DOC_THIS->seed);
+            sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -506,7 +506,7 @@ void CDeskcppDoc::writeGoalHistory()
         if (remainingCount > 0) {
             sprintf(fieldText, "%d", groupIndex);
             CString key = keyPrefix + fieldText;
-            sprintf(fieldText, "%ld,", DOC_THIS->seed);
+            sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -548,7 +548,7 @@ void CDeskcppDoc::writeWorldAHistory()
         int groupIndex;
 #endif
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
-            sprintf(fieldText, "%ld,", DOC_THIS->seed);
+            sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -568,7 +568,7 @@ void CDeskcppDoc::writeWorldAHistory()
         if (remainingCount > 0) {
             sprintf(fieldText, "%d", groupIndex);
             CString key = keyPrefix + fieldText;
-            sprintf(fieldText, "%ld,", DOC_THIS->seed);
+            sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -615,7 +615,7 @@ void CDeskcppDoc::writeWorldOregonHistory()
         fullGroups = entryCount / 10;
         remainingCount = entryCount % 10;
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
-            sprintf(fieldText, "%ld,", DOC_THIS->seed);
+            sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -635,7 +635,7 @@ void CDeskcppDoc::writeWorldOregonHistory()
         if (remainingCount > 0) {
             sprintf(fieldText, "%d", groupIndex);
             CString key = keyPrefix + fieldText;
-            sprintf(fieldText, "%ld,", DOC_THIS->seed);
+            sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
             sprintf(fieldText, "%d,", idOffset);
             recordText += fieldText;
@@ -670,7 +670,7 @@ void CDeskcppDoc::filterExcludedZones()
     int entryCount = awardIds.GetSize();
     CWordArray keptIds;
     for (; entryIndex < entryCount; entryIndex++) {
-        if (((Zone *)zones[awardIds[entryIndex]])->type != 1)
+        if ((reinterpret_cast<Zone *>(zones[awardIds[entryIndex]]))->type != 1)
             keptIds.Add(awardIds[entryIndex]);
     }
     awardIds.RemoveAll();
@@ -712,7 +712,7 @@ void CDeskcppDoc::refreshObjectTiles(short zoneIndex)
     if (zoneIndex < 0)
         return;
 
-    zone = (Zone *)zones[zoneIndex];
+    zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
     if (zone == NULL)
         return;
 
@@ -812,7 +812,7 @@ extern int symbolPhaseRefresh10, symbolPhaseRefresh11, symbolPhaseRefresh12, sym
 void CDeskcppDoc::writeLinkedZones(CFile *file, short zoneIndex,
     int includeTiles)
 {
-    Zone *zone = (Zone *)zones[zoneIndex];
+    Zone *zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
 
     file->Write(&zoneIndex, sizeof(zoneIndex));
     int tilesFlag = includeTiles;
@@ -853,7 +853,7 @@ void CDeskcppDoc::readLinkedZones(CFile *file, short zoneIndex,
     int includeTiles)
 {
 #if _SPANISH
-    Zone *zone = (Zone *)zones[zoneIndex];
+    Zone *zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
     zone->readZone(file, includeTiles);
     int objectCount = zone->objects.GetSize();
 #else
@@ -872,7 +872,7 @@ void CDeskcppDoc::readLinkedZones(CFile *file, short zoneIndex,
     Zone *zone;
     short loadedIndex;
 
-    zone = (Zone *)zones[zoneIndex];
+    zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
     zone->readZone(file, includeTiles);
     objectCount = zone->objects.GetSize();
     for (objectIndex = 0; objectIndex < objectCount; objectIndex++) {
@@ -1163,7 +1163,7 @@ extern int symbolPhaseResetWorld18, symbolPhaseResetWorld19, symbolPhaseResetWor
     symbolPhaseMs2executeAction134, symbolPhaseMs2executeAction135;
 #endif
 
-int CDeskcppDoc::resetWorld(unsigned long seed, int loadingGame)
+int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
 {
     int transitionStep, index, row, inventoryCount;
 
@@ -1248,7 +1248,7 @@ int CDeskcppDoc::resetWorld(unsigned long seed, int loadingGame)
     if (!loadingGame) {
         int generated = 0;
         do {
-            if (DOC_THIS->generateWorld((long)seed))
+            if (DOC_THIS->generateWorld((LONG)seed))
                 ++generated;
             else
                 seed = randomPackedValue();
@@ -1277,7 +1277,7 @@ Tile *CDeskcppDoc::resourceAt(int index)
 Zone *CDeskcppDoc::zoneAtIndex(short index)
 {
     if (index >= 0 && index < zones.GetSize())
-        return (Zone *)zones[index];
+        return reinterpret_cast<Zone *>(zones[index]);
     return NULL;
 }
 // ---- 0x427aa0 ITEMS.CPP

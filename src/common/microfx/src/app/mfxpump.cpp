@@ -78,13 +78,16 @@ static int MfxComposeWindowDib(MFXDIB *pOut)
         g_nComposedCap = g_pComposedBuf ? nNeed : 0;
     }
     if (!g_pComposedBuf) return 0;
-    memcpy(g_pComposedBuf, dibChrome.pBits, (size_t)(dib.nWidth * dibChrome.nHeight));
-    memcpy(g_pComposedBuf + dib.nWidth * dibChrome.nHeight, dib.pBits,
-          (size_t)(dib.nWidth * dib.nHeight));
+    for (int row = 0; row < dibChrome.nHeight; ++row)
+        memcpy(g_pComposedBuf + row * dib.nWidth, dibChrome.pBits + row * MfxDIBPitch(&dibChrome), dib.nWidth);
+    for (int row = 0; row < dib.nHeight; ++row)
+        memcpy(g_pComposedBuf + (row + dibChrome.nHeight) * dib.nWidth,
+               dib.pBits + row * MfxDIBPitch(&dib), dib.nWidth);
     pOut->nWidth = dib.nWidth;
     pOut->nHeight = dibChrome.nHeight + dib.nHeight;
     pOut->pBits = g_pComposedBuf;
     pOut->pPal = dib.pPal;
+    pOut->nPitch = dib.nWidth;
     return 1;
 }
 
@@ -487,6 +490,7 @@ int CWinThread::Run()
         if (pFrame) {
             pFrame->DestroyWindow();
             delete pFrame;
+            if (pApp) pApp->m_pMainWnd = nullptr;
         }
     }
 

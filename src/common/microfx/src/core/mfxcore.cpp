@@ -1,6 +1,7 @@
 // microfx core — no-SDL implementations: CString, CFile, collections, CObject/CRuntimeClass,
 // exceptions, afx globals, rect helpers, real GetTickCount/Sleep (Iact's RNG seeds off the
 // tick counter, so it must be REAL even in pure-logic milestones).
+#include <mfxruntime.h>
 #include <afxwin.h>
 #include <ctype.h>
 #include <time.h>
@@ -279,14 +280,12 @@ CFile::~CFile()
 BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException* pError)
 {
     ASSERT(m_pStream == 0);
-    // The game builds Win32-shaped paths ("<dir>\\FILE.DTA" via _makepath + '\\' appends);
-    // fopen on POSIX hosts needs forward slashes.
-    char szPath[1024];
-    size_t nLen = strlen(pszFileName);
-    if (nLen >= sizeof(szPath)) nLen = sizeof(szPath) - 1;
-    for (size_t i = 0; i < nLen; i++)
-        szPath[i] = pszFileName[i] == '\\' ? '/' : pszFileName[i];
-    szPath[nLen] = 0;
+    const bool writing = (nOpenFlags & (modeWrite | modeReadWrite | modeCreate)) != 0;
+    const auto path = MfxResolvePath(pszFileName, writing);
+    if (path.empty()) {
+        if (pError) pError->m_cause = CFileException::accessDenied;
+        return FALSE;
+    }
     const char* mode;
     if (nOpenFlags & modeCreate)
         mode = (nOpenFlags & modeNoTruncate) ? "r+b" : "w+b";
@@ -296,9 +295,21 @@ BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException* pError)
         mode = "r+b";                 // Win32 modeWrite w/o modeCreate opens existing
     else
         mode = "rb";
-    m_pStream = fopen(szPath, mode);
+#ifdef _WIN32
+    wchar_t wide_mode[8] = {};
+    for (size_t i = 0; mode[i]; ++i) wide_mode[i] = mode[i];
+    m_pStream = _wfopen(path.c_str(), wide_mode);
+#else
+    m_pStream = fopen(path.c_str(), mode);
+#endif
     if (!m_pStream && (nOpenFlags & modeCreate) && (nOpenFlags & modeNoTruncate))
-        m_pStream = fopen(szPath, "w+b");   // create-if-missing
+    {
+#ifdef _WIN32
+        m_pStream = _wfopen(path.c_str(), L"w+b");
+#else
+        m_pStream = fopen(path.c_str(), "w+b");
+#endif
+    }
     if (!m_pStream)
     {
         if (pError)

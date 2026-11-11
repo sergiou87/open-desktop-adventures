@@ -450,6 +450,8 @@ public:
 class CBitmap : public CGdiObject
 {
 public:
+    LONG GetBitmapBits(DWORD count, LPVOID bits) const
+        { return ::GetBitmapBits((HBITMAP)m_hObject, (LONG)count, bits); }
     static CBitmap* FromHandle(HBITMAP h);
     BOOL LoadBitmap(UINT nIDResource);
     LONG SetBitmapBits(DWORD dwCount, const void* lpBits)
@@ -482,6 +484,7 @@ public:
 class CBrush : public CGdiObject
 {
 public:
+    static CBrush* FromHandle(HBRUSH h);
     CBrush() {}
     CBrush(COLORREF cr) { CreateSolidBrush(cr); }
     BOOL CreateSolidBrush(COLORREF cr) { return Attach((HGDIOBJ)::CreateSolidBrush(cr)); }
@@ -491,6 +494,7 @@ public:
 class CPen : public CGdiObject
 {
 public:
+    static CPen* FromHandle(HPEN h);
     CPen() {}
     CPen(int nPenStyle, int nWidth, COLORREF cr) { CreatePen(nPenStyle, nWidth, cr); }
     BOOL CreatePen(int nPenStyle, int nWidth, COLORREF cr)
@@ -523,10 +527,14 @@ public:
     BOOL DeleteDC();
 
     CGdiObject* SelectObject(CGdiObject* pObject);
-    CPen*     SelectObject(CPen* p)    { return (CPen*)SelectObject((CGdiObject*)p); }
-    CBrush*   SelectObject(CBrush* p)  { return (CBrush*)SelectObject((CGdiObject*)p); }
-    CFont*    SelectObject(CFont* p)   { return (CFont*)SelectObject((CGdiObject*)p); }
-    CBitmap*  SelectObject(CBitmap* p) { return (CBitmap*)SelectObject((CGdiObject*)p); }
+    CPen* SelectObject(CPen* p)
+        { return CPen::FromHandle((HPEN)::SelectObject(m_hDC, p ? p->m_hObject : 0)); }
+    CBrush* SelectObject(CBrush* p)
+        { return CBrush::FromHandle((HBRUSH)::SelectObject(m_hDC, p ? p->m_hObject : 0)); }
+    CFont* SelectObject(CFont* p)
+        { return CFont::FromHandle((HFONT)::SelectObject(m_hDC, p ? p->m_hObject : 0)); }
+    CBitmap* SelectObject(CBitmap* p)
+        { return CBitmap::FromHandle((HBITMAP)::SelectObject(m_hDC, p ? p->m_hObject : 0)); }
     CPalette* SelectPalette(CPalette* pPalette, BOOL bForceBackground);
     UINT      RealizePalette() { return ::RealizePalette(m_hDC); }
 
@@ -544,6 +552,11 @@ public:
     BOOL     Rectangle(int x1, int y1, int x2, int y2) { return ::Rectangle(m_hDC, x1, y1, x2, y2); }
     BOOL     Pie(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4)
         { return ::Pie(m_hDC, x1, y1, x2, y2, x3, y3, x4, y4); }
+    BOOL Pie(LPCRECT bounds, POINT start, POINT end)
+        { return ::Pie(m_hDC, bounds->left, bounds->top, bounds->right, bounds->bottom, start.x, start.y, end.x, end.y); }
+    BOOL Chord(LPCRECT bounds, POINT start, POINT end)
+        { return ::Chord(m_hDC, bounds->left, bounds->top, bounds->right, bounds->bottom, start.x, start.y, end.x, end.y); }
+    COLORREF SetPixel(int x, int y, COLORREF color) { return ::SetPixel(m_hDC, x, y, color); }
     CPoint   MoveTo(int x, int y) { POINT p = {0,0}; ::MoveToEx(m_hDC, x, y, &p); return CPoint(p); }
     BOOL     LineTo(int x, int y) { return ::LineTo(m_hDC, x, y); }
     BOOL     DrawIcon(int x, int y, HICON hIcon) { return ::DrawIcon(m_hDC, x, y, hIcon); }
@@ -770,6 +783,11 @@ public:
 
     HWND GetSafeHwnd() const;
     static CWnd* FromHandle(HWND hWnd);
+    static CWnd* FindWindow(LPCSTR className, LPCSTR title)
+        { return FromHandle(::FindWindowA(className, title)); }
+    CWnd* GetLastActivePopup() { return FromHandle(::GetLastActivePopup(m_hWnd)); }
+    BOOL BringWindowToTop() { return ::BringWindowToTop(m_hWnd); }
+    BOOL IsIconic() const { return ::IsIconic(m_hWnd); }
 
     virtual BOOL Create(LPCSTR lpszClassName, LPCSTR lpszWindowName, DWORD dwStyle,
                         const RECT& rect, CWnd* pParentWnd, UINT nID,
@@ -810,6 +828,9 @@ public:
     BOOL KillTimer(int nIDEvent) { return ::KillTimer(m_hWnd, (UINT)nIDEvent); }
     LRESULT SendMessage(UINT message, WPARAM wParam = 0, LPARAM lParam = 0)
         { return ::SendMessageA(m_hWnd, message, wParam, lParam); }
+    void SetRedraw(BOOL redraw = TRUE) { SendMessage(WM_SETREDRAW, redraw, 0); }
+    void SetFont(CFont* font, BOOL redraw = TRUE)
+        { SendMessage(WM_SETFONT, (WPARAM)(font ? font->m_hObject : 0), redraw); }
     BOOL PostMessage(UINT message, WPARAM wParam = 0, LPARAM lParam = 0)
         { return ::PostMessageA(m_hWnd, message, wParam, lParam); }
     int  MessageBox(LPCSTR lpszText, LPCSTR lpszCaption = 0, UINT nType = MB_OK);
@@ -873,6 +894,8 @@ class CEdit : public CWnd
 public:
     CEdit() : m_mfxFont(0), m_mfxFirstLine(0), m_mfxLineCount(0) {}
     BOOL Create(DWORD dwStyle, const RECT& rect, CWnd* pParentWnd, UINT nID);
+    int GetLineCount() const { return (int)::SendMessageA(m_hWnd, EM_GETLINECOUNT, 0, 0); }
+    BOOL LineScroll(int lines, int characters = 0) { return (BOOL)SendMessage(EM_LINESCROLL, characters, lines); }
     virtual LRESULT MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam);
     virtual void MfxCtlPaint();
 
@@ -894,6 +917,7 @@ public:
     int  SetScrollPos(int nPos, BOOL bRedraw = TRUE) { return ::SetScrollPos(m_hWnd, SB_CTL, nPos, bRedraw); }
     void GetScrollRange(LPINT lpMinPos, LPINT lpMaxPos) const { ::GetScrollRange(m_hWnd, SB_CTL, lpMinPos, lpMaxPos); }
     void SetScrollRange(int nMinPos, int nMaxPos, BOOL bRedraw = TRUE) { ::SetScrollRange(m_hWnd, SB_CTL, nMinPos, nMaxPos, bRedraw); }
+    void ShowScrollBar(BOOL show = TRUE) { ::ShowScrollBar(m_hWnd, SB_CTL, show); }
     virtual LRESULT MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam);
     virtual void MfxCtlPaint();
     int m_mfxDragging;             // thumb drag in progress
@@ -907,6 +931,7 @@ public:
     BOOL Create(LPCSTR lpszCaption, DWORD dwStyle, const RECT& rect, CWnd* pParentWnd, UINT nID);
     void SetCheck(int nCheck);
     int  GetCheck() const;
+    UINT GetState() const { return (UINT)::SendMessageA(m_hWnd, BM_GETSTATE, 0, 0); }
     virtual LRESULT MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam);
     int m_mfxPushed;               // BM_GETSTATE bit 2 (BST_PUSHED) — dialog auto-repeat
 };
@@ -1072,6 +1097,8 @@ public:
     CWnd*  m_pMainWnd;
     BOOL   m_bAutoDelete;
     HANDLE m_hThread;
+    DWORD SuspendThread() { return ::SuspendThread(m_hThread); }
+    DWORD ResumeThread() { return ::ResumeThread(m_hThread); }
 };
 
 CWinThread* AfxBeginThread(AFX_THREADPROC pfnThreadProc, LPVOID pParam,

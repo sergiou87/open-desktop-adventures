@@ -26,9 +26,12 @@ gameplay adaptations in the project from which microfx was borrowed.
    The asset-free microfx core and runtime resource bridge now build as well;
    the launcher's verification mode exercises actual MFC resource consumers.
    GDI and the headless window layer now build with compile-time embedded
-   [MS W98 UI bitmap conversion](fonts.md); native game startup remains pending.
+   [MS W98 UI bitmap conversion](fonts.md). English Yoda startup is wired;
+   Indy and replay-backed gameplay equivalence remain pending.
 2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
    platform paths, isolated runtimes, drawing, sound, and writable user data.
+   English Yoda now starts through its real engine/SDL runtime. Indy and full
+   replay-backed equivalence remain open.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.
 4. [Assets and distribution](assets-and-distribution.md): complete resource

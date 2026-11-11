@@ -28,8 +28,8 @@ class CDeskcppDoc;
 class CDeskcppView;
 
 struct ZoneEntityPair {
-    long first;
-    long second;
+    LONG first;
+    LONG second;
 };
 
 class ZoneEntity : public CObject {
@@ -65,21 +65,21 @@ public:
 
 class ZoneHotspot : public CObject {
 public:
-    unsigned long type;     // ZOBJ_* hotspot kind, separate from Zone::type.
+    ULONG type;     // ZOBJ_* hotspot kind, separate from Zone::type.
     short enabled;
     short x;
     short y;
     short param;
 
     ZoneHotspot();
-    ZoneHotspot(unsigned long objectType, short objectX, short objectY);
+    ZoneHotspot(ULONG objectType, short objectX, short objectY);
     void readTypedRecord(CFile* file);
     ~ZoneHotspot();
 };
 
 class Zone : public CObject {
 public:
-    unsigned long type;
+    ULONG type;
     int entered;
     short width;
     short height;

@@ -820,7 +820,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch)) {
         for (int y = 0; y < pDib->nHeight; y++) {
             Uint32 *pDstRow = (Uint32 *)((Uint8 *)pPix + (size_t)y * nPitch);
-            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * pDib->nWidth;
+            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * MfxDIBPitch(pDib);
             for (int x = 0; x < pDib->nWidth; x++) pDstRow[x] = aArgb[pSrcRow[x]];
         }
         SDL_UnlockTexture(s_pFrameTex);
@@ -872,7 +872,7 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
     if (s_pRen && s_pFrameTex) { MfxPresentAccel(pDib, xCur, yCur); MfxWasmPresentYield(); return; }
 
     SDL_Surface *pSrc = SDL_CreateSurfaceFrom(pDib->nWidth, pDib->nHeight,
-        SDL_PIXELFORMAT_INDEX8, pDib->pBits, pDib->nWidth);
+        SDL_PIXELFORMAT_INDEX8, pDib->pBits, MfxDIBPitch(pDib));
     if (!pSrc) return;
     SDL_Palette *pPal = SDL_CreateSurfacePalette(pSrc);
     if (pPal) {

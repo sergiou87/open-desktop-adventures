@@ -7,9 +7,9 @@
 
 class Puzzle : public CObject {
 public:
-    unsigned long type;
-    unsigned long flags;
-    unsigned long recordData; // Serialized Yoda field; meaning not yet recovered.
+    ULONG type;
+    ULONG flags;
+    ULONG recordData; // Serialized Yoda field; meaning not yet recovered.
     short id;
     short secondId;          // Second serialized ID; role not yet recovered.
     short value;

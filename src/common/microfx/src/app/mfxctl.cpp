@@ -119,6 +119,7 @@ LRESULT CEdit::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
     case WM_SETFONT:
         m_mfxFont = (HFONT)wParam;
         MfxRecalcLines();
+        if (lParam && m_mfxRedraw) MfxCtlPaint();
         return 0;
     case WM_SETREDRAW:
         m_mfxRedraw = (int)wParam;

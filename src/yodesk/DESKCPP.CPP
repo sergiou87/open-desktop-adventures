@@ -10,7 +10,9 @@
 #include "DESKVIEW.H"
 #include "MAINFRM.H"
 #include "MMX.H"
+#ifndef ODA_PORTABLE
 #include "CPUPROBE.H"
+#endif
 
 class CAboutDlg : public CDialog {
 public:
@@ -82,6 +84,7 @@ BOOL CDeskcppApp::InitInstance()
     }
 
     gMmxAvailable = FALSE;
+#ifndef ODA_PORTABLE
     // Approved original hardware probe [0x41467d,0x4146b5).
     // The original leaves the EFLAGS ID bit toggled.
     __asm
@@ -111,6 +114,7 @@ BOOL CDeskcppApp::InitInstance()
     CpuProbeDone:
         popad
     }
+#endif
 
     WORD version = LOWORD(::GetVersion());
     int minorVersion = HIBYTE(version);

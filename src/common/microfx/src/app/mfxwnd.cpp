@@ -83,7 +83,7 @@ static void MfxCreateScreenDib(int cx, int cy)
     struct { BITMAPINFOHEADER h; RGBQUAD pal[256]; } bmi;
     memset(&bmi, 0, sizeof bmi);
     bmi.h.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.h.biWidth = (cx + 3) & ~3;               // gdi pitch==width wants 4-aligned
+    bmi.h.biWidth = cx;
     bmi.h.biHeight = -cy;
     bmi.h.biPlanes = 1;
     bmi.h.biBitCount = 8;
@@ -516,6 +516,13 @@ BOOL DestroyWindow(HWND hWnd)
 {
     if (!MfxIsWnd(hWnd)) return FALSE;
     MfxSendMsg(hWnd, WM_DESTROY, 0, 0);
+    for (;;) {
+        HWND child = 0;
+        for (int i = 0; i < g_nWnds; ++i)
+            if (g_aWnds[i]->hParent == hWnd) { child = g_aWnds[i]; break; }
+        if (!child) break;
+        DestroyWindow(child);
+    }
     for (int i = 0; i < 16; i++)
         if (g_aTimers[i].bUsed && g_aTimers[i].hWnd == hWnd) g_aTimers[i].bUsed = 0;
     if (g_mfxCapture == hWnd) g_mfxCapture = 0;
