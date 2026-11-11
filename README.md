@@ -12,15 +12,19 @@ Game sources and their `_SPANISH` branches remain unchanged. The asset-free
 microfx core now builds independently, with Windows scalar/DIB layout assertions
 and raw binary I/O, MSVC RNG, and millisecond clock contract checks. Its MFC
 resource consumers now use runtime EXE archives instead of embedded game assets.
+GDI text/image rendering, built-in bitmap fonts, and the window/control/pump libraries also build,
+with explicit null video/audio backends for headless compatibility checks.
 
 ## Build
 
-Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+, and OpenSSL's Crypto library.
+Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+, OpenSSL's Crypto library,
+and FreeType for the build-time font compiler. FreeType is not a game runtime dependency.
 Dependencies must be installed locally; configuration never downloads games or
-libraries. On macOS with Homebrew:
+libraries. The first graphics build fetches pinned font inputs and compiles
+embedded bitmaps; subsequent builds reuse verified cached inputs. On macOS with Homebrew:
 
 ```sh
-brew install cmake ninja sdl3 openssl
+brew install cmake ninja sdl3 openssl freetype
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -31,10 +35,10 @@ and/or `-DOPENSSL_ROOT_DIR=<openssl-prefix>`. With multi-configuration generator
 such as Visual Studio, add `--config Debug` to the build and `-C Debug` to CTest;
 the executable is then under `build/Debug/`.
 
-The resource reader and asset-free microfx tests also build without SDL3 or OpenSSL:
+The resource reader and core microfx tests also build without SDL3, OpenSSL, or FreeType:
 
 ```sh
-cmake -S . -B build-resources -DODA_BUILD_LAUNCHER=OFF
+cmake -S . -B build-resources -DODA_BUILD_LAUNCHER=OFF -DODA_BUILD_MICROFX_UI=OFF
 cmake --build build-resources
 ctest --test-dir build-resources --output-on-failure
 ```
@@ -101,6 +105,27 @@ catalogued English/Spanish editions; retain each shared row once when updating
 the manifest. Fingerprints identify supported revisions; they are not proof of
 ownership or a substitute for checking an asset's licensing.
 
+## Built-in fonts
+
+The selected font source is
+[MS W98 UI](https://github.com/MARTYR-X-LTD/ms-w98-ui), Regular and Bold.
+The normal CMake build downloads and fingerprints its TTF inputs from revision
+`1333c17aa54f547025679ea05a37eee5a2a26429`.
+SHA-256 and sizes are pinned in [`assets/known-fonts.tsv`](assets/known-fonts.tsv).
+FreeType runs only in the build tool, generating four packed, monochrome bitmap
+strikes: Regular/Bold for 13/16-pixel cells. All 1024 Windows-1252 glyph slots,
+advances, and bearings are compiled into the binary.
+
+**No font parameters, font installation, TTF files, or FreeType are needed at
+runtime.** Source fonts and generated tables stay in ignored build directories;
+only generated bitmap data is embedded in the resulting program. Offline
+rebuilds work with the verified build cache.
+
+No shaping, kerning, or antialiasing is introduced. The chosen conversions'
+actual advances and baselines still need comparison against the original
+Windows UI; built-in fonts are not proof of pixel parity. See
+[`plan/fonts.md`](plan/fonts.md) for conversion/provenance and cross-build notes.
+
 ## Architecture and next work
 
 `src/common/resources` is independent of MFC, SDL, and Windows. It reads Indy NE
@@ -113,12 +138,13 @@ bytes after verification.
 
 `src/common/microfx` was borrowed from
 [shinyquagsire23/Yodecomp](https://github.com/shinyquagsire23/Yodecomp), whose
-top-level license is CC0. Only its asset-free core is currently built. Its embedded
+top-level license is CC0. Its embedded
 resource-blob dependency has been removed. `MfxResourceScope` owns the selected
 EXE archive and decoded shared handles for one runtime; ending its lifetime
-clears the game resource cache. The full window/GDI/audio backend is not yet
-built. Its extracted Microsoft font data still needs a separate
-provenance/remediation decision before engine distribution.
+clears the game resource cache. The extracted Microsoft font byte arrays have
+been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, GDI,
+and portable window/control/pump libraries build separately. Real display/audio
+backend integration and both game-engine bootstraps remain pending.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and

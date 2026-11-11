@@ -1,0 +1,6 @@
+# MS W98 UI, user-selected upstream revision 1333c17aa54f547025679ea05a37eee5a2a26429.
+# https://github.com/MARTYR-X-LTD/ms-w98-ui
+# Source metadata only. The build downloads TTFs and embeds generated bitmap strikes.
+# role	filename	bytes	SHA-256
+regular	MSW98UI-Regular.ttf	286104	3566111c48454ee7667222976e87ded34606f51b3987f7fb48507884b85cb04d
+bold	MSW98UI-Bold.ttf	52908	ffe8ef80077b0222d66ada95dce1668b0519f8cd39240c6b09697288bcd6d899

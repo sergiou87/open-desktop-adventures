@@ -162,6 +162,7 @@ void test_options()
     rejects([] { options({"oda", "--indydesk", ""}); }, "Missing folder");
     rejects([] { options({"oda", "--indydesk", "--yodesk", "Yoda"}); }, "Missing folder");
     rejects([] { options({"oda", "--indydesk", "A", "--indydesk", "B"}); }, "Duplicate option");
+    rejects([] { options({"oda", "--indydesk", "Indy", "--fonts", "Unused"}); }, "Unknown option: --fonts");
     rejects([] { options({"oda", "--verify", "--verify"}); }, "Duplicate option");
     rejects([] { options({"oda", "--mystery"}); }, "Unknown option");
 }

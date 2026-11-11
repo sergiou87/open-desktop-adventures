@@ -76,6 +76,10 @@ const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId, unsigned 
 // Decode handle → image view. Returns 1 if the handle is a res/ image object.
 int MfxGetImage(const void *hImg, MFXIMG *pOut);
 
+// Win32 AND/XOR composition for a validated image pixel, in COLORREF RGB order.
+// nPixel must be in bounds; bitmaps without a mask overwrite the destination.
+COLORREF MfxCompositeImagePixel(const MFXIMG *pImg, size_t nPixel, COLORREF background);
+
 // Draw an image into a DC with per-pixel color mapping into the DC palette (mask honored).
 void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg);
 

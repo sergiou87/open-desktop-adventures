@@ -502,7 +502,7 @@ int      GetDeviceCaps(HDC, int index)
 // Chord is REAL as of v89 tail — gdi/mfxgdi.cpp (the health dial's 3D rim: two chord halves
 // in BTNHIGHLIGHT/BTNSHADOW under the green Pie disc; this stub left the dial rim flat).
 // TextOutA/GetTextMetricsA/GetTextExtentPoint32A are REAL as of M4c — gdi/mfxgdi.cpp
-// (genuine MS Sans Serif bitmap strikes, mfxfont_data.c).
+// (embedded MS W98 UI bitmap strikes generated at build time).
 
 DWORD    GetVersion(void) { return 0xC3B60004; }   // report Win95 (4.0 build 950)
 HINSTANCE GetModuleHandleA(LPCSTR) { return 0; }

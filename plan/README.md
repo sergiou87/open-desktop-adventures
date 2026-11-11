@@ -25,6 +25,8 @@ gameplay adaptations in the project from which microfx was borrowed.
    synthetic tests. No gameplay execution or claim of behavioral equivalence.
    The asset-free microfx core and runtime resource bridge now build as well;
    the launcher's verification mode exercises actual MFC resource consumers.
+   GDI and the headless window layer now build with compile-time embedded
+   [MS W98 UI bitmap conversion](fonts.md); native game startup remains pending.
 2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
    platform paths, isolated runtimes, drawing, sound, and writable user data.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against

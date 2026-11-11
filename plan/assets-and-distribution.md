@@ -36,10 +36,13 @@ Remaining work:
   effective image groups/bitmaps and string tables in all four catalogued
   editions pass through these consumers. Verify their subsequent GDI drawing
   and display-backend conversion against original pixels.
-- `MFXIMG::bMonochrome` identifies 1bpp icon/cursor XOR/AND planes. The borrowed
-  GDI and SDL drawing code still treats every set AND bit as transparency;
-  AND=1/XOR=1 must invert destination pixels instead. Preserve the decoded planes
-  and fix/prove compositing before claiming accurate icon/cursor rendering.
+- `MFXIMG::bMonochrome` identifies 1bpp icon/cursor XOR/AND planes. GDI now uses
+  their AND/XOR truth table, including inversion, with synthetic pixel checks.
+  Pure transparency preserves the original destination palette index, including
+  duplicate-color entries. The borrowed SDL cursor paths still need this
+  compositing model; they currently treat every set AND bit as transparency.
+  Verify GDI/presentation behavior against original pixels before claiming
+  accurate icon/cursor rendering.
 - Icon/cursor group lookup still uses the first member, matching the borrowed
   implementation. Audit size/depth selection if supporting multi-image groups;
   current original-game verification does not prove general Win32 selection.
@@ -51,18 +54,19 @@ Remaining work:
   needed, keep it in user storage, keyed by source hash, never in the repository
   or redistributable packages.
 
-## Font/provenance blocker before engine distribution
+## Built-in fonts and provenance
 
-The borrowed `microfx/src/gdi/mfxfont_data.c` describes itself as extracted
-Microsoft `SSERIFE.FON` strikes and contains a Microsoft copyright notice.
-The foundation deliberately does not compile or distribute these bytes in its
-launcher. Audit/remediate this before shipping an engine: either load fonts the
-user is entitled to supply at runtime, or use a properly licensed replacement
-and document/measure its rendering differences. The original game EXEs do not
-provide those external Windows font strikes. Upstream's overall CC0 declaration
-is not sufficient evidence that third-party font bytes are redistributable.
+The user selected MS W98 UI Regular/Bold and requires conversion and embedding
+at compile time. The build verifies pinned TTF inputs, rasterizes monochrome
+strikes, and compiles their bitmap/metric tables into the binary. No runtime font
+parameters, files, installation, or FreeType are required. Source TTFs and
+generated source tables remain ignored build artifacts. The old Microsoft `SSERIFE.FON`
+byte arrays have been removed. See [fonts.md](fonts.md) for source provenance,
+the upstream "free" statement, conversion details, and redistribution/fidelity
+limitations. Do not equate the compatibility layer's upstream CC0 declaration
+with a license for any third-party font.
 
-Record source provenance/licenses for microfx, SDL, OpenSSL, and future
+Record source provenance/licenses for microfx, SDL, OpenSSL, FreeType, and future
 dependencies. Confirm a project-wide source license before publishing release
 packages; do not assume the decompiled game source and upstream compatibility
 code have identical licensing.

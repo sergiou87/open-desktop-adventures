@@ -2,8 +2,10 @@
 
 ## First audit
 
-The current CMake build compiles microfx's asset-free core, but not either game
-or the full UI/GDI/audio backend.
+The current CMake build compiles microfx's asset-free core, GDI, and portable
+window/control/pump libraries, but not either game. Null video/audio backends
+are linked explicitly for headless checks; native backend/engine integration
+remains pending.
 The launcher must not pretend that selecting a game starts a playable engine.
 
 Before integration, inventory every platform dependency and distinguish it from
@@ -36,13 +38,28 @@ archive; no embedded `.res` array or fake string-table fallback remains.
 The launcher exercises these consumers during verification, including both
 catalogued Spanish editions without enabling Spanish gameplay.
 
+GDI now draws embedded, build-generated MS W98 UI glyph bitmaps and composes indexed
+images using their AND/XOR planes, preserving palette indices for transparent
+pixels. Synthetic checks cover exact glyph/background/clipping output and the
+mask truth table. The window layer is exercised through frame/view wiring,
+message-map argument decoding, command routing, posted input, dirty painting,
+timers, and teardown. This is not a claim that every borrowed MFC stub is now
+complete, nor a substitute for original-game comparisons.
+
+See [fonts.md](fonts.md) for the selected font source, compile-time conversion
+and embedding, and remaining metric/rasterization fidelity gates. Fonts are not
+runtime parameters and require no runtime files or FreeType.
+
 1. Add width/layout assertions for serialized records and focused binary I/O
    tests. Keep host pointers native; do not assume original object offsets remain
    valid on a 64-bit machine. Audit pointer casts, unaligned packed members,
    variadic calls passing `CString`, and any implicit Win16 truncation.
 2. Compile microfx independently and fill missing API contracts with observed
    semantics. The borrowed implementation has stubs and behavior choices that
-   are not automatically correct for these decompilations.
+   are not automatically correct for these decompilations. The basic library
+   build is complete; audit each additional contract reached by actual engine
+   startup. Preserve MFC member-pointer ABI and legacy safe-handle null checks
+   under optimized compilers.
 3. Link each game into its own runtime process initially. Both define
    `CDeskcppApp`, `theApp`, and similarly named classes; linking together would
    collide and sharing global MFC state would be unsafe. Keep launch handoff

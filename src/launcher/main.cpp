@@ -1,6 +1,9 @@
 #include "installations.h"
 #include "options.h"
 #include <microfx/include/mfxresources.h>
+#ifdef ODA_HAS_MICROFX_UI
+#include <microfx/include/mfxfonts.h>
+#endif
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -42,6 +45,9 @@ int main(int argc, char** argv)
             std::cout << oda::usage();
             return 0;
         }
+#ifdef ODA_HAS_MICROFX_UI
+        MfxInitializeFonts();
+#endif
         std::vector<oda::Installation> installations;
         if (options.indydesk)
             installations.push_back(oda::verify_installation(oda::Game::indydesk, *options.indydesk));

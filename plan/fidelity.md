@@ -34,6 +34,7 @@ because they compile or show a title screen.
    original. Record scoped results and remaining uncertainty, not blanket
    accuracy claims.
 
-Existing resource tests validate container handling and selected template
-normalization only. They are not yet a full oracle for original resource
-rendering, gameplay, or font fidelity.
+Current synthetic checks cover resource containers/consumers, selected template
+normalization, bitmap text/image composition, and headless frame/view/input/
+timer lifecycle. They are not an original-game oracle for rendering, gameplay,
+or font fidelity.
