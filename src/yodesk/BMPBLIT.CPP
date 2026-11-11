@@ -1,5 +1,6 @@
 // Origin: fn_00401490
-#include "MMX.H"
+#include <afxwin.h>
+#include "BITMAP.H"
 
 BOOL GameBitmapSurface::blitTo(CDC *pDestDC, int destX, int destY, int width, int height,
                                int sourceX, int sourceY)

@@ -7,7 +7,8 @@ The current build compiles the English Yoda engine and starts it through
 Original data loading/title rendering, world generation, the first scene/briefing,
 and exit work.
 Headless checks use explicit null backends and separate state directories.
-Indy integration and full original-game equivalence remain pending.
+Indy integration and full original-game equivalence remain pending. The separate
+worker is temporary: the shipping target is one executable, as described below.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
@@ -17,7 +18,7 @@ game logic. Relevant observations from the current sources:
 | Indy ABI | `DESKDOC.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Original Win16 `int` is 16 bits and `long` is 32 bits. Serialized counts, arrays, save fields, signed conversions, and overflow need explicit-width treatment. A global textual replacement is not a proof of equivalence. |
 | Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP` | Original Win32 `long` is 32 bits; macOS/Linux LP64 `long` is 64 bits. Fix field widths and arithmetic without changing algorithms. |
 | Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Hand-expanded MFC 1.x message maps, placement construction, near/far/segment annotations, and inline SDK headers differ from microfx's MFC 4.2 interface. Preserve routing and command IDs. |
-| Yoda drawing | `DESKCPP.CPP`, `BMPCOPY.CPP` | Missing `CPUPROBE.H`/`BMPMMX.H` and x86 assembly must be replaced or gated. Prove scalar copies and transparency match actual assembly, including clipping and fixed-width row behavior. |
+| Yoda drawing | `BMPCOPY.CPP` | Portable C++ now replaces the original x86/MMX loops. CPU probing, assembly files, and MMX-only declarations are removed. Preserve original clipping and fixed-width row behavior; full pixel/replay comparison remains a fidelity gate. |
 | WinG | `indydesk/WINGAPI.H` | Implement WinG over the portable DIB backend; original DLLs must not be required. |
 | Source composition | `yodesk/SPEECH.CPP`, `ZENTITY.CPP` | Some `.CPP`/`.INL` files are included by another translation unit. Use explicit source lists, not a glob that introduces duplicate definitions. |
 | Paths | Both `DESKCPP.CPP` files, microfx `CFile`/profile code | Indy uses cwd; Yoda uses module filename. Supply validated asset roots through platform adapters rather than copying files next to binaries or globally changing cwd. |
@@ -57,9 +58,10 @@ runtime parameters and require no runtime files or FreeType.
   LP64 hosts. Decimal history formatting explicitly passes host `long` values.
 - The portable tile blitter follows the original scalar x86 path: fixed
   32-byte rows even when width is 28, original bottom clipping, and transparent
-  key handling. All original game transparency calls use key zero. MMX probing
-  remains in non-portable source; native portable builds select equivalent
-  scalar drawing rather than executing x86 assembly.
+  key handling. All original game transparency calls use key zero. The verified
+  C++ implementation now lives directly in `BMPCOPY.CPP`; no assembly or MMX
+  probing path remains. Architecture-specific optimization is left to the
+  compiler without changing copy semantics.
 - Legacy flat `worldCells[0][index]` accesses now use the same row/column cell;
   zone-array casts preserve opaque `-1` sentinel bits without invalid C++
   base-pointer adjustments. No extra bounds clamp, RNG draw, or game-rule fix
@@ -98,10 +100,10 @@ recorded adventure replay or Windows/Linux conformance claim.
    build is complete; audit each additional contract reached by actual engine
    startup. Preserve MFC member-pointer ABI and legacy safe-handle null checks
    under optimized compilers.
-3. Link each game into its own runtime process initially. Both define
-   `CDeskcppApp`, `theApp`, and similarly named classes; linking together would
-   collide and sharing global MFC state would be unsafe. Keep launch handoff
-   explicit and preserve exit/error reporting.
+3. Replace the temporary worker-process handoff with the single-executable
+   architecture below. Both games define `CDeskcppApp`, `theApp`, and similarly
+   named classes; isolate symbols and initialization instead of relying on
+   permanent separate executables. Preserve exit/error reporting.
 4. When wiring each actual engine, bind its already validated archive before
    `InitInstance` and keep the `MfxResourceScope` alive until all game consumers
    and windows are destroyed. Do not reopen an unverified EXE or generate
@@ -111,6 +113,37 @@ recorded adventure replay or Windows/Linux conformance claim.
 6. Store settings and saves in per-game OS user-data directories. Never write
    INI files, logs, saves, or extracted assets into the supplied game folders.
    Preserve original serialization independently of storage location.
+
+## Single-executable target
+
+**Required shipping architecture: one `desktop-adventures` executable** containing
+both engines, dispatching only the selected game. Static engine libraries are
+build artifacts, not separate installed applications. Headless checks may remain
+separate test binaries, but per-game worker executables must not ship.
+
+Do this after engine startup/teardown isolation is ready and before the combined
+Indy/Yoda application is packaged. Current Yoda worker bring-up remains temporary;
+the next architecture milestone must not turn it into a permanent public API.
+
+1. Isolate engine-owned classes, functions, and globals behind separate
+   namespaces and small startup entry points. Keep shared microfx/SDL outside
+   those namespaces and leave game algorithms and serialized representations
+   unchanged.
+2. Audit runtime-class registration and application globals as well as linker
+   names. Construct/activate only the chosen game's application after selection;
+   do not let two `theApp` constructors overwrite the process-wide MFC state
+   before `main`. Verification/help must not initialize either engine.
+3. Pass the selected, verified installation/resource snapshot directly into
+   startup. Scope resource caches, file roots, profiles, and window/document
+   teardown to that engine. Initialize the shared display/audio backend once.
+   The initial requirement is one game per invocation, not live game switching.
+4. Remove process spawning and worker installation rules. Preserve one/both
+   installation CLI options, selection cancellation, per-game writable storage,
+   deferred Spanish handling, and explicit error/exit status.
+5. Exercise each English engine independently and through the selector; check
+   title/intro, input/audio, clean exit, asset isolation, and distinct settings.
+   Verify installed output needs no per-game executable. Continue replay-based
+   fidelity work independently of packaging.
 
 ## Timing, RNG, and audio
 

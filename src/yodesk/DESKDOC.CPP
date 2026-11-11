@@ -31,7 +31,7 @@
 #include "TILE.H"
 #include "ZENTITY.H"
 #include "ITEMPLAC.H"
-#include "MMX.H"
+#include "BITMAP.H"
 #include "WORLDGEN.H"
 #include "DESKCPP.H"
 #include "ZACTION.H"

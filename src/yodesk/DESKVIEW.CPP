@@ -454,7 +454,7 @@ void CDeskcppView::redrawSquare()
 }
 
 #include "CONVERSE.H"
-#include "MMX.H"
+#include "BITMAP.H"
 #include "BMPLIFE.H"
 
 int CDeskcppView::runSequence(short first, short second)
@@ -763,9 +763,8 @@ void CDeskcppView::drawTile(short y, short x, int layer, Tile *tile)
     }
 }
 
-// ---- DRAWCELL: Indy's DESKCVW opens this group with MMX.H and
-// TILE.H (already included).
-#include "MMX.H"
+// ---- DRAWCELL: shared bitmap and tile drawing helpers.
+#include "BITMAP.H"
 #include "TILE.H"
 
 // Zone cell layers and tile drawing constants.

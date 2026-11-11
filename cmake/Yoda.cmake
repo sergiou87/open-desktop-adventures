@@ -3,6 +3,7 @@ set(yoda_sources
     src/yodesk/BMPBITS.CPP
     src/yodesk/BMPBLIT.CPP
     src/yodesk/BMPCOLOR.CPP
+    src/yodesk/BMPCOPY.CPP
     src/yodesk/BMPFILL.CPP
     src/yodesk/BMPINIT.CPP
     src/yodesk/BMPPAL.CPP
@@ -21,7 +22,7 @@ set(yoda_sources
     src/yodesk/ZENTITY.CPP
 )
 set_source_files_properties(${yoda_sources} PROPERTIES LANGUAGE CXX)
-add_library(oda_yoda_engine STATIC ${yoda_sources} src/platform/yoda_bitmap.cpp)
+add_library(oda_yoda_engine STATIC ${yoda_sources})
 target_include_directories(oda_yoda_engine PRIVATE src/common/microfx/include src/yodesk)
 target_compile_definitions(oda_yoda_engine PRIVATE ODA_PORTABLE _SPANISH=0)
 target_link_libraries(oda_yoda_engine PUBLIC oda_microfx_ui)

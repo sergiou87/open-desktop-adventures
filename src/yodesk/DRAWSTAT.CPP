@@ -502,7 +502,7 @@ void CDeskcppView::drawStatus(CDC *dc)
 }
 
 #include "ZACTION.H"
-#include "MMX.H"
+#include "BITMAP.H"
 
 void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
 {

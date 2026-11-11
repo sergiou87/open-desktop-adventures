@@ -11,10 +11,6 @@
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 #include "MAINFRM.H"
-#include "MMX.H"
-#ifndef ODA_PORTABLE
-#include "CPUPROBE.H"
-#endif
 
 class CAboutDlg : public CDialog
 {
@@ -29,18 +25,10 @@ class CAboutDlg : public CDialog
 };
 
 // Real startup .wld filename; its producer/consumer are independently observed.
-// The separate14-byte compiler atexit registration earns no primary-body credit.
-// VC4.2 ignores /ORDER for these private lifetime sections; their native
-// placement remains explicit working-layout debt, without padding or wrappers.
-// VC4.2 orders .bss by name; the original layout (theApp, this string, the
-// static pWndPrev, gMmxAvailable, the flag, the guard) fixes these unknown names.
 CString g_strOpenWld;
 
 // Original startup sets this flag for its real .wld filename.
 BOOL g_bOpenWld;
-
-// Original .bss places this flag (VA 0x45a628) among DESKCPP's globals.
-BOOL gMmxAvailable;
 
 BEGIN_MESSAGE_MAP(CDeskcppApp, CWinApp)
     ON_COMMAND(ID_APP_ABOUT, OnAppAbout)
@@ -80,39 +68,6 @@ BOOL CDeskcppApp::InitInstance()
         if (pWndPrev != pWndChild) pWndChild->BringWindowToTop();
         return FALSE;
     }
-
-    gMmxAvailable = FALSE;
-#ifndef ODA_PORTABLE
-    // Approved original hardware probe [0x41467d,0x4146b5).
-    // The original leaves the EFLAGS ID bit toggled.
-    __asm
-        {
-        pushad
-        pushfd
-        pop eax
-        mov ecx, eax
-        xor eax, 200000h
-        push eax
-        popfd
-        pushfd
-        pop eax
-        xor eax, ecx
-        jz CpuNoMmx
-        mov eax, 1
-        YODA_CPU_CPUID
-        test edx, 800000h
-        jnz CpuHasMmx
-    CpuNoMmx:
-        mov eax, 0
-        mov gMmxAvailable, eax
-        jmp CpuProbeDone
-    CpuHasMmx:
-        mov eax, 1
-        mov gMmxAvailable, eax
-    CpuProbeDone:
-        popad
-        }
-#endif
 
     WORD version = LOWORD(::GetVersion());
     int minorVersion = HIBYTE(version);

@@ -1,8 +1,6 @@
 // Origin: fn_004014d0, fn_00401530
-#include "MMX.H"
+#include "BITMAP.H"
 #include <string.h>
-
-#pragma intrinsic(memset)
 
 void GameBitmapSurface::clear()
 {

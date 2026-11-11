@@ -185,6 +185,12 @@ been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, 
 and portable window/control/pump libraries build separately. English Yoda links
 the real SDL3 display/input/WAV backend and its original MFC application lifecycle.
 
+The shipping target is **one executable containing both engines**. The current
+Yoda worker is temporary bring-up scaffolding; symbol and application-lifetime
+isolation must precede its removal. See the
+[single-executable migration plan](plan/native-engines.md#single-executable-target).
+Yoda's tile-copy routines are portable C++; assembly and CPU/MMX probes are removed.
+
 ## Local engine checks
 
 Synthetic tests need no original games. To opt into real-data startup checks:

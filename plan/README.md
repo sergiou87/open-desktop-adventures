@@ -12,6 +12,10 @@ gameplay adaptations in the project from which microfx was borrowed.
   and bugs unless a separate, explicitly approved optional mode is introduced.
 - Only platform adaptations belong in the default port. Record the original
   behavior and prove equivalence before replacing an ABI-dependent operation.
+- All engine source must be portable C++; replace assembly without changing its
+  observed behavior. Keep the upstream decompilations as original references.
+- Ship one executable containing both engines. Separate runtime workers are
+  temporary bring-up scaffolding, not the intended distribution architecture.
 - Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
   and hashing a Spanish edition does not mean its gameplay is supported.
 - Original EXEs, data, audio, extracted resources, and Windows DLLs must not be
@@ -29,9 +33,11 @@ gameplay adaptations in the project from which microfx was borrowed.
    [MS W98 UI bitmap conversion](fonts.md). English Yoda startup is wired;
    Indy and replay-backed gameplay equivalence remain pending.
 2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
-   platform paths, isolated runtimes, drawing, sound, and writable user data.
+   platform paths, scoped engine state, drawing, sound, and writable user data.
    English Yoda now starts through its real engine/SDL runtime. Indy and full
-   replay-backed equivalence remain open.
+   replay-backed equivalence remain open. The
+   [single-executable migration](native-engines.md#single-executable-target)
+   isolates engine symbols and application startup before removing workers.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.
 4. [Assets and distribution](assets-and-distribution.md): complete resource
