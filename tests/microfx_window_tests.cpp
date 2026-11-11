@@ -32,6 +32,7 @@ class View : public CView
 {
   public:
     int paints = 0, timers = 0;
+    int control_focus = 0;
     UINT key = 0, repeats = 0, flags = 0, timer_id = 0;
     CPoint mouse;
     void OnDraw(CDC *dc)
@@ -53,13 +54,24 @@ class View : public CView
         ++timers;
         timer_id = id;
     }
+    UINT OnGetDlgCode() { return DLGC_WANTARROWS; }
+    void OnControlFocus() { ++control_focus; }
     DECLARE_MESSAGE_MAP()
 };
 BEGIN_MESSAGE_MAP(View, CView)
     ON_WM_KEYDOWN()
     ON_WM_MOUSEMOVE()
     ON_WM_TIMER()
+    ON_WM_GETDLGCODE()
+    ON_EN_SETFOCUS(77, OnControlFocus)
 END_MESSAGE_MAP()
+
+class ValidatedDialog : public CDialog
+{
+  public:
+    int value = 20;
+    void DoDataExchange(CDataExchange *exchange) override { DDV_MinMaxInt(exchange, value, 1, 10); }
+};
 
 void window_lifecycle()
 {
@@ -70,7 +82,24 @@ void window_lifecycle()
     append_word(menu, 0x80);
     append_word(menu, 0x9001);
     text(menu, "Action");
-    MfxResourceScope resources(oda::ExecutableResources::parse(ne({{4, 2, {}, menu}})));
+    Bytes dialog;
+    append_dword(dialog, 0x40);
+    dialog.push_back(1);
+    for (auto value : {0, 0, 80, 20})
+        append_word(dialog, value);
+    dialog.push_back(0);
+    dialog.push_back(0);
+    text(dialog, "Loading");
+    append_word(dialog, 8);
+    text(dialog, "System");
+    for (auto value : {2, 2, 70, 12, 128})
+        append_word(dialog, value);
+    append_dword(dialog, 0x50000000);
+    dialog.push_back(0x82);
+    text(dialog, "Wait");
+    dialog.push_back(0);
+    MfxResourceScope resources(
+        oda::ExecutableResources::parse(ne({{4, 2, {}, menu}, {5, 111, {}, dialog}})));
     CWinApp app("Synthetic microfx window");
     Frame frame;
     View view;
@@ -91,10 +120,17 @@ void window_lifecycle()
     check(view.mouse.x == -3 && view.mouse.y == 5, "signed mouse message coordinates");
     view.SendMessage(WM_COMMAND, 0x9001, 0);
     check(frame.commands == 1, "view-to-frame command routing");
+    check(view.SendMessage(WM_GETDLGCODE) == DLGC_WANTARROWS,
+          "dialog-key query must return the actual UINT handler result");
+    view.SendMessage(WM_COMMAND, MAKELONG(77, EN_SETFOCUS));
+    check(view.control_focus == 1, "edit focus notifications preserve command/control IDs");
 
     check(frame.PostMessage(WM_COMMAND, 0x9001, 0), "posting a frame command");
     check(view.PostMessage(WM_KEYDOWN, 'B', MAKELONG(4, 6)), "posting view input");
     MSG message{};
+    check(PeekMessageA(&message, frame.m_hWnd, WM_KEYDOWN, WM_KEYDOWN, PM_NOREMOVE) &&
+              message.hwnd == view.m_hWnd && message.wParam == 'B',
+          "non-removing message peek must filter descendants without draining the queue");
     check(MfxGetPostedMsg(&message) && message.hwnd == frame.m_hWnd, "posted command FIFO");
     DispatchMessageA(&message);
     check(MfxGetPostedMsg(&message) && message.hwnd == view.m_hWnd, "posted input FIFO");
@@ -102,6 +138,13 @@ void window_lifecycle()
     check(frame.commands == 2 && view.key == 'B' && view.repeats == 4 && view.flags == 6,
           "queued message dispatch");
     check(!MfxGetPostedMsg(&message), "posted queue drained");
+    view.PostMessage(WM_KEYDOWN, 'C', 0);
+    frame.PostMessage(WM_COMMAND, 0x9001, 0);
+    check(PeekMessageA(&message, frame.m_hWnd, WM_COMMAND, WM_COMMAND, PM_REMOVE) &&
+              message.hwnd == frame.m_hWnd,
+          "filtered message removal must retrieve the matching command");
+    check(MfxGetPostedMsg(&message) && message.wParam == 'C' && !MfxGetPostedMsg(&message),
+          "filtered removal must preserve unmatched FIFO messages");
 
     view.Invalidate();
     view.UpdateWindow();
@@ -116,6 +159,31 @@ void window_lifecycle()
     check(MfxMenuGetChromeDib(&chrome) && chrome.nWidth == screen.nWidth &&
               MfxDIBPitch(&chrome) == 528,
           "menu chrome must retain logical width so composition cannot silently omit it");
+    {
+        const auto paints = view.paints;
+        CDialog progress(111, &view);
+        check(progress.Create(111, &view) && progress.GetDlgItem(128),
+              "modeless dialogs must construct real resource controls");
+        progress.GetDlgItem(128)->SetWindowText("Loaded");
+        check(view.paints == paints, "modeless creation must not re-enter game drawing");
+        check(progress.DestroyWindow() && !progress.m_hWnd && !progress.m_mfxDialogState,
+              "modeless destruction must release child objects and fonts");
+        check(progress.Create(111, &view), "destroyed modeless dialog can be recreated");
+    }
+    {
+        CDialog modal(111, &view);
+        check(modal.DoModal() == IDCANCEL && !modal.m_hWnd && !modal.m_mfxDialogState,
+              "headless modal cancellation must release the same dialog resources");
+    }
+    {
+        ValidatedDialog input;
+        input.m_nModalResult = -1;
+        input.OnOK();
+        check(input.m_nModalResult == -1, "invalid dialog input must not close with IDOK");
+        input.value = 5;
+        input.OnOK();
+        check(input.m_nModalResult == IDOK, "valid dialog input must complete normally");
+    }
 
     auto *dc = view.GetDC();
     CFont font;

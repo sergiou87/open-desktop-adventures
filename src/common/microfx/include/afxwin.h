@@ -192,6 +192,9 @@ class CFileException : public CException
 class CMemoryException : public CException
 {
 };
+class CUserException : public CException
+{
+};
 
 void AfxThrowFileException(int cause, LONG lOsError = -1);
 void AfxThrowMemoryException();
@@ -734,6 +737,7 @@ class CDC : public CObject
         return ::PatBlt(m_hDC, x, y, nWidth, nHeight, dwRop);
     }
     int GetDeviceCaps(int nIndex) const { return ::GetDeviceCaps(m_hDC, nIndex); }
+    BOOL GetTextMetricsA(LPTEXTMETRIC metrics) const { return ::GetTextMetricsA(m_hDC, metrics); }
     int GetClipBox(LPRECT lpRect) const { return ::GetClipBox(m_hDC, lpRect); }
     CGdiObject *SelectStockObject(int nIndex);
 
@@ -741,6 +745,12 @@ class CDC : public CObject
     COLORREF SetBkColor(COLORREF cr) { return ::SetBkColor(m_hDC, cr); }
     int SetBkMode(int nMode) { return ::SetBkMode(m_hDC, nMode); }
     BOOL Rectangle(int x1, int y1, int x2, int y2) { return ::Rectangle(m_hDC, x1, y1, x2, y2); }
+    BOOL RoundRect(LPCRECT bounds, POINT ellipse)
+    {
+        return ::RoundRect(m_hDC, bounds->left, bounds->top, bounds->right, bounds->bottom,
+                           ellipse.x, ellipse.y);
+    }
+    BOOL Polygon(const POINT *points, int count) { return ::Polygon(m_hDC, points, count); }
     BOOL Pie(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4)
     {
         return ::Pie(m_hDC, x1, y1, x2, y2, x3, y3, x4, y4);
@@ -837,6 +847,7 @@ enum AfxSig {
     AfxSig_vM,   // void (MINMAXINFO*)             OnGetMinMaxInfo
     AfxSig_is,   // int  (LPCREATESTRUCT)          OnCreate
     AfxSig_bv,   // BOOL ()                        OnQueryNewPalette/OnQueryEndSession
+    AfxSig_uv,   // UINT ()                        OnGetDlgCode
     AfxSig_bD,   // BOOL (CDC*)                    OnEraseBkgnd
     AfxSig_bWww, // BOOL (CWnd*, UINT, UINT)       OnSetCursor
     AfxSig_hDWw, // HBRUSH (CDC*, CWnd*, UINT)     OnCtlColor
@@ -879,6 +890,16 @@ enum AfxSig {
 #define ON_BN_CLICKED(id, memberFxn)                                                               \
     {WM_COMMAND, BN_CLICKED, (UINT)(id),                                                           \
      (UINT)(id), AfxSig_vv,  (AFX_PMSG)(void(ThisClass::*)(void)) & ThisClass::memberFxn},
+#define ON_EN_SETFOCUS(id, memberFxn)                                                              \
+    {WM_COMMAND, EN_SETFOCUS, (UINT)(id),                                                          \
+     (UINT)(id), AfxSig_vv,   (AFX_PMSG)(void(ThisClass::*)(void)) & ThisClass::memberFxn},
+#define ON_WM_GETDLGCODE()                                                                         \
+    {WM_GETDLGCODE,                                                                                \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     AfxSig_uv,                                                                                    \
+     (AFX_PMSG)(UINT(ThisClass::*)(void)) & ThisClass::OnGetDlgCode},
 
 #define ON_WM_CREATE()                                                                             \
     {WM_CREATE, 0,         0,                                                                      \
@@ -1358,6 +1379,7 @@ class CFrameWnd : public CWnd
     DECLARE_MESSAGE_MAP()
 };
 
+struct MfxDialogState;
 class CDialog : public CWnd
 {
   public:
@@ -1365,6 +1387,9 @@ class CDialog : public CWnd
     explicit CDialog(UINT nIDTemplate, CWnd *pParentWnd = 0);
     explicit CDialog(LPCSTR lpszTemplateName, CWnd *pParentWnd = 0);
     virtual ~CDialog();
+    using CWnd::Create;
+    BOOL Create(UINT templateId, CWnd *parent = nullptr);
+    BOOL DestroyWindow();
     virtual int DoModal();
     virtual BOOL OnInitDialog();
     virtual void OnOK();
@@ -1376,6 +1401,7 @@ class CDialog : public CWnd
     UINT m_nIDTemplate;
     CWnd *m_pParentWnd;
     int m_nModalResult;
+    MfxDialogState *m_mfxDialogState = nullptr;
     DECLARE_MESSAGE_MAP()
 };
 
@@ -1393,6 +1419,7 @@ void AFXAPI DDX_Text(CDataExchange *pDX, int nIDC, CString &value);
 void AFXAPI DDX_Text(CDataExchange *pDX, int nIDC, int &value);
 void AFXAPI DDX_Control(CDataExchange *pDX, int nIDC, CWnd &rControl);
 void AFXAPI DDX_Check(CDataExchange *pDX, int nIDC, int &value);
+void AFXAPI DDV_MinMaxInt(CDataExchange *pDX, int value, int minimum, int maximum);
 
 // common dialogs (real MFC: afxdlgs.h; folded in here — the game gets it via this chain)
 class CFileDialog : public CDialog
@@ -1459,6 +1486,7 @@ class CWinApp : public CWinThread
     virtual int ExitInstance();
     virtual BOOL OnIdle(LONG lCount);
     void AddDocTemplate(CDocTemplate *pTemplate);
+    CDocument *OpenDocumentFile(LPCSTR filename);
     void EnableShellOpen() {}
     void RegisterShellFileTypes(BOOL bCompat = FALSE) {}
     void LoadStdProfileSettings(UINT nMaxMRU = 4) {}

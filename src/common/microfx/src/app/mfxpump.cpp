@@ -339,6 +339,21 @@ static void MfxDebugOracles(void);
 
 extern "C" {
 
+BOOL WaitMessage(void)
+{
+    if (!g_bMfxPlatUp) return FALSE;
+    for (;;) {
+        if (g_mfxQuit) return FALSE;
+        MfxPumpPlatEvents();
+        MSG message;
+        if (PeekMessageA(&message, nullptr, 0, 0, PM_NOREMOVE)) return TRUE;
+        if (MfxNextDueTimer(&message)) {
+            return PostMessageA(message.hwnd, message.message, message.wParam, message.lParam);
+        }
+        MfxPlatDelay(5);
+    }
+}
+
 BOOL GetMessageA(LPMSG pMsg, HWND, UINT, UINT)
 {
     // headless (null backend / before Run): no user input can ever arrive, so a modal wait

@@ -501,6 +501,15 @@ void AFXAPI DDX_Text(CDataExchange *pDX, int nIDC, int &value)
     }
 }
 void AFXAPI DDX_Control(CDataExchange *, int, CWnd &) {}
+void AFXAPI DDV_MinMaxInt(CDataExchange *exchange, int value, int minimum, int maximum)
+{
+    if (exchange->m_bSaveAndValidate && (value < minimum || value > maximum)) {
+        CString message;
+        message.Format("Please enter a value between %d and %d.", minimum, maximum);
+        AfxMessageBox(message, MB_OK);
+        throw new CUserException;
+    }
+}
 void AFXAPI DDX_Check(CDataExchange *, int, int &) {}
 
 // ── the modal loop plumbing ─────────────────────────────────────────────────────────────────────
@@ -515,16 +524,29 @@ static int MfxIsDlgOwned(HWND h, HWND hDlg)
 }
 
 // ── DoModal ─────────────────────────────────────────────────────────────────────────────────────
-int CDialog::DoModal()
+struct MfxDialogState {
+    MfxDlgItem *items[40]{};
+    int count = 0;
+    HFONT font = nullptr, boldFont = nullptr;
+};
+
+BOOL CDialog::Create(UINT templateId, CWnd *parent)
 {
+    if (m_hWnd || m_mfxDialogState) {
+        fprintf(stderr, "microfx: dialog already created\n");
+        return FALSE;
+    }
+    m_nIDTemplate = templateId;
+    m_pParentWnd = parent;
     unsigned nSize = 0;
     const BYTE *pT = MfxFindResourceData(RT_DIALOG_ID, m_nIDTemplate, &nSize);
     if (getenv("YODA_DLGTRACE"))
         fprintf(stderr, "DLGTRACE DoModal id=0x%x tpl=%p size=%u\n", m_nIDTemplate, (void *)pT,
                 nSize);
     if (!pT || nSize < 18) {
+        fprintf(stderr, "microfx: missing or invalid dialog template %u\n", m_nIDTemplate);
         m_nModalResult = IDCANCEL;
-        return IDCANCEL;
+        return FALSE;
     }
 
     // header — classic DLGTEMPLATE or DLGTEMPLATEEX (dlgVer=1, signature=0xFFFF; the Stats
@@ -560,14 +582,23 @@ int CDialog::DoModal()
         p += 2;
     }
     if (hdr.cx <= 0 || hdr.cy <= 0) {
+        fprintf(stderr, "microfx: invalid dialog dimensions for template %u\n", m_nIDTemplate);
         m_nModalResult = IDCANCEL;
-        return IDCANCEL;
+        return FALSE;
     }
 
     // base units from the dialog font (classic MS Sans Serif 8 → 13px strike)
+    m_mfxDialogState = new MfxDialogState;
     HDC hdc = MfxScreenDC();
     HFONT hFont = ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     HFONT hFontBold = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    m_mfxDialogState->font = hFont;
+    m_mfxDialogState->boldFont = hFontBold;
+    if (!hFont || !hFontBold) {
+        fprintf(stderr, "microfx: cannot create dialog fonts\n");
+        DestroyWindow();
+        return FALSE;
+    }
     HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)hFont);
     SIZE szAvg;
     ::GetTextExtentPoint32A(hdc, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 52,
@@ -597,11 +628,15 @@ int CDialog::DoModal()
 
     CWnd *pParent = m_pParentWnd ? m_pParentWnd : AfxGetMainWnd();
     RECT rcDlg = {winX, winY, winX + outerW, winY + outerH};
-    Create(0, 0, WS_VISIBLE, rcDlg, pParent, 0); // the dialog window (this)
+    if (!CWnd::Create(0, 0, WS_VISIBLE, rcDlg, pParent, 0)) {
+        fprintf(stderr, "microfx: cannot create dialog window\n");
+        DestroyWindow();
+        return FALSE;
+    } // the dialog window (this)
 
     // frame item first (drawn under the controls)
-    MfxDlgItem *aItems[40];
-    int nItems = 0;
+    auto &aItems = m_mfxDialogState->items;
+    auto &nItems = m_mfxDialogState->count;
     {
         MfxDlgItem *pFrame = new MfxDlgItem;
         pFrame->m_kind = CK_DLGFRAME;
@@ -695,9 +730,16 @@ int CDialog::DoModal()
     // OnInitDialog done → present the dialog immediately (before the possibly-blocking wait).
     // YODA_DLGSHOT=<path> dumps the composited screen DIB once (YODA_SHOT stalls in modal loops).
     MfxSetDirty();
-    MfxPaintIfDirty();
+    MfxPaintChildren();
     if (const char *pszShot = getenv("YODA_DLGSHOT")) MfxWriteDibBMP(MfxScreenDC(), pszShot);
 
+    return TRUE;
+}
+
+int CDialog::DoModal()
+{
+    if (!Create(m_nIDTemplate, m_pParentWnd)) return IDCANCEL;
+    MfxPaintIfDirty();
     // modal loop over the shared queue (Win32-shaped; headless GetMessageA returns 0 → auto-cancel)
     m_nModalResult = -1;
     g_mfxModalDepth++; // OS arrow + no game WM_SETCURSOR while the dialog is up
@@ -725,17 +767,27 @@ int CDialog::DoModal()
     }
     g_mfxModalDepth--;
 
-    // teardown: destroy controls + frame + dialog, delete C++ objects, free fonts, repaint view
-    for (int i = nItems - 1; i >= 0; i--) {
-        if (MfxIsWnd(aItems[i]->m_hWnd)) ::DestroyWindow(aItems[i]->m_hWnd);
-        delete aItems[i];
-    }
-    if (MfxIsWnd(m_hWnd)) ::DestroyWindow(m_hWnd);
-    ::DeleteObject((HGDIOBJ)hFont);
-    ::DeleteObject((HGDIOBJ)hFontBold);
-    MfxSetDirty();
-    MfxPaintIfDirty(); // full erase+OnDraw NOW (see note at MfxShowMessageBox)
+    DestroyWindow();
+    MfxPaintIfDirty();
     return m_nModalResult;
+}
+
+BOOL CDialog::DestroyWindow()
+{
+    auto *state = m_mfxDialogState;
+    m_mfxDialogState = nullptr;
+    if (state) {
+        for (int i = state->count - 1; i >= 0; --i) {
+            if (MfxIsWnd(state->items[i]->m_hWnd)) ::DestroyWindow(state->items[i]->m_hWnd);
+            delete state->items[i];
+        }
+        ::DeleteObject(state->font);
+        ::DeleteObject(state->boldFont);
+        delete state;
+    }
+    const BOOL destroyed = m_hWnd ? CWnd::DestroyWindow() : FALSE;
+    MfxSetDirty();
+    return destroyed;
 }
 
 // ── CFileDialog::DoModal (H4 M5 tail, docs/phase-h4-sdl.md) ─────────────────────────────────────

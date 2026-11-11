@@ -66,6 +66,21 @@ typedef DWORD COLORREF;
 #define NULL 0
 #endif
 #define VOID void
+#define PM_NOREMOVE 0x0000
+#define PM_REMOVE 0x0001
+#define WM_GETDLGCODE 0x0087
+#define DLGC_WANTARROWS 0x0001
+#define EN_SETFOCUS 0x0100
+#define VK_SELECT 0x29
+#define CTLCOLOR_MSGBOX 0
+#define CTLCOLOR_LISTBOX 2
+#define CTLCOLOR_BTN 3
+#define CTLCOLOR_DLG 4
+#define CTLCOLOR_SCROLLBAR 5
+#define CTLCOLOR_STATIC 6
+#define SM_CXBORDER 5
+#define SM_CYBORDER 6
+#define SW_SHOWNOACTIVATE 4
 
 // ── handles: distinct opaque struct pointers (backed by microfx/src structs) ────────────────
 #define MFX_DECLARE_HANDLE(name)                                                                   \
@@ -544,6 +559,9 @@ LRESULT SendMessageA(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 BOOL PostMessageA(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #define PostMessage PostMessageA
 BOOL GetMessageA(LPMSG lpMsg, HWND hWnd, UINT wMsgFilterMin, UINT wMsgFilterMax);
+#define PeekMessage PeekMessageA
+BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maximum, UINT flags);
+BOOL WaitMessage(void);
 #define GetMessage GetMessageA
 BOOL TranslateMessage(const MSG *lpMsg);
 LRESULT DispatchMessageA(const MSG *lpMsg);

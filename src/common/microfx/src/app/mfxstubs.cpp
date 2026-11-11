@@ -349,7 +349,7 @@ CDialog::CDialog(LPCSTR, CWnd *pParentWnd)
     : m_nIDTemplate(0), m_pParentWnd(pParentWnd), m_nModalResult(IDCANCEL)
 {
 }
-CDialog::~CDialog() {}
+CDialog::~CDialog() { DestroyWindow(); }
 // CDialog::DoModal is REAL as of M5 (app/mfxdlg.cpp: parse RT_DIALOG, create controls, modal loop).
 BOOL CDialog::OnInitDialog()
 {
@@ -358,15 +358,19 @@ BOOL CDialog::OnInitDialog()
 }
 void CDialog::OnOK()
 {
-    UpdateData(TRUE);
-    EndDialog(IDOK);
+    if (UpdateData(TRUE)) EndDialog(IDOK);
 }
 void CDialog::OnCancel() { EndDialog(IDCANCEL); }
 void CDialog::DoDataExchange(CDataExchange *) {}
 BOOL CDialog::UpdateData(BOOL bSaveAndValidate)
 {
     CDataExchange dx(this, bSaveAndValidate);
-    DoDataExchange(&dx);
+    try {
+        DoDataExchange(&dx);
+    } catch (CUserException *error) {
+        delete error;
+        return FALSE;
+    }
     return TRUE;
 }
 void CDialog::EndDialog(int nResult) { m_nModalResult = nResult; }
@@ -448,6 +452,27 @@ int CWinApp::ExitInstance()
 }
 BOOL CWinApp::OnIdle(LONG) { return FALSE; }
 void CWinApp::AddDocTemplate(CDocTemplate *pTemplate) { m_pDocTemplate = pTemplate; }
+CDocument *CWinApp::OpenDocumentFile(LPCSTR filename)
+{
+    if (!filename || !*filename) {
+        fprintf(stderr,
+                "microfx: OpenDocumentFile requires a filename; use OnFileNew for new documents\n");
+        return nullptr;
+    }
+    if (!m_pDocTemplate) {
+        fprintf(stderr, "microfx: OpenDocumentFile requires a document template\n");
+        return nullptr;
+    }
+    if (!m_pDocTemplate->m_pDoc) OnFileNew();
+    CDocument *document = m_pDocTemplate->m_pDoc;
+    if (!document) {
+        fprintf(stderr, "microfx: document factory did not create an object\n");
+        return nullptr;
+    }
+    if (!document->OnOpenDocument(filename)) return nullptr;
+    document->SetPathName(filename);
+    return document;
+}
 HCURSOR CWinApp::LoadCursor(UINT nID) const
 {
     return ::LoadCursorA(AfxGetResourceHandle(), MAKEINTRESOURCE(nID));
@@ -646,7 +671,11 @@ END_MESSAGE_MAP()
 // ── Win32 C stubs (replaced by src/gdi + src/app implementations at M1/M2) ───────────────────
 extern "C" {
 
-int GetSystemMetrics(int) { return 0; }
+int GetSystemMetrics(int index)
+{
+    if (index == SM_CXBORDER || index == SM_CYBORDER) return 1;
+    return 0;
+}
 // GetSysColor is REAL as of M4 — gdi/mfxgdi.cpp (Win95 scheme; feeds sysPalette[1..3]).
 // LoadCursorA/LoadIconA/LoadBitmapA are REAL as of M4 — res/mfxres.cpp (embedded .res).
 // SetCursor is REAL as of M4 — mfxwnd.cpp (stores the current cursor; the pump applies it).

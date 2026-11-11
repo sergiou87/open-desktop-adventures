@@ -134,6 +134,7 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
         void (CWnd::*vM)(MINMAXINFO *);
         int (CWnd::*is)(LPCREATESTRUCT);
         BOOL (CWnd::*bv)();
+        UINT (CWnd::*uv)();
         BOOL (CWnd::*bD)(CDC *);
         BOOL (CWnd::*bWww)(CWnd *, UINT, UINT);
         HBRUSH (CWnd::*hDWw)(CDC *, CWnd *, UINT);
@@ -141,6 +142,7 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
     m.pfn = pE->pfn;
     switch (pE->nSig) {
     case AfxSig_vv: (pWnd->*m.vv)(); return 0;
+    case AfxSig_uv: return (pWnd->*m.uv)();
     case AfxSig_vw: (pWnd->*m.vw)((UINT)wParam); return 0;           // WM_TIMER / cmd range
     case AfxSig_vwl: (pWnd->*m.vwl)((UINT)wParam, lParam); return 0; // WM_SYSCOMMAND
     case AfxSig_vwww:
@@ -298,6 +300,37 @@ LRESULT MfxSendMsg(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 static MSG g_aPosted[64];
 static int g_nPostedHead = 0, g_nPostedCount = 0;
+
+extern "C" BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maximum, UINT flags)
+{
+    if (!message) {
+        fprintf(stderr, "microfx: PeekMessage requires an output message\n");
+        return FALSE;
+    }
+    for (int i = 0; i < g_nPostedCount; ++i) {
+        const auto &candidate = g_aPosted[(g_nPostedHead + i) % 64];
+        if (candidate.message != WM_QUIT) {
+            bool matchesWindow = !window;
+            if (window == reinterpret_cast<HWND>(-1)) {
+                matchesWindow = !candidate.hwnd;
+            } else {
+                for (HWND owner = candidate.hwnd; owner && !matchesWindow; owner = owner->hParent)
+                    matchesWindow = owner == window;
+            }
+            if (!matchesWindow || ((minimum || maximum) &&
+                                   (candidate.message < minimum || candidate.message > maximum)))
+                continue;
+        }
+        *message = candidate;
+        if (flags & PM_REMOVE) {
+            for (int j = i; j + 1 < g_nPostedCount; ++j)
+                g_aPosted[(g_nPostedHead + j) % 64] = g_aPosted[(g_nPostedHead + j + 1) % 64];
+            --g_nPostedCount;
+        }
+        return TRUE;
+    }
+    return FALSE;
+}
 
 int MfxGetPostedMsg(MSG *pMsg)
 {
