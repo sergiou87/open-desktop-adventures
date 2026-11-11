@@ -4,8 +4,8 @@
 #include "MAINFRM.H"
 #include "RUNTIME.H"
 
-#define FRAME_CLIENT_WIDTH   509
-#define FRAME_CLIENT_HEIGHT  314
+#define FRAME_CLIENT_WIDTH 509
+#define FRAME_CLIENT_HEIGHT 314
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 
@@ -28,14 +28,11 @@ END_MESSAGE_MAP()
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 
-CMainFrame::CMainFrame()
-{
-    m_nSavedMode = -1;
-}
+CMainFrame::CMainFrame() { m_nSavedMode = -1; }
 
 CMainFrame::~CMainFrame()
 {
-    CDC* pDC = GetDC();
+    CDC *pDC = GetDC();
     pDC->RealizePalette();
     ReleaseDC(pDC);
 }
@@ -59,20 +56,18 @@ void CMainFrame::OnSysCommand(UINT commandId, LPARAM lParam)
         else
             CFrameWnd::OnSysCommand(commandId, lParam);
         break;
-    default:
-        CFrameWnd::OnSysCommand(commandId, lParam);
-        break;
+    default: CFrameWnd::OnSysCommand(commandId, lParam); break;
     }
 }
 
-BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
+BOOL CMainFrame::PreCreateWindow(CREATESTRUCT &cs)
 {
     int windowWidth, windowHeight, screenCenterX;
     RECT windowRect;
     BOOL canCreate = CFrameWnd::PreCreateWindow(cs);
     windowWidth = FRAME_CLIENT_WIDTH + GetSystemMetrics(SM_CXDLGFRAME) * 2;
-    windowHeight = FRAME_CLIENT_HEIGHT + GetSystemMetrics(SM_CYDLGFRAME) * 2
-       + GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYMENU);
+    windowHeight = FRAME_CLIENT_HEIGHT + GetSystemMetrics(SM_CYDLGFRAME) * 2 +
+                   GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYMENU);
     windowRect.right = windowWidth;
     windowRect.bottom = windowHeight;
     windowRect.left = windowRect.top = 0;
@@ -98,25 +93,20 @@ void CMainFrame::OnGetMinMaxInfo(MINMAXINFO *pMinMaxInfo)
     pMinMaxInfo->ptMaxTrackSize.y = pMinMaxInfo->ptMaxSize.y;
 }
 
-void CMainFrame::OnSize(UINT nType, int cx, int cy)
-{
-    CFrameWnd::OnSize(nType, cx, cy);
-}
+void CMainFrame::OnSize(UINT nType, int cx, int cy) { CFrameWnd::OnSize(nType, cx, cy); }
 
 int CMainFrame::OnCreate(LPCREATESTRUCT pCreateInfo)
 {
-    if (CFrameWnd::OnCreate(pCreateInfo) == -1)
-        return -1;
+    if (CFrameWnd::OnCreate(pCreateInfo) == -1) return -1;
     return 0;
 }
 
-BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT pCreateInfo, CCreateContext* pContext)
+BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT pCreateInfo, CCreateContext *pContext)
 {
-    CDeskcppDoc* pDoc = (CDeskcppDoc*)GetActiveDocument();
+    CDeskcppDoc *pDoc = (CDeskcppDoc *)GetActiveDocument();
     if (pDoc != NULL) {
-        CDC* pDC = GetDC();
-        m_pOldPalette = pDC->SelectPalette(
-            pDoc->palette, FALSE);
+        CDC *pDC = GetDC();
+        m_pOldPalette = pDC->SelectPalette(pDoc->palette, FALSE);
         pDC->RealizePalette();
         pDC->SelectPalette(m_pOldPalette, FALSE);
         ReleaseDC(pDC);
@@ -124,13 +114,12 @@ BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT pCreateInfo, CCreateContext* pCon
     return CFrameWnd::OnCreateClient(pCreateInfo, pContext);
 }
 
-void CMainFrame::OnPaletteChanged(CWnd* pFocusWnd)
+void CMainFrame::OnPaletteChanged(CWnd *pFocusWnd)
 {
-    CDeskcppDoc* pDoc = (CDeskcppDoc*)GetActiveDocument();
-    if (pDoc == NULL)
-        return;
-    CDC* pDC = GetDC();
-    CPalette* pOldPalette;
+    CDeskcppDoc *pDoc = (CDeskcppDoc *)GetActiveDocument();
+    if (pDoc == NULL) return;
+    CDC *pDC = GetDC();
+    CPalette *pOldPalette;
     if (pFocusWnd != this)
         pOldPalette = pDC->SelectPalette(pDoc->palette, TRUE);
     else
@@ -140,13 +129,13 @@ void CMainFrame::OnPaletteChanged(CWnd* pFocusWnd)
     ReleaseDC(pDC);
 }
 
-void CMainFrame::OnPaletteIsChanging(CWnd* pRealizeWnd)
+void CMainFrame::OnPaletteIsChanging(CWnd *pRealizeWnd)
 {
     Default();
-    CDeskcppDoc* pDoc = (CDeskcppDoc*)GetActiveDocument();
+    CDeskcppDoc *pDoc = (CDeskcppDoc *)GetActiveDocument();
     if (pDoc != NULL) {
-        CDC* pDC = GetDC();
-        CPalette* pOldPalette;
+        CDC *pDC = GetDC();
+        CPalette *pOldPalette;
         if (pRealizeWnd != this)
             pOldPalette = pDC->SelectPalette(pDoc->palette, TRUE);
         else
@@ -159,28 +148,24 @@ void CMainFrame::OnPaletteIsChanging(CWnd* pRealizeWnd)
 
 BOOL CMainFrame::OnQueryNewPalette()
 {
-    CDeskcppDoc* pDoc = (CDeskcppDoc*)GetActiveDocument();
-    if (pDoc == NULL)
-        return FALSE;
-    CDC* pDC = GetDC();
-    CPalette* pOldPalette = pDC->SelectPalette(
-        pDoc->palette, FALSE);
+    CDeskcppDoc *pDoc = (CDeskcppDoc *)GetActiveDocument();
+    if (pDoc == NULL) return FALSE;
+    CDC *pDC = GetDC();
+    CPalette *pOldPalette = pDC->SelectPalette(pDoc->palette, FALSE);
     pDC->RealizePalette();
     pDC->SelectPalette(pOldPalette, FALSE);
     ReleaseDC(pDC);
     return TRUE;
 }
 
-void CMainFrame::OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized)
+void CMainFrame::OnActivate(UINT nState, CWnd *pWndOther, BOOL bMinimized)
 {
     CDeskcppView *pView = (CDeskcppView *)GetActiveView();
 
     if (nState == WA_INACTIVE) {
         if (pView != NULL) {
             switch (pView->m_pState->mode) {
-            default:
-                m_nSavedMode = -1;
-                break;
+            default: m_nSavedMode = -1; break;
             case GAME_MODE_SUSPENDED:
             case GAME_MODE_SCRIPT:
             case GAME_MODE_WALKING:
@@ -206,9 +191,7 @@ void CMainFrame::OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized)
                 break;
             }
         }
-    } else if (pView != NULL
-            && pView->m_pState->mode == GAME_MODE_SUSPENDED
-            && m_nSavedMode >= 0) {
+    } else if (pView != NULL && pView->m_pState->mode == GAME_MODE_SUSPENDED && m_nSavedMode >= 0) {
         pView->m_pState->mode = m_nSavedMode;
     }
 
@@ -229,14 +212,13 @@ void CMainFrame::OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized)
 
 void CMainFrame::OnShowWindow(BOOL bShow, UINT nStatus)
 {
-    if (nStatus == 0)
-        CenterWindow();
+    if (nStatus == 0) CenterWindow();
     Default();
 }
 
 BOOL CMainFrame::OnQueryEndSession()
 {
-    CView* pView = GetActiveView();
+    CView *pView = GetActiveView();
     if (((CDeskcppView *)pView)->m_pState->mode != GAME_MODE_FATAL_ERROR)
         ((CDeskcppView *)pView)->confirmQuit();
     // Original handler vetoes shutdown even after the quit prompt.

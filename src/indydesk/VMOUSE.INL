@@ -6,10 +6,10 @@
 
 #define ZONE_ID_NO_VICTORY_RESUME 0x152
 
-#define TILE_ID_BAMBOO_POLE  0x213
-#define TILE_ID_PLANK        0x285
-#define TILE_ID_TREE_BRANCH  0x43F
-#define TILE_ID_PADDLE       0x433
+#define TILE_ID_BAMBOO_POLE 0x213
+#define TILE_ID_PLANK 0x285
+#define TILE_ID_TREE_BRANCH 0x43F
+#define TILE_ID_PADDLE 0x433
 
 #define LB_STATE (this->m_pState)
 #define LB_CELL (LB_STATE->worldCells[row][column])
@@ -17,8 +17,7 @@
 void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
 {
     this->invDn = 0;
-    if (this->inMov != 0)
-        return;
+    if (this->inMov != 0) return;
 
     if (flags & MK_SHIFT)
         this->shift = 1;
@@ -26,9 +25,7 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
         this->shift = 0;
 
     switch (LB_STATE->mode) {
-    case GAME_MODE_WALKING:
-        LB_STATE->mode = GAME_MODE_IDLE;
-        break;
+    case GAME_MODE_WALKING: LB_STATE->mode = GAME_MODE_IDLE; break;
 
     case GAME_MODE_IDLE: {
         RECT area;
@@ -40,16 +37,13 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
         area.bottom = LB_STATE->playRect.bottom + 12;
         // Unused panel-bounds snapshot retained from the original.
         inventory = LB_STATE->scrollRc;
-        if (::PtInRect(&LB_STATE->scrollRc, point))
-            break;
+        if (::PtInRect(&LB_STATE->scrollRc, point)) break;
         if (::PtInRect(&LB_STATE->itemsBox, point)) {
             this->invDn = 1;
             break;
         }
-        if (!::PtInRect(&area, point))
-            break;
-        if (this->inMov != 0)
-            break;
+        if (!::PtInRect(&area, point)) break;
+        if (this->inMov != 0) break;
         int y = LB_STATE->viewport.top - LB_STATE->playRect.top + point.y;
         int x = LB_STATE->viewport.left - LB_STATE->playRect.left + point.x;
         // These already include viewport pixels; the original scales again.
@@ -65,10 +59,8 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
     case GAME_MODE_SCREEN:
         switch (LB_STATE->transition) {
         case SCREEN_KIND_VICTORY:
-            if (this->nStep <= 50)
-                break;
-            if (LB_STATE->findZone(LB_STATE->savedZone) == ZONE_ID_NO_VICTORY_RESUME)
-                break;
+            if (this->nStep <= 50) break;
+            if (LB_STATE->findZone(LB_STATE->savedZone) == ZONE_ID_NO_VICTORY_RESUME) break;
             LB_STATE->activeZone = LB_STATE->savedZone;
             LB_STATE->actorX = LB_STATE->savedX;
             LB_STATE->actorY = LB_STATE->savedY;
@@ -92,8 +84,7 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
             else
                 y = (row + 1) * MAP_CELL_SIZE;
 
-            if (column >= 0 && row >= 0 &&
-                column <= WORLD_GRID_LAST && row <= WORLD_GRID_LAST) {
+            if (column >= 0 && row >= 0 && column <= WORLD_GRID_LAST && row <= WORLD_GRID_LAST) {
                 if (LB_CELL.visited == 0) {
                     LB_STATE->activeZone = this->pZone;
                     this->mapOn = 0;
@@ -119,11 +110,9 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
                     return;
 
                 case ZONE_TYPE_EMPTY:
-                    if (this->mapGo == 1 &&
-                        ((InventoryEntry *)LB_STATE->inventory[0])->tile ==
-                            (Tile *)LB_STATE->resources[TILE_ID_MAP]) {
-                        Zone *zone =
-                            (Zone *)LB_STATE->zones[LB_CELL.zoneId];
+                    if (this->mapGo == 1 && ((InventoryEntry *)LB_STATE->inventory[0])->tile ==
+                                                (Tile *)LB_STATE->resources[TILE_ID_MAP]) {
+                        Zone *zone = (Zone *)LB_STATE->zones[LB_CELL.zoneId];
                         int count = zone->objects.GetSize();
 
                         if (count > 0) {
@@ -354,26 +343,20 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
         area.bottom = LB_STATE->playRect.bottom + 12;
         // Unused panel-bounds snapshot retained from the original.
         inventory = LB_STATE->scrollRc;
-        if (::PtInRect(&LB_STATE->scrollRc, point))
-            return;
+        if (::PtInRect(&LB_STATE->scrollRc, point)) return;
         if (::PtInRect(&LB_STATE->itemsBox, point)) {
-            if (this->invDn == 0)
-                break;
+            if (this->invDn == 0) break;
             this->invDn = 0;
 
             int index = point.y - LB_STATE->itemsBox.top;
             int position = this->m_pScrollBar->m_position;
-            if (position < 0)
-                position = 0;
+            if (position < 0) position = 0;
             index /= TILE_PIXEL_SIZE;
             index += position;
-            if (!(LB_STATE->inventory.GetSize() > index))
-                break;
-            if (this->m_bBusy != 0)
-                break;
+            if (!(LB_STATE->inventory.GetSize() > index)) break;
+            if (this->m_bBusy != 0) break;
 
-            Tile *tile =
-                ((InventoryEntry *)LB_STATE->inventory[index])->tile;
+            Tile *tile = ((InventoryEntry *)LB_STATE->inventory[index])->tile;
             if (tile->flags == TILE_FLAGS_LOCATOR_ITEM) {
                 if (this->bDrag == 1) {
                     this->bDrag = 0;
@@ -405,8 +388,7 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
             break;
         }
         if (::PtInRect(&area, point)) {
-            if (this->inMov == 0)
-                LB_STATE->mode = GAME_MODE_IDLE;
+            if (this->inMov == 0) LB_STATE->mode = GAME_MODE_IDLE;
             this->steer = 0;
             break;
         }
@@ -421,8 +403,7 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
     }
 
     case GAME_MODE_WALKING:
-        if (this->inMov == 0)
-            LB_STATE->mode = GAME_MODE_IDLE;
+        if (this->inMov == 0) LB_STATE->mode = GAME_MODE_IDLE;
         this->steer = 0;
         break;
 
@@ -449,23 +430,19 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                 int count = LB_STATE->animations.GetSize();
                 found = FALSE;
                 for (int i = 0; i < count; i++) {
-                    ActorAnimation *animation =
-                        (ActorAnimation *)LB_STATE->animations[i];
+                    ActorAnimation *animation = (ActorAnimation *)LB_STATE->animations[i];
                     if (animation != NULL) {
                         int resource = animation->slots[7];
-                        if (resource >= 0 &&
-                            this->pDrag == (Tile *)LB_STATE->resources[resource]) {
+                        if (resource >= 0 && this->pDrag == (Tile *)LB_STATE->resources[resource]) {
                             same = FALSE;
-                            if (LB_STATE->animation == animation)
-                                same = TRUE;
+                            if (LB_STATE->animation == animation) same = TRUE;
                             LB_STATE->animation = animation;
                             LB_STATE->weaponCode = i + 8;
                             found++;
                             this->pDrag = NULL;
                             this->steer = 0;
                             this->drawInformation(NULL);
-                            if (!same)
-                                this->playSound(SOUND_ID_ITEM_USE);
+                            if (!same) this->playSound(SOUND_ID_ITEM_USE);
                             break;
                         }
                     }
@@ -491,18 +468,10 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                     }
                     int amount;
                     switch (LB_STATE->findTile(this->pDrag)) {
-                    case TILE_ID_YERBA_BUENA:
-                        amount = 50;
-                        break;
-                    case TILE_ID_FIRST_AID_KIT:
-                        amount = 75;
-                        break;
-                    case TILE_ID_BANANAS:
-                        amount = 25;
-                        break;
-                    default:
-                        amount = 0;
-                        break;
+                    case TILE_ID_YERBA_BUENA: amount = 50; break;
+                    case TILE_ID_FIRST_AID_KIT: amount = 75; break;
+                    case TILE_ID_BANANAS: amount = 25; break;
+                    default: amount = 0; break;
                     }
                     this->adjustStatus(amount);
                     this->playSound(SOUND_ID_ITEM_USE);
@@ -520,7 +489,8 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                     return;
                 }
             } else {
-                this->redrawCell(LB_STATE->actorX / TILE_PIXEL_SIZE, LB_STATE->actorY / TILE_PIXEL_SIZE);
+                this->redrawCell(LB_STATE->actorX / TILE_PIXEL_SIZE,
+                                 LB_STATE->actorY / TILE_PIXEL_SIZE);
                 this->present(NULL);
                 this->steer = 0;
             }
@@ -536,17 +506,15 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
             this->objDn = 0;
             int x = (LB_STATE->viewport.left - LB_STATE->playRect.left + point.x) / TILE_PIXEL_SIZE;
             int y = (LB_STATE->viewport.top - LB_STATE->playRect.top + point.y) / TILE_PIXEL_SIZE;
-            if (x == this->itemX && this->itemY == y &&
-                this->pickupTileId >= 0) {
-                this->activateTile(
-                    (Tile *)LB_STATE->resources[this->pickupTileId]);
+            if (x == this->itemX && this->itemY == y && this->pickupTileId >= 0) {
+                this->activateTile((Tile *)LB_STATE->resources[this->pickupTileId]);
                 if (LB_STATE->worldCells[LB_STATE->row][LB_STATE->column].rewardTileId >= 0 &&
-                    LB_STATE->worldCells[LB_STATE->row][LB_STATE->column].rewardTileId == this->pickupTileId)
+                    LB_STATE->worldCells[LB_STATE->row][LB_STATE->column].rewardTileId ==
+                        this->pickupTileId)
                     LB_STATE->worldCells[LB_STATE->row][LB_STATE->column].rewardComplete = 1;
                 if (this->pickupHotspot != NULL) {
                     this->pickupHotspot->enabled = 0;
-                    LB_STATE->activeZone->setCell(
-                        this->itemX, this->itemY, 1, -1);
+                    LB_STATE->activeZone->setCell(this->itemX, this->itemY, 1, -1);
                 }
                 this->drawCell(x, y, -1);
                 this->present(NULL);
@@ -568,8 +536,7 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
 {
     ::SetCursor(NULL);
     CDC *dc = GetDC();
-    if (dc == NULL)
-        return;
+    if (dc == NULL) return;
     CPalette *oldPalette = dc->SelectPalette(this->m_pState->palette, FALSE);
 
     CBitmap *bitmap;
@@ -577,58 +544,57 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
     CDC memDC;
     BOOL created = memDC.CreateCompatibleDC(NULL);
     // Original failure paths leave the acquired DC/palette cleanup incomplete.
-    if (!created)
-        return;
+    if (!created) return;
 
-    TRY {
-        bitmap = new CBitmap;
-    } CATCH_ALL(e) {
+    TRY { bitmap = new CBitmap; }
+    CATCH_ALL(e)
+    {
         AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
         AfxAbort();
-    } END_CATCH_ALL
+    }
+    END_CATCH_ALL
 
     if (!bitmap->Attach(::CreateBitmap(TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, 1,
-            bitsPixel = memDC.GetDeviceCaps(BITSPIXEL), NULL)))
+                                       bitsPixel = memDC.GetDeviceCaps(BITSPIXEL), NULL)))
         return;
-    if (bitsPixel != 1 && bitsPixel != 4 && bitsPixel != 8 &&
-        bitsPixel != 16 && bitsPixel != 24 && bitsPixel != 32)
+    if (bitsPixel != 1 && bitsPixel != 4 && bitsPixel != 8 && bitsPixel != 16 && bitsPixel != 24 &&
+        bitsPixel != 32)
         TRACE1("prepareDragImage: unusual display depth %d\n", bitsPixel);
     CBitmap *oldBitmap = memDC.SelectObject(bitmap);
 
-    if (this->m_nDragX >= 0 && this->m_nDragY >= 0 &&
-        this->m_nDragX < 0x1FD && this->m_nDragY < 0x13A) {
-        bitmap->SetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
-            this->pBack);
+    if (this->m_nDragX >= 0 && this->m_nDragY >= 0 && this->m_nDragX < 0x1FD &&
+        this->m_nDragY < 0x13A) {
+        bitmap->SetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG, this->pBack);
         ::BitBlt(dc->m_hDC, this->m_nDragX, this->m_nDragY, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-            memDC.m_hDC, 0, 0, SRCCOPY);
+                 memDC.m_hDC, 0, 0, SRCCOPY);
     }
     this->m_nDragX = this->m_mouse.x - TILE_PIXEL_SIZE / 2;
     this->m_nDragY = this->m_mouse.y - TILE_PIXEL_SIZE / 2;
 
     if (restoreOnly == 0 && this->pDrag != NULL) {
         int left = this->m_mouse.x - TILE_PIXEL_SIZE / 2;
-        if (left < 0)
-            left = 0;
+        if (left < 0) left = 0;
         int top = this->m_mouse.y - TILE_PIXEL_SIZE / 2;
-        if (top < 0)
-            top = 0;
-        if (this->m_nDragX >= 0 && this->m_nDragY >= 0 &&
-            this->m_nDragX < 0x1FD && this->m_nDragY < 0x13A) {
+        if (top < 0) top = 0;
+        if (this->m_nDragX >= 0 && this->m_nDragY >= 0 && this->m_nDragX < 0x1FD &&
+            this->m_nDragY < 0x13A) {
             if (bitsPixel <= 8) {
                 this->pIcon->setColors(0, DIB_COLOR_COUNT, this->m_pState->colors);
-                ::BitBlt(memDC.m_hDC, 0, 0, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, dc->m_hDC, left, top, SRCCOPY);
+                ::BitBlt(memDC.m_hDC, 0, 0, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, dc->m_hDC, left, top,
+                         SRCCOPY);
                 bitmap->GetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
-                    this->pIcon->dibPixels());
+                                      this->pIcon->dibPixels());
                 int size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
                 _fmemcpy(this->pBack, this->pIcon->dibPixels(), size);
-                this->pIcon->copyTransparent(
-                    this->pDrag->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, 0, 0, 0);
+                this->pIcon->copyTransparent(this->pDrag->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                             0, 0, 0);
                 bitmap->SetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
-                    this->pIcon->dibPixels());
+                                      this->pIcon->dibPixels());
             } else if (this->pScrn != NULL) {
-                ::BitBlt(memDC.m_hDC, 0, 0, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, dc->m_hDC, left, top, SRCCOPY);
+                ::BitBlt(memDC.m_hDC, 0, 0, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, dc->m_hDC, left, top,
+                         SRCCOPY);
                 bitmap->GetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG,
-                    this->pScrn);
+                                      this->pScrn);
                 int size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
                 _fmemcpy(this->pBack, this->pScrn, size);
                 int index = 0;
@@ -637,15 +603,15 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
                         BYTE color = this->pDrag->pixels[index++];
                         if (color != 0) {
                             PALETTEENTRY entry;
-                            ::GetPaletteEntries((HPALETTE)this->m_pState->palette->m_hObject,
-                                color, 1, &entry);
-                            memDC.SetPixel(x, y,
-                                RGB(entry.peRed, entry.peGreen, entry.peBlue));
+                            ::GetPaletteEntries((HPALETTE)this->m_pState->palette->m_hObject, color,
+                                                1, &entry);
+                            memDC.SetPixel(x, y, RGB(entry.peRed, entry.peGreen, entry.peBlue));
                         }
                     }
                 }
             }
-            ::BitBlt(dc->m_hDC, left, top, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, memDC.m_hDC, 0, 0, SRCCOPY);
+            ::BitBlt(dc->m_hDC, left, top, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, memDC.m_hDC, 0, 0,
+                     SRCCOPY);
         }
     }
 
@@ -666,21 +632,16 @@ BOOL CDeskcppView::OnSetCursor(CWnd *window, UINT hitTest, UINT message)
         return TRUE;
     }
 
-    if ((hitTest == HTNOWHERE || hitTest == (UINT)HTERROR) &&
-        this->bDrag != 0)
-        return FALSE;
+    if ((hitTest == HTNOWHERE || hitTest == (UINT)HTERROR) && this->bDrag != 0) return FALSE;
 
-    if (this->m_pState->actorGuard != 0 ||
-        this->mapOn != 0 ||
-        this->m_pState->mode == GAME_MODE_DIALOG ||
-        this->m_pState->mode == GAME_MODE_SCREEN) {
+    if (this->m_pState->actorGuard != 0 || this->mapOn != 0 ||
+        this->m_pState->mode == GAME_MODE_DIALOG || this->m_pState->mode == GAME_MODE_SCREEN) {
         ::SetCursor(this->m_hCursors[CURSOR_ARROW]);
     } else if (this->m_pState->mode == GAME_MODE_PICKUP) {
         ::SetCursor(this->m_hCursors[CURSOR_PICKUP]);
     } else if (this->m_pState->mode == GAME_MODE_ZONE_TRANSITION) {
         ::SetCursor(NULL);
-    } else if (hitTest != HTCLIENT &&
-        this->steer == 0) {
+    } else if (hitTest != HTCLIENT && this->steer == 0) {
         if (this->bDrag == 1) {
             this->bDrag = 0;
             this->prepareDragImage(0);
@@ -688,12 +649,10 @@ BOOL CDeskcppView::OnSetCursor(CWnd *window, UINT hitTest, UINT message)
             this->iDrag = -1;
             this->drawInformation(NULL);
             ::SetCursor(this->m_hCursors[CURSOR_ARROW]);
-            if (this->m_pState->mode == GAME_MODE_DRAGGING)
-                this->m_pState->mode = GAME_MODE_IDLE;
+            if (this->m_pState->mode == GAME_MODE_DRAGGING) this->m_pState->mode = GAME_MODE_IDLE;
         }
     } else if (this->bDrag == 1) {
-        if ((((POINT &)this->m_mouse).x > 472 &&
-             ((POINT &)this->m_mouse).y < 240) ||
+        if ((((POINT &)this->m_mouse).x > 472 && ((POINT &)this->m_mouse).y < 240) ||
             ((POINT &)this->m_mouse).y < 14) {
             this->bDrag = 0;
             this->prepareDragImage(0);
@@ -701,15 +660,14 @@ BOOL CDeskcppView::OnSetCursor(CWnd *window, UINT hitTest, UINT message)
             this->iDrag = -1;
             this->drawInformation(NULL);
             ::SetCursor(this->m_hCursors[CURSOR_ARROW]);
-            if (this->m_pState->mode == GAME_MODE_DRAGGING)
-                this->m_pState->mode = GAME_MODE_IDLE;
+            if (this->m_pState->mode == GAME_MODE_DRAGGING) this->m_pState->mode = GAME_MODE_IDLE;
             return TRUE;
         } else {
             this->prepareDragImage(0);
             goto hideCursor;
         }
     } else if (this->kbCtl == 1) {
-hideCursor:
+    hideCursor:
         ::SetCursor(NULL);
     } else {
         bounds.left = this->m_pState->playRect.left - 12;
@@ -717,56 +675,38 @@ hideCursor:
         bounds.top = this->m_pState->playRect.top - 12;
         bounds.bottom = this->m_pState->playRect.bottom + 12;
 
-        if (!::PtInRect(&bounds, ((POINT &)this->m_mouse)) &&
-            this->steer == 0) {
-            if (this->bDrag == 1)
-                this->prepareDragImage(1);
+        if (!::PtInRect(&bounds, ((POINT &)this->m_mouse)) && this->steer == 0) {
+            if (this->bDrag == 1) this->prepareDragImage(1);
             ::SetCursor(this->m_hCursors[CURSOR_ARROW]);
         } else {
-            if (this->moveX == -1 &&
-                this->moveY == -1)
+            if (this->moveX == -1 && this->moveY == -1)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_NORTHWEST]);
-            else if (this->moveX == -1 &&
-                this->moveY == 0)
+            else if (this->moveX == -1 && this->moveY == 0)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_WEST]);
-            else if (this->moveX == -1 &&
-                this->moveY == 1)
+            else if (this->moveX == -1 && this->moveY == 1)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_SOUTHWEST]);
-            else if (this->moveX == 0 &&
-                this->moveY == -1)
+            else if (this->moveX == 0 && this->moveY == -1)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_NORTH]);
-            else if (this->moveX == 0 &&
-                this->moveY == 1)
+            else if (this->moveX == 0 && this->moveY == 1)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_SOUTH]);
-            else if (this->moveX == 1 &&
-                this->moveY == -1)
+            else if (this->moveX == 1 && this->moveY == -1)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_NORTHEAST]);
-            else if (this->moveX == 1 &&
-                this->moveY == 1)
+            else if (this->moveX == 1 && this->moveY == 1)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_SOUTHEAST]);
-            else if (this->moveX == 1 &&
-                this->moveY == 0)
+            else if (this->moveX == 1 && this->moveY == 0)
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_EAST]);
             else
                 ::SetCursor(this->m_hCursors[CURSOR_MOVE_NEUTRAL]);
 
             if (this->m_pState->actorAnim != NULL) {
                 if (this->m_pState->mode == GAME_MODE_WALKING) {
-                    this->m_pState->heroFrame = (Tile *)
-                        this->m_pState->actorAnim
-                        ->selectDirectionFrame(
-                            this->moveX,
-                            this->moveY,
-                            &this->m_pState->resources,
-                            this->walkF);
+                    this->m_pState->heroFrame =
+                        (Tile *)this->m_pState->actorAnim->selectDirectionFrame(
+                            this->moveX, this->moveY, &this->m_pState->resources, this->walkF);
                     return TRUE;
                 } else {
-                    this->m_pState->heroFrame = (Tile *)
-                        this->m_pState->actorAnim
-                        ->selectBaseFrame(
-                            this->moveX,
-                            this->moveY,
-                            &this->m_pState->resources);
+                    this->m_pState->heroFrame = (Tile *)this->m_pState->actorAnim->selectBaseFrame(
+                        this->moveX, this->moveY, &this->m_pState->resources);
                     return TRUE;
                 }
             }
@@ -797,9 +737,7 @@ void CDeskcppView::OnMouseMove(UINT flags, CPoint point)
         this->m_pState->mode = GAME_MODE_IDLE;
     this->kbCtl = 0;
 
-    if (!::PtInRect(&this->m_pState->playRect, ((POINT &)this->m_mouse)) &&
-        this->steer == 0)
-    {
+    if (!::PtInRect(&this->m_pState->playRect, ((POINT &)this->m_mouse)) && this->steer == 0) {
         this->steer = 0;
         Default();
         return;
@@ -823,30 +761,23 @@ void CDeskcppView::OnMouseMove(UINT flags, CPoint point)
     margin = 16;
     edgeCount = 0;
 
-    if (x < region.left + margin)
-    {
+    if (x < region.left + margin) {
         ++edgeCount;
         this->moveX = -1;
-    }
-    else if (x > region.right - margin)
-    {
+    } else if (x > region.right - margin) {
         ++edgeCount;
         this->moveX = 1;
     }
 
-    if (y < region.top + margin)
-    {
+    if (y < region.top + margin) {
         ++edgeCount;
         this->moveY = -1;
-    }
-    else if (y > region.bottom - margin)
-    {
+    } else if (y > region.bottom - margin) {
         ++edgeCount;
         this->moveY = 1;
     }
 
-    if (!edgeCount)
-    {
+    if (!edgeCount) {
         actor.left = this->m_pState->actorX - viewport.left + region.left;
         actor.top = this->m_pState->actorY - viewport.top + region.top;
         actor.right = actor.left + TILE_PIXEL_SIZE;
@@ -862,33 +793,22 @@ void CDeskcppView::OnMouseMove(UINT flags, CPoint point)
         outer.top = actor.top - 8;
         outer.bottom = actor.bottom + 8;
 
-        if (::PtInRect(&outer, ((POINT &)this->m_mouse)))
-        {
-            if (!::PtInRect(&inner, ((POINT &)this->m_mouse)))
-            {
-                if (::PtInRect(&actor, ((POINT &)this->m_mouse)))
-                {
-                    if (x < inner.left && y < inner.top)
-                    {
+        if (::PtInRect(&outer, ((POINT &)this->m_mouse))) {
+            if (!::PtInRect(&inner, ((POINT &)this->m_mouse))) {
+                if (::PtInRect(&actor, ((POINT &)this->m_mouse))) {
+                    if (x < inner.left && y < inner.top) {
                         this->moveX = -1;
                         this->moveY = -1;
-                    }
-                    else if (x < inner.left && y > inner.bottom)
-                    {
+                    } else if (x < inner.left && y > inner.bottom) {
                         this->moveX = -1;
                         this->moveY = 1;
-                    }
-                    else if (x > inner.right && y < inner.top)
-                    {
+                    } else if (x > inner.right && y < inner.top) {
                         this->moveX = 1;
                         this->moveY = -1;
-                    }
-                    else if (x > inner.right && y > inner.bottom)
-                    {
+                    } else if (x > inner.right && y > inner.bottom) {
                         this->moveX = 1;
                         this->moveY = 1;
-                    }
-                    else if (x < inner.left)
+                    } else if (x < inner.left)
                         this->moveX = -1;
                     else if (x > inner.right)
                         this->moveX = 1;
@@ -896,30 +816,20 @@ void CDeskcppView::OnMouseMove(UINT flags, CPoint point)
                         this->moveY = -1;
                     else if (y > inner.bottom)
                         this->moveY = 1;
-                }
-                else
-                {
-                    if (x < actor.left && y < actor.top)
-                    {
+                } else {
+                    if (x < actor.left && y < actor.top) {
                         this->moveY = -1;
                         this->moveX = -1;
-                    }
-                    else if (x < actor.left && y > actor.bottom)
-                    {
+                    } else if (x < actor.left && y > actor.bottom) {
                         this->moveX = -1;
                         this->moveY = 1;
-                    }
-                    else if (x > actor.right && y < actor.top)
-                    {
+                    } else if (x > actor.right && y < actor.top) {
                         this->moveX = 1;
                         this->moveY = -1;
-                    }
-                    else if (x > actor.right && y > actor.bottom)
-                    {
+                    } else if (x > actor.right && y > actor.bottom) {
                         this->moveY = 1;
                         this->moveX = 1;
-                    }
-                    else if (x < actor.left)
+                    } else if (x < actor.left)
                         this->moveX = -1;
                     else if (x > actor.right)
                         this->moveX = 1;
@@ -929,30 +839,20 @@ void CDeskcppView::OnMouseMove(UINT flags, CPoint point)
                         this->moveY = 1;
                 }
             }
-        }
-        else
-        {
-            if (x < outer.left && y < outer.top)
-            {
+        } else {
+            if (x < outer.left && y < outer.top) {
                 this->moveX = -1;
                 this->moveY = -1;
-            }
-            else if (x < outer.left && y > outer.bottom)
-            {
+            } else if (x < outer.left && y > outer.bottom) {
                 this->moveX = -1;
                 this->moveY = 1;
-            }
-            else if (x > outer.right && y < outer.top)
-            {
+            } else if (x > outer.right && y < outer.top) {
                 this->moveX = 1;
                 this->moveY = -1;
-            }
-            else if (x > outer.right && y > outer.bottom)
-            {
+            } else if (x > outer.right && y > outer.bottom) {
                 this->moveX = 1;
                 this->moveY = 1;
-            }
-            else if (x < outer.left)
+            } else if (x < outer.left)
                 this->moveX = -1;
             else if (x > outer.right)
                 this->moveX = 1;

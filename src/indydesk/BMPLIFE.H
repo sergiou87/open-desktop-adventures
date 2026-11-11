@@ -7,8 +7,9 @@
 #pragma pack(1)
 
 // Owned eight-bit WinG surface, including its palette and huge pixel buffer.
-class GameBitmapSurface {
-public:
+class GameBitmapSurface
+{
+  public:
     HDC dc;
     HBITMAP bitmap;
     HGDIOBJ previous;
@@ -23,14 +24,13 @@ public:
     BOOL initializePalette();
     unsigned char __huge *dibPixels();
     UINT setColors(UINT start, UINT count, const RGBQUAD *colors);
-    void copyPixels(const unsigned char *source, int width,
-        int height, int sourceStride, int x, int y);
-    void copyTransparent(const unsigned char *source, int width,
-        int height, int x, int y, signed char key);
+    void copyPixels(const unsigned char *source, int width, int height, int sourceStride, int x,
+                    int y);
+    void copyTransparent(const unsigned char *source, int width, int height, int x, int y,
+                         signed char key);
     void clear();
     void clear(unsigned char color);
-    BOOL blitTo(CDC *dc, int destX, int destY,
-        int width, int height, int sourceX, int sourceY);
+    BOOL blitTo(CDC *dc, int destX, int destY, int width, int height, int sourceX, int sourceY);
 };
 
 #pragma pack()

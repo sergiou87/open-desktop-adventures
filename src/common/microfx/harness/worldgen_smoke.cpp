@@ -4,18 +4,24 @@
 // worldgen at that pinned seed, and (built with -DYODA_DEBUG=ON) emit the WORLD/CELL digest
 // to yoda_debug.log for diffing against a same-seed wine/Win32 run (docs/phase-h4-sdl.md M0).
 #include <afxwin.h>
-#include "Deskcpp.h"     // CDeskcppApp (m_str = data-file path)
-#include "Worldgen.h"    // CDeskcppDoc facade: Load(), worldSeed, totalZones, nZonesLoaded
+#include "Deskcpp.h"  // CDeskcppApp (m_str = data-file path)
+#include "Worldgen.h" // CDeskcppDoc facade: Load(), worldSeed, totalZones, nZonesLoaded
 #include "harness_watchdog.h"
 
 static int g_nFail = 0;
-#define CHECK(cond) do { if (!(cond)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); ++g_nFail; } } while (0)
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                        \
+            ++g_nFail;                                                                             \
+        }                                                                                          \
+    } while (0)
 
 static void TestCString()
 {
     CString a("hello");
     CHECK(a.GetLength() == 5);
-    CHECK(sizeof(CString) == sizeof(char*));      // MFC layout invariant (embedded in structs)
+    CHECK(sizeof(CString) == sizeof(char *)); // MFC layout invariant (embedded in structs)
     a += " world";
     CHECK(a == "hello world");
     CHECK(a.Left(5) == "hello");
@@ -30,7 +36,7 @@ static void TestCString()
     b.Format("%d-%s", 42, "x");
     CHECK(b == "42-x");
     CString c(a);
-    c = c;                                        // self-assign
+    c = c; // self-assign
     CHECK(c == "HELLO WORLD");
 }
 
@@ -47,7 +53,7 @@ static void TestArrays()
     CHECK(wa.GetSize() == 2 && wa.GetAt(1) == 9);
 
     CObArray oa;
-    CObject* p = (CObject*)0x1234;                // pointer stored, never dereferenced
+    CObject *p = (CObject *)0x1234; // pointer stored, never dereferenced
     oa.Add(p);
     CHECK(oa.GetSize() == 1 && oa[0] == p);
     oa.InsertAt(0, 0);
@@ -56,7 +62,7 @@ static void TestArrays()
 
 static void TestCFile()
 {
-    const char* path = "mfx_smoke.tmp";
+    const char *path = "mfx_smoke.tmp";
     TRY
     {
         CFile f;
@@ -70,10 +76,7 @@ static void TestCFile()
         CHECK(f.Read(&r, 4) == 4 && r == v);
         f.Close();
     }
-    CATCH_ALL(e)
-    {
-        CHECK(!"CFile threw");
-    }
+    CATCH_ALL(e) { CHECK(!"CFile threw"); }
     END_CATCH_ALL
     remove(path);
 
@@ -87,36 +90,45 @@ static void TestCFile()
 // Bootstrap the game exactly the way WinMain would: virtual InitInstance on the global theApp
 // (single-instance check, data path from GetModuleFileName, doc template, OnFileNew), then run
 // the .dta load + worldgen with the seed pinned via YODA_SEED (read by Randomize).
-static int RunWorldgen(const char* pszSeed, const char* pszDataOverride)
+static int RunWorldgen(const char *pszSeed, const char *pszDataOverride)
 {
     if (strcmp(pszSeed, "-") == 0)
-        unsetenv("YODA_SEED");          // "-" = unpinned: Randomize() rolls real seeds
+        unsetenv("YODA_SEED"); // "-" = unpinned: Randomize() rolls real seeds
     else
         setenv("YODA_SEED", pszSeed, 1);
-    CWinApp* pApp = AfxGetApp();
-    if (!pApp) { fprintf(stderr, "worldgen_smoke: no theApp\n"); return 1; }
-    if (!pApp->InitInstance()) { fprintf(stderr, "worldgen_smoke: InitInstance failed\n"); return 1; }
-    if (pszDataOverride)
-        ((CDeskcppApp*)pApp)->m_str = pszDataOverride;
-    printf("worldgen_smoke: data=%s\n", (const char*)((CDeskcppApp*)pApp)->m_str);
-    if (!pApp->m_pDocTemplate || !pApp->m_pDocTemplate->m_pDoc)
-        { fprintf(stderr, "worldgen_smoke: OnFileNew produced no document\n"); return 1; }
-    CDeskcppDoc* pDoc = (CDeskcppDoc*)pApp->m_pDocTemplate->m_pDoc;
+    CWinApp *pApp = AfxGetApp();
+    if (!pApp) {
+        fprintf(stderr, "worldgen_smoke: no theApp\n");
+        return 1;
+    }
+    if (!pApp->InitInstance()) {
+        fprintf(stderr, "worldgen_smoke: InitInstance failed\n");
+        return 1;
+    }
+    if (pszDataOverride) ((CDeskcppApp *)pApp)->m_str = pszDataOverride;
+    printf("worldgen_smoke: data=%s\n", (const char *)((CDeskcppApp *)pApp)->m_str);
+    if (!pApp->m_pDocTemplate || !pApp->m_pDocTemplate->m_pDoc) {
+        fprintf(stderr, "worldgen_smoke: OnFileNew produced no document\n");
+        return 1;
+    }
+    CDeskcppDoc *pDoc = (CDeskcppDoc *)pApp->m_pDocTemplate->m_pDoc;
     int nOk = pDoc->Load();
-    printf("worldgen_smoke: Load=%d seed=0x%08x zonesLoaded=%d totalZones=%d\n",
-           nOk, pDoc->worldSeed, pDoc->nZonesLoaded, pDoc->totalZones);
+    printf("worldgen_smoke: Load=%d seed=0x%08x zonesLoaded=%d totalZones=%d\n", nOk,
+           pDoc->worldSeed, pDoc->nZonesLoaded, pDoc->totalZones);
     return nOk == 1 ? 0 : 1;
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
-    HarnessArmWatchdog(60);   // fail LOUDLY if Load()/worldgen ever hangs (see harness_watchdog.h)
+    HarnessArmWatchdog(60); // fail LOUDLY if Load()/worldgen ever hangs (see harness_watchdog.h)
     TestCString();
     TestArrays();
     TestCFile();
-    if (g_nFail) { fprintf(stderr, "worldgen_smoke: %d FAILURES\n", g_nFail); return 1; }
+    if (g_nFail) {
+        fprintf(stderr, "worldgen_smoke: %d FAILURES\n", g_nFail);
+        return 1;
+    }
     printf("worldgen_smoke: microfx core OK\n");
-    if (argc > 1)
-        return RunWorldgen(argv[1], argc > 2 ? argv[2] : 0);
+    if (argc > 1) return RunWorldgen(argv[1], argc > 2 ? argv[2] : 0);
     return 0;
 }

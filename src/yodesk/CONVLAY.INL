@@ -68,8 +68,7 @@ void ConversationController::LayoutControls()
         y = m_nAnchorY - m_nHeight - 30;
     } else {
         y = m_nAnchorY;
-        if (y == 0)
-            y += 34;
+        if (y == 0) y += 34;
         m_nSide = 2;
     }
     drawBubble(x, y, 0);

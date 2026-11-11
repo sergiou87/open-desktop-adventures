@@ -13,10 +13,10 @@
 #include "TILE.H"
 #include "DESKVIEW.H"
 
-#define MAP_NEIGHBOR_UP      0x01
-#define MAP_NEIGHBOR_DOWN    0x02
-#define MAP_NEIGHBOR_RIGHT   0x04
-#define MAP_NEIGHBOR_LEFT    0x08
+#define MAP_NEIGHBOR_UP 0x01
+#define MAP_NEIGHBOR_DOWN 0x02
+#define MAP_NEIGHBOR_RIGHT 0x04
+#define MAP_NEIGHBOR_LEFT 0x08
 
 // World-map cells start with unresolved zone and selection IDs.
 MapCell::MapCell()
@@ -26,15 +26,10 @@ MapCell::MapCell()
     type = 0;
 }
 
-MapCell::~MapCell()
-{
-}
+MapCell::~MapCell() {}
 
 // Inventory entries borrow the tile; only the display-name CString is owned.
-InventoryEntry::InventoryEntry()
-{
-    tile = NULL;
-}
+InventoryEntry::InventoryEntry() { tile = NULL; }
 
 InventoryEntry::InventoryEntry(Tile *pTile, const char *pszName)
 {
@@ -42,9 +37,7 @@ InventoryEntry::InventoryEntry(Tile *pTile, const char *pszName)
     name = pszName;
 }
 
-InventoryEntry::~InventoryEntry()
-{
-}
+InventoryEntry::~InventoryEntry() {}
 
 ItemPlacement::ItemPlacement(int itemId, int ringDepthLimit)
 {
@@ -52,17 +45,14 @@ ItemPlacement::ItemPlacement(int itemId, int ringDepthLimit)
     maxRingDepth = ringDepthLimit;
 }
 
-ItemPlacement::~ItemPlacement()
-{
-}
+ItemPlacement::~ItemPlacement() {}
 
 // Combine elapsed-time and sample contributions, each with its own clamp.
 void CDeskcppDoc::updateTimingValue()
 {
     time_t now = time(NULL);
     double elapsedSeconds = fabs(difftime(this->startSec, now));
-    long delta = (long)elapsedSeconds / this->scale
-        - 10L * this->scale;
+    long delta = (long)elapsedSeconds / this->scale - 10L * this->scale;
     long timePart;
 
     if (delta >= 0)
@@ -70,10 +60,8 @@ void CDeskcppDoc::updateTimingValue()
     else
         timePart = 300L + delta / 4L;
 
-    if (timePart < 0)
-        timePart = 0;
-    if (timePart > 600)
-        timePart = 600;
+    if (timePart < 0) timePart = 0;
+    if (timePart > 600) timePart = 600;
 
     int sampleCount = this->diffHist.GetSize();
     int sampleAverage;
@@ -84,15 +72,12 @@ void CDeskcppDoc::updateTimingValue()
         for (int sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex)
             sampleTotal += this->diffHist[sampleIndex];
         sampleAverage = sampleTotal / sampleCount;
-        if (sampleAverage > 100)
-            sampleAverage = 100;
+        if (sampleAverage > 100) sampleAverage = 100;
     }
 
     long samplePart = 4L * sampleAverage;
-    if (samplePart > 400)
-        samplePart = 400;
-    if (samplePart < 1)
-        samplePart = 1;
+    if (samplePart > 400) samplePart = 400;
+    if (samplePart < 1) samplePart = 1;
 
     this->score = (int)(timePart + samplePart);
 }
@@ -104,8 +89,7 @@ int CDeskcppDoc::findVictoryZoneIndex()
 {
     int count = this->zones.GetSize();
     for (int zoneIndex = 0; zoneIndex < count; ++zoneIndex) {
-        if (((Zone *)this->zones[zoneIndex])->type == ZONE_TYPE_VICTORY)
-            return zoneIndex;
+        if (((Zone *)this->zones[zoneIndex])->type == ZONE_TYPE_VICTORY) return zoneIndex;
     }
     return -1;
 }
@@ -115,16 +99,14 @@ Zone *CDeskcppDoc::findDefeatZone()
     const int count = this->zones.GetSize();
     for (int zoneIndex = 0; zoneIndex < count; ++zoneIndex) {
         Zone *zone = (Zone *)this->zones[zoneIndex];
-        if (zone->type == ZONE_TYPE_DEFEAT)
-            return zone;
+        if (zone->type == ZONE_TYPE_DEFEAT) return zone;
     }
     return 0;
 }
 
 int CDeskcppDoc::zoneAt(int column, int row)
 {
-    if (column < 0 || row < 0 || column > WORLD_GRID_LAST || row > WORLD_GRID_LAST)
-        return -1;
+    if (column < 0 || row < 0 || column > WORLD_GRID_LAST || row > WORLD_GRID_LAST) return -1;
     return this->worldCells[row][column].zoneId;
 }
 
@@ -168,14 +150,14 @@ void CDeskcppDoc::readGoalHistory()
                 int storedId = atoi(field);
                 this->goalLog.Add(storedId - idOffset);
                 if (entryIndex < entryCount - 1) {
-                    remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
+                    remainingText =
+                        recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
                     recordText = remainingText;
                 }
             }
         }
     } while (!finished);
-    if (this->goalLog.GetSize() > 10)
-        this->goalLog.RemoveAt(0);
+    if (this->goalLog.GetSize() > 10) this->goalLog.RemoveAt(0);
 }
 
 void CDeskcppDoc::readExcludedZoneHistory()
@@ -216,7 +198,8 @@ void CDeskcppDoc::readExcludedZoneHistory()
                 int storedId = atoi(field);
                 this->excludedZones.Add(storedId - idOffset);
                 if (entryIndex < entryCount - 1) {
-                    remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
+                    remainingText =
+                        recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
                     recordText = remainingText;
                 }
             }
@@ -256,9 +239,11 @@ void CDeskcppDoc::writeGoalHistory()
             recordText += fieldText;
             for (entryIndex = 0; entryIndex < 10; entryIndex++) {
                 if (entryIndex < 9)
-                    sprintf(fieldText, "%d,", this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d,",
+                            this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
                 else
-                    sprintf(fieldText, "%d", this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d",
+                            this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
                 recordText += fieldText;
             }
             sprintf(fieldText, "%d", groupIndex);
@@ -276,9 +261,11 @@ void CDeskcppDoc::writeGoalHistory()
             recordText += fieldText;
             for (entryIndex = 0; entryIndex < remainingCount; entryIndex++) {
                 if (entryIndex < remainingCount - 1)
-                    sprintf(fieldText, "%d,", this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d,",
+                            this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
                 else
-                    sprintf(fieldText, "%d", this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d",
+                            this->goalLog[groupIndex * 10 + entryIndex] + idOffset);
                 recordText += fieldText;
             }
             app->WriteProfileString("GameData", key, recordText);
@@ -308,9 +295,11 @@ void CDeskcppDoc::finishWorldA()
             recordText += fieldText;
             for (entryIndex = 0; entryIndex < 10; entryIndex++) {
                 if (entryIndex < 9)
-                    sprintf(fieldText, "%d,", this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d,",
+                            this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
                 else
-                    sprintf(fieldText, "%d", this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d",
+                            this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
                 recordText += fieldText;
             }
             sprintf(fieldText, "%d", groupIndex);
@@ -328,9 +317,11 @@ void CDeskcppDoc::finishWorldA()
             recordText += fieldText;
             for (entryIndex = 0; entryIndex < remainingCount; entryIndex++) {
                 if (entryIndex < remainingCount - 1)
-                    sprintf(fieldText, "%d,", this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d,",
+                            this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
                 else
-                    sprintf(fieldText, "%d", this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
+                    sprintf(fieldText, "%d",
+                            this->excludedZones[groupIndex * 10 + entryIndex] + idOffset);
                 recordText += fieldText;
             }
             app->WriteProfileString("GameData", key, recordText);
@@ -344,8 +335,7 @@ void CDeskcppDoc::filterExcludedZones()
     int entryCount = this->excludedZones.GetSize();
     CWordArray keptIds;
     for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
-        if (((Zone *)this->zones[
-                this->excludedZones[entryIndex]])->type != 1)
+        if (((Zone *)this->zones[this->excludedZones[entryIndex]])->type != 1)
             keptIds.Add(this->excludedZones[entryIndex]);
     }
     this->excludedZones.RemoveAll();
@@ -357,12 +347,10 @@ void CDeskcppDoc::filterExcludedZones()
 // Restore enabled object tiles only where the object layer is empty.
 void CDeskcppDoc::refreshObjectTiles(int zoneIndex)
 {
-    if (zoneIndex < 0)
-        return;
+    if (zoneIndex < 0) return;
 
     Zone *zone = (Zone *)this->zones[zoneIndex];
-    if (zone == 0)
-        return;
+    if (zone == 0) return;
 
     int objectCount = zone->objects.GetSize();
     for (int objectIndex = 0; objectIndex < objectCount; objectIndex++) {
@@ -393,8 +381,7 @@ void CDeskcppDoc::refreshObjectTiles(int zoneIndex)
 }
 
 // Return the first row-major map cell containing this zone.
-int CDeskcppDoc::findZoneCell(int zoneIndex, int *column,
-    int *row)
+int CDeskcppDoc::findZoneCell(int zoneIndex, int *column, int *row)
 {
     int mapRow, mapColumn;
 
@@ -415,36 +402,27 @@ int CDeskcppDoc::findZoneCell(int zoneIndex, int *column,
 // Neighbor flags describe assigned map cells, not collision-free movement.
 unsigned char CDeskcppDoc::neighborMask()
 {
-    if (!this->activeZone)
+    if (!this->activeZone) return 0;
+    if (this->activeZone->type == ZONE_TYPE_ROOM || this->activeZone->type == ZONE_TYPE_LOADING ||
+        this->activeZone->type == ZONE_TYPE_VICTORY || this->activeZone->type == ZONE_TYPE_DEFEAT)
         return 0;
-    if (this->activeZone->type == ZONE_TYPE_ROOM ||
-        this->activeZone->type == ZONE_TYPE_LOADING ||
-        this->activeZone->type == ZONE_TYPE_VICTORY ||
-        this->activeZone->type == ZONE_TYPE_DEFEAT)
-        return 0;
-    if (this->column < 0 || this->row < 0)
-        return 0;
+    if (this->column < 0 || this->row < 0) return 0;
 
     unsigned char mask = 0;
-    if (this->column > 0 &&
-        this->worldCells[this->row][this->column - 1].zoneId >= 0)
+    if (this->column > 0 && this->worldCells[this->row][this->column - 1].zoneId >= 0)
         mask |= MAP_NEIGHBOR_LEFT;
-    if (this->column < WORLD_GRID_LAST &&
-        this->worldCells[this->row][this->column + 1].zoneId >= 0)
+    if (this->column < WORLD_GRID_LAST && this->worldCells[this->row][this->column + 1].zoneId >= 0)
         mask |= MAP_NEIGHBOR_RIGHT;
-    if (this->row > 0 &&
-        this->worldCells[this->row - 1][this->column].zoneId >= 0)
+    if (this->row > 0 && this->worldCells[this->row - 1][this->column].zoneId >= 0)
         mask |= MAP_NEIGHBOR_UP;
-    if (this->row < WORLD_GRID_LAST &&
-        this->worldCells[this->row + 1][this->column].zoneId >= 0)
+    if (this->row < WORLD_GRID_LAST && this->worldCells[this->row + 1][this->column].zoneId >= 0)
         mask |= MAP_NEIGHBOR_DOWN;
     return mask;
 }
 
 // Depth-first stream: two Win16 words (zone ID, tile flag), then zone data.
 // Type-9 links must be acyclic and are visited in object order.
-void CDeskcppDoc::writeLinkedZones(CFile *file, int zoneIndex,
-    int includeTiles)
+void CDeskcppDoc::writeLinkedZones(CFile *file, int zoneIndex, int includeTiles)
 {
     Zone *zone = (Zone *)this->zones[zoneIndex];
 
@@ -458,15 +436,13 @@ void CDeskcppDoc::writeLinkedZones(CFile *file, int zoneIndex,
         ZoneHotspot *object = (ZoneHotspot *)zone->objects[objectIndex];
         if (object->type == ZOBJ_DOOR_IN) {
             int linkedIndex = object->param;
-            if (linkedIndex >= 0)
-                writeLinkedZones(file, linkedIndex, tilesFlag);
+            if (linkedIndex >= 0) writeLinkedZones(file, linkedIndex, tilesFlag);
         }
     }
 }
 
 // The caller consumes this zone's header; child headers must match link IDs.
-void CDeskcppDoc::readLinkedZones(CFile *file, int zoneIndex,
-    int includeTiles)
+void CDeskcppDoc::readLinkedZones(CFile *file, int zoneIndex, int includeTiles)
 {
     Zone *zone = (Zone *)this->zones[zoneIndex];
     zone->readZone(file, includeTiles);
@@ -480,8 +456,7 @@ void CDeskcppDoc::readLinkedZones(CFile *file, int zoneIndex,
                 int loadedIndex;
                 file->Read(&loadedIndex, sizeof(loadedIndex));
                 file->Read(&loadedIncludeTiles, sizeof(loadedIncludeTiles));
-                if (loadedIndex != expectedIndex)
-                    return;
+                if (loadedIndex != expectedIndex) return;
                 readLinkedZones(file, expectedIndex, loadedIncludeTiles);
             }
         }
@@ -499,9 +474,7 @@ void CDeskcppDoc::OnUpdateFileSave(CCmdUI *pCmdUI)
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_SCREEN:
     case GAME_MODE_PICKUP:
-    case GAME_MODE_WORLD_START:
-        pCmdUI->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     default:
         if (this->result == 0)
             pCmdUI->Enable(TRUE);
@@ -535,18 +508,14 @@ void CDeskcppDoc::OnUpdateNewWorld(CCmdUI *pCmdUI)
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_PICKUP:
-    case GAME_MODE_WORLD_START:
-        pCmdUI->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
         if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == 1)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
         break;
-    default:
-        pCmdUI->Enable(TRUE);
-        break;
+    default: pCmdUI->Enable(TRUE); break;
     }
 }
 
@@ -558,18 +527,14 @@ void CDeskcppDoc::OnUpdateLoadGame(CCmdUI *pCmdUI)
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_PICKUP:
-    case GAME_MODE_WORLD_START:
-        pCmdUI->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
         if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == 1)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
         break;
-    default:
-        pCmdUI->Enable(TRUE);
-        break;
+    default: pCmdUI->Enable(TRUE); break;
     }
 }
 
@@ -581,18 +546,14 @@ void CDeskcppDoc::OnUpdateReplayWorld(CCmdUI *pCmdUI)
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_PICKUP:
-    case GAME_MODE_WORLD_START:
-        pCmdUI->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
         if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == 1)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
         break;
-    default:
-        pCmdUI->Enable(TRUE);
-        break;
+    default: pCmdUI->Enable(TRUE); break;
     }
 }
 
@@ -672,8 +633,7 @@ int CDeskcppDoc::resetWorld(unsigned long seed, int loadingGame)
     this->transition = 1;
     // Remaining setup assumes an attached view, even after the null test above.
     ((CDeskcppView *)view)->present(NULL);
-    if (loadingGame == 0)
-        ((CDeskcppView *)view)->nZone = 120;
+    if (loadingGame == 0) ((CDeskcppView *)view)->nZone = 120;
 
     inventoryCount = this->inventory.GetSize();
     for (index = 0; index < inventoryCount; index++)
@@ -696,8 +656,7 @@ int CDeskcppDoc::resetWorld(unsigned long seed, int loadingGame)
         }
     }
 
-    if (!this->loadZoneData())
-        return 0;
+    if (!this->loadZoneData()) return 0;
     this->resetTmp = 0;
     if (loadingGame == 0) {
         int generated = 0;
@@ -711,23 +670,20 @@ int CDeskcppDoc::resetWorld(unsigned long seed, int loadingGame)
         this->actorY = 0xA0;
     }
     ((CDeskcppView *)view)->m_bBusy = 0;
-    if (loadingGame == 0)
-        this->mode = GAME_MODE_WORLD_START;
+    if (loadingGame == 0) this->mode = GAME_MODE_WORLD_START;
     this->revealMap = this->ignoreCollisions = 0;
     return 1;
 }
 
 Tile *CDeskcppDoc::resourceAt(int index)
 {
-    if (index >= 0 && index < resources.GetSize())
-        return (Tile *)resources[index];
+    if (index >= 0 && index < resources.GetSize()) return (Tile *)resources[index];
     return 0;
 }
 
 Zone *CDeskcppDoc::zoneAtIndex(int index)
 {
-    if (index >= 0 && index < this->zones.GetSize())
-        return (Zone *)this->zones[index];
+    if (index >= 0 && index < this->zones.GetSize()) return (Zone *)this->zones[index];
     return 0;
 }
 
@@ -737,10 +693,8 @@ int CDeskcppDoc::findTile(Tile *tile)
     int resourceIndex = -1;
     int count = this->resources.GetSize();
 
-    for (int index = 0; index < count; ++index)
-    {
-        if (this->resources[index] == tile)
-        {
+    for (int index = 0; index < count; ++index) {
+        if (this->resources[index] == tile) {
             resourceIndex = index;
             break;
         }
@@ -759,46 +713,44 @@ static inline Tile *tileAt(CDeskcppDoc *state, int tileId)
 // Composite all three tile layers into the zone bitmap, in layer order.
 void CDeskcppDoc::redrawZone()
 {
-    if (!this->activeZone)
-    {
+    if (!this->activeZone) {
         this->bitmap->clear();
         return;
     }
 
     // This renderer uses width for rows and height for columns.
-    for (int row = 0; row < this->activeZone->width; ++row)
-    {
+    for (int row = 0; row < this->activeZone->width; ++row) {
         int destY = row * TILE_PIXEL_SIZE;
-        for (int column = 0; column < this->activeZone->height; ++column)
-        {
+        for (int column = 0; column < this->activeZone->height; ++column) {
             int destX = column * TILE_PIXEL_SIZE;
             int tileId;
             Tile *tile;
 
             tileId = this->activeZone->cell(column, row, 0);
             if (tileId >= 0)
-                this->bitmap->copyPixels(
-                    tileAt(this, tileId)->pixels,
-                    TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, destX, destY);
+                this->bitmap->copyPixels(tileAt(this, tileId)->pixels, TILE_PIXEL_SIZE,
+                                         TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, destX, destY);
 
             tileId = this->activeZone->cell(column, row, 1);
-            if (tileId >= 0)
-            {
+            if (tileId >= 0) {
                 tile = tileAt(this, tileId);
                 if (tile->flags & TILE_FLAG_TRANSPARENT)
-                    this->bitmap->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, destX, destY, 0);
+                    this->bitmap->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                                  destX, destY, 0);
                 else
-                    this->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, destX, destY);
+                    this->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                             TILE_PIXEL_SIZE, destX, destY);
             }
 
             tileId = this->activeZone->cell(column, row, 2);
-            if (tileId >= 0)
-            {
+            if (tileId >= 0) {
                 tile = tileAt(this, tileId);
                 if (tile->flags & TILE_FLAG_TRANSPARENT)
-                    this->bitmap->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, destX, destY, 0);
+                    this->bitmap->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                                  destX, destY, 0);
                 else
-                    this->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, destX, destY);
+                    this->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                             TILE_PIXEL_SIZE, destX, destY);
             }
         }
     }
@@ -825,27 +777,20 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
             switch (grid[row * WORLD_GRID_SIZE + column]) {
             case WORLD_GRID_NORMAL:
             case WORLD_GRID_GATEWAY_PATH:
-            case WORLD_GRID_BLOCKADE_PATH:
-                ++baseCount;
-                break;
-            case WORLD_GRID_GATEWAY_START:
-                ++singleCount;
-                break;
+            case WORLD_GRID_BLOCKADE_PATH: ++baseCount; break;
+            case WORLD_GRID_GATEWAY_START: ++singleCount; break;
             case WORLD_GRID_BLOCKADE_WEST:
             case WORLD_GRID_BLOCKADE_EAST:
             case WORLD_GRID_BLOCKADE_NORTH:
-            case WORLD_GRID_BLOCKADE_SOUTH:
-                ++directionalCount;
-                break;
+            case WORLD_GRID_BLOCKADE_SOUTH: ++directionalCount; break;
             }
         }
     }
 
-    placementQuota = rand() % (baseCount / 5 + 1) + baseCount / 4
-        - singleCount - directionalCount + 1;
+    placementQuota =
+        rand() % (baseCount / 5 + 1) + baseCount / 4 - singleCount - directionalCount + 1;
     placementQuota -= 3;
-    if (placementQuota < 4)
-        placementQuota = 4;
+    if (placementQuota < 4) placementQuota = 4;
 
     // Directional markers seed sites one or two cells into adjoining runs.
     placementCount = 0;
@@ -853,9 +798,9 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
         for (column = 0; column < WORLD_GRID_SIZE; ++column) {
             switch (grid[row * WORLD_GRID_SIZE + column]) {
             case WORLD_GRID_BLOCKADE_WEST:
-                if (grid[row * WORLD_GRID_SIZE + column - 1] != WORLD_GRID_BLOCKADE_PATH)
-                    break;
-                if (column > 1 && grid[row * WORLD_GRID_SIZE + column - 2] == WORLD_GRID_BLOCKADE_PATH) {
+                if (grid[row * WORLD_GRID_SIZE + column - 1] != WORLD_GRID_BLOCKADE_PATH) break;
+                if (column > 1 &&
+                    grid[row * WORLD_GRID_SIZE + column - 2] == WORLD_GRID_BLOCKADE_PATH) {
                     grid[row * WORLD_GRID_SIZE + column - 2] = WORLD_GRID_QUEST_SITE;
                     placementIds[row * WORLD_GRID_SIZE + column - 2] = placementCount++;
                 } else {
@@ -864,9 +809,9 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
                 }
                 break;
             case WORLD_GRID_BLOCKADE_EAST:
-                if (grid[row * WORLD_GRID_SIZE + column + 1] != WORLD_GRID_BLOCKADE_PATH)
-                    break;
-                if (column < 8 && grid[row * WORLD_GRID_SIZE + column + 2] == WORLD_GRID_BLOCKADE_PATH) {
+                if (grid[row * WORLD_GRID_SIZE + column + 1] != WORLD_GRID_BLOCKADE_PATH) break;
+                if (column < 8 &&
+                    grid[row * WORLD_GRID_SIZE + column + 2] == WORLD_GRID_BLOCKADE_PATH) {
                     grid[row * WORLD_GRID_SIZE + column + 2] = WORLD_GRID_QUEST_SITE;
                     placementIds[row * WORLD_GRID_SIZE + column + 2] = placementCount++;
                 } else {
@@ -875,25 +820,31 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
                 }
                 break;
             case WORLD_GRID_BLOCKADE_NORTH:
-                if (grid[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] != WORLD_GRID_BLOCKADE_PATH)
+                if (grid[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] !=
+                    WORLD_GRID_BLOCKADE_PATH)
                     break;
-                if (row * WORLD_GRID_SIZE > WORLD_GRID_SIZE && grid[row * WORLD_GRID_SIZE + column - 20] == WORLD_GRID_BLOCKADE_PATH) {
+                if (row * WORLD_GRID_SIZE > WORLD_GRID_SIZE &&
+                    grid[row * WORLD_GRID_SIZE + column - 20] == WORLD_GRID_BLOCKADE_PATH) {
                     grid[row * WORLD_GRID_SIZE + column - 20] = WORLD_GRID_QUEST_SITE;
                     placementIds[row * WORLD_GRID_SIZE + column - 20] = placementCount++;
                 } else {
                     grid[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] = WORLD_GRID_QUEST_SITE;
-                    placementIds[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] = placementCount++;
+                    placementIds[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] =
+                        placementCount++;
                 }
                 break;
             case WORLD_GRID_BLOCKADE_SOUTH:
-                if (grid[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] != WORLD_GRID_BLOCKADE_PATH)
+                if (grid[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] !=
+                    WORLD_GRID_BLOCKADE_PATH)
                     break;
-                if (row * WORLD_GRID_SIZE < 80 && grid[row * WORLD_GRID_SIZE + column + 20] == WORLD_GRID_BLOCKADE_PATH) {
+                if (row * WORLD_GRID_SIZE < 80 &&
+                    grid[row * WORLD_GRID_SIZE + column + 20] == WORLD_GRID_BLOCKADE_PATH) {
                     grid[row * WORLD_GRID_SIZE + column + 20] = WORLD_GRID_QUEST_SITE;
                     placementIds[row * WORLD_GRID_SIZE + column + 20] = placementCount++;
                 } else {
                     grid[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] = WORLD_GRID_QUEST_SITE;
-                    placementIds[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] = placementCount++;
+                    placementIds[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] =
+                        placementCount++;
                 }
                 break;
             }
@@ -930,7 +881,8 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
                         if (scanPosition < 0) {
                             scanPosition = 0;
                             ++scanFinished;
-                        } else if (grid[scanPosition * WORLD_GRID_SIZE + column] != WORLD_GRID_GATEWAY_PATH) {
+                        } else if (grid[scanPosition * WORLD_GRID_SIZE + column] !=
+                                   WORLD_GRID_GATEWAY_PATH) {
                             ++scanPosition;
                             ++scanFinished;
                         } else {
@@ -964,7 +916,8 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
                         if (scanPosition > WORLD_GRID_LAST) {
                             scanPosition = WORLD_GRID_LAST;
                             ++scanFinished;
-                        } else if (grid[scanPosition * WORLD_GRID_SIZE + column] != WORLD_GRID_GATEWAY_PATH) {
+                        } else if (grid[scanPosition * WORLD_GRID_SIZE + column] !=
+                                   WORLD_GRID_GATEWAY_PATH) {
                             --scanPosition;
                             ++scanFinished;
                         } else {
@@ -984,10 +937,8 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
     stopPlacement = 0;
     placementAttempts = 0;
     do {
-        if (placementCount >= placementQuota)
-            ++stopPlacement;
-        if (placementAttempts > 200)
-            ++stopPlacement;
+        if (placementCount >= placementQuota) ++stopPlacement;
+        if (placementAttempts > 200) ++stopPlacement;
 
         if (placementAttempts < 50) {
             column = rand() % WORLD_GRID_SIZE;
@@ -1001,11 +952,9 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
         row = rand() % WORLD_GRID_SIZE;
 
     tryPlacement:
-        if (placementCount >= placementQuota)
-            break;
+        if (placementCount >= placementQuota) break;
         // Original continue skips the attempt-counter increment.
-        if (this->cell(column, row) < 3 && placementAttempts < 150)
-            continue;
+        if (this->cell(column, row) < 3 && placementAttempts < 150) continue;
 
         switch (grid[row * WORLD_GRID_SIZE + column]) {
         case WORLD_GRID_NORMAL:
@@ -1016,11 +965,14 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
             downClear = 0;
             if (column == 0 || grid[row * WORLD_GRID_SIZE + column - 1] != WORLD_GRID_QUEST_SITE)
                 leftClear = 1;
-            if (column == WORLD_GRID_LAST || grid[row * WORLD_GRID_SIZE + column + 1] != WORLD_GRID_QUEST_SITE)
+            if (column == WORLD_GRID_LAST ||
+                grid[row * WORLD_GRID_SIZE + column + 1] != WORLD_GRID_QUEST_SITE)
                 rightClear = 1;
-            if (row == 0 || grid[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] != WORLD_GRID_QUEST_SITE)
+            if (row == 0 ||
+                grid[row * WORLD_GRID_SIZE + column - WORLD_GRID_SIZE] != WORLD_GRID_QUEST_SITE)
                 upClear = 1;
-            if (row == WORLD_GRID_LAST || grid[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] != WORLD_GRID_QUEST_SITE)
+            if (row == WORLD_GRID_LAST ||
+                grid[row * WORLD_GRID_SIZE + column + WORLD_GRID_SIZE] != WORLD_GRID_QUEST_SITE)
                 downClear = 1;
             if (leftClear && rightClear && upClear && downClear) {
                 grid[row * WORLD_GRID_SIZE + column] = WORLD_GRID_QUEST_SITE;
@@ -1029,8 +981,7 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
             }
             break;
         }
-        if (placementCount >= placementQuota)
-            break;
+        if (placementCount >= placementQuota) break;
         ++placementAttempts;
     } while (!stopPlacement);
 
@@ -1047,8 +998,7 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
                 break;
             }
         }
-        if (found)
-            break;
+        if (found) break;
     }
 
     if (found) {
@@ -1064,8 +1014,7 @@ int CDeskcppDoc::adjustGrid(int *grid, int *placementIds)
                     break;
                 }
             }
-            if (!found)
-                break;
+            if (!found) break;
         }
     }
     return placementCount;

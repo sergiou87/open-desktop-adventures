@@ -7,10 +7,9 @@
 #define MOVE_STATE (this->m_pState)
 #define MOVE_ZONE (MOVE_STATE->activeZone)
 #define MOVE_REGION ((Zone __far *)MOVE_ZONE)
-#define MOVE_FRAME() \
-    MOVE_STATE->heroFrame = MOVE_STATE->actorAnim->selectDirectionFrame( \
-        this->moveX, this->moveY, \
-        &MOVE_STATE->resources, this->walkF)
+#define MOVE_FRAME()                                                                               \
+    MOVE_STATE->heroFrame = MOVE_STATE->actorAnim->selectDirectionFrame(                           \
+        this->moveX, this->moveY, &MOVE_STATE->resources, this->walkF)
 
 // Requested dx/dy determine push/pull direction. Detour may correct the
 // separate stepX/stepY before movement, interaction or zone-edge crossing.
@@ -33,10 +32,8 @@ void CDeskcppView::moveActor(int dx, int dy)
     Zone *zone;
     ZoneHotspot *object;
 
-    if (this->inMov)
-        return;
-    if (this->m_hWaveMix && MOVE_STATE->soundEnabled)
-        WaveMixPump();
+    if (this->inMov) return;
+    if (this->m_hWaveMix && MOVE_STATE->soundEnabled) WaveMixPump();
     this->inMov = 1;
     this->m_bBusy = 1;
     if (MOVE_STATE->mode == GAME_MODE_ZONE_TRANSITION || MOVE_STATE->mode == GAME_MODE_SCRIPT)
@@ -61,8 +58,7 @@ void CDeskcppView::moveActor(int dx, int dy)
             this->refreshActorFrame();
             goto clear;
         }
-        if (MOVE_STATE->hideHero == 0)
-            this->redrawCell(actorCellX, actorCellY);
+        if (MOVE_STATE->hideHero == 0) this->redrawCell(actorCellX, actorCellY);
         tileId = MOVE_REGION->cell(actorCellX + stepX, actorCellY + stepY, 1);
         if (tileId == -1) {
             int kind = MOVE_REGION->classify(targetCellX, targetCellY);
@@ -73,8 +69,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                     MOVE_STATE->redrawActor();
                     this->present(NULL);
                     goto end;
-                case 2:
-                {
+                case 2: {
                     int column;
                     int row;
                     int zoneIndex;
@@ -83,7 +78,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                     row = MOVE_STATE->row - 1;
                     zoneIndex = MOVE_STATE->zoneAt(column, row);
                     if (zoneIndex >= 0 && (zone = MOVE_STATE->zoneAtIndex(zoneIndex),
-                        zone->cell(targetCellX, zone->height - 1, 1) == -1)) {
+                                           zone->cell(targetCellX, zone->height - 1, 1) == -1)) {
                         this->nStep = 0;
                         MOVE_STATE->activeZone = zone;
                         MOVE_STATE->redrawZone();
@@ -99,15 +94,14 @@ void CDeskcppView::moveActor(int dx, int dy)
                         MOVE_STATE->column = column;
                         MOVE_STATE->row = row;
                         if (this->kbCtl == 0)
-                            this->moveX = this->moveY =
-                                MOVE_STATE->unusedMoveStateA = MOVE_STATE->unusedMoveStateB = 0;
+                            this->moveX = this->moveY = MOVE_STATE->unusedMoveStateA =
+                                MOVE_STATE->unusedMoveStateB = 0;
                         animateTransition();
                     } else
                         this->playSound(SOUND_ID_NO_GO);
                     break;
                 }
-                case 3:
-                {
+                case 3: {
                     int column;
                     int row;
                     int zoneIndex;
@@ -115,8 +109,9 @@ void CDeskcppView::moveActor(int dx, int dy)
                     column = MOVE_STATE->column;
                     row = MOVE_STATE->row + 1;
                     zoneIndex = MOVE_STATE->zoneAt(column, row);
-                    if (zoneIndex >= 0 && (zone = MOVE_STATE->zoneAtIndex(zoneIndex))
-                        ->cell(targetCellX, 0, 1) == -1) {
+                    if (zoneIndex >= 0 &&
+                        (zone = MOVE_STATE->zoneAtIndex(zoneIndex))->cell(targetCellX, 0, 1) ==
+                            -1) {
                         this->nStep = 0;
                         MOVE_STATE->activeZone = zone;
                         MOVE_STATE->redrawZone();
@@ -132,15 +127,14 @@ void CDeskcppView::moveActor(int dx, int dy)
                         MOVE_STATE->column = column;
                         MOVE_STATE->row = row;
                         if (this->kbCtl == 0)
-                            this->moveX = this->moveY =
-                                MOVE_STATE->unusedMoveStateA = MOVE_STATE->unusedMoveStateB = 0;
+                            this->moveX = this->moveY = MOVE_STATE->unusedMoveStateA =
+                                MOVE_STATE->unusedMoveStateB = 0;
                         animateTransition();
                     } else
                         this->playSound(SOUND_ID_NO_GO);
                     break;
                 }
-                case 4:
-                {
+                case 4: {
                     int column;
                     int row;
                     int zoneIndex;
@@ -149,7 +143,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                     row = MOVE_STATE->row;
                     zoneIndex = MOVE_STATE->zoneAt(column, row);
                     if (zoneIndex >= 0 && (zone = MOVE_STATE->zoneAtIndex(zoneIndex),
-                        zone->cell(zone->width - 1, targetCellY, 1) == -1)) {
+                                           zone->cell(zone->width - 1, targetCellY, 1) == -1)) {
                         this->nStep = 0;
                         MOVE_STATE->activeZone = zone;
                         MOVE_STATE->redrawZone();
@@ -165,16 +159,15 @@ void CDeskcppView::moveActor(int dx, int dy)
                         MOVE_STATE->column = column;
                         MOVE_STATE->row = row;
                         if (this->kbCtl == 0)
-                            this->moveX = this->moveY =
-                                MOVE_STATE->unusedMoveStateA = MOVE_STATE->unusedMoveStateB = 0;
+                            this->moveX = this->moveY = MOVE_STATE->unusedMoveStateA =
+                                MOVE_STATE->unusedMoveStateB = 0;
                         animateTransition();
                         MOVE_STATE->scrollX = 0;
                     } else
                         this->playSound(SOUND_ID_NO_GO);
                     break;
                 }
-                case 5:
-                {
+                case 5: {
                     int column;
                     int row;
                     int zoneIndex;
@@ -182,8 +175,9 @@ void CDeskcppView::moveActor(int dx, int dy)
                     column = MOVE_STATE->column + 1;
                     row = MOVE_STATE->row;
                     zoneIndex = MOVE_STATE->zoneAt(column, row);
-                    if (zoneIndex >= 0 && (zone = MOVE_STATE->zoneAtIndex(zoneIndex))
-                        ->cell(0, targetCellY, 1) == -1) {
+                    if (zoneIndex >= 0 &&
+                        (zone = MOVE_STATE->zoneAtIndex(zoneIndex))->cell(0, targetCellY, 1) ==
+                            -1) {
                         this->nStep = 0;
                         MOVE_STATE->activeZone = zone;
                         MOVE_STATE->redrawZone();
@@ -199,8 +193,8 @@ void CDeskcppView::moveActor(int dx, int dy)
                         MOVE_STATE->column = column;
                         MOVE_STATE->row = row;
                         if (this->kbCtl == 0)
-                            this->moveX = this->moveY =
-                                MOVE_STATE->unusedMoveStateA = MOVE_STATE->unusedMoveStateB = 0;
+                            this->moveX = this->moveY = MOVE_STATE->unusedMoveStateA =
+                                MOVE_STATE->unusedMoveStateB = 0;
                         animateTransition();
                     } else
                         this->playSound(SOUND_ID_NO_GO);
@@ -243,8 +237,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                 MOVE_FRAME();
                 MOVE_STATE->redrawActor();
                 this->present(NULL);
-                if (hitObject->param < 0)
-                    goto end;
+                if (hitObject->param < 0) goto end;
                 if (hitObject->param >= 0) {
                     this->itemX = targetCellX;
                     this->itemY = targetCellY;
@@ -293,8 +286,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                 this->present(NULL);
                 if (MOVE_STATE->inventory.GetSize() > 0) {
                     InventoryEntry *item = (InventoryEntry *)MOVE_STATE->inventory[0];
-                    if (item == NULL ||
-                        item->tile == MOVE_STATE->resources[TILE_ID_MAP]) {
+                    if (item == NULL || item->tile == MOVE_STATE->resources[TILE_ID_MAP]) {
                         int pumpCount;
                         CDC *dc;
                         CPalette *oldPalette;
@@ -302,8 +294,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                         this->mapGo = 1;
                         this->playSound(SOUND_ID_ITEM_USE);
                         for (pumpCount = 0; pumpCount < 2000; pumpCount++)
-                            if (this->m_hWaveMix && MOVE_STATE->soundEnabled)
-                                WaveMixPump();
+                            if (this->m_hWaveMix && MOVE_STATE->soundEnabled) WaveMixPump();
                         dc = CDC::FromHandle(::GetDC(m_hWnd));
                         oldPalette = dc->SelectPalette(MOVE_STATE->palette, FALSE);
                         this->pZone = MOVE_ZONE;
@@ -321,11 +312,10 @@ void CDeskcppView::moveActor(int dx, int dy)
             goto end;
         }
         tile = MOVE_STATE->resourceAt(tileId);
-        if (tile == NULL)
-            goto end;
+        if (tile == NULL) goto end;
         MOVE_STATE->redrawActor();
-        actionFlags = MOVE_ZONE->evaluateActions(2,
-            actorCellX, actorCellY, stepX, stepY, 0, NULL, MOVE_STATE, this);
+        actionFlags = MOVE_ZONE->evaluateActions(2, actorCellX, actorCellY, stepX, stepY, 0, NULL,
+                                                 MOVE_STATE, this);
         if (actionFlags & ACTION_RESULT_ZONE_CHANGE) {
             MOVE_STATE->transition = 1;
             this->nStep = 0;
@@ -335,8 +325,7 @@ void CDeskcppView::moveActor(int dx, int dy)
         }
         zoneType = MOVE_ZONE->type;
         if (zoneType == 6 || zoneType == 7) {
-            if (this->tryExit() == 1)
-                goto end;
+            if (this->tryExit() == 1) goto end;
         }
         if (!(actionFlags & ACTION_RESULT_BUMP_HANDLED_MASK)) {
             if (tile->flags & TILE_FLAG_CHARACTER) {
@@ -346,11 +335,9 @@ void CDeskcppView::moveActor(int dx, int dy)
 
                     this->playSound(SOUND_ID_PLAYER_HURT);
                     id = findEntityId(actorCellX + stepX, actorCellY + stepY);
-                    if (id < 0)
-                        goto end;
+                    if (id < 0) goto end;
                     entityAnimation = (ActorAnimation *)MOVE_STATE->animations[id];
-                    if (entityAnimation == NULL)
-                        goto end;
+                    if (entityAnimation == NULL) goto end;
                     this->adjustStatus(-entityAnimation->damage);
                     goto end;
                 }
@@ -364,10 +351,8 @@ void CDeskcppView::moveActor(int dx, int dy)
                 int pushY = targetCellY + dy;
                 ZoneHotspot *landed;
 
-                if (MOVE_REGION->cell(pushX, pushY, 1) >= 0)
-                    goto end;
-                if (MOVE_REGION->cell(pushX, pushY, 0) < 0)
-                    goto end;
+                if (MOVE_REGION->cell(pushX, pushY, 1) >= 0) goto end;
+                if (MOVE_REGION->cell(pushX, pushY, 0) < 0) goto end;
                 MOVE_REGION->setCell(targetCellX, targetCellY, 1, -1);
                 this->redrawCell(actorCellX, actorCellY);
                 MOVE_REGION->setCell(pushX, pushY, 1, tileId);
@@ -385,8 +370,7 @@ void CDeskcppView::moveActor(int dx, int dy)
                 this->present(NULL);
                 goto end;
             }
-            if (pushMode)
-                goto end;
+            if (pushMode) goto end;
             objectHandled = 0;
             object = MOVE_ZONE->findEnabledHotspot(targetCellX, targetCellY);
             if (object != NULL && !(tile->flags & TILE_FLAG_OBJECT)) {
@@ -416,15 +400,11 @@ void CDeskcppView::moveActor(int dx, int dy)
                     break;
                 }
             }
-            if (objectHandled)
-                goto end;
-            if (actionFlags & ACTION_RESULT_ACTOR_MOVED)
-                goto end;
-            switch (findZoneDetour(actorCellX, actorCellY, stepX, stepY,
-                &MOVE_STATE->resources, detourFlag, MOVE_ZONE)) {
-            case 0:
-                this->refreshActorFrame();
-                goto end;
+            if (objectHandled) goto end;
+            if (actionFlags & ACTION_RESULT_ACTOR_MOVED) goto end;
+            switch (findZoneDetour(actorCellX, actorCellY, stepX, stepY, &MOVE_STATE->resources,
+                                   detourFlag, MOVE_ZONE)) {
+            case 0: this->refreshActorFrame(); goto end;
             case 1:
                 MOVE_STATE->actorX = targetCellX << 5;
                 MOVE_STATE->actorY = targetCellY << 5;
@@ -432,46 +412,33 @@ void CDeskcppView::moveActor(int dx, int dy)
                 MOVE_STATE->redrawActor();
                 this->present(NULL);
                 goto end;
-            case 2:
-                stepX++;
-                break;
-            case 3:
-                stepX--;
-                break;
-            case 4:
-                stepY++;
-                break;
-            case 5:
-                stepY--;
-                break;
-            default:
-                this->refreshActorFrame();
-                goto end;
+            case 2: stepX++; break;
+            case 3: stepX--; break;
+            case 4: stepY++; break;
+            case 5: stepY--; break;
+            default: this->refreshActorFrame(); goto end;
             }
         } else {
-            if (MOVE_STATE->mode == GAME_MODE_WALKING)
-                MOVE_STATE->mode = GAME_MODE_IDLE;
+            if (MOVE_STATE->mode == GAME_MODE_WALKING) MOVE_STATE->mode = GAME_MODE_IDLE;
             MOVE_STATE->redrawActor();
             this->present(NULL);
             goto end;
         }
-next:
+    next:
         targetCellX = actorCellX + stepX;
         targetCellY = actorCellY + stepY;
         pushMode = 0;
     } while (MOVE_STATE->ignoreCollisions == 0);
 
     if (MOVE_REGION->classify(targetCellX, targetCellY) == 0) {
-        if (MOVE_STATE->hideHero == 0)
-            this->redrawCell(actorCellX, actorCellY);
+        if (MOVE_STATE->hideHero == 0) this->redrawCell(actorCellX, actorCellY);
         MOVE_STATE->actorX = targetCellX << 5;
         MOVE_STATE->actorY = targetCellY << 5;
         MOVE_STATE->updateViewport();
         MOVE_STATE->redrawActor();
         this->present(NULL);
     } else {
-        if (MOVE_STATE->hideHero == 0)
-            this->redrawCell(actorCellX, actorCellY);
+        if (MOVE_STATE->hideHero == 0) this->redrawCell(actorCellX, actorCellY);
         this->refreshActorFrame();
     }
     goto end;
@@ -501,9 +468,7 @@ void CDeskcppView::refreshActorFrame()
     this->m_bBusy = 1;
 
     this->m_pState->heroFrame = this->m_pState->actorAnim->selectBaseFrame(
-            this->moveX,
-            this->moveY,
-            &this->m_pState->resources);
+        this->moveX, this->moveY, &this->m_pState->resources);
 
     this->m_pState->redrawActor();
     this->present(NULL);

@@ -7,17 +7,17 @@
 #include <unordered_map>
 #include <afxwin.h>
 #include <afxcmn.h>
-#include <mfxplat.h>           // MfxPlatMinimize (SC_MINIMIZE / "Hide Me!")
-#include <ctype.h>             // tolower (INI profile lookup)
+#include <mfxplat.h> // MfxPlatMinimize (SC_MINIMIZE / "Hide Me!")
+#include <ctype.h>   // tolower (INI profile lookup)
 #ifdef __APPLE__
-#include <mach-o/dyld.h>       // _NSGetExecutablePath (GetModuleFileNameA)
+#include <mach-o/dyld.h> // _NSGetExecutablePath (GetModuleFileNameA)
 #elif defined(_WIN32)
-#include <stdlib.h>            // _get_pgmptr — the real exe path (no windows.h, no self-recursion)
+#include <stdlib.h> // _get_pgmptr — the real exe path (no windows.h, no self-recursion)
 #else
-#include <unistd.h>            // readlink /proc/self/exe
+#include <unistd.h> // readlink /proc/self/exe
 #endif
 
-#define MFX_STUB() ((void)0)   // quiet for now; flip to a log when the pump goes live
+#define MFX_STUB() ((void)0) // quiet for now; flip to a log when the pump goes live
 
 // ── CWnd family ──────────────────────────────────────────────────────────────────────────────
 // (FromHandle / Create / DestroyWindow / GetParent / GetParentFrame are REAL as of M2 —
@@ -29,28 +29,39 @@ CWnd::~CWnd() {}
 HWND CWnd::GetSafeHwnd() const { return this ? m_hWnd : 0; }
 BOOL CWnd::IsWindowVisible() const { return MfxWndVisible(m_hWnd); }
 BOOL CWnd::IsWindowEnabled() const { return MfxWndEnabled(m_hWnd); }
-CDC* CWnd::GetDC() { return CDC::FromHandle(::GetDC(m_hWnd)); }
-int  CWnd::ReleaseDC(CDC* pDC) { return ::ReleaseDC(m_hWnd, pDC ? pDC->m_hDC : 0); }
+CDC *CWnd::GetDC() { return CDC::FromHandle(::GetDC(m_hWnd)); }
+int CWnd::ReleaseDC(CDC *pDC) { return ::ReleaseDC(m_hWnd, pDC ? pDC->m_hDC : 0); }
 void CWnd::MoveWindow(LPCRECT r, BOOL bRepaint)
-    { ::MoveWindow(m_hWnd, r->left, r->top, r->right - r->left, r->bottom - r->top, bRepaint); }
-BOOL CWnd::SetWindowPos(const CWnd* pAfter, int x, int y, int cx, int cy, UINT nFlags)
-    { return ::SetWindowPos(m_hWnd, pAfter ? pAfter->m_hWnd : 0, x, y, cx, cy, nFlags); }
-int  CWnd::GetWindowText(LPSTR lpsz, int nMax) const { if (nMax > 0) lpsz[0] = 0; return 0; }
-void CWnd::GetWindowText(CString& rString) const { rString.Empty(); }
+{
+    ::MoveWindow(m_hWnd, r->left, r->top, r->right - r->left, r->bottom - r->top, bRepaint);
+}
+BOOL CWnd::SetWindowPos(const CWnd *pAfter, int x, int y, int cx, int cy, UINT nFlags)
+{
+    return ::SetWindowPos(m_hWnd, pAfter ? pAfter->m_hWnd : 0, x, y, cx, cy, nFlags);
+}
+int CWnd::GetWindowText(LPSTR lpsz, int nMax) const
+{
+    if (nMax > 0) lpsz[0] = 0;
+    return 0;
+}
+void CWnd::GetWindowText(CString &rString) const { rString.Empty(); }
 // CWnd::CenterWindow / CWnd::GetDlgItem are REAL as of M5 (app/mfxwnd.cpp).
 void CWnd::ScreenToClient(LPRECT lpRect) const
 {
-    POINT tl = { lpRect->left, lpRect->top }, br = { lpRect->right, lpRect->bottom };
-    ::ScreenToClient(m_hWnd, &tl); ::ScreenToClient(m_hWnd, &br);
+    POINT tl = {lpRect->left, lpRect->top}, br = {lpRect->right, lpRect->bottom};
+    ::ScreenToClient(m_hWnd, &tl);
+    ::ScreenToClient(m_hWnd, &br);
     SetRect(lpRect, tl.x, tl.y, br.x, br.y);
 }
-int  CWnd::MessageBox(LPCSTR lpszText, LPCSTR lpszCaption, UINT nType)
-    { return ::MessageBoxA(m_hWnd, lpszText, lpszCaption, nType); }
-BOOL CWnd::PreCreateWindow(CREATESTRUCT&) { return TRUE; }
+int CWnd::MessageBox(LPCSTR lpszText, LPCSTR lpszCaption, UINT nType)
+{
+    return ::MessageBoxA(m_hWnd, lpszText, lpszCaption, nType);
+}
+BOOL CWnd::PreCreateWindow(CREATESTRUCT &) { return TRUE; }
 void CWnd::PostNcDestroy() {}
 LRESULT CWnd::Default() { return 0; }
 
-int  CWnd::OnCreate(LPCREATESTRUCT) { return 0; }
+int CWnd::OnCreate(LPCREATESTRUCT) { return 0; }
 void CWnd::OnDestroy() {}
 void CWnd::OnPaint() {}
 void CWnd::OnTimer(UINT) {}
@@ -63,19 +74,20 @@ void CWnd::OnMouseMove(UINT, CPoint) {}
 void CWnd::OnLButtonDown(UINT, CPoint) {}
 void CWnd::OnLButtonUp(UINT, CPoint) {}
 void CWnd::OnRButtonDown(UINT, CPoint) {}
-void CWnd::OnHScroll(UINT, UINT, CScrollBar*) {}
-void CWnd::OnVScroll(UINT, UINT, CScrollBar*) {}
-void CWnd::OnActivate(UINT, CWnd*, BOOL) {}
-BOOL CWnd::OnSetCursor(CWnd*, UINT, UINT) { return FALSE; }
-HBRUSH CWnd::OnCtlColor(CDC*, CWnd*, UINT) { return 0; }
-BOOL CWnd::OnEraseBkgnd(CDC*) { return FALSE; }
-void CWnd::OnGetMinMaxInfo(MINMAXINFO*) {}
+void CWnd::OnHScroll(UINT, UINT, CScrollBar *) {}
+void CWnd::OnVScroll(UINT, UINT, CScrollBar *) {}
+void CWnd::OnActivate(UINT, CWnd *, BOOL) {}
+BOOL CWnd::OnSetCursor(CWnd *, UINT, UINT) { return FALSE; }
+HBRUSH CWnd::OnCtlColor(CDC *, CWnd *, UINT) { return 0; }
+BOOL CWnd::OnEraseBkgnd(CDC *) { return FALSE; }
+void CWnd::OnGetMinMaxInfo(MINMAXINFO *) {}
 BOOL CWnd::OnQueryNewPalette() { return FALSE; }
-void CWnd::OnPaletteChanged(CWnd*) {}
-void CWnd::OnPaletteIsChanging(CWnd*) {}
+void CWnd::OnPaletteChanged(CWnd *) {}
+void CWnd::OnPaletteIsChanging(CWnd *) {}
 void CWnd::OnSysCommand(UINT nID, LPARAM)
 {
-    if ((nID & 0xfff0) == SC_MINIMIZE) MfxPlatMinimize();   // "Hide Me!" / real Win32 title-bar minimize
+    if ((nID & 0xfff0) == SC_MINIMIZE)
+        MfxPlatMinimize(); // "Hide Me!" / real Win32 title-bar minimize
 }
 BOOL CWnd::OnQueryEndSession() { return TRUE; }
 
@@ -84,15 +96,31 @@ END_MESSAGE_MAP()
 
 // ── controls — REAL as of M4 in app/mfxctl.cpp (CEdit/CButton/CBitmapButton/CScrollBar) ─────
 void CButton::SetCheck(int) {}
-int  CButton::GetCheck() const { return 0; }
-BOOL CBitmapButton::AutoLoad(UINT, CWnd*) { MFX_STUB(); return TRUE; }
+int CButton::GetCheck() const { return 0; }
+BOOL CBitmapButton::AutoLoad(UINT, CWnd *)
+{
+    MFX_STUB();
+    return TRUE;
+}
 void CBitmapButton::SizeToContent() {}
-BOOL CProgressCtrl::Create(DWORD, const RECT&, CWnd*, UINT) { return TRUE; }
-int  CProgressCtrl::StepIt() { m_nPos += m_nStep; return m_nPos; }
-int  CProgressCtrl::SetPos(int nPos) { int old = m_nPos; m_nPos = nPos; return old; }
+BOOL CProgressCtrl::Create(DWORD, const RECT &, CWnd *, UINT) { return TRUE; }
+int CProgressCtrl::StepIt()
+{
+    m_nPos += m_nStep;
+    return m_nPos;
+}
+int CProgressCtrl::SetPos(int nPos)
+{
+    int old = m_nPos;
+    m_nPos = nPos;
+    return old;
+}
 
 // ── GDI wrappers (real SDL-backed C API lands at M1 in src/gdi/) ─────────────────────────────
-CGdiObject::~CGdiObject() { if (m_hObject) DeleteObject(); }
+CGdiObject::~CGdiObject()
+{
+    if (m_hObject) DeleteObject();
+}
 BOOL CGdiObject::DeleteObject()
 {
     if (!m_hObject) return FALSE;
@@ -101,43 +129,76 @@ BOOL CGdiObject::DeleteObject()
     return TRUE;
 }
 HGDIOBJ CGdiObject::GetSafeHandle() const { return this ? m_hObject : 0; }
-template<class T> struct MfxBorrowedGdiMap {
+template <class T> struct MfxBorrowedGdiMap {
     std::unordered_map<HGDIOBJ, std::unique_ptr<T>> objects;
-    ~MfxBorrowedGdiMap() { for (auto& entry : objects) entry.second->Detach(); }
-    T* get(HGDIOBJ handle)
+    ~MfxBorrowedGdiMap()
+    {
+        for (auto &entry : objects)
+            entry.second->Detach();
+    }
+    T *get(HGDIOBJ handle)
     {
         if (!handle) return nullptr;
-        auto& object = objects[handle];
+        auto &object = objects[handle];
         if (!object) object = std::make_unique<T>();
         object->m_hObject = handle;
         return object.get();
     }
 };
-CBitmap* CBitmap::FromHandle(HBITMAP h)
-    { static MfxBorrowedGdiMap<CBitmap> map; return map.get(h); }
-CPalette* CPalette::FromHandle(HPALETTE h)
-    { static MfxBorrowedGdiMap<CPalette> map; return map.get(h); }
-CFont* CFont::FromHandle(HFONT h)
-    { static MfxBorrowedGdiMap<CFont> map; return map.get(h); }
-CBrush* CBrush::FromHandle(HBRUSH h)
-    { static MfxBorrowedGdiMap<CBrush> map; return map.get(h); }
-CPen* CPen::FromHandle(HPEN h)
-    { static MfxBorrowedGdiMap<CPen> map; return map.get(h); }
-BOOL CBitmap::LoadBitmap(UINT) { MFX_STUB(); return FALSE; }
-BOOL CFont::CreateFontIndirect(const LOGFONT* font)
+CBitmap *CBitmap::FromHandle(HBITMAP h)
+{
+    static MfxBorrowedGdiMap<CBitmap> map;
+    return map.get(h);
+}
+CPalette *CPalette::FromHandle(HPALETTE h)
+{
+    static MfxBorrowedGdiMap<CPalette> map;
+    return map.get(h);
+}
+CFont *CFont::FromHandle(HFONT h)
+{
+    static MfxBorrowedGdiMap<CFont> map;
+    return map.get(h);
+}
+CBrush *CBrush::FromHandle(HBRUSH h)
+{
+    static MfxBorrowedGdiMap<CBrush> map;
+    return map.get(h);
+}
+CPen *CPen::FromHandle(HPEN h)
+{
+    static MfxBorrowedGdiMap<CPen> map;
+    return map.get(h);
+}
+BOOL CBitmap::LoadBitmap(UINT)
+{
+    MFX_STUB();
+    return FALSE;
+}
+BOOL CFont::CreateFontIndirect(const LOGFONT *font)
 {
     if (!font) return FALSE;
-    return Attach(::CreateFontA(font->lfHeight, font->lfWidth, font->lfEscapement, font->lfOrientation,
-        font->lfWeight, font->lfItalic, font->lfUnderline, font->lfStrikeOut, font->lfCharSet,
-        font->lfOutPrecision, font->lfClipPrecision, font->lfQuality, font->lfPitchAndFamily, font->lfFaceName));
+    return Attach(::CreateFontA(
+        font->lfHeight, font->lfWidth, font->lfEscapement, font->lfOrientation, font->lfWeight,
+        font->lfItalic, font->lfUnderline, font->lfStrikeOut, font->lfCharSet, font->lfOutPrecision,
+        font->lfClipPrecision, font->lfQuality, font->lfPitchAndFamily, font->lfFaceName));
 }
 
 CDC::~CDC() {}
 HDC CDC::GetSafeHdc() const { return this ? m_hDC : 0; }
-CDC* CDC::FromHandle(HDC hDC)
-    { static CDC wrap; wrap.m_hDC = hDC; return &wrap; }
-BOOL CDC::DeleteDC() { BOOL b = ::DeleteDC(m_hDC); m_hDC = 0; return b; }
-static CGdiObject* MfxWrapGdiObj(HGDIOBJ h)
+CDC *CDC::FromHandle(HDC hDC)
+{
+    static CDC wrap;
+    wrap.m_hDC = hDC;
+    return &wrap;
+}
+BOOL CDC::DeleteDC()
+{
+    BOOL b = ::DeleteDC(m_hDC);
+    m_hDC = 0;
+    return b;
+}
+static CGdiObject *MfxWrapGdiObj(HGDIOBJ h)
 {
     switch (::GetObjectType(h)) {
     case OBJ_PEN: return CPen::FromHandle((HPEN)h);
@@ -145,42 +206,60 @@ static CGdiObject* MfxWrapGdiObj(HGDIOBJ h)
     case OBJ_FONT: return CFont::FromHandle((HFONT)h);
     case OBJ_BITMAP: return CBitmap::FromHandle((HBITMAP)h);
     case OBJ_PAL: return CPalette::FromHandle((HPALETTE)h);
-    default: { static MfxBorrowedGdiMap<CGdiObject> map; return map.get(h); }
+    default: {
+        static MfxBorrowedGdiMap<CGdiObject> map;
+        return map.get(h);
+    }
     }
 }
 
-CGdiObject* CDC::SelectObject(CGdiObject* pObject)
+CGdiObject *CDC::SelectObject(CGdiObject *pObject)
 {
     return MfxWrapGdiObj(::SelectObject(m_hDC, pObject ? pObject->m_hObject : 0));
 }
-CPalette* CDC::SelectPalette(CPalette* pPalette, BOOL bForceBackground)
+CPalette *CDC::SelectPalette(CPalette *pPalette, BOOL bForceBackground)
 {
-    HPALETTE hOld = ::SelectPalette(m_hDC, pPalette ? (HPALETTE)pPalette->m_hObject : 0, bForceBackground);
+    HPALETTE hOld =
+        ::SelectPalette(m_hDC, pPalette ? (HPALETTE)pPalette->m_hObject : 0, bForceBackground);
     return CPalette::FromHandle(hOld);
 }
 
-CGdiObject* CDC::SelectStockObject(int nIndex)
+CGdiObject *CDC::SelectStockObject(int nIndex)
 {
     return MfxWrapGdiObj(::SelectObject(m_hDC, ::GetStockObject(nIndex)));
 }
 
-CPaintDC::CPaintDC(CWnd* pWnd) : m_pWnd(pWnd) { m_hDC = ::GetDC(pWnd ? pWnd->m_hWnd : 0); }
-CPaintDC::~CPaintDC() { ::ReleaseDC(m_pWnd ? m_pWnd->m_hWnd : 0, m_hDC); m_hDC = 0; }
-CClientDC::CClientDC(CWnd* pWnd) : m_pWnd(pWnd) { m_hDC = ::GetDC(pWnd ? pWnd->m_hWnd : 0); }
-CClientDC::~CClientDC() { ::ReleaseDC(m_pWnd ? m_pWnd->m_hWnd : 0, m_hDC); m_hDC = 0; }
+CPaintDC::CPaintDC(CWnd *pWnd) : m_pWnd(pWnd) { m_hDC = ::GetDC(pWnd ? pWnd->m_hWnd : 0); }
+CPaintDC::~CPaintDC()
+{
+    ::ReleaseDC(m_pWnd ? m_pWnd->m_hWnd : 0, m_hDC);
+    m_hDC = 0;
+}
+CClientDC::CClientDC(CWnd *pWnd) : m_pWnd(pWnd) { m_hDC = ::GetDC(pWnd ? pWnd->m_hWnd : 0); }
+CClientDC::~CClientDC()
+{
+    ::ReleaseDC(m_pWnd ? m_pWnd->m_hWnd : 0, m_hDC);
+    m_hDC = 0;
+}
 
 // ── doc / view / frame / dialog / app / thread ───────────────────────────────────────────────
-const CRuntimeClass CDocument::classCDocument = { "CDocument", sizeof(CDocument), 0xFFFF, 0, &CObject::classCObject };
-CRuntimeClass* CDocument::GetRuntimeClass() const { return RUNTIME_CLASS(CDocument); }
+const CRuntimeClass CDocument::classCDocument = {"CDocument", sizeof(CDocument), 0xFFFF, 0,
+                                                 &CObject::classCObject};
+CRuntimeClass *CDocument::GetRuntimeClass() const { return RUNTIME_CLASS(CDocument); }
 CDocument::CDocument() : m_bModified(FALSE), m_pOnlyView(0) {}
 CDocument::~CDocument() {}
-BOOL CDocument::OnNewDocument() { DeleteContents(); m_strPathName.Empty(); m_bModified = FALSE; return TRUE; }
+BOOL CDocument::OnNewDocument()
+{
+    DeleteContents();
+    m_strPathName.Empty();
+    m_bModified = FALSE;
+    return TRUE;
+}
 BOOL CDocument::OnOpenDocument(LPCSTR lpszPathName)
 {
     CFile f;
     CFileException fe;
-    if (!f.Open(lpszPathName, CFile::modeRead | CFile::shareDenyWrite, &fe))
-    {
+    if (!f.Open(lpszPathName, CFile::modeRead | CFile::shareDenyWrite, &fe)) {
         ReportSaveLoadException(lpszPathName, &fe, FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
         return FALSE;
     }
@@ -193,52 +272,66 @@ BOOL CDocument::OnOpenDocument(LPCSTR lpszPathName)
     m_bModified = FALSE;
     return TRUE;
 }
-BOOL CDocument::OnSaveDocument(LPCSTR) { MFX_STUB(); return TRUE; }
+BOOL CDocument::OnSaveDocument(LPCSTR)
+{
+    MFX_STUB();
+    return TRUE;
+}
 void CDocument::OnCloseDocument() { DeleteContents(); }
 void CDocument::DeleteContents() {}
-void CDocument::Serialize(CArchive&) {}
-void CDocument::ReportSaveLoadException(LPCSTR lpszPathName, CException*, BOOL bSaving, UINT)
+void CDocument::Serialize(CArchive &) {}
+void CDocument::ReportSaveLoadException(LPCSTR lpszPathName, CException *, BOOL bSaving, UINT)
 {
     fprintf(stderr, "microfx: doc %s failed: %s\n", bSaving ? "save" : "load",
             lpszPathName ? lpszPathName : "(null)");
 }
 POSITION CDocument::GetFirstViewPosition() const { return (POSITION)m_pOnlyView; }
-CView* CDocument::GetNextView(POSITION& rPosition) const
-    { CView* pView = (CView*)rPosition; rPosition = 0; return pView; }
-void CDocument::UpdateAllViews(CView* pSender, LPARAM lHint, CObject* pHint)
+CView *CDocument::GetNextView(POSITION &rPosition) const
 {
-    if (m_pOnlyView && m_pOnlyView != pSender)
-        m_pOnlyView->OnUpdate(pSender, lHint, pHint);
+    CView *pView = (CView *)rPosition;
+    rPosition = 0;
+    return pView;
 }
-void CDocument::AddView(CView* pView) { m_pOnlyView = pView; if (pView) pView->m_pDocument = this; }
+void CDocument::UpdateAllViews(CView *pSender, LPARAM lHint, CObject *pHint)
+{
+    if (m_pOnlyView && m_pOnlyView != pSender) m_pOnlyView->OnUpdate(pSender, lHint, pHint);
+}
+void CDocument::AddView(CView *pView)
+{
+    m_pOnlyView = pView;
+    if (pView) pView->m_pDocument = this;
+}
 BEGIN_MESSAGE_MAP(CDocument, CCmdTarget)
 END_MESSAGE_MAP()
 
-const CRuntimeClass CView::classCView = { "CView", sizeof(CView), 0xFFFF, 0, &CObject::classCObject };
-CRuntimeClass* CView::GetRuntimeClass() const { return RUNTIME_CLASS(CView); }
+const CRuntimeClass CView::classCView = {"CView", sizeof(CView), 0xFFFF, 0, &CObject::classCObject};
+CRuntimeClass *CView::GetRuntimeClass() const { return RUNTIME_CLASS(CView); }
 CView::CView() : m_pDocument(0) {}
 CView::~CView() {}
 void CView::OnInitialUpdate() { OnUpdate(0, 0, 0); }
-void CView::OnUpdate(CView*, LPARAM, CObject*) { Invalidate(); }
-void CView::OnActivateView(BOOL, CView*, CView*) {}
+void CView::OnUpdate(CView *, LPARAM, CObject *) { Invalidate(); }
+void CView::OnActivateView(BOOL, CView *, CView *) {}
 BEGIN_MESSAGE_MAP(CView, CWnd)
-    ON_WM_PAINT()                    // real MFC: CView::OnPaint → CPaintDC + OnDraw (mfxwnd.cpp)
+    ON_WM_PAINT() // real MFC: CView::OnPaint → CPaintDC + OnDraw (mfxwnd.cpp)
 END_MESSAGE_MAP()
 
-const RECT CFrameWnd::rectDefault = { 0, 0, 640, 480 };
-const CRuntimeClass CFrameWnd::classCFrameWnd = { "CFrameWnd", sizeof(CFrameWnd), 0xFFFF, CFrameWnd::CreateObject, &CObject::classCObject };
-CRuntimeClass* CFrameWnd::GetRuntimeClass() const { return RUNTIME_CLASS(CFrameWnd); }
-CObject* CFrameWnd::CreateObject() { return new CFrameWnd; }
+const RECT CFrameWnd::rectDefault = {0, 0, 640, 480};
+const CRuntimeClass CFrameWnd::classCFrameWnd = {"CFrameWnd", sizeof(CFrameWnd), 0xFFFF,
+                                                 CFrameWnd::CreateObject, &CObject::classCObject};
+CRuntimeClass *CFrameWnd::GetRuntimeClass() const { return RUNTIME_CLASS(CFrameWnd); }
+CObject *CFrameWnd::CreateObject() { return new CFrameWnd; }
 CFrameWnd::CFrameWnd() : m_pViewActive(0), m_bAutoMenuEnable(TRUE) {}
 CFrameWnd::~CFrameWnd() {}
 // LoadFrame / OnCreate / OnCreateClient are REAL as of M2 (mfxwnd.cpp).
-CDocument* CFrameWnd::GetActiveDocument()
-    { return m_pViewActive ? m_pViewActive->GetDocument() : 0; }
+CDocument *CFrameWnd::GetActiveDocument()
+{
+    return m_pViewActive ? m_pViewActive->GetDocument() : 0;
+}
 // real MFC CFrameWnd::OnActivate notifies the active view so it can track focus. The game's
 // CMainFrame::OnActivate chains here explicitly; CDeskcppView::OnActivateView flips bViewActive,
 // which OnSetCursor gates on (without this the directional/interaction cursors never show — the
 // WM_SETCURSOR handler bails to Default() while bViewActive stays 0).
-void CFrameWnd::OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized)
+void CFrameWnd::OnActivate(UINT nState, CWnd *pWndOther, BOOL bMinimized)
 {
     if (m_pViewActive)
         m_pViewActive->OnActivateView(nState != WA_INACTIVE, m_pViewActive, m_pViewActive);
@@ -248,16 +341,28 @@ BEGIN_MESSAGE_MAP(CFrameWnd, CWnd)
 END_MESSAGE_MAP()
 
 CDialog::CDialog() : m_nIDTemplate(0), m_pParentWnd(0), m_nModalResult(IDCANCEL) {}
-CDialog::CDialog(UINT nIDTemplate, CWnd* pParentWnd)
-    : m_nIDTemplate(nIDTemplate), m_pParentWnd(pParentWnd), m_nModalResult(IDCANCEL) {}
-CDialog::CDialog(LPCSTR, CWnd* pParentWnd)
-    : m_nIDTemplate(0), m_pParentWnd(pParentWnd), m_nModalResult(IDCANCEL) {}
+CDialog::CDialog(UINT nIDTemplate, CWnd *pParentWnd)
+    : m_nIDTemplate(nIDTemplate), m_pParentWnd(pParentWnd), m_nModalResult(IDCANCEL)
+{
+}
+CDialog::CDialog(LPCSTR, CWnd *pParentWnd)
+    : m_nIDTemplate(0), m_pParentWnd(pParentWnd), m_nModalResult(IDCANCEL)
+{
+}
 CDialog::~CDialog() {}
 // CDialog::DoModal is REAL as of M5 (app/mfxdlg.cpp: parse RT_DIALOG, create controls, modal loop).
-BOOL CDialog::OnInitDialog() { UpdateData(FALSE); return TRUE; }
-void CDialog::OnOK() { UpdateData(TRUE); EndDialog(IDOK); }
+BOOL CDialog::OnInitDialog()
+{
+    UpdateData(FALSE);
+    return TRUE;
+}
+void CDialog::OnOK()
+{
+    UpdateData(TRUE);
+    EndDialog(IDOK);
+}
 void CDialog::OnCancel() { EndDialog(IDCANCEL); }
-void CDialog::DoDataExchange(CDataExchange*) {}
+void CDialog::DoDataExchange(CDataExchange *) {}
 BOOL CDialog::UpdateData(BOOL bSaveAndValidate)
 {
     CDataExchange dx(this, bSaveAndValidate);
@@ -274,7 +379,7 @@ END_MESSAGE_MAP()
 // DDX_Text / DDX_Control / DDX_Check are REAL as of M5 (app/mfxdlg.cpp).
 
 CFileDialog::CFileDialog(BOOL bOpenFileDialog, LPCSTR lpszDefExt, LPCSTR lpszFileName,
-                         DWORD dwFlags, LPCSTR, CWnd* pParentWnd)
+                         DWORD dwFlags, LPCSTR, CWnd *pParentWnd)
     : CDialog(0u, pParentWnd), m_bOpenFileDialog(bOpenFileDialog)
 {
     memset(&m_ofn, 0, sizeof m_ofn);
@@ -288,11 +393,11 @@ CString CFileDialog::GetPathName() const { return m_strPath; }
 
 CWinThread::CWinThread() : m_pMainWnd(0), m_bAutoDelete(TRUE), m_hThread(0) {}
 CWinThread::~CWinThread() {}
-int  CWinThread::ExitInstance() { return 0; }
+int CWinThread::ExitInstance() { return 0; }
 // CWinThread::Run is the M2 SDL event pump — app/mfxpump.cpp (headless no-op without SDL2).
 BOOL CWinThread::OnIdle(LONG) { return FALSE; }
 
-CWinThread* AfxBeginThread(AFX_THREADPROC, LPVOID, int, UINT, DWORD, void*)
+CWinThread *AfxBeginThread(AFX_THREADPROC, LPVOID, int, UINT, DWORD, void *)
 {
     // Deliberately a no-thread object (M3 decision): the only caller is SoundInit's music
     // pump (MusicThreadProcMaybe = WaveMixPump loop) and SDL2_mixer mixes in its own
@@ -300,27 +405,31 @@ CWinThread* AfxBeginThread(AFX_THREADPROC, LPVOID, int, UINT, DWORD, void*)
     return new CWinThread;
 }
 
-CDocTemplate::CDocTemplate(UINT nIDResource, CRuntimeClass* pDocClass,
-                           CRuntimeClass* pFrameClass, CRuntimeClass* pViewClass)
-    : m_nIDResource(nIDResource), m_pDocClass(pDocClass),
-      m_pFrameClass(pFrameClass), m_pViewClass(pViewClass), m_pDoc(0) {}
+CDocTemplate::CDocTemplate(UINT nIDResource, CRuntimeClass *pDocClass, CRuntimeClass *pFrameClass,
+                           CRuntimeClass *pViewClass)
+    : m_nIDResource(nIDResource), m_pDocClass(pDocClass), m_pFrameClass(pFrameClass),
+      m_pViewClass(pViewClass), m_pDoc(0)
+{
+}
 
-extern CWinApp* g_pMfxApp;
+extern CWinApp *g_pMfxApp;
 CWinApp::CWinApp(LPCSTR lpszAppName)
-    : m_pszAppName(lpszAppName), m_pszProfileName(0), m_pszExeName(0),
-      m_hInstance(0), m_hPrevInstance(0), m_lpCmdLine((LPSTR)""), m_nCmdShow(SW_SHOWNORMAL),
-      m_pDocTemplate(0)
+    : m_pszAppName(lpszAppName), m_pszProfileName(0), m_pszExeName(0), m_hInstance(0),
+      m_hPrevInstance(0), m_lpCmdLine((LPSTR) ""), m_nCmdShow(SW_SHOWNORMAL), m_pDocTemplate(0)
 {
     g_pMfxApp = this;
 }
-CWinApp::~CWinApp() { if (g_pMfxApp == this) g_pMfxApp = 0; }
+CWinApp::~CWinApp()
+{
+    if (g_pMfxApp == this) g_pMfxApp = 0;
+}
 BOOL CWinApp::InitInstance() { return TRUE; }
 int CWinApp::ExitInstance()
 {
     if (m_pMainWnd) {
         if (m_pMainWnd->IsKindOf(RUNTIME_CLASS(CFrameWnd))) {
-            auto* frame = static_cast<CFrameWnd*>(m_pMainWnd);
-            if (auto* view = frame->GetActiveView()) {
+            auto *frame = static_cast<CFrameWnd *>(m_pMainWnd);
+            if (auto *view = frame->GetActiveView()) {
                 if (view->m_hWnd) view->DestroyWindow();
                 frame->SetActiveView(nullptr, FALSE);
                 delete view;
@@ -338,11 +447,20 @@ int CWinApp::ExitInstance()
     return 0;
 }
 BOOL CWinApp::OnIdle(LONG) { return FALSE; }
-void CWinApp::AddDocTemplate(CDocTemplate* pTemplate) { m_pDocTemplate = pTemplate; }
-HCURSOR CWinApp::LoadCursor(UINT nID) const { return ::LoadCursorA(AfxGetResourceHandle(), MAKEINTRESOURCE(nID)); }
-HCURSOR CWinApp::LoadCursor(LPCSTR lpszName) const { return ::LoadCursorA(AfxGetResourceHandle(), lpszName); }
+void CWinApp::AddDocTemplate(CDocTemplate *pTemplate) { m_pDocTemplate = pTemplate; }
+HCURSOR CWinApp::LoadCursor(UINT nID) const
+{
+    return ::LoadCursorA(AfxGetResourceHandle(), MAKEINTRESOURCE(nID));
+}
+HCURSOR CWinApp::LoadCursor(LPCSTR lpszName) const
+{
+    return ::LoadCursorA(AfxGetResourceHandle(), lpszName);
+}
 HCURSOR CWinApp::LoadStandardCursor(LPCSTR lpszName) const { return ::LoadCursorA(0, lpszName); }
-HICON   CWinApp::LoadIcon(UINT nID) const { return ::LoadIconA(AfxGetResourceHandle(), MAKEINTRESOURCE(nID)); }
+HICON CWinApp::LoadIcon(UINT nID) const
+{
+    return ::LoadIconA(AfxGetResourceHandle(), MAKEINTRESOURCE(nID));
+}
 
 // CWinApp::OnFileNew is REAL as of M2 (mfxwnd.cpp): full MFC SDI bootstrap — doc, then
 // LoadFrame (WM_CREATE → OnCreateClient → view window), then OnNewDocument + initial update.
@@ -356,11 +474,12 @@ void CWinApp::OnContextHelp() {}
 // profile settings — real INI store, "<exebase>.INI" next to the executable (the Win32 build
 // keeps the same [OPTIONS]/[GameData] format in <exe>.INI in the Windows dir, so a bottle's
 // INI can be copied over verbatim — that is how the M0 worldgen oracle aligns settings).
-static void MfxProfilePath(char* szIni, size_t nCap)
+static void MfxProfilePath(char *szIni, size_t nCap)
 {
     const auto configured = ::MfxProfilePath().u8string();
     if (!configured.empty()) {
-        if (configured.size() >= nCap) throw std::runtime_error("Game profile path exceeds legacy buffer capacity");
+        if (configured.size() >= nCap)
+            throw std::runtime_error("Game profile path exceeds legacy buffer capacity");
         memcpy(szIni, configured.c_str(), configured.size() + 1);
         return;
     }
@@ -368,19 +487,19 @@ static void MfxProfilePath(char* szIni, size_t nCap)
     GetModuleFileNameA(0, szExe, sizeof(szExe));
     strncpy(szIni, szExe, nCap - 5);
     szIni[nCap - 5] = 0;
-    char* pDot = strrchr(szIni, '.');
-    char* pSlash = strrchr(szIni, '/');
+    char *pDot = strrchr(szIni, '.');
+    char *pSlash = strrchr(szIni, '/');
     if (pDot && (!pSlash || pDot > pSlash)) *pDot = 0;
     strcat(szIni, ".INI");
 }
-static int MfxStrICmp(const char* a, const char* b)
+static int MfxStrICmp(const char *a, const char *b)
 {
     for (;; a++, b++) {
         int d = tolower((unsigned char)*a) - tolower((unsigned char)*b);
         if (d || !*a) return d;
     }
 }
-static FILE* MfxOpenProfile(const char* filename, bool write)
+static FILE *MfxOpenProfile(const char *filename, bool write)
 {
     const auto path = MfxResolvePath(filename, write);
     if (path.empty()) return nullptr;
@@ -390,28 +509,36 @@ static FILE* MfxOpenProfile(const char* filename, bool write)
     return fopen(path.c_str(), write ? "w" : "r");
 #endif
 }
-static BOOL MfxProfileLookup(LPCSTR lpszSection, LPCSTR lpszEntry, CString& strOut)
+static BOOL MfxProfileLookup(LPCSTR lpszSection, LPCSTR lpszEntry, CString &strOut)
 {
     char szIni[1100];
     MfxProfilePath(szIni, sizeof(szIni));
-    FILE* f = MfxOpenProfile(szIni, false);
+    FILE *f = MfxOpenProfile(szIni, false);
     if (!f) return FALSE;
     char line[512];
     int bInSection = 0;
     BOOL bFound = FALSE;
     while (fgets(line, sizeof(line), f)) {
         size_t n = strlen(line);
-        while (n && (line[n-1] == '\n' || line[n-1] == '\r' || line[n-1] == ' ')) line[--n] = 0;
+        while (n && (line[n - 1] == '\n' || line[n - 1] == '\r' || line[n - 1] == ' '))
+            line[--n] = 0;
         if (line[0] == '[') {
-            char* pEnd = strchr(line, ']');
-            if (pEnd) { *pEnd = 0; bInSection = MfxStrICmp(line + 1, lpszSection) == 0; }
+            char *pEnd = strchr(line, ']');
+            if (pEnd) {
+                *pEnd = 0;
+                bInSection = MfxStrICmp(line + 1, lpszSection) == 0;
+            }
             continue;
         }
         if (!bInSection) continue;
-        char* pEq = strchr(line, '=');
+        char *pEq = strchr(line, '=');
         if (!pEq) continue;
         *pEq = 0;
-        if (MfxStrICmp(line, lpszEntry) == 0) { strOut = pEq + 1; bFound = TRUE; break; }
+        if (MfxStrICmp(line, lpszEntry) == 0) {
+            strOut = pEq + 1;
+            bFound = TRUE;
+            break;
+        }
     }
     fclose(f);
     return bFound;
@@ -424,53 +551,68 @@ static BOOL MfxProfileWrite(LPCSTR lpszSection, LPCSTR lpszEntry, LPCSTR lpszVal
     CString strOut;
     char line[512];
     int bInSection = 0, bWritten = 0;
-    FILE* f = MfxOpenProfile(szIni, false);
+    FILE *f = MfxOpenProfile(szIni, false);
     if (f) {
         while (fgets(line, sizeof(line), f)) {
             size_t n = strlen(line);
-            while (n && (line[n-1] == '\n' || line[n-1] == '\r')) line[--n] = 0;
+            while (n && (line[n - 1] == '\n' || line[n - 1] == '\r'))
+                line[--n] = 0;
             if (line[0] == '[') {
-                if (bInSection && !bWritten) {          // leaving the section: append key
-                    strOut += lpszEntry; strOut += "="; strOut += lpszValue; strOut += "\n";
+                if (bInSection && !bWritten) { // leaving the section: append key
+                    strOut += lpszEntry;
+                    strOut += "=";
+                    strOut += lpszValue;
+                    strOut += "\n";
                     bWritten = 1;
                 }
                 char szName[512];
                 strcpy(szName, line + 1);
-                char* pEnd = strchr(szName, ']');
+                char *pEnd = strchr(szName, ']');
                 if (pEnd) *pEnd = 0;
                 bInSection = MfxStrICmp(szName, lpszSection) == 0;
-            }
-            else if (bInSection && !bWritten) {
+            } else if (bInSection && !bWritten) {
                 char szKey[512];
                 strcpy(szKey, line);
-                char* pEq = strchr(szKey, '=');
+                char *pEq = strchr(szKey, '=');
                 if (pEq) {
                     *pEq = 0;
                     if (MfxStrICmp(szKey, lpszEntry) == 0) {
-                        strOut += lpszEntry; strOut += "="; strOut += lpszValue; strOut += "\n";
+                        strOut += lpszEntry;
+                        strOut += "=";
+                        strOut += lpszValue;
+                        strOut += "\n";
                         bWritten = 1;
                         continue;
                     }
                 }
             }
-            strOut += line; strOut += "\n";
+            strOut += line;
+            strOut += "\n";
         }
         fclose(f);
-        if (bInSection && !bWritten) {                  // section was last in the file
-            strOut += lpszEntry; strOut += "="; strOut += lpszValue; strOut += "\n";
+        if (bInSection && !bWritten) { // section was last in the file
+            strOut += lpszEntry;
+            strOut += "=";
+            strOut += lpszValue;
+            strOut += "\n";
             bWritten = 1;
         }
     }
     if (!bWritten) {
-        strOut += "["; strOut += lpszSection; strOut += "]\n";
-        strOut += lpszEntry; strOut += "="; strOut += lpszValue; strOut += "\n";
+        strOut += "[";
+        strOut += lpszSection;
+        strOut += "]\n";
+        strOut += lpszEntry;
+        strOut += "=";
+        strOut += lpszValue;
+        strOut += "\n";
     }
     f = MfxOpenProfile(szIni, true);
     if (!f) {
         fprintf(stderr, "microfx: cannot write user profile: %s\n", szIni);
         return FALSE;
     }
-    bool written = fputs((const char*)strOut, f) >= 0;
+    bool written = fputs((const char *)strOut, f) >= 0;
     if (fclose(f) != 0) written = false;
     if (!written) fprintf(stderr, "microfx: user profile write failed: %s\n", szIni);
     return written ? TRUE : FALSE;
@@ -504,59 +646,65 @@ END_MESSAGE_MAP()
 // ── Win32 C stubs (replaced by src/gdi + src/app implementations at M1/M2) ───────────────────
 extern "C" {
 
-int      GetSystemMetrics(int) { return 0; }
+int GetSystemMetrics(int) { return 0; }
 // GetSysColor is REAL as of M4 — gdi/mfxgdi.cpp (Win95 scheme; feeds sysPalette[1..3]).
 // LoadCursorA/LoadIconA/LoadBitmapA are REAL as of M4 — res/mfxres.cpp (embedded .res).
 // SetCursor is REAL as of M4 — mfxwnd.cpp (stores the current cursor; the pump applies it).
-int      ShowCursor(BOOL) { return 0; }
+int ShowCursor(BOOL) { return 0; }
 // GetCursorPos / GetAsyncKeyState / SetTimer / KillTimer / SendMessageA / PostMessageA are
 // REAL as of M2 (mfxwnd.cpp — pump-fed state, timer table, message-map dispatch).
 // GetMessageA/TranslateMessage/DispatchMessageA are REAL as of M4 (mfxpump.cpp — now
 // platform-neutral, so they exist in EVERY build; with the null backend GetMessageA bails
 // immediately → modal loops auto-dismiss, the headless contract).
-int      MessageBoxA(HWND, LPCSTR text, LPCSTR caption, UINT type)
+int MessageBoxA(HWND, LPCSTR text, LPCSTR caption, UINT type)
 {
     fprintf(stderr, "microfx: MessageBox: %s\n", text ? text : "(null)");
-    int n = MfxShowMessageBox(text, caption, type);   // real in-window modal when the pump is up
+    int n = MfxShowMessageBox(text, caption, type); // real in-window modal when the pump is up
     if (n > 0) return n;
-    return (type & MB_YESNO) ? IDYES : IDOK;          // headless auto-answer (M-era contract)
+    return (type & MB_YESNO) ? IDYES : IDOK; // headless auto-answer (M-era contract)
 }
-BOOL     MessageBeep(UINT) { return TRUE; }
-HWND     FindWindowA(LPCSTR, LPCSTR) { return 0; }
-BOOL     BringWindowToTop(HWND) { return TRUE; }
-BOOL     IsIconic(HWND) { return FALSE; }
-HWND     GetLastActivePopup(HWND h) { return h; }
+BOOL MessageBeep(UINT) { return TRUE; }
+HWND FindWindowA(LPCSTR, LPCSTR) { return 0; }
+BOOL BringWindowToTop(HWND) { return TRUE; }
+BOOL IsIconic(HWND) { return FALSE; }
+HWND GetLastActivePopup(HWND h) { return h; }
 // GetActiveWindow / GetDC / ReleaseDC / ShowWindow / DestroyWindow / SetFocus / SetCapture /
 // ReleaseCapture / GetClientRect / GetWindowRect are REAL as of M2 (mfxwnd.cpp);
 // EnableWindow / MoveWindow / SetWindowPos / SetWindowTextA are REAL as of M4 (mfxwnd.cpp).
-BOOL     ScreenToClient(HWND, LPPOINT) { return TRUE; }   // window client == screen (one window)
-BOOL     ClientToScreen(HWND, LPPOINT) { return TRUE; }
+BOOL ScreenToClient(HWND, LPPOINT) { return TRUE; } // window client == screen (one window)
+BOOL ClientToScreen(HWND, LPPOINT) { return TRUE; }
 // Get/SetScrollPos/Range + ShowScrollBar are REAL as of M4e (mfxwnd.cpp, SB_CTL state).
 // DrawIcon is REAL as of M4 — gdi/mfxgdi.cpp (res/ image draw w/ palette mapping).
 // InvalidateRect / UpdateWindow / RedrawWindow are REAL as of M2 (mfxwnd.cpp dirty flag).
 // ::GetParent is REAL as of M4e-fix (mfxwnd.cpp) — InvScrollBar::OnVScroll finds the view
 // through it to repaint the item list after a scroll (stub 0 = list never redrew).
-void     FatalAppExitA(UINT, LPCSTR msg)
-    { fprintf(stderr, "microfx: FatalAppExit: %s\n", msg ? msg : ""); abort(); }
-BOOL     CopyRect(LPRECT dst, const RECT* src) { *dst = *src; return TRUE; }
+void FatalAppExitA(UINT, LPCSTR msg)
+{
+    fprintf(stderr, "microfx: FatalAppExit: %s\n", msg ? msg : "");
+    abort();
+}
+BOOL CopyRect(LPRECT dst, const RECT *src)
+{
+    *dst = *src;
+    return TRUE;
+}
 // FillRect/PatBlt/pens/brushes/fonts/stock objects/lines/pixels/Pie/RoundRect/Polygon/
 // Rectangle/SetTextColor/SetBkColor/SetBkMode/GetClipBox/GetSysColor are REAL as of M4 —
 // gdi/mfxgdi.cpp (draw state on the DC + COLORREF→palette-index mapping).
 
 // CreateCompatibleDC/DeleteDC/SelectObject/DeleteObject/CreateDIBSection/BitBlt/
 // SetDIBColorTable are REAL as of M1 — gdi/mfxgdi.cpp (DIB sections + memory DCs).
-int      GetObjectA(HGDIOBJ, int, LPVOID) { return 0; }
-int      GetDeviceCaps(HDC, int index)
+int GetObjectA(HGDIOBJ, int, LPVOID) { return 0; }
+int GetDeviceCaps(HDC, int index)
 {
     // pretend to be the 8-bit palettized display the game requires
-    switch (index)
-    {
-    case BITSPIXEL:   return 8;
-    case PLANES:      return 1;
-    case RASTERCAPS:  return RC_PALETTE;
+    switch (index) {
+    case BITSPIXEL: return 8;
+    case PLANES: return 1;
+    case RASTERCAPS: return RC_PALETTE;
     case SIZEPALETTE: return 256;
-    case NUMCOLORS:   return 256;
-    default:          return 0;
+    case NUMCOLORS: return 256;
+    default: return 0;
     }
 }
 // Palettes (Create/CreateHalftone/Realize/Select/Animate/Get/Set/GetSystemPaletteEntries/
@@ -569,13 +717,13 @@ int      GetDeviceCaps(HDC, int index)
 // TextOutA/GetTextMetricsA/GetTextExtentPoint32A are REAL as of M4c — gdi/mfxgdi.cpp
 // (embedded MS W98 UI bitmap strikes generated at build time).
 
-DWORD    GetVersion(void) { return 0xC3B60004; }   // report Win95 (4.0 build 950)
+DWORD GetVersion(void) { return 0xC3B60004; } // report Win95 (4.0 build 950)
 HINSTANCE GetModuleHandleA(LPCSTR) { return 0; }
 
 #if defined(__ANDROID__)
-extern "C" const char *MfxAndroidDataDir(void);    // microfx/src/platform/mfxplat_sdl3.cpp
+extern "C" const char *MfxAndroidDataDir(void); // microfx/src/platform/mfxplat_sdl3.cpp
 #endif
-DWORD    GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
+DWORD GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
 {
     // real exe path, '/'-separated; the game derives its data-file directory from this
     // (InitInstance: _splitpath/_makepath, then appends "\\<GAME>.DTA" — CFile::Open
@@ -600,17 +748,17 @@ DWORD    GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
     strcat(szBuf, "yoda");
 #elif defined(__APPLE__)
     uint32_t nBuf = sizeof(szBuf);
-    if (_NSGetExecutablePath(szBuf, &nBuf) != 0)
-        szBuf[0] = 0;
+    if (_NSGetExecutablePath(szBuf, &nBuf) != 0) szBuf[0] = 0;
 #elif defined(_WIN32)
     // MSVC CRT holds the program path in _pgmptr (backslash-separated — CFile::Open normalizes it).
     // Using _get_pgmptr avoids calling the real kernel32 GetModuleFileNameA, which this very
     // function shadows.
-    char* pszPgm = 0;
+    char *pszPgm = 0;
     if (_get_pgmptr(&pszPgm) == 0 && pszPgm) {
         strncpy(szBuf, pszPgm, sizeof(szBuf) - 1);
         szBuf[sizeof(szBuf) - 1] = 0;
-    } else szBuf[0] = 0;
+    } else
+        szBuf[0] = 0;
 #elif defined(__ANDROID__)
     // No conventional exe path on Android: the game's data lives in the app's private internal
     // storage, where the APK's baked assets are extracted on first launch. The SDL3 backend owns
@@ -627,7 +775,10 @@ DWORD    GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
     }
 #else
     ssize_t n = readlink("/proc/self/exe", szBuf, sizeof(szBuf) - 1);
-    if (n > 0) szBuf[n] = 0; else szBuf[0] = 0;
+    if (n > 0)
+        szBuf[n] = 0;
+    else
+        szBuf[0] = 0;
 #endif
     strncpy(lpFilename, szBuf, nSize - 1);
     lpFilename[nSize - 1] = 0;
@@ -639,25 +790,29 @@ DWORD    GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
 // Suspend/Resume calls target a null CWinThread::m_hThread. Off-Windows (no kernel32) these no-op
 // stubs let the Win32-shaped game source link. (CreateEvent's counterpart is CreateEventA.)
 #ifndef _WIN32
-HANDLE   CreateEventA(void*, BOOL, BOOL, LPCSTR) { return (HANDLE)1; }
-BOOL     SetEvent(HANDLE) { return TRUE; }
-BOOL     ResetEvent(HANDLE) { return TRUE; }
-DWORD    WaitForSingleObject(HANDLE, DWORD) { return WAIT_OBJECT_0; }
-DWORD    ResumeThread(HANDLE) { return 0; }
-DWORD    SuspendThread(HANDLE) { return 0; }
-BOOL     CloseHandle(HANDLE) { return TRUE; }
+HANDLE CreateEventA(void *, BOOL, BOOL, LPCSTR) { return (HANDLE)1; }
+BOOL SetEvent(HANDLE) { return TRUE; }
+BOOL ResetEvent(HANDLE) { return TRUE; }
+DWORD WaitForSingleObject(HANDLE, DWORD) { return WAIT_OBJECT_0; }
+DWORD ResumeThread(HANDLE) { return 0; }
+DWORD SuspendThread(HANDLE) { return 0; }
+BOOL CloseHandle(HANDLE) { return TRUE; }
 #endif
 
 // WAVMIX32 + PlaySound/mciSendString live in snd/mfxsnd.cpp as of M3 (SDL2_mixer backend,
 // with built-in silent stubs when SDL2_mixer is absent).
-DWORD    timeGetTime(void) { return GetTickCount(); }
+DWORD timeGetTime(void) { return GetTickCount(); }
 
-LONG     RegOpenKeyExA(HKEY, LPCSTR, DWORD, DWORD, HKEY* phk) { if (phk) *phk = 0; return 2; }
-LONG     RegQueryValueExA(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD) { return 2; }
-LONG     RegCloseKey(HKEY) { return 0; }
-UINT     GetDriveTypeA(LPCSTR) { return DRIVE_NO_ROOT_DIR; }   // ends the A:..Z: install scan
-LPSTR    lstrcpyA(LPSTR dst, LPCSTR src) { return strcpy(dst, src ? src : ""); }
-LPSTR    lstrcatA(LPSTR dst, LPCSTR src) { return strcat(dst, src ? src : ""); }
-int      lstrlenA(LPCSTR s) { return s ? (int)strlen(s) : 0; }
+LONG RegOpenKeyExA(HKEY, LPCSTR, DWORD, DWORD, HKEY *phk)
+{
+    if (phk) *phk = 0;
+    return 2;
+}
+LONG RegQueryValueExA(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD) { return 2; }
+LONG RegCloseKey(HKEY) { return 0; }
+UINT GetDriveTypeA(LPCSTR) { return DRIVE_NO_ROOT_DIR; } // ends the A:..Z: install scan
+LPSTR lstrcpyA(LPSTR dst, LPCSTR src) { return strcpy(dst, src ? src : ""); }
+LPSTR lstrcatA(LPSTR dst, LPCSTR src) { return strcat(dst, src ? src : ""); }
+int lstrlenA(LPCSTR s) { return s ? (int)strlen(s) : 0; }
 
 } // extern "C"

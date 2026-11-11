@@ -29,29 +29,39 @@ extern "C" const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId
 
 // ── parsed menu tree (RT_MENU id 2: File/Options/Window/Help, standard MENUITEMTEMPLATE) ──────
 struct MfxMenuItem {
-    CString strText;        // label, '&' mnemonic markers stripped; empty == separator
-    CString strShortcut;    // "Ctrl+A" etc (from the '\t' suffix), "" if none
-    UINT    nCmdId;
+    CString strText;     // label, '&' mnemonic markers stripped; empty == separator
+    CString strShortcut; // "Ctrl+A" etc (from the '\t' suffix), "" if none
+    UINT nCmdId;
 };
 struct MfxMenuTop {
     CString strText;
-    int     nFirst, nCount;
-    int     nBarX, nBarW;   // measured bar-strip geometry (MfxMenuMeasureBar)
+    int nFirst, nCount;
+    int nBarX, nBarW; // measured bar-strip geometry (MfxMenuMeasureBar)
 };
 
 enum { MAX_TOP = 8, MAX_ITEMS = 40 };
-static MfxMenuTop  g_aTop[MAX_TOP];
-static int         g_nTop = 0;
+static MfxMenuTop g_aTop[MAX_TOP];
+static int g_nTop = 0;
 static MfxMenuItem g_aItems[MAX_ITEMS];
-static int         g_nItems = 0;
-static int         g_bParsed = 0;
+static int g_nItems = 0;
+static int g_bParsed = 0;
 
-static WORD MfxMRdW(const BYTE *p) { WORD v; memcpy(&v, p, 2); return v; }
+static WORD MfxMRdW(const BYTE *p)
+{
+    WORD v;
+    memcpy(&v, p, 2);
+    return v;
+}
 
 static CString MfxMWideToCStr(const WORD *pw, int nLen)
 {
-    char buf[128]; int n = 0;
-    while (n < nLen && n < 127) { WORD c = pw[n]; buf[n] = (c < 128) ? (char)c : '?'; n++; }
+    char buf[128];
+    int n = 0;
+    while (n < nLen && n < 127) {
+        WORD c = pw[n];
+        buf[n] = (c < 128) ? (char)c : '?';
+        n++;
+    }
     buf[n] = 0;
     return CString(buf);
 }
@@ -86,15 +96,19 @@ static void MfxMenuParse()
     unsigned nSize = 0;
     const BYTE *pData = MfxFindResourceData(RT_MENU_ID, 2, &nSize);
     if (!pData || nSize < 4) return;
-    const BYTE *p = pData + 4;                 // skip wVersion(2)+cbHeaderSize(2), both 0 here
+    const BYTE *p = pData + 4; // skip wVersion(2)+cbHeaderSize(2), both 0 here
     const BYTE *pEnd = pData + nSize;
 
     while (p + 2 <= pEnd && g_nTop < MAX_TOP) {
-        WORD wFlags = MfxMRdW(p); p += 2;
-        if (!(wFlags & 0x10)) break;            // every top-level entry in this menu is a POPUP
+        WORD wFlags = MfxMRdW(p);
+        p += 2;
+        if (!(wFlags & 0x10)) break; // every top-level entry in this menu is a POPUP
         const WORD *pText = (const WORD *)(const void *)p;
         int nLen = 0;
-        while (p + 2 <= pEnd && MfxMRdW(p)) { p += 2; nLen++; }
+        while (p + 2 <= pEnd && MfxMRdW(p)) {
+            p += 2;
+            nLen++;
+        }
         p += 2;
         MfxMenuTop &top = g_aTop[g_nTop];
         top.strText = MfxMStripAmp(MfxMWideToCStr(pText, nLen));
@@ -104,30 +118,37 @@ static void MfxMenuParse()
 
         for (;;) {
             if (p + 2 > pEnd || g_nItems >= MAX_ITEMS) break;
-            WORD iFlags = MfxMRdW(p); p += 2;
+            WORD iFlags = MfxMRdW(p);
+            p += 2;
             UINT nCmd = 0;
-            if (!(iFlags & 0x10)) { nCmd = MfxMRdW(p); p += 2; }   // plain item carries mtID
+            if (!(iFlags & 0x10)) {
+                nCmd = MfxMRdW(p);
+                p += 2;
+            } // plain item carries mtID
             const WORD *pItemText = (const WORD *)(const void *)p;
             int nItemLen = 0;
-            while (p + 2 <= pEnd && MfxMRdW(p)) { p += 2; nItemLen++; }
+            while (p + 2 <= pEnd && MfxMRdW(p)) {
+                p += 2;
+                nItemLen++;
+            }
             p += 2;
             MfxMenuItem &it = g_aItems[g_nItems++];
             MfxMSplitShortcut(MfxMWideToCStr(pItemText, nItemLen), it.strText, it.strShortcut);
             it.nCmdId = nCmd;
             top.nCount++;
-            if (iFlags & 0x80) break;           // MF_END: last item of this popup
+            if (iFlags & 0x80) break; // MF_END: last item of this popup
         }
         g_nTop++;
-        if (wFlags & 0x80) break;               // MF_END on the popup header: last top-level entry
+        if (wFlags & 0x80) break; // MF_END on the popup header: last top-level entry
     }
 }
 
 // ── chrome bar: its own tiny DC/DIBSection, palette resynced to the live game DC every redraw ──
-static int   g_bChromeReady = 0;
-static HDC   g_hChromeDC = 0;
-static int   g_nChromeW = 0;      // logical width (hit-testing space)
+static int g_bChromeReady = 0;
+static HDC g_hChromeDC = 0;
+static int g_nChromeW = 0; // logical width (hit-testing space)
 static HFONT g_hMenuFont = 0;
-static int   g_nMenuOpenTop = -1;
+static int g_nMenuOpenTop = -1;
 
 static void MfxMenuBevel(HDC hdc, RECT rc, int bSunken)
 {
@@ -175,11 +196,10 @@ static void MfxMenuPaintBar()
 {
     if (!g_bChromeReady) return;
     MFXDIB dibGame;
-    if (MfxGetDCDib(MfxScreenDC(), &dibGame))
-        ::SetDIBColorTable(g_hChromeDC, 0, 256, dibGame.pPal);
+    if (MfxGetDCDib(MfxScreenDC(), &dibGame)) ::SetDIBColorTable(g_hChromeDC, 0, 256, dibGame.pPal);
 
     HDC hdc = g_hChromeDC;
-    RECT rcAll = { 0, 0, g_nChromeW, MFX_MENUBAR_H };
+    RECT rcAll = {0, 0, g_nChromeW, MFX_MENUBAR_H};
     CBrush brFace(GetSysColor(COLOR_3DFACE));
     ::FillRect(hdc, &rcAll, (HBRUSH)brFace.m_hObject);
 
@@ -191,19 +211,22 @@ static void MfxMenuPaintBar()
     ::DeleteObject((HGDIOBJ)hPen);
 
     HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)g_hMenuFont);
-    TEXTMETRIC tm; ::GetTextMetricsA(hdc, &tm);
+    TEXTMETRIC tm;
+    ::GetTextMetricsA(hdc, &tm);
     int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
     for (int i = 0; i < g_nTop; i++) {
         int bOpen = (i == g_nMenuOpenTop);
-        RECT rcItem = { g_aTop[i].nBarX - 4, 1, g_aTop[i].nBarX + g_aTop[i].nBarW - 4, MFX_MENUBAR_H - 1 };
+        RECT rcItem = {g_aTop[i].nBarX - 4, 1, g_aTop[i].nBarX + g_aTop[i].nBarW - 4,
+                       MFX_MENUBAR_H - 1};
         if (bOpen) {
             CBrush brSel(GetSysColor(COLOR_HIGHLIGHT));
             ::FillRect(hdc, &rcItem, (HBRUSH)brSel.m_hObject);
         }
         COLORREF crOld = ::SetTextColor(hdc, bOpen ? GetSysColor(COLOR_HIGHLIGHTTEXT)
-                                                    : GetSysColor(COLOR_WINDOWTEXT));
+                                                   : GetSysColor(COLOR_WINDOWTEXT));
         int ty = (MFX_MENUBAR_H - 1 - tm.tmHeight) / 2;
-        ::TextOutA(hdc, g_aTop[i].nBarX, ty, (const char *)g_aTop[i].strText, g_aTop[i].strText.GetLength());
+        ::TextOutA(hdc, g_aTop[i].nBarX, ty, (const char *)g_aTop[i].strText,
+                   g_aTop[i].strText.GetLength());
         ::SetTextColor(hdc, crOld);
     }
     ::SetBkMode(hdc, nOldMode);
@@ -213,13 +236,13 @@ static void MfxMenuPaintBar()
 // ── popup (lives in game screen-DC coordinates; SetCapture-driven, same shape as mfxdlg.cpp) ───
 class MfxMenuPopup : public CWnd
 {
-public:
-    int   m_nTop, m_nHot, m_nRows;
-    int   m_aY[MAX_ITEMS], m_aH[MAX_ITEMS];
-    int   m_aEnabled[MAX_ITEMS], m_aChecked[MAX_ITEMS];
+  public:
+    int m_nTop, m_nHot, m_nRows;
+    int m_aY[MAX_ITEMS], m_aH[MAX_ITEMS];
+    int m_aEnabled[MAX_ITEMS], m_aChecked[MAX_ITEMS];
     HFONT m_hFont;
     MfxMenuPopup() : m_nTop(-1), m_nHot(-1), m_nRows(0), m_hFont(0) {}
-    virtual void    MfxCtlPaint();
+    virtual void MfxCtlPaint();
     virtual LRESULT MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam);
 };
 
@@ -239,7 +262,10 @@ static int MfxMenuHitRow(MfxMenuPopup *pPopup, POINT pt)
 static void MfxMenuCloseAll()
 {
     if (g_pPopup) {
-        if (MfxIsWnd(g_pPopup->m_hWnd)) { ::ReleaseCapture(); ::DestroyWindow(g_pPopup->m_hWnd); }
+        if (MfxIsWnd(g_pPopup->m_hWnd)) {
+            ::ReleaseCapture();
+            ::DestroyWindow(g_pPopup->m_hWnd);
+        }
         delete g_pPopup;
         g_pPopup = 0;
     }
@@ -266,7 +292,8 @@ static void MfxMenuOpenTop(int nTop)
 
     HDC hdc = MfxScreenDC();
     HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)g_hMenuFont);
-    TEXTMETRIC tm; ::GetTextMetricsA(hdc, &tm);
+    TEXTMETRIC tm;
+    ::GetTextMetricsA(hdc, &tm);
     int rowH = tm.tmHeight + 6, sepH = 7;
 
     MfxMenuPopup *pPopup = new MfxMenuPopup;
@@ -279,14 +306,17 @@ static void MfxMenuOpenTop(int nTop)
         MfxMenuItem &it = g_aItems[top.nFirst + i];
         int bSep = it.strText.IsEmpty();
         int h = bSep ? sepH : rowH;
-        pPopup->m_aY[i] = y; pPopup->m_aH[i] = h;
+        pPopup->m_aY[i] = y;
+        pPopup->m_aH[i] = h;
         y += h;
         if (!bSep) {
-            SIZE szT; ::GetTextExtentPoint32A(hdc, (const char *)it.strText, it.strText.GetLength(), &szT);
+            SIZE szT;
+            ::GetTextExtentPoint32A(hdc, (const char *)it.strText, it.strText.GetLength(), &szT);
             int w = (int)szT.cx + 36;
             if (it.strShortcut.GetLength()) {
                 SIZE szS;
-                ::GetTextExtentPoint32A(hdc, (const char *)it.strShortcut, it.strShortcut.GetLength(), &szS);
+                ::GetTextExtentPoint32A(hdc, (const char *)it.strShortcut,
+                                        it.strShortcut.GetLength(), &szS);
                 w += (int)szS.cx + 16;
             }
             if (w > width) width = w;
@@ -298,7 +328,7 @@ static void MfxMenuOpenTop(int nTop)
     int x = top.nBarX - 4;
     if (x + width > gameW) x = gameW - width;
     if (x < 0) x = 0;
-    RECT rc = { x, 0, x + width, height };
+    RECT rc = {x, 0, x + width, height};
     pPopup->Create(0, 0, WS_VISIBLE, rc, AfxGetMainWnd(), 0);
 
     // per-item CN_UPDATE_COMMAND_UI (real MFC's CFrameWnd::OnInitMenuPopup shape, mfxwnd.cpp)
@@ -307,7 +337,8 @@ static void MfxMenuOpenTop(int nTop)
         pPopup->m_aEnabled[i] = 1;
         pPopup->m_aChecked[i] = 0;
         if (it.strText.IsEmpty() || !it.nCmdId) continue;
-        CCmdUI cmdui; cmdui.m_nID = it.nCmdId;
+        CCmdUI cmdui;
+        cmdui.m_nID = it.nCmdId;
         MfxQueryCmdUI(&cmdui);
         pPopup->m_aEnabled[i] = cmdui.m_bEnabled;
         pPopup->m_aChecked[i] = cmdui.m_nCheck;
@@ -330,12 +361,13 @@ void MfxMenuPopup::MfxCtlPaint()
 
     MfxMenuTop &top = g_aTop[m_nTop];
     HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)m_hFont);
-    TEXTMETRIC tm; ::GetTextMetricsA(hdc, &tm);
+    TEXTMETRIC tm;
+    ::GetTextMetricsA(hdc, &tm);
     int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
     for (int i = 0; i < m_nRows; i++) {
         MfxMenuItem &it = g_aItems[top.nFirst + i];
-        RECT rcRow = { rc.left + 2, rc.top + m_aY[i], rc.right - 2, rc.top + m_aY[i] + m_aH[i] };
-        if (it.strText.IsEmpty()) {                        // separator: an etched line, mid-row
+        RECT rcRow = {rc.left + 2, rc.top + m_aY[i], rc.right - 2, rc.top + m_aY[i] + m_aH[i]};
+        if (it.strText.IsEmpty()) { // separator: an etched line, mid-row
             HPEN hPen = ::CreatePen(PS_SOLID, 1, GetSysColor(COLOR_BTNSHADOW));
             HGDIOBJ hOldPen = ::SelectObject(hdc, (HGDIOBJ)hPen);
             int ySep = rcRow.top + (rcRow.bottom - rcRow.top) / 2;
@@ -351,11 +383,11 @@ void MfxMenuPopup::MfxCtlPaint()
             ::FillRect(hdc, &rcRow, (HBRUSH)brSel.m_hObject);
         }
         COLORREF crText = !m_aEnabled[i] ? GetSysColor(COLOR_GRAYTEXT)
-                          : bHot          ? GetSysColor(COLOR_HIGHLIGHTTEXT)
-                                          : GetSysColor(COLOR_WINDOWTEXT);
+                          : bHot         ? GetSysColor(COLOR_HIGHLIGHTTEXT)
+                                         : GetSysColor(COLOR_WINDOWTEXT);
         COLORREF crOld = ::SetTextColor(hdc, crText);
         int ty = rcRow.top + (m_aH[i] - tm.tmHeight) / 2;
-        if (m_aChecked[i]) {                                // checkmark glyph, left gutter
+        if (m_aChecked[i]) { // checkmark glyph, left gutter
             HPEN hPen = ::CreatePen(PS_SOLID, 1, crText);
             HGDIOBJ hOldPen = ::SelectObject(hdc, (HGDIOBJ)hPen);
             int cx = rcRow.left + 9, cy = rcRow.top + m_aH[i] / 2;
@@ -368,9 +400,10 @@ void MfxMenuPopup::MfxCtlPaint()
         ::TextOutA(hdc, rcRow.left + 20, ty, (const char *)it.strText, it.strText.GetLength());
         if (it.strShortcut.GetLength()) {
             SIZE sz;
-            ::GetTextExtentPoint32A(hdc, (const char *)it.strShortcut, it.strShortcut.GetLength(), &sz);
-            ::TextOutA(hdc, rcRow.right - 8 - (int)sz.cx, ty,
-                      (const char *)it.strShortcut, it.strShortcut.GetLength());
+            ::GetTextExtentPoint32A(hdc, (const char *)it.strShortcut, it.strShortcut.GetLength(),
+                                    &sz);
+            ::TextOutA(hdc, rcRow.right - 8 - (int)sz.cx, ty, (const char *)it.strShortcut,
+                       it.strShortcut.GetLength());
         }
         ::SetTextColor(hdc, crOld);
     }
@@ -383,12 +416,13 @@ LRESULT MfxMenuPopup::MfxCtlProc(UINT message, WPARAM, LPARAM)
 {
     if (!MfxIsWnd(m_hWnd)) return 0;
     switch (message) {
-    case WM_PAINT:
-        MfxCtlPaint();
-        return 0;
+    case WM_PAINT: MfxCtlPaint(); return 0;
     case WM_MOUSEMOVE: {
         int nRow = MfxMenuHitRow(this, g_mfxCursorPos);
-        if (nRow != m_nHot) { m_nHot = nRow; MfxCtlPaint(); }
+        if (nRow != m_nHot) {
+            m_nHot = nRow;
+            MfxCtlPaint();
+        }
         return 0;
     }
     case WM_LBUTTONDOWN: {
@@ -400,7 +434,7 @@ LRESULT MfxMenuPopup::MfxCtlProc(UINT message, WPARAM, LPARAM)
             if (!it.strText.IsEmpty() && m_aEnabled[nRow]) nCmd = it.nCmdId;
         }
         HWND hRoot = MfxRootWnd();
-        MfxMenuCloseAll();                    // destroys `this` — no member access after this line
+        MfxMenuCloseAll(); // destroys `this` — no member access after this line
         if (nCmd && hRoot) ::PostMessageA(hRoot, WM_COMMAND, MAKELONG(nCmd, 0), 0);
         return 0;
     }
@@ -416,7 +450,10 @@ void MfxMenuInit()
     HWND hRoot = MfxRootWnd();
     g_nChromeW = hRoot ? hRoot->rc.right - hRoot->rc.left : 640;
     g_hChromeDC = ::CreateCompatibleDC(0);
-    struct { BITMAPINFOHEADER h; RGBQUAD pal[256]; } bmi;
+    struct {
+        BITMAPINFOHEADER h;
+        RGBQUAD pal[256];
+    } bmi;
     memset(&bmi, 0, sizeof bmi);
     bmi.h.biSize = sizeof(BITMAPINFOHEADER);
     bmi.h.biWidth = g_nChromeW;
@@ -446,9 +483,12 @@ void MfxMenuHandleMouse(UINT message, int x, int /*y*/)
     if (!g_bChromeReady) return;
     int nHit = MfxMenuHitBar(x);
     if (message == WM_LBUTTONDOWN) {
-        if (nHit < 0) MfxMenuCloseAll();
-        else if (g_nMenuOpenTop == nHit) MfxMenuCloseAll();
-        else MfxMenuOpenTop(nHit);
+        if (nHit < 0)
+            MfxMenuCloseAll();
+        else if (g_nMenuOpenTop == nHit)
+            MfxMenuCloseAll();
+        else
+            MfxMenuOpenTop(nHit);
     } else if (message == WM_MOUSEMOVE) {
         if (g_pPopup && nHit >= 0 && nHit != g_nMenuOpenTop) MfxMenuOpenTop(nHit);
     }

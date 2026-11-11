@@ -28,88 +28,88 @@
 // All carry a magic tag first: SelectObject/DeleteObject take HGDIOBJ (void*) and must
 // distinguish our objects from the null/fake handles the remaining stubs hand out.
 
-#define MFX_TAG_DIB 0x42494458   // 'XDIB'
-#define MFX_TAG_DC  0x00434458   // 'XDC'
-#define MFX_TAG_PAL 0x4c415058   // 'XPAL'
-#define MFX_TAG_PEN 0x4e455058   // 'XPEN'
-#define MFX_TAG_BRU 0x55524258   // 'XBRU'
-#define MFX_TAG_FNT 0x544e4658   // 'XFNT'
+#define MFX_TAG_DIB 0x42494458 // 'XDIB'
+#define MFX_TAG_DC 0x00434458  // 'XDC'
+#define MFX_TAG_PAL 0x4c415058 // 'XPAL'
+#define MFX_TAG_PEN 0x4e455058 // 'XPEN'
+#define MFX_TAG_BRU 0x55524258 // 'XBRU'
+#define MFX_TAG_FNT 0x544e4658 // 'XFNT'
 
-struct HBITMAP__ {               // an 8bpp DIB section
-    unsigned int   nTag;
-    int            nWidth;
-    int            nHeight;      // stored positive; pixels are top-down
-    int            nPitch;
+struct HBITMAP__ { // an 8bpp DIB section
+    unsigned int nTag;
+    int nWidth;
+    int nHeight; // stored positive; pixels are top-down
+    int nPitch;
     unsigned char *pBits;
-    RGBQUAD        aPal[256];
+    RGBQUAD aPal[256];
 };
 
-struct HPALETTE__ {              // a logical palette (M2: the game's screen palette + cycling)
+struct HPALETTE__ { // a logical palette (M2: the game's screen palette + cycling)
     unsigned int nTag;
-    UINT         nEntries;
+    UINT nEntries;
     PALETTEENTRY aPal[256];
-    HDC          hdcRealized;    // last DC realized into — AnimatePalette writes through to it
+    HDC hdcRealized; // last DC realized into — AnimatePalette writes through to it
 };
 
-struct MfxPen {                  // CreatePen / stock pens (game: PS_SOLID width 1 only)
+struct MfxPen { // CreatePen / stock pens (game: PS_SOLID width 1 only)
     unsigned int nTag;
-    int          nStyle;         // PS_SOLID or PS_NULL
-    COLORREF     cr;
-    int          bStock;
+    int nStyle; // PS_SOLID or PS_NULL
+    COLORREF cr;
+    int bStock;
 };
 
-struct MfxBrush {                // CreateSolidBrush / stock brushes
+struct MfxBrush { // CreateSolidBrush / stock brushes
     unsigned int nTag;
-    int          bNull;          // NULL_BRUSH: fills are no-ops
-    COLORREF     cr;
-    int          bStock;
+    int bNull; // NULL_BRUSH: fills are no-ops
+    COLORREF cr;
+    int bStock;
 };
 
-struct MfxFont {                 // CreateFont (text drawing itself lands with mfxtext.cpp)
+struct MfxFont { // CreateFont (text drawing itself lands with mfxtext.cpp)
     unsigned int nTag;
-    int          nHeight;        // as passed (negative = char height request)
-    int          nWeight;        // 400 normal / 700 bold
-    char         szFace[32];
-    int          bStock;
+    int nHeight; // as passed (negative = char height request)
+    int nWeight; // 400 normal / 700 bold
+    char szFace[32];
+    int bStock;
 };
 
-struct HDC__ {                   // a memory DC: one DIB selection slot + full draw state
+struct HDC__ { // a memory DC: one DIB selection slot + full draw state
     unsigned int nTag;
-    HBITMAP      hDib;           // currently selected DIB (may be 0)
-    HPALETTE     hPal;           // currently selected palette (may be 0)
-    MfxPen      *pPen;           // 0 = default BLACK_PEN
-    MfxBrush    *pBrush;         // 0 = default WHITE_BRUSH
-    MfxFont     *pFont;          // 0 = default system font
-    POINT        ptCur;          // MoveTo/LineTo current position
-    COLORREF     crText;         // default black
-    COLORREF     crBk;           // default white
-    int          nBkMode;        // default OPAQUE
+    HBITMAP hDib;     // currently selected DIB (may be 0)
+    HPALETTE hPal;    // currently selected palette (may be 0)
+    MfxPen *pPen;     // 0 = default BLACK_PEN
+    MfxBrush *pBrush; // 0 = default WHITE_BRUSH
+    MfxFont *pFont;   // 0 = default system font
+    POINT ptCur;      // MoveTo/LineTo current position
+    COLORREF crText;  // default black
+    COLORREF crBk;    // default white
+    int nBkMode;      // default OPAQUE
 };
 
-static int MfxIsDib(void *h)   { return h && ((HBITMAP__ *)h)->nTag == MFX_TAG_DIB; }
-static int MfxIsDc(HDC h)      { return h && h->nTag == MFX_TAG_DC; }
-static int MfxIsPal(void *h)   { return h && ((HPALETTE__ *)h)->nTag == MFX_TAG_PAL; }
-static int MfxIsPen(void *h)   { return h && ((MfxPen *)h)->nTag == MFX_TAG_PEN; }
+static int MfxIsDib(void *h) { return h && ((HBITMAP__ *)h)->nTag == MFX_TAG_DIB; }
+static int MfxIsDc(HDC h) { return h && h->nTag == MFX_TAG_DC; }
+static int MfxIsPal(void *h) { return h && ((HPALETTE__ *)h)->nTag == MFX_TAG_PAL; }
+static int MfxIsPen(void *h) { return h && ((MfxPen *)h)->nTag == MFX_TAG_PEN; }
 static int MfxIsBrush(void *h) { return h && ((MfxBrush *)h)->nTag == MFX_TAG_BRU; }
-static int MfxIsFont(void *h)  { return h && ((MfxFont *)h)->nTag == MFX_TAG_FNT; }
+static int MfxIsFont(void *h) { return h && ((MfxFont *)h)->nTag == MFX_TAG_FNT; }
 
 // microfx-internal accessors for the text renderer (mfxtext.cpp)
-MfxFont *MfxDcFont(HDC hdc)    { return MfxIsDc(hdc) ? hdc->pFont : 0; }
+MfxFont *MfxDcFont(HDC hdc) { return MfxIsDc(hdc) ? hdc->pFont : 0; }
 
 // ── stock objects (created on first use; never deletable) ───────────────────────────────────
-static MfxPen   g_penBlack = { MFX_TAG_PEN, PS_SOLID, RGB(0,0,0),       1 };
-static MfxPen   g_penWhite = { MFX_TAG_PEN, PS_SOLID, RGB(255,255,255), 1 };
-static MfxPen   g_penNull  = { MFX_TAG_PEN, PS_NULL,  0,                1 };
-static MfxBrush g_brWhite  = { MFX_TAG_BRU, 0, RGB(255,255,255), 1 };
-static MfxBrush g_brLtGray = { MFX_TAG_BRU, 0, RGB(192,192,192), 1 };
-static MfxBrush g_brGray   = { MFX_TAG_BRU, 0, RGB(128,128,128), 1 };
-static MfxBrush g_brDkGray = { MFX_TAG_BRU, 0, RGB(64,64,64),    1 };
-static MfxBrush g_brBlack  = { MFX_TAG_BRU, 0, RGB(0,0,0),       1 };
-static MfxBrush g_brNull   = { MFX_TAG_BRU, 1, 0,                1 };
-static MfxFont  g_fontSystem = { MFX_TAG_FNT, 0, 400, "MS Sans Serif", 1 };
+static MfxPen g_penBlack = {MFX_TAG_PEN, PS_SOLID, RGB(0, 0, 0), 1};
+static MfxPen g_penWhite = {MFX_TAG_PEN, PS_SOLID, RGB(255, 255, 255), 1};
+static MfxPen g_penNull = {MFX_TAG_PEN, PS_NULL, 0, 1};
+static MfxBrush g_brWhite = {MFX_TAG_BRU, 0, RGB(255, 255, 255), 1};
+static MfxBrush g_brLtGray = {MFX_TAG_BRU, 0, RGB(192, 192, 192), 1};
+static MfxBrush g_brGray = {MFX_TAG_BRU, 0, RGB(128, 128, 128), 1};
+static MfxBrush g_brDkGray = {MFX_TAG_BRU, 0, RGB(64, 64, 64), 1};
+static MfxBrush g_brBlack = {MFX_TAG_BRU, 0, RGB(0, 0, 0), 1};
+static MfxBrush g_brNull = {MFX_TAG_BRU, 1, 0, 1};
+static MfxFont g_fontSystem = {MFX_TAG_FNT, 0, 400, "MS Sans Serif", 1};
 
-static MfxPen   *MfxDcPen(HDC hdc)    { return hdc->pPen   ? hdc->pPen   : &g_penBlack; }
-static MfxBrush *MfxDcBrush(HDC hdc)  { return hdc->pBrush ? hdc->pBrush : &g_brWhite;  }
+static MfxPen *MfxDcPen(HDC hdc) { return hdc->pPen ? hdc->pPen : &g_penBlack; }
+static MfxBrush *MfxDcBrush(HDC hdc) { return hdc->pBrush ? hdc->pBrush : &g_brWhite; }
 
 // ── DC lifecycle ─────────────────────────────────────────────────────────────────────────────
 
@@ -117,9 +117,9 @@ HDC CreateCompatibleDC(HDC)
 {
     HDC h = (HDC)calloc(1, sizeof(HDC__));
     if (!h) return 0;
-    h->nTag    = MFX_TAG_DC;
-    h->crText  = RGB(0, 0, 0);         // Win32 defaults: black text on white, OPAQUE,
-    h->crBk    = RGB(255, 255, 255);   // BLACK_PEN / WHITE_BRUSH (the 0 slots)
+    h->nTag = MFX_TAG_DC;
+    h->crText = RGB(0, 0, 0);     // Win32 defaults: black text on white, OPAQUE,
+    h->crBk = RGB(255, 255, 255); // BLACK_PEN / WHITE_BRUSH (the 0 slots)
     h->nBkMode = OPAQUE;
     h->pFont = &g_fontSystem;
     return h;
@@ -128,30 +128,37 @@ HDC CreateCompatibleDC(HDC)
 BOOL DeleteDC(HDC hdc)
 {
     if (!MfxIsDc(hdc)) return FALSE;
-    free(hdc);                   // selected DIB is NOT owned (Win32 semantics: caller deletes)
+    free(hdc); // selected DIB is NOT owned (Win32 semantics: caller deletes)
     return TRUE;
 }
 
 // ── DIB sections ─────────────────────────────────────────────────────────────────────────────
 
-HBITMAP CreateDIBSection(HDC, const BITMAPINFO *pbmi, UINT /*DIB_RGB_COLORS*/,
-                         void **ppvBits, HANDLE, DWORD)
+HBITMAP CreateDIBSection(HDC, const BITMAPINFO *pbmi, UINT /*DIB_RGB_COLORS*/, void **ppvBits,
+                         HANDLE, DWORD)
 {
     long w = pbmi->bmiHeader.biWidth;
     long h = pbmi->bmiHeader.biHeight;
-    if (h < 0) h = -h;           // the game always passes top-down (negative height)
+    if (h < 0) h = -h; // the game always passes top-down (negative height)
     if (w <= 0 || h <= 0 || pbmi->bmiHeader.biBitCount != 8) {
         if (ppvBits) *ppvBits = 0;
         return 0;
     }
     HBITMAP hDib = (HBITMAP)calloc(1, sizeof(HBITMAP__));
-    if (!hDib) { if (ppvBits) *ppvBits = 0; return 0; }
-    hDib->nTag    = MFX_TAG_DIB;
-    hDib->nWidth  = (int)w;
+    if (!hDib) {
+        if (ppvBits) *ppvBits = 0;
+        return 0;
+    }
+    hDib->nTag = MFX_TAG_DIB;
+    hDib->nWidth = (int)w;
     hDib->nHeight = (int)h;
-    hDib->nPitch  = ((int)w + 3) & ~3;
-    hDib->pBits   = (unsigned char *)calloc((size_t)hDib->nPitch * (size_t)h, 1);
-    if (!hDib->pBits) { free(hDib); if (ppvBits) *ppvBits = 0; return 0; }
+    hDib->nPitch = ((int)w + 3) & ~3;
+    hDib->pBits = (unsigned char *)calloc((size_t)hDib->nPitch * (size_t)h, 1);
+    if (!hDib->pBits) {
+        free(hDib);
+        if (ppvBits) *ppvBits = 0;
+        return 0;
+    }
     // Win32 initializes the DIB color table from bmiColors (Canvas passes its palette[256],
     // which sits right after the header in the object — the cast is load-bearing there)
     DWORD nClr = pbmi->bmiHeader.biClrUsed;
@@ -171,12 +178,15 @@ HBITMAP CreateBitmap(int nWidth, int nHeight, UINT nPlanes, UINT nBitCount, cons
     if (nWidth <= 0 || nHeight <= 0 || nPlanes != 1 || nBitCount != 8) return 0;
     HBITMAP hBmp = (HBITMAP)calloc(1, sizeof(HBITMAP__));
     if (!hBmp) return 0;
-    hBmp->nTag    = MFX_TAG_DIB;
-    hBmp->nWidth  = nWidth;
+    hBmp->nTag = MFX_TAG_DIB;
+    hBmp->nWidth = nWidth;
     hBmp->nHeight = nHeight;
-    hBmp->nPitch  = (nWidth + 1) & ~1;
-    hBmp->pBits   = (unsigned char *)calloc((size_t)hBmp->nPitch * (size_t)nHeight, 1);
-    if (!hBmp->pBits) { free(hBmp); return 0; }
+    hBmp->nPitch = (nWidth + 1) & ~1;
+    hBmp->pBits = (unsigned char *)calloc((size_t)hBmp->nPitch * (size_t)nHeight, 1);
+    if (!hBmp->pBits) {
+        free(hBmp);
+        return 0;
+    }
     if (lpBits) memcpy(hBmp->pBits, lpBits, (size_t)hBmp->nPitch * (size_t)nHeight);
     return hBmp;
 }
@@ -205,14 +215,12 @@ BOOL DeleteObject(HGDIOBJ h)
         HBITMAP hDib = (HBITMAP)h;
         free(hDib->pBits);
         free(hDib);
-    }
-    else if (MfxIsPal(h)) {
+    } else if (MfxIsPal(h)) {
         ((HPALETTE__ *)h)->nTag = 0;
         free(h);
-    }
-    else if ((MfxIsPen(h) && !((MfxPen *)h)->bStock) ||
-             (MfxIsBrush(h) && !((MfxBrush *)h)->bStock) ||
-             (MfxIsFont(h) && !((MfxFont *)h)->bStock)) {
+    } else if ((MfxIsPen(h) && !((MfxPen *)h)->bStock) ||
+               (MfxIsBrush(h) && !((MfxBrush *)h)->bStock) ||
+               (MfxIsFont(h) && !((MfxFont *)h)->bStock)) {
         *(unsigned int *)h = 0;
         free(h);
     }
@@ -235,7 +243,7 @@ HGDIOBJ SelectObject(HDC hdc, HGDIOBJ h)
     if (MfxIsDib(h)) {
         HGDIOBJ hOld = (HGDIOBJ)hdc->hDib;
         hdc->hDib = (HBITMAP)h;
-        return hOld;             // 0 on the first select — Canvas's dtor handles that arm
+        return hOld; // 0 on the first select — Canvas's dtor handles that arm
     }
     if (MfxIsPen(h)) {
         MfxPen *pOld = MfxDcPen(hdc);
@@ -250,9 +258,9 @@ HGDIOBJ SelectObject(HDC hdc, HGDIOBJ h)
     if (MfxIsFont(h)) {
         MfxFont *pOld = hdc->pFont;
         hdc->pFont = (MfxFont *)h;
-        return (HGDIOBJ)pOld;    // 0 on the first select (default font)
+        return (HGDIOBJ)pOld; // 0 on the first select (default font)
     }
-    return h;                    // foreign/null handles: pass-through
+    return h; // foreign/null handles: pass-through
 }
 
 // ── color table ──────────────────────────────────────────────────────────────────────────────
@@ -282,9 +290,9 @@ UINT GetDIBColorTable(HDC hdc, UINT iStart, UINT cEntries, RGBQUAD *prgbq)
 // screen DIB unseen and the animation collapses to its final state. The pump registers its
 // present function; BitBlt fires it after any write to the registered screen DC. Kept as a
 // raw function pointer so gdi/ stays SDL-free (headless harnesses never register one).
-static HDC   g_hdcScreenWrite = 0;
+static HDC g_hdcScreenWrite = 0;
 static void (*g_pfnScreenWrite)(void) = 0;
-static HDC   g_hdcOverlay = 0;
+static HDC g_hdcOverlay = 0;
 static void (*g_pfnOverlay)(void) = 0;
 
 void MfxSetScreenWriteHook(HDC hdcScreen, void (*pfn)(void))
@@ -312,10 +320,8 @@ void MfxTouch(HDC hdc)
     static int bInTouch = 0;
     if (bInTouch || g_nTouchHold) return;
     bInTouch = 1;
-    if (hdc == g_hdcOverlay && g_pfnOverlay)
-        g_pfnOverlay();
-    if (hdc == g_hdcScreenWrite && g_pfnScreenWrite)
-        g_pfnScreenWrite();
+    if (hdc == g_hdcOverlay && g_pfnOverlay) g_pfnOverlay();
+    if (hdc == g_hdcScreenWrite && g_pfnScreenWrite) g_pfnScreenWrite();
     bInTouch = 0;
 }
 
@@ -336,13 +342,29 @@ BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy
     HBITMAP__ *pSrc = hdcSrc->hDib;
 
     // clip against both surfaces (the game blits partially-offscreen during scroll transitions)
-    if (x < 0)  { cx += x;  sx -= x;  x = 0; }
-    if (y < 0)  { cy += y;  sy -= y;  y = 0; }
-    if (sx < 0) { cx += sx; x  -= sx; sx = 0; }
-    if (sy < 0) { cy += sy; y  -= sy; sy = 0; }
-    if (cx > pDst->nWidth  - x)  cx = pDst->nWidth  - x;
-    if (cy > pDst->nHeight - y)  cy = pDst->nHeight - y;
-    if (cx > pSrc->nWidth  - sx) cx = pSrc->nWidth  - sx;
+    if (x < 0) {
+        cx += x;
+        sx -= x;
+        x = 0;
+    }
+    if (y < 0) {
+        cy += y;
+        sy -= y;
+        y = 0;
+    }
+    if (sx < 0) {
+        cx += sx;
+        x -= sx;
+        sx = 0;
+    }
+    if (sy < 0) {
+        cy += sy;
+        y -= sy;
+        sy = 0;
+    }
+    if (cx > pDst->nWidth - x) cx = pDst->nWidth - x;
+    if (cy > pDst->nHeight - y) cy = pDst->nHeight - y;
+    if (cx > pSrc->nWidth - sx) cx = pSrc->nWidth - sx;
     if (cy > pSrc->nHeight - sy) cy = pSrc->nHeight - sy;
     if (cx <= 0 || cy <= 0) return TRUE;
 
@@ -353,13 +375,11 @@ BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy
     if (pDst->pBits == pSrc->pBits && y > sy)
         for (int row = cy - 1; row >= 0; row--)
             memmove(pDst->pBits + (size_t)(y + row) * pDst->nPitch + x,
-                    pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx,
-                    (size_t)cx);
+                    pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx, (size_t)cx);
     else
         for (int row = 0; row < cy; row++)
             memmove(pDst->pBits + (size_t)(y + row) * pDst->nPitch + x,
-                    pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx,
-                    (size_t)cx);
+                    pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx, (size_t)cx);
     MfxTouch(hdcDst);
     return TRUE;
 }
@@ -377,21 +397,27 @@ static BYTE MfxMapColor(HDC hdc, COLORREF cr)
 {
     int r = (int)(cr & 0xff), g = (int)((cr >> 8) & 0xff), b = (int)((cr >> 16) & 0xff);
     long nBestDist = 0x7fffffff;
-    int  nBest = 0;
+    int nBest = 0;
     HPALETTE hPal = MfxIsPal(hdc->hPal) ? hdc->hPal : 0;
     for (int i = 0; i < 256; i++) {
         int pr, pg, pb;
         if (hPal) {
-            if (hPal->aPal[i].peFlags & 1) continue;     // PC_RESERVED: never matched
-            pr = hPal->aPal[i].peRed; pg = hPal->aPal[i].peGreen; pb = hPal->aPal[i].peBlue;
+            if (hPal->aPal[i].peFlags & 1) continue; // PC_RESERVED: never matched
+            pr = hPal->aPal[i].peRed;
+            pg = hPal->aPal[i].peGreen;
+            pb = hPal->aPal[i].peBlue;
         } else {
-            pr = hdc->hDib->aPal[i].rgbRed; pg = hdc->hDib->aPal[i].rgbGreen;
+            pr = hdc->hDib->aPal[i].rgbRed;
+            pg = hdc->hDib->aPal[i].rgbGreen;
             pb = hdc->hDib->aPal[i].rgbBlue;
         }
         long dr = r - pr, dg = g - pg, db = b - pb;
         long d = dr * dr + dg * dg + db * db;
         if (d == 0) return (BYTE)i;
-        if (d < nBestDist) { nBestDist = d; nBest = i; }
+        if (d < nBestDist) {
+            nBestDist = d;
+            nBest = i;
+        }
     }
     return (BYTE)nBest;
 }
@@ -405,7 +431,11 @@ static void MfxPutPixel(HBITMAP__ *pDib, int x, int y, BYTE ix)
 static void MfxHLine(HBITMAP__ *pDib, int x0, int x1, int y, BYTE ix)
 {
     if (y < 0 || y >= pDib->nHeight) return;
-    if (x0 > x1) { int t = x0; x0 = x1; x1 = t; }
+    if (x0 > x1) {
+        int t = x0;
+        x0 = x1;
+        x1 = t;
+    }
     if (x0 < 0) x0 = 0;
     if (x1 >= pDib->nWidth) x1 = pDib->nWidth - 1;
     if (x0 > x1) return;
@@ -433,8 +463,14 @@ static void MfxLineIx(HBITMAP__ *pDib, int x0, int y0, int x1, int y1, BYTE ix, 
         }
         MfxPutPixel(pDib, x0, y0, ix);
         int e2 = 2 * err;
-        if (e2 >= dy) { err += dy; x0 += sx; }
-        if (e2 <= dx) { err += dx; y0 += sy; }
+        if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+        }
     }
 }
 
@@ -442,15 +478,15 @@ extern "C" {
 
 DWORD GetSysColor(int nIndex)
 {
-    switch (nIndex) {                       // classic Win95 scheme — the game palette's UI
-    case 15: return RGB(192, 192, 192);     // COLOR_3DFACE   → sysPalette[1] (HUD gray)
-    case 16: return RGB(128, 128, 128);     // COLOR_3DSHADOW → sysPalette[2]
-    case 20: return RGB(255, 255, 255);     // COLOR_3DHILIGHT→ sysPalette[3]
-    case 8:  return RGB(0, 0, 0);           // COLOR_WINDOWTEXT
-    case 5:  return RGB(255, 255, 255);     // COLOR_WINDOW
-    case 13: return RGB(0, 0, 128);         // COLOR_HIGHLIGHT (menu selection bar)
-    case 14: return RGB(255, 255, 255);     // COLOR_HIGHLIGHTTEXT
-    case 17: return RGB(128, 128, 128);     // COLOR_GRAYTEXT (disabled menu items)
+    switch (nIndex) {                   // classic Win95 scheme — the game palette's UI
+    case 15: return RGB(192, 192, 192); // COLOR_3DFACE   → sysPalette[1] (HUD gray)
+    case 16: return RGB(128, 128, 128); // COLOR_3DSHADOW → sysPalette[2]
+    case 20: return RGB(255, 255, 255); // COLOR_3DHILIGHT→ sysPalette[3]
+    case 8: return RGB(0, 0, 0);        // COLOR_WINDOWTEXT
+    case 5: return RGB(255, 255, 255);  // COLOR_WINDOW
+    case 13: return RGB(0, 0, 128);     // COLOR_HIGHLIGHT (menu selection bar)
+    case 14: return RGB(255, 255, 255); // COLOR_HIGHLIGHTTEXT
+    case 17: return RGB(128, 128, 128); // COLOR_GRAYTEXT (disabled menu items)
     default: return RGB(192, 192, 192);
     }
 }
@@ -458,18 +494,18 @@ DWORD GetSysColor(int nIndex)
 HGDIOBJ GetStockObject(int nIndex)
 {
     switch (nIndex) {
-    case WHITE_PEN:    return (HGDIOBJ)&g_penWhite;
-    case BLACK_PEN:    return (HGDIOBJ)&g_penBlack;
-    case NULL_PEN:     return (HGDIOBJ)&g_penNull;
-    case WHITE_BRUSH:  return (HGDIOBJ)&g_brWhite;
+    case WHITE_PEN: return (HGDIOBJ)&g_penWhite;
+    case BLACK_PEN: return (HGDIOBJ)&g_penBlack;
+    case NULL_PEN: return (HGDIOBJ)&g_penNull;
+    case WHITE_BRUSH: return (HGDIOBJ)&g_brWhite;
     case LTGRAY_BRUSH: return (HGDIOBJ)&g_brLtGray;
-    case GRAY_BRUSH:   return (HGDIOBJ)&g_brGray;
+    case GRAY_BRUSH: return (HGDIOBJ)&g_brGray;
     case DKGRAY_BRUSH: return (HGDIOBJ)&g_brDkGray;
-    case BLACK_BRUSH:  return (HGDIOBJ)&g_brBlack;
-    case NULL_BRUSH:   return (HGDIOBJ)&g_brNull;
+    case BLACK_BRUSH: return (HGDIOBJ)&g_brBlack;
+    case NULL_BRUSH: return (HGDIOBJ)&g_brNull;
     case SYSTEM_FONT:
     case DEFAULT_GUI_FONT: return (HGDIOBJ)&g_fontSystem;
-    default:           return 0;
+    default: return 0;
     }
 }
 
@@ -492,31 +528,51 @@ HBRUSH CreateSolidBrush(COLORREF cr)
     return (HBRUSH)p;
 }
 
-HFONT CreateFontA(int nHeight, int, int, int, int nWeight, DWORD, DWORD, DWORD, DWORD,
-                  DWORD, DWORD, DWORD, DWORD, LPCSTR pszFace)
+HFONT CreateFontA(int nHeight, int, int, int, int nWeight, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD,
+                  DWORD, DWORD, LPCSTR pszFace)
 {
     MfxFont *p = (MfxFont *)calloc(1, sizeof(MfxFont));
     if (!p) return 0;
     p->nTag = MFX_TAG_FNT;
     p->nHeight = nHeight;
     p->nWeight = nWeight;
-    if (pszFace) { strncpy(p->szFace, pszFace, sizeof(p->szFace) - 1); }
+    if (pszFace) {
+        strncpy(p->szFace, pszFace, sizeof(p->szFace) - 1);
+    }
     return (HFONT)p;
 }
 
 COLORREF SetTextColor(HDC hdc, COLORREF c)
-    { if (!MfxIsDc(hdc)) return c; COLORREF o = hdc->crText; hdc->crText = c; return o; }
+{
+    if (!MfxIsDc(hdc)) return c;
+    COLORREF o = hdc->crText;
+    hdc->crText = c;
+    return o;
+}
 COLORREF SetBkColor(HDC hdc, COLORREF c)
-    { if (!MfxIsDc(hdc)) return c; COLORREF o = hdc->crBk; hdc->crBk = c; return o; }
+{
+    if (!MfxIsDc(hdc)) return c;
+    COLORREF o = hdc->crBk;
+    hdc->crBk = c;
+    return o;
+}
 int SetBkMode(HDC hdc, int m)
-    { if (!MfxIsDc(hdc)) return m; int o = hdc->nBkMode; hdc->nBkMode = m; return o; }
+{
+    if (!MfxIsDc(hdc)) return m;
+    int o = hdc->nBkMode;
+    hdc->nBkMode = m;
+    return o;
+}
 
 int GetClipBox(HDC hdc, LPRECT r)
 {
     if (!r) return 0;
-    if (!MfxIsDc(hdc) || !hdc->hDib) { SetRect(r, 0, 0, 0, 0); return 1; }  // NULLREGION
+    if (!MfxIsDc(hdc) || !hdc->hDib) {
+        SetRect(r, 0, 0, 0, 0);
+        return 1;
+    } // NULLREGION
     SetRect(r, 0, 0, hdc->hDib->nWidth, hdc->hDib->nHeight);
-    return 2;                                                               // SIMPLEREGION
+    return 2; // SIMPLEREGION
 }
 
 int FillRect(HDC hdc, const RECT *prc, HBRUSH hbr)
@@ -536,10 +592,8 @@ BOOL PatBlt(HDC hdc, int x, int y, int cx, int cy, DWORD rop)
     HBITMAP__ *pDib = hdc->hDib;
     if (rop == PATCOPY) {
         MfxBrush *pBr = MfxDcBrush(hdc);
-        if (!pBr->bNull)
-            MfxFillRectIx(pDib, x, y, x + cx, y + cy, MfxMapColor(hdc, pBr->cr));
-    }
-    else if (rop == BLACKNESS)
+        if (!pBr->bNull) MfxFillRectIx(pDib, x, y, x + cx, y + cy, MfxMapColor(hdc, pBr->cr));
+    } else if (rop == BLACKNESS)
         MfxFillRectIx(pDib, x, y, x + cx, y + cy, MfxMapColor(hdc, RGB(0, 0, 0)));
     else if (rop == WHITENESS)
         MfxFillRectIx(pDib, x, y, x + cx, y + cy, MfxMapColor(hdc, RGB(255, 255, 255)));
@@ -551,7 +605,8 @@ BOOL MoveToEx(HDC hdc, int x, int y, LPPOINT pOld)
 {
     if (!MfxIsDc(hdc)) return FALSE;
     if (pOld) *pOld = hdc->ptCur;
-    hdc->ptCur.x = x; hdc->ptCur.y = y;
+    hdc->ptCur.x = x;
+    hdc->ptCur.y = y;
     return TRUE;
 }
 
@@ -561,7 +616,8 @@ BOOL LineTo(HDC hdc, int x, int y)
     MfxPen *pPen = MfxDcPen(hdc);
     if (pPen->nStyle != PS_NULL)
         MfxLineIx(hdc->hDib, hdc->ptCur.x, hdc->ptCur.y, x, y, MfxMapColor(hdc, pPen->cr), 0);
-    hdc->ptCur.x = x; hdc->ptCur.y = y;
+    hdc->ptCur.x = x;
+    hdc->ptCur.y = y;
     MfxTouch(hdc);
     return TRUE;
 }
@@ -588,8 +644,7 @@ BOOL Rectangle(HDC hdc, int l, int t, int r, int b)
     if (!MfxIsDc(hdc) || !hdc->hDib) return FALSE;
     HBITMAP__ *pDib = hdc->hDib;
     MfxBrush *pBr = MfxDcBrush(hdc);
-    if (!pBr->bNull)
-        MfxFillRectIx(pDib, l + 1, t + 1, r - 1, b - 1, MfxMapColor(hdc, pBr->cr));
+    if (!pBr->bNull) MfxFillRectIx(pDib, l + 1, t + 1, r - 1, b - 1, MfxMapColor(hdc, pBr->cr));
     MfxPen *pPen = MfxDcPen(hdc);
     if (pPen->nStyle != PS_NULL) {
         BYTE ix = MfxMapColor(hdc, pPen->cr);
@@ -609,22 +664,24 @@ BOOL RoundRect(HDC hdc, int l, int t, int r, int b, int rw, int rh)
     if (!MfxIsDc(hdc) || !hdc->hDib) return FALSE;
     HBITMAP__ *pDib = hdc->hDib;
     if (r <= l || b <= t) return TRUE;
-    int ra = rw / 2, rb = rh / 2;                    // corner radii
+    int ra = rw / 2, rb = rh / 2; // corner radii
     if (ra > (r - l) / 2) ra = (r - l) / 2;
     if (rb > (b - t) / 2) rb = (b - t) / 2;
     MfxBrush *pBr = MfxDcBrush(hdc);
-    MfxPen  *pPen = MfxDcPen(hdc);
-    BYTE ixBr  = pBr->bNull ? 0 : MfxMapColor(hdc, pBr->cr);
+    MfxPen *pPen = MfxDcPen(hdc);
+    BYTE ixBr = pBr->bNull ? 0 : MfxMapColor(hdc, pBr->cr);
     BYTE ixPen = MfxMapColor(hdc, pPen->cr);
-    int  bPen  = pPen->nStyle != PS_NULL;
+    int bPen = pPen->nStyle != PS_NULL;
     int aPrevL = 0, aPrevR = 0, bHavePrev = 0;
     for (int y = t; y < b; y++) {
         // horizontal inset of this scanline (elliptical corners)
         int inset = 0;
         if (rb > 0) {
             int dy = -1;
-            if (y < t + rb)           dy = (t + rb - 1) - y + 1;   // top corner rows
-            else if (y >= b - rb)     dy = y - (b - rb);           // bottom corner rows
+            if (y < t + rb)
+                dy = (t + rb - 1) - y + 1; // top corner rows
+            else if (y >= b - rb)
+                dy = y - (b - rb); // bottom corner rows
             if (dy >= 0) {
                 double fy = (double)dy / rb;
                 double fx = 1.0 - sqrt(1.0 - fy * fy);
@@ -632,21 +689,24 @@ BOOL RoundRect(HDC hdc, int l, int t, int r, int b, int rw, int rh)
             }
         }
         int xl = l + inset, xr = r - 1 - inset;
-        if (!pBr->bNull)
-            MfxHLine(pDib, xl, xr, y, ixBr);
+        if (!pBr->bNull) MfxHLine(pDib, xl, xr, y, ixBr);
         if (bPen) {
             if (y == t || y == b - 1)
                 MfxHLine(pDib, xl, xr, y, ixPen);
             else {
                 MfxPutPixel(pDib, xl, y, ixPen);
                 MfxPutPixel(pDib, xr, y, ixPen);
-                if (bHavePrev) {                     // connect diagonal corner steps
-                    for (int x = xl; x < aPrevL; x++) MfxPutPixel(pDib, x, y, ixPen);
-                    for (int x = aPrevR + 1; x <= xr; x++) MfxPutPixel(pDib, x, y, ixPen);
+                if (bHavePrev) { // connect diagonal corner steps
+                    for (int x = xl; x < aPrevL; x++)
+                        MfxPutPixel(pDib, x, y, ixPen);
+                    for (int x = aPrevR + 1; x <= xr; x++)
+                        MfxPutPixel(pDib, x, y, ixPen);
                 }
             }
         }
-        aPrevL = xl; aPrevR = xr; bHavePrev = 1;
+        aPrevL = xl;
+        aPrevR = xr;
+        bHavePrev = 1;
     }
     MfxTouch(hdc);
     return TRUE;
@@ -666,18 +726,23 @@ BOOL Polygon(HDC hdc, const POINT *apt, int n)
             if (apt[i].y > yMax) yMax = apt[i].y;
         }
         for (int y = yMin; y <= yMax; y++) {
-            int aX[16]; int nX = 0;
+            int aX[16];
+            int nX = 0;
             for (int i = 0; i < n; i++) {
                 const POINT *p0 = &apt[i], *p1 = &apt[(i + 1) % n];
                 if ((p0->y <= y && p1->y > y) || (p1->y <= y && p0->y > y)) {
                     if (nX < 16)
-                        aX[nX++] = p0->x + (int)((double)(y - p0->y) * (p1->x - p0->x)
-                                                 / (p1->y - p0->y) + 0.5);
+                        aX[nX++] =
+                            p0->x +
+                            (int)((double)(y - p0->y) * (p1->x - p0->x) / (p1->y - p0->y) + 0.5);
                 }
             }
-            for (int i = 1; i < nX; i++)             // insertion sort the crossings
-                for (int j = i; j > 0 && aX[j - 1] > aX[j]; j--)
-                    { int t2 = aX[j]; aX[j] = aX[j - 1]; aX[j - 1] = t2; }
+            for (int i = 1; i < nX; i++) // insertion sort the crossings
+                for (int j = i; j > 0 && aX[j - 1] > aX[j]; j--) {
+                    int t2 = aX[j];
+                    aX[j] = aX[j - 1];
+                    aX[j - 1] = t2;
+                }
             for (int i = 0; i + 1 < nX; i += 2)
                 MfxHLine(pDib, aX[i], aX[i + 1], y, ix);
         }
@@ -702,12 +767,14 @@ void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg)
     for (int row = 0; row < pImg->nHeight; row++)
         for (int col = 0; col < pImg->nWidth; col++) {
             int dest_x = x + col, dest_y = y + row;
-            if (dest_x < 0 || dest_y < 0 || dest_x >= pDib->nWidth || dest_y >= pDib->nHeight) continue;
+            if (dest_x < 0 || dest_y < 0 || dest_x >= pDib->nWidth || dest_y >= pDib->nHeight)
+                continue;
             size_t n = (size_t)row * pImg->nWidth + col;
             if (pImg->pMask && pImg->pMask[n] && MfxCompositeImagePixel(pImg, n, 0) == 0) continue;
             size_t destination = (size_t)dest_y * pDib->nPitch + dest_x;
-            const auto& background = pDib->aPal[pDib->pBits[destination]];
-            auto color = MfxCompositeImagePixel(pImg, n, RGB(background.rgbRed, background.rgbGreen, background.rgbBlue));
+            const auto &background = pDib->aPal[pDib->pBits[destination]];
+            auto color = MfxCompositeImagePixel(
+                pImg, n, RGB(background.rgbRed, background.rgbGreen, background.rgbBlue));
             MfxPutPixel(pDib, dest_x, dest_y, MfxMapColor(hdc, color));
         }
     MfxTouch(hdc);
@@ -735,7 +802,10 @@ static int MfxFontCell(HDC hdc, bool *pbBold)
         int height = i ? 16 : 13;
         int nCand = pFont->nHeight < 0 ? (i ? 13 : 11) : height;
         auto d = nCand > nReq ? nCand - nReq : nReq - nCand;
-        if (d < nBestDist) { nBestDist = d; nBest = height; }
+        if (d < nBestDist) {
+            nBestDist = d;
+            nBest = height;
+        }
     }
     return nBest;
 }
@@ -749,12 +819,12 @@ BOOL GetTextMetricsA(HDC hdc, LPTEXTMETRIC tm)
     int cell = MfxFontCell(hdc, &bBold);
     const auto metrics = MfxGetFontMetrics(cell, bBold);
     memset(tm, 0, sizeof *tm);
-    tm->tmHeight          = metrics.height;
-    tm->tmAscent          = metrics.ascent;
-    tm->tmDescent         = metrics.height - metrics.ascent;
+    tm->tmHeight = metrics.height;
+    tm->tmAscent = metrics.ascent;
+    tm->tmDescent = metrics.height - metrics.ascent;
     tm->tmInternalLeading = metrics.leading;
-    tm->tmAveCharWidth    = metrics.average_width;
-    tm->tmMaxCharWidth    = metrics.max_width;
+    tm->tmAveCharWidth = metrics.average_width;
+    tm->tmMaxCharWidth = metrics.max_width;
     return TRUE;
 }
 
@@ -782,15 +852,15 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR psz, int n)
     if (hdc->nBkMode == OPAQUE) {
         SIZE sz;
         if (!GetTextExtentPoint32A(hdc, psz, n, &sz)) return FALSE;
-        MfxFillRectIx(pDib, x, y, x + (int)sz.cx, y + metrics.height,
-                      MfxMapColor(hdc, hdc->crBk));
+        MfxFillRectIx(pDib, x, y, x + (int)sz.cx, y + metrics.height, MfxMapColor(hdc, hdc->crBk));
     }
     for (int i = 0; i < n; i++) {
-        const auto& glyph = MfxGetFontGlyph(cell, bBold, (unsigned char)psz[i]);
+        const auto &glyph = MfxGetFontGlyph(cell, bBold, (unsigned char)psz[i]);
         for (int row = 0; row < glyph.height; ++row)
             for (int col = 0; col < glyph.width; ++col)
                 if (glyph.mask[std::size_t(row) * glyph.width + col])
-                    MfxPutPixel(pDib, x + glyph.left + col, y + metrics.ascent - glyph.top + row, ixText);
+                    MfxPutPixel(pDib, x + glyph.left + col, y + metrics.ascent - glyph.top + row,
+                                ixText);
         x += glyph.advance;
     }
     MfxTouch(hdc);
@@ -818,12 +888,13 @@ BOOL Chord(HDC hdc, int l, int t, int r, int b, int x1, int y1, int x2, int y2)
     double cx = (l + r - 1) / 2.0, cy = (t + b - 1) / 2.0;
     double ra = (r - l) / 2.0, rb2 = (b - t) / 2.0;
     if (ra <= 0 || rb2 <= 0) return TRUE;
-    double a1 = atan2(cy - y1, x1 - cx);             // y flipped → math angles (as Pie)
+    double a1 = atan2(cy - y1, x1 - cx); // y flipped → math angles (as Pie)
     double a2 = atan2(cy - y2, x2 - cx);
     double sweep = a2 - a1;
     const double PI2 = 6.28318530717958647692;
-    while (sweep < 0) sweep += PI2;
-    if (sweep < 1e-9) sweep = PI2;                   // start == end → full ellipse
+    while (sweep < 0)
+        sweep += PI2;
+    if (sweep < 1e-9) sweep = PI2; // start == end → full ellipse
     // chord endpoints on the ellipse + the arc midpoint (which side to fill)
     double p1x = cx + ra * cos(a1), p1y = cy - rb2 * sin(a1);
     double p2x = cx + ra * cos(a2), p2y = cy - rb2 * sin(a2);
@@ -838,8 +909,7 @@ BOOL Chord(HDC hdc, int l, int t, int r, int b, int x1, int y1, int x2, int y2)
         int xl = (int)ceil(cx - half), xr = (int)floor(cx + half);
         for (int x = xl; x <= xr; x++) {
             double side = dx * (y - p1y) - dy * (x - p1x);
-            if (side * sideArc >= 0)
-                MfxPutPixel(pDib, x, y, ix);
+            if (side * sideArc >= 0) MfxPutPixel(pDib, x, y, ix);
         }
     }
     MfxTouch(hdc);
@@ -856,12 +926,13 @@ BOOL Pie(HDC hdc, int l, int t, int r, int b, int x1, int y1, int x2, int y2)
     double cx = (l + r - 1) / 2.0, cy = (t + b - 1) / 2.0;
     double ra = (r - l) / 2.0, rb2 = (b - t) / 2.0;
     if (ra <= 0 || rb2 <= 0) return TRUE;
-    double a1 = atan2(cy - y1, x1 - cx);             // y flipped → math angles
+    double a1 = atan2(cy - y1, x1 - cx); // y flipped → math angles
     double a2 = atan2(cy - y2, x2 - cx);
     double sweep = a2 - a1;
     const double PI2 = 6.28318530717958647692;
-    while (sweep < 0) sweep += PI2;
-    if (sweep < 1e-9) sweep = PI2;                   // start == end → full ellipse
+    while (sweep < 0)
+        sweep += PI2;
+    if (sweep < 1e-9) sweep = PI2; // start == end → full ellipse
     for (int y = t; y < b; y++) {
         double fy = (y - cy) / rb2;
         if (fy < -1 || fy > 1) continue;
@@ -869,9 +940,9 @@ BOOL Pie(HDC hdc, int l, int t, int r, int b, int x1, int y1, int x2, int y2)
         int xl = (int)ceil(cx - half), xr = (int)floor(cx + half);
         for (int x = xl; x <= xr; x++) {
             double ang = atan2(cy - y, x - cx) - a1;
-            while (ang < 0) ang += PI2;
-            if (ang <= sweep)
-                MfxPutPixel(pDib, x, y, ix);
+            while (ang < 0)
+                ang += PI2;
+            if (ang <= sweep) MfxPutPixel(pDib, x, y, ix);
         }
     }
     MfxTouch(hdc);
@@ -896,9 +967,9 @@ static void MfxPalToDib(HPALETTE hPal, HDC hdc, UINT iStart, UINT nCount)
     RGBQUAD *pDst = hdc->hDib->aPal + iStart;
     const PALETTEENTRY *pSrc = hPal->aPal + iStart;
     for (UINT i = 0; i < nCount; i++) {
-        pDst[i].rgbRed      = pSrc[i].peRed;
-        pDst[i].rgbGreen    = pSrc[i].peGreen;
-        pDst[i].rgbBlue     = pSrc[i].peBlue;
+        pDst[i].rgbRed = pSrc[i].peRed;
+        pDst[i].rgbGreen = pSrc[i].peGreen;
+        pDst[i].rgbBlue = pSrc[i].peBlue;
         pDst[i].rgbReserved = 0;
     }
     // a palette write changes what's on screen without touching pixels — on hardware-palette
@@ -928,9 +999,9 @@ HPALETTE CreateHalftonePalette(HDC)
     h->nTag = MFX_TAG_PAL;
     h->nEntries = 256;
     for (int i = 0; i < 216; i++) {
-        h->aPal[i].peRed   = (BYTE)((i / 36) * 51);
+        h->aPal[i].peRed = (BYTE)((i / 36) * 51);
         h->aPal[i].peGreen = (BYTE)(((i / 6) % 6) * 51);
-        h->aPal[i].peBlue  = (BYTE)((i % 6) * 51);
+        h->aPal[i].peBlue = (BYTE)((i % 6) * 51);
     }
     for (int i = 216; i < 256; i++)
         h->aPal[i].peRed = h->aPal[i].peGreen = h->aPal[i].peBlue = (BYTE)((i - 216) * 255 / 39);
@@ -983,19 +1054,20 @@ UINT GetSystemPaletteEntries(HDC, UINT iStart, UINT nEntries, LPPALETTEENTRY ppe
 {
     // the Win95 8-bit static palette: 10 low + 10 high system colors, middle zeroed
     static const BYTE aStatic[20][3] = {
-        {0x00,0x00,0x00},{0x80,0x00,0x00},{0x00,0x80,0x00},{0x80,0x80,0x00},{0x00,0x00,0x80},
-        {0x80,0x00,0x80},{0x00,0x80,0x80},{0xc0,0xc0,0xc0},{0xc0,0xdc,0xc0},{0xa6,0xca,0xf0},
-        {0xff,0xfb,0xf0},{0xa0,0xa0,0xa4},{0x80,0x80,0x80},{0xff,0x00,0x00},{0x00,0xff,0x00},
-        {0xff,0xff,0x00},{0x00,0x00,0xff},{0xff,0x00,0xff},{0x00,0xff,0xff},{0xff,0xff,0xff},
+        {0x00, 0x00, 0x00}, {0x80, 0x00, 0x00}, {0x00, 0x80, 0x00}, {0x80, 0x80, 0x00},
+        {0x00, 0x00, 0x80}, {0x80, 0x00, 0x80}, {0x00, 0x80, 0x80}, {0xc0, 0xc0, 0xc0},
+        {0xc0, 0xdc, 0xc0}, {0xa6, 0xca, 0xf0}, {0xff, 0xfb, 0xf0}, {0xa0, 0xa0, 0xa4},
+        {0x80, 0x80, 0x80}, {0xff, 0x00, 0x00}, {0x00, 0xff, 0x00}, {0xff, 0xff, 0x00},
+        {0x00, 0x00, 0xff}, {0xff, 0x00, 0xff}, {0x00, 0xff, 0xff}, {0xff, 0xff, 0xff},
     };
     if (!ppe || iStart >= 256) return 0;
     if (iStart + nEntries > 256) nEntries = 256 - iStart;
     for (UINT i = 0; i < nEntries; i++) {
         UINT n = iStart + i;
         int nStatic = (n < 10) ? (int)n : (n >= 246 ? (int)(n - 246 + 10) : -1);
-        ppe[i].peRed   = nStatic >= 0 ? aStatic[nStatic][0] : 0;
+        ppe[i].peRed = nStatic >= 0 ? aStatic[nStatic][0] : 0;
         ppe[i].peGreen = nStatic >= 0 ? aStatic[nStatic][1] : 0;
-        ppe[i].peBlue  = nStatic >= 0 ? aStatic[nStatic][2] : 0;
+        ppe[i].peBlue = nStatic >= 0 ? aStatic[nStatic][2] : 0;
         ppe[i].peFlags = 0;
     }
     return nEntries;
@@ -1008,9 +1080,13 @@ UINT GetNearestPaletteIndex(HPALETTE hPal, COLORREF cr)
     UINT nBest = 0;
     long nBestDist = 0x7fffffff;
     for (UINT i = 0; i < hPal->nEntries; i++) {
-        long dr = r - hPal->aPal[i].peRed, dg = g - hPal->aPal[i].peGreen, db = b - hPal->aPal[i].peBlue;
+        long dr = r - hPal->aPal[i].peRed, dg = g - hPal->aPal[i].peGreen,
+             db = b - hPal->aPal[i].peBlue;
         long d = dr * dr + dg * dg + db * db;
-        if (d < nBestDist) { nBestDist = d; nBest = i; }
+        if (d < nBestDist) {
+            nBestDist = d;
+            nBest = i;
+        }
     }
     return nBest;
 }
@@ -1020,11 +1096,11 @@ UINT GetNearestPaletteIndex(HPALETTE hPal, COLORREF cr)
 extern "C" int MfxGetDCDib(HDC hdc, MFXDIB *pOut)
 {
     if (!MfxIsDc(hdc) || !hdc->hDib || !pOut) return 0;
-    pOut->nWidth  = hdc->hDib->nWidth;
+    pOut->nWidth = hdc->hDib->nWidth;
     pOut->nHeight = hdc->hDib->nHeight;
-    pOut->pBits   = hdc->hDib->pBits;
-    pOut->pPal    = hdc->hDib->aPal;
-    pOut->nPitch  = hdc->hDib->nPitch;
+    pOut->pBits = hdc->hDib->pBits;
+    pOut->pPal = hdc->hDib->aPal;
+    pOut->nPitch = hdc->hDib->nPitch;
     return 1;
 }
 
@@ -1034,9 +1110,9 @@ extern "C" int MfxWriteMFXDIBToBMP(const MFXDIB *pDib, const char *pszPath)
     const auto path = MfxResolvePath(pszPath, true);
     if (path.empty()) return 0;
 #ifdef _WIN32
-    FILE* f = _wfopen(path.c_str(), L"wb");
+    FILE *f = _wfopen(path.c_str(), L"wb");
 #else
-    FILE* f = fopen(path.c_str(), "wb");
+    FILE *f = fopen(path.c_str(), "wb");
 #endif
     if (!f) {
         fprintf(stderr, "microfx: cannot create framebuffer file: %s\n", pszPath);
@@ -1044,25 +1120,32 @@ extern "C" int MfxWriteMFXDIBToBMP(const MFXDIB *pDib, const char *pszPath)
     }
 
     const unsigned nPalBytes = 256 * 4;
-    const unsigned nOffBits  = 14 + 40 + nPalBytes;
+    const unsigned nOffBits = 14 + 40 + nPalBytes;
     const unsigned filePitch = ((unsigned)pDib->nWidth + 3) & ~3u;
-    const unsigned nImage    = filePitch * (unsigned)pDib->nHeight;
-    unsigned char hdr[14 + 40] = { 'B', 'M' };
+    const unsigned nImage = filePitch * (unsigned)pDib->nHeight;
+    unsigned char hdr[14 + 40] = {'B', 'M'};
     unsigned nSize = nOffBits + nImage;
-    memcpy(hdr + 2,  &nSize,   4);
+    memcpy(hdr + 2, &nSize, 4);
     memcpy(hdr + 10, &nOffBits, 4);
-    unsigned n40 = 40;               memcpy(hdr + 14, &n40, 4);
-    int w = pDib->nWidth;            memcpy(hdr + 18, &w, 4);
-    int h = pDib->nHeight;           memcpy(hdr + 22, &h, 4);   // positive = bottom-up
-    unsigned short one = 1, bpp = 8; memcpy(hdr + 26, &one, 2); memcpy(hdr + 28, &bpp, 2);
-    unsigned nClr = 256;             memcpy(hdr + 34, &nImage, 4); memcpy(hdr + 46, &nClr, 4);
+    unsigned n40 = 40;
+    memcpy(hdr + 14, &n40, 4);
+    int w = pDib->nWidth;
+    memcpy(hdr + 18, &w, 4);
+    int h = pDib->nHeight;
+    memcpy(hdr + 22, &h, 4); // positive = bottom-up
+    unsigned short one = 1, bpp = 8;
+    memcpy(hdr + 26, &one, 2);
+    memcpy(hdr + 28, &bpp, 2);
+    unsigned nClr = 256;
+    memcpy(hdr + 34, &nImage, 4);
+    memcpy(hdr + 46, &nClr, 4);
     bool written = fwrite(hdr, 1, sizeof(hdr), f) == sizeof(hdr) &&
                    fwrite(pDib->pPal, 1, nPalBytes, f) == nPalBytes;
     const unsigned char padding[3] = {};
     for (int row = pDib->nHeight - 1; row >= 0; row--) // our bits are top-down; BMP wants bottom-up
         if (written) {
-            written = fwrite(pDib->pBits + (size_t)row * MfxDIBPitch(pDib), 1, (size_t)pDib->nWidth, f) ==
-                      (size_t)pDib->nWidth &&
+            written = fwrite(pDib->pBits + (size_t)row * MfxDIBPitch(pDib), 1, (size_t)pDib->nWidth,
+                             f) == (size_t)pDib->nWidth &&
                       fwrite(padding, 1, filePitch - pDib->nWidth, f) == filePitch - pDib->nWidth;
         }
     if (fclose(f) != 0) written = false;

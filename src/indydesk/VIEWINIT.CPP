@@ -8,22 +8,21 @@
 #include "SCROLL.H"
 #include "RUNTIME.H"
 
-#define IDC_MOVE_WEST       0x6A
-#define IDC_MOVE_EAST       0x6B
-#define IDC_MOVE_NORTHWEST  0x71
-#define IDC_MOVE_SOUTHWEST  0x73
-#define IDC_MOVE_NORTH      0x6C
-#define IDC_MOVE_NORTHEAST  0x72
-#define IDC_MOVE_SOUTHEAST  0x74
-#define IDC_MOVE_SOUTH      0x6D
-#define IDC_MOVE_NEUTRAL    0x76
-#define IDC_PICKUP          0xC2
+#define IDC_MOVE_WEST 0x6A
+#define IDC_MOVE_EAST 0x6B
+#define IDC_MOVE_NORTHWEST 0x71
+#define IDC_MOVE_SOUTHWEST 0x73
+#define IDC_MOVE_NORTH 0x6C
+#define IDC_MOVE_NORTHEAST 0x72
+#define IDC_MOVE_SOUTHEAST 0x74
+#define IDC_MOVE_SOUTH 0x6D
+#define IDC_MOVE_NEUTRAL 0x76
+#define IDC_PICKUP 0xC2
 
 void CDeskcppView::OnInitialUpdate()
 {
-    if (m_nInitialUpdateCount == 0)
-    {
-        CWinApp* pApp = AfxGetApp();
+    if (m_nInitialUpdateCount == 0) {
+        CWinApp *pApp = AfxGetApp();
         m_hCursors[CURSOR_MOVE_WEST] = pApp->LoadCursor(IDC_MOVE_WEST);
         m_hCursors[CURSOR_MOVE_EAST] = pApp->LoadCursor(IDC_MOVE_EAST);
         m_hCursors[CURSOR_ARROW] = pApp->LoadStandardCursor(IDC_ARROW);
@@ -49,10 +48,7 @@ void CDeskcppView::OnInitialUpdate()
         m_pState = GetDocument();
         m_nGameSpeed = m_pState->gameSpeed;
 
-        TRY
-        {
-            m_pScrollBar = new CDeskScrollBar(this, m_pState->scrollRc);
-        }
+        TRY { m_pScrollBar = new CDeskScrollBar(this, m_pState->scrollRc); }
         CATCH_ALL(e)
         {
             AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
@@ -63,10 +59,7 @@ void CDeskcppView::OnInitialUpdate()
         m_nTimer = SetTimer(IDT_GAME_UPDATE, m_nGameSpeed, NULL);
         inMov = 0;
 
-        TRY
-        {
-            pIcon = new GameBitmapSurface(TILE_PIXEL_SIZE, TILE_PIXEL_SIZE);
-        }
+        TRY { pIcon = new GameBitmapSurface(TILE_PIXEL_SIZE, TILE_PIXEL_SIZE); }
         CATCH_ALL(e)
         {
             AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
@@ -74,9 +67,7 @@ void CDeskcppView::OnInitialUpdate()
         }
         END_CATCH_ALL
 
-        if (pIcon != NULL)
-            pIcon->setColors(0, DIB_COLOR_COUNT,
-                m_pState->colors);
+        if (pIcon != NULL) pIcon->setColors(0, DIB_COLOR_COUNT, m_pState->colors);
         walkF = 0;
         steer = 0;
         keyDn = 0;

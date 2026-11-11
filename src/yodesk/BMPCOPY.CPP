@@ -2,15 +2,14 @@
 #include "MMX.H"
 #include "BMPMMX.H"
 
-void GameBitmapSurface::copyPixels(const unsigned char *source, int width,
-    short height, short sourceStride, short x, short y)
+void GameBitmapSurface::copyPixels(const unsigned char *source, int width, short height,
+                                   short sourceStride, short x, short y)
 {
     short bitmapWidth, bitmapHeight;
     extent(&bitmapWidth, &bitmapHeight);
 
     unsigned char *destRow = pixels + ((long)bitmapWidth * y + x);
-    if (height + y - 1 >= bitmapHeight)
-        height = (short)(bitmapHeight - y);
+    if (height + y - 1 >= bitmapHeight) height = (short)(bitmapHeight - y);
     const unsigned char *sourceRow = source;
     int rowCount = height;
     int sourcePitch = sourceStride;
@@ -78,18 +77,16 @@ void GameBitmapSurface::copyPixels(const unsigned char *source, int width,
     }
 }
 
-void GameBitmapSurface::copyTransparent(const unsigned char *source,
-    short sourceStride, short height, short x, short y,
-    unsigned char transparentKey)
+void GameBitmapSurface::copyTransparent(const unsigned char *source, short sourceStride,
+                                        short height, short x, short y,
+                                        unsigned char transparentKey)
 {
     short bitmapWidth, bitmapHeight;
     extent(&bitmapWidth, &bitmapHeight);
 
     unsigned char *destRow = pixels + ((long)bitmapWidth * y + x);
-    int copyWidth = (sourceStride + x - 1 >= bitmapWidth)
-        ? bitmapWidth - x : sourceStride;
-    if (height + y - 1 >= bitmapHeight)
-        height = (short)(bitmapHeight - y);
+    int copyWidth = (sourceStride + x - 1 >= bitmapWidth) ? bitmapWidth - x : sourceStride;
+    if (height + y - 1 >= bitmapHeight) height = (short)(bitmapHeight - y);
     const unsigned char *sourceRow = source;
     int rowCount = height;
     volatile __int64 zeroMask = 0;

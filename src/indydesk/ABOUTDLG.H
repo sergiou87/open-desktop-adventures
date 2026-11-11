@@ -9,17 +9,17 @@
 // together with the CDeskcppApp vtable before the CAboutDlg one.
 class CAboutDlg : public CDialog
 {
-public:
-    CAboutDlg(CWnd* pParent = NULL);
+  public:
+    CAboutDlg(CWnd *pParent = NULL);
 
-// Dialog Data
+    // Dialog Data
     //{{AFX_DATA(CAboutDlg)
     enum { IDD = 100 };
     //}}AFX_DATA
 
-// Implementation
-protected:
-    virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
+    // Implementation
+  protected:
+    virtual void DoDataExchange(CDataExchange *pDX); // DDX/DDV support
     //{{AFX_MSG(CAboutDlg)
     virtual BOOL OnInitDialog();
     //}}AFX_MSG

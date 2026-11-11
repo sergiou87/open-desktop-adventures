@@ -11,14 +11,14 @@ extern "C" {
 // Snapshot view of the DIB currently selected into a memory DC. Pointers alias the live
 // object — valid until the bitmap is deleted or another bitmap is selected.
 typedef struct MFXDIB {
-    int            nWidth;
-    int            nHeight;
-    unsigned char *pBits;     // 8bpp, top-down
-    const RGBQUAD *pPal;      // 256 entries (BGRA byte order, Win32 RGBQUAD)
+    int nWidth;
+    int nHeight;
+    unsigned char *pBits; // 8bpp, top-down
+    const RGBQUAD *pPal;  // 256 entries (BGRA byte order, Win32 RGBQUAD)
 #ifdef __cplusplus
-    int            nPitch = 0; // 0 denotes tightly packed externally supplied pixels
+    int nPitch = 0; // 0 denotes tightly packed externally supplied pixels
 #else
-    int            nPitch;
+    int nPitch;
 #endif
 } MFXDIB;
 
@@ -67,14 +67,14 @@ void MfxTouchRelease(HDC hdc);
 // ── M4 resources: decoded image view of an HICON/HCURSOR/resource-bitmap handle ─────────────
 // (res/mfxres.cpp decodes the bound EXE archive; gdi/mfxgdi.cpp draws the images.)
 typedef struct MFXIMG {
-    int                  nWidth;
-    int                  nHeight;
-    int                  xHot, yHot;      // cursors; 0 for icons/bitmaps
-    int                  nSysCursor;      // != 0: a system cursor (IDC_* id), no pixels
-    const unsigned char *pIdx;            // color-table indices, top-down, pitch == nWidth
-    const unsigned char *pMask;           // AND plane (null for bitmaps); see bMonochrome
-    const RGBQUAD       *pPal;            // the image's OWN color table
-    int                  bMonochrome;    // 1bpp icon/cursor: pIdx is XOR, pMask is AND
+    int nWidth;
+    int nHeight;
+    int xHot, yHot;             // cursors; 0 for icons/bitmaps
+    int nSysCursor;             // != 0: a system cursor (IDC_* id), no pixels
+    const unsigned char *pIdx;  // color-table indices, top-down, pitch == nWidth
+    const unsigned char *pMask; // AND plane (null for bitmaps); see bMonochrome
+    const RGBQUAD *pPal;        // the image's OWN color table
+    int bMonochrome;            // 1bpp icon/cursor: pIdx is XOR, pMask is AND
 } MFXIMG;
 
 // Raw Win32-layout resource data. Aliases the active MfxResourceScope.

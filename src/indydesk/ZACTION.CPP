@@ -25,7 +25,7 @@ ZoneAction::~ZoneAction()
 
 // Chunk header, signed-word condition count/records, then command count/records.
 // The tag and chunk size are consumed but not checked.
-void ZoneAction::read(CFile* file)
+void ZoneAction::read(CFile *file)
 {
     char chunkTag[5];
     DWORD chunkSize;
@@ -37,46 +37,34 @@ void ZoneAction::read(CFile* file)
     file->Read(&chunkSize, sizeof(chunkSize));
 
     file->Read(&conditionCount, sizeof(conditionCount));
-    if (conditionCount > 0)
-        conditions.SetSize(conditionCount, 1);
-    for (index = 0; index < conditionCount; index++)
-    {
-        ActionCondition* condition;
-        TRY
-        {
-            condition = new ActionCondition;
-        }
+    if (conditionCount > 0) conditions.SetSize(conditionCount, 1);
+    for (index = 0; index < conditionCount; index++) {
+        ActionCondition *condition;
+        TRY { condition = new ActionCondition; }
         CATCH_ALL(e)
         {
             AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
             AfxAbort();
         }
         END_CATCH_ALL
-        if (condition != NULL)
-        {
+        if (condition != NULL) {
             conditions[index] = condition;
             condition->read(file);
         }
     }
 
     file->Read(&commandCount, sizeof(commandCount));
-    if (commandCount > 0)
-        commands.SetSize(commandCount, 1);
-    for (index = 0; index < commandCount; index++)
-    {
-        ActionCommand* command;
-        TRY
-        {
-            command = new ActionCommand;
-        }
+    if (commandCount > 0) commands.SetSize(commandCount, 1);
+    for (index = 0; index < commandCount; index++) {
+        ActionCommand *command;
+        TRY { command = new ActionCommand; }
         CATCH_ALL(e)
         {
             AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
             AfxAbort();
         }
         END_CATCH_ALL
-        if (command != NULL)
-        {
+        if (command != NULL) {
             commands[index] = command;
             command->read(file);
         }
@@ -85,16 +73,11 @@ void ZoneAction::read(CFile* file)
     state = 0;
 }
 
-ActionCondition::ActionCondition()
-{
-    opcode = ZCOND_CLICK_TILE;
-}
+ActionCondition::ActionCondition() { opcode = ZCOND_CLICK_TILE; }
 
-ActionCondition::~ActionCondition()
-{
-}
+ActionCondition::~ActionCondition() {}
 
-void ActionCondition::read(CFile* file)
+void ActionCondition::read(CFile *file)
 {
     // Seven words on disk; only the opcode and five operands are retained.
     int instructionWords[ACTION_CONDITION_WORDS];
@@ -108,16 +91,11 @@ void ActionCondition::read(CFile* file)
     operands[4] = instructionWords[5];
 }
 
-ActionCommand::ActionCommand()
-{
-    opcode = ZCMD_SET_TILE;
-}
+ActionCommand::ActionCommand() { opcode = ZCMD_SET_TILE; }
 
-ActionCommand::~ActionCommand()
-{
-}
+ActionCommand::~ActionCommand() {}
 
-void ActionCommand::read(CFile* file)
+void ActionCommand::read(CFile *file)
 {
     int instructionWords[ACTION_COMMAND_WORDS];
     int textLength;
@@ -130,8 +108,7 @@ void ActionCommand::read(CFile* file)
     operands[3] = instructionWords[4];
     operands[4] = instructionWords[5];
     file->Read(&textLength, sizeof(textLength));
-    if (textLength > 0)
-    {
+    if (textLength > 0) {
         // Original reader has no length bound; nonpositive lengths leave text alone.
         file->Read(commandTextBuffer, textLength);
         commandTextBuffer[textLength] = 0;

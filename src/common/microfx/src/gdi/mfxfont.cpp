@@ -6,7 +6,8 @@
 #include <stdexcept>
 #include <utility>
 
-namespace {
+namespace
+{
 unsigned strike_index(int height, bool bold)
 {
     if (height != 13 && height != 16)
@@ -20,13 +21,13 @@ MfxFontMetrics MfxGetFontMetrics(int cell_height, bool bold)
     return mfx_font_bitmap::metrics[strike_index(cell_height, bold)];
 }
 
-const MfxFontGlyph& MfxGetFontGlyph(int cell_height, bool bold, unsigned char character)
+const MfxFontGlyph &MfxGetFontGlyph(int cell_height, bool bold, unsigned char character)
 {
     static std::array<std::array<std::optional<MfxFontGlyph>, 256>, 4> cache;
     const auto index = strike_index(cell_height, bold);
-    auto& cached = cache[index][character];
+    auto &cached = cache[index][character];
     if (cached) return *cached;
-    const auto& source = mfx_font_bitmap::glyphs[index][character];
+    const auto &source = mfx_font_bitmap::glyphs[index][character];
     MfxFontGlyph glyph{source.advance, source.left, source.top, source.width, source.height, {}};
     glyph.mask.resize(std::size_t(glyph.width) * glyph.height);
     const auto pitch = (glyph.width + 7) / 8;

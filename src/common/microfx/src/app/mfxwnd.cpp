@@ -19,27 +19,27 @@
 #include <stdio.h>
 
 // ── globals ──────────────────────────────────────────────────────────────────────────────────
-int   g_mfxQuit = 0;
-int   g_mfxQuitCode = 0;
-BYTE  g_mfxKeyState[256];
+int g_mfxQuit = 0;
+int g_mfxQuitCode = 0;
+BYTE g_mfxKeyState[256];
 POINT g_mfxCursorPos;
-HWND  g_mfxCapture = 0;
-HWND  g_mfxFocus = 0;
+HWND g_mfxCapture = 0;
+HWND g_mfxFocus = 0;
 HCURSOR g_mfxCursor = 0;
-int   g_mfxModalDepth = 0;
+int g_mfxModalDepth = 0;
 
 static HWND g_hRoot = 0;
-static HDC  g_hScreenDC = 0;
-static int  g_bDirty = 0;
+static HDC g_hScreenDC = 0;
+static int g_bDirty = 0;
 
-int  MfxIsWnd(HWND h) { return h && h->nTag == MFX_TAG_WND; }
-HWND MfxRootWnd()     { return g_hRoot; }
-int  MfxWndVisible(HWND h) { return MfxIsWnd(h) ? h->bVisible : 0; }
-int  MfxWndEnabled(HWND h) { return MfxIsWnd(h) ? h->bEnabled : 0; }
+int MfxIsWnd(HWND h) { return h && h->nTag == MFX_TAG_WND; }
+HWND MfxRootWnd() { return g_hRoot; }
+int MfxWndVisible(HWND h) { return MfxIsWnd(h) ? h->bVisible : 0; }
+int MfxWndEnabled(HWND h) { return MfxIsWnd(h) ? h->bEnabled : 0; }
 
 // window registry (M4): mouse hit-testing and child painting need to enumerate windows
 static HWND g_aWnds[64];
-static int  g_nWnds = 0;
+static int g_nWnds = 0;
 
 HWND MfxWndFromPoint(POINT pt)
 {
@@ -49,9 +49,8 @@ HWND MfxWndFromPoint(POINT pt)
         HWND h = g_aWnds[i];
         if (!MfxIsWnd(h) || !h->bVisible || !h->hParent) continue;
         if (h == g_hRoot) continue;
-        if (h->nId == AFX_IDW_PANE_FIRST) continue;              // the view: fallback target
-        if (pt.x >= h->rc.left && pt.x < h->rc.right &&
-            pt.y >= h->rc.top  && pt.y < h->rc.bottom)
+        if (h->nId == AFX_IDW_PANE_FIRST) continue; // the view: fallback target
+        if (pt.x >= h->rc.left && pt.x < h->rc.right && pt.y >= h->rc.top && pt.y < h->rc.bottom)
             hHit = h;
     }
     return hHit;
@@ -59,7 +58,7 @@ HWND MfxWndFromPoint(POINT pt)
 
 void MfxPaintChildren()
 {
-    MfxTouchHold();                    // one present for the whole child pass
+    MfxTouchHold(); // one present for the whole child pass
     for (int i = 0; i < g_nWnds; i++) {
         HWND h = g_aWnds[i];
         if (MfxIsWnd(h) && h->bVisible && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd)
@@ -71,7 +70,7 @@ void MfxPaintChildren()
 HDC MfxScreenDC()
 {
     if (!g_hScreenDC)
-        g_hScreenDC = ::CreateCompatibleDC(0);   // DIB attached when the root window is sized
+        g_hScreenDC = ::CreateCompatibleDC(0); // DIB attached when the root window is sized
     return g_hScreenDC;
 }
 
@@ -80,7 +79,10 @@ HDC MfxScreenDC()
 static void MfxCreateScreenDib(int cx, int cy)
 {
     if (cx <= 0 || cy <= 0) return;
-    struct { BITMAPINFOHEADER h; RGBQUAD pal[256]; } bmi;
+    struct {
+        BITMAPINFOHEADER h;
+        RGBQUAD pal[256];
+    } bmi;
     memset(&bmi, 0, sizeof bmi);
     bmi.h.biSize = sizeof(BITMAPINFOHEADER);
     bmi.h.biWidth = cx;
@@ -93,7 +95,7 @@ static void MfxCreateScreenDib(int cx, int cy)
     void *pBits = 0;
     HBITMAP hDib = ::CreateDIBSection(MfxScreenDC(), (BITMAPINFO *)&bmi, 0, &pBits, 0, 0);
     if (hDib)
-        ::SelectObject(MfxScreenDC(), hDib);     // old (none) not tracked — screen DIB is permanent
+        ::SelectObject(MfxScreenDC(), hDib); // old (none) not tracked — screen DIB is permanent
     // children re-composite over every screen write (DrawGameArea would erase them otherwise)
     MfxSetScreenOverlayHook(MfxScreenDC(), MfxPaintChildren);
 }
@@ -106,8 +108,8 @@ static const AFX_MSGMAP_ENTRY *MfxFindEntry(CCmdTarget *pTarget, UINT message, U
     for (; pMap; pMap = pMap->pfnGetBaseMap ? pMap->pfnGetBaseMap() : 0)
         for (const AFX_MSGMAP_ENTRY *pE = pMap->lpEntries; pE->nSig != AfxSig_end; pE++) {
             if (pE->nMessage != message) continue;
-            if (message == WM_COMMAND &&
-                (pE->nCode != nCode || nID < pE->nID || nID > pE->nLastID)) continue;
+            if (message == WM_COMMAND && (pE->nCode != nCode || nID < pE->nID || nID > pE->nLastID))
+                continue;
             return pE;
         }
     return 0;
@@ -119,46 +121,59 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
 {
     union {
         AFX_PMSG pfn;
-        void   (CWnd::*vv)();
-        void   (CWnd::*vw)(UINT);
-        void   (CWnd::*vwl)(UINT, LPARAM);
-        void   (CWnd::*vwww)(UINT, UINT, UINT);
-        void   (CWnd::*vwp)(UINT, CPoint);
-        void   (CWnd::*vwii)(UINT, int, int);
-        void   (CWnd::*vbw)(BOOL, UINT);
-        void   (CWnd::*vwwx)(UINT, UINT, CScrollBar *);
-        void   (CWnd::*vwWb)(UINT, CWnd *, BOOL);
-        void   (CWnd::*vW)(CWnd *);
-        void   (CWnd::*vM)(MINMAXINFO *);
-        int    (CWnd::*is)(LPCREATESTRUCT);
-        BOOL   (CWnd::*bv)();
-        BOOL   (CWnd::*bD)(CDC *);
-        BOOL   (CWnd::*bWww)(CWnd *, UINT, UINT);
+        void (CWnd::*vv)();
+        void (CWnd::*vw)(UINT);
+        void (CWnd::*vwl)(UINT, LPARAM);
+        void (CWnd::*vwww)(UINT, UINT, UINT);
+        void (CWnd::*vwp)(UINT, CPoint);
+        void (CWnd::*vwii)(UINT, int, int);
+        void (CWnd::*vbw)(BOOL, UINT);
+        void (CWnd::*vwwx)(UINT, UINT, CScrollBar *);
+        void (CWnd::*vwWb)(UINT, CWnd *, BOOL);
+        void (CWnd::*vW)(CWnd *);
+        void (CWnd::*vM)(MINMAXINFO *);
+        int (CWnd::*is)(LPCREATESTRUCT);
+        BOOL (CWnd::*bv)();
+        BOOL (CWnd::*bD)(CDC *);
+        BOOL (CWnd::*bWww)(CWnd *, UINT, UINT);
         HBRUSH (CWnd::*hDWw)(CDC *, CWnd *, UINT);
     } m;
     m.pfn = pE->pfn;
     switch (pE->nSig) {
-    case AfxSig_vv:   (pWnd->*m.vv)(); return 0;
-    case AfxSig_vw:   (pWnd->*m.vw)((UINT)wParam); return 0;                 // WM_TIMER / cmd range
-    case AfxSig_vwl:  (pWnd->*m.vwl)((UINT)wParam, lParam); return 0;        // WM_SYSCOMMAND
-    case AfxSig_vwww: (pWnd->*m.vwww)((UINT)wParam, (UINT)LOWORD(lParam), (UINT)HIWORD(lParam)); return 0;
-    case AfxSig_vwp:  { CPoint pt((int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam));
-                        (pWnd->*m.vwp)((UINT)wParam, pt); return 0; }
-    case AfxSig_vwii: (pWnd->*m.vwii)((UINT)wParam, (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam)); return 0;
-    case AfxSig_vbw:  (pWnd->*m.vbw)((BOOL)wParam, (UINT)lParam); return 0;  // WM_SHOWWINDOW
-    case AfxSig_vwwx: (pWnd->*m.vwwx)((UINT)LOWORD(wParam), (UINT)HIWORD(wParam),
-                          (CScrollBar *)CWnd::FromHandle((HWND)lParam)); return 0;
-    case AfxSig_vwWb: (pWnd->*m.vwWb)((UINT)LOWORD(wParam), CWnd::FromHandle((HWND)lParam),
-                          (BOOL)HIWORD(wParam)); return 0;                   // WM_ACTIVATE
-    case AfxSig_vW:   (pWnd->*m.vW)(CWnd::FromHandle((HWND)wParam)); return 0; // WM_PALETTE*
-    case AfxSig_vM:   (pWnd->*m.vM)((MINMAXINFO *)lParam); return 0;
-    case AfxSig_is:   return (pWnd->*m.is)((LPCREATESTRUCT)lParam);          // WM_CREATE
-    case AfxSig_bv:   return (pWnd->*m.bv)();
-    case AfxSig_bD:   return (pWnd->*m.bD)(CDC::FromHandle((HDC)wParam));    // WM_ERASEBKGND
-    case AfxSig_bWww: return (pWnd->*m.bWww)(CWnd::FromHandle((HWND)wParam),
-                          (UINT)LOWORD(lParam), (UINT)HIWORD(lParam));       // WM_SETCURSOR
-    case AfxSig_hDWw: return (LRESULT)(ULONG_PTR)(pWnd->*m.hDWw)(CDC::FromHandle((HDC)wParam),
-                          CWnd::FromHandle((HWND)lParam), (UINT)HIWORD(lParam)); // WM_CTLCOLOR
+    case AfxSig_vv: (pWnd->*m.vv)(); return 0;
+    case AfxSig_vw: (pWnd->*m.vw)((UINT)wParam); return 0;           // WM_TIMER / cmd range
+    case AfxSig_vwl: (pWnd->*m.vwl)((UINT)wParam, lParam); return 0; // WM_SYSCOMMAND
+    case AfxSig_vwww:
+        (pWnd->*m.vwww)((UINT)wParam, (UINT)LOWORD(lParam), (UINT)HIWORD(lParam));
+        return 0;
+    case AfxSig_vwp: {
+        CPoint pt((int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam));
+        (pWnd->*m.vwp)((UINT)wParam, pt);
+        return 0;
+    }
+    case AfxSig_vwii:
+        (pWnd->*m.vwii)((UINT)wParam, (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam));
+        return 0;
+    case AfxSig_vbw: (pWnd->*m.vbw)((BOOL)wParam, (UINT)lParam); return 0; // WM_SHOWWINDOW
+    case AfxSig_vwwx:
+        (pWnd->*m.vwwx)((UINT)LOWORD(wParam), (UINT)HIWORD(wParam),
+                        (CScrollBar *)CWnd::FromHandle((HWND)lParam));
+        return 0;
+    case AfxSig_vwWb:
+        (pWnd->*m.vwWb)((UINT)LOWORD(wParam), CWnd::FromHandle((HWND)lParam), (BOOL)HIWORD(wParam));
+        return 0;                                                            // WM_ACTIVATE
+    case AfxSig_vW: (pWnd->*m.vW)(CWnd::FromHandle((HWND)wParam)); return 0; // WM_PALETTE*
+    case AfxSig_vM: (pWnd->*m.vM)((MINMAXINFO *)lParam); return 0;
+    case AfxSig_is: return (pWnd->*m.is)((LPCREATESTRUCT)lParam); // WM_CREATE
+    case AfxSig_bv: return (pWnd->*m.bv)();
+    case AfxSig_bD: return (pWnd->*m.bD)(CDC::FromHandle((HDC)wParam)); // WM_ERASEBKGND
+    case AfxSig_bWww:
+        return (pWnd->*m.bWww)(CWnd::FromHandle((HWND)wParam), (UINT)LOWORD(lParam),
+                               (UINT)HIWORD(lParam)); // WM_SETCURSOR
+    case AfxSig_hDWw:
+        return (LRESULT)(ULONG_PTR)(pWnd->*m.hDWw)(CDC::FromHandle((HDC)wParam),
+                                                   CWnd::FromHandle((HWND)lParam),
+                                                   (UINT)HIWORD(lParam)); // WM_CTLCOLOR
     }
     return 0;
 }
@@ -181,15 +196,17 @@ static LRESULT MfxDispatchCommand(CWnd *pWnd, WPARAM wParam, LPARAM lParam)
     if (pDoc) {
         const AFX_MSGMAP_ENTRY *pE = MfxFindEntry(pDoc, WM_COMMAND, nCode, nID);
         if (pE && pE->nSig == AfxSig_vv) {
-            union { AFX_PMSG pfn; void (CCmdTarget::*vv)(); } m;
+            union {
+                AFX_PMSG pfn;
+                void (CCmdTarget::*vv)();
+            } m;
             m.pfn = pE->pfn;
             (pDoc->*m.vv)();
             return 0;
         }
     }
-    CWnd *aTargets[2] = { pFrame, 0 };
-    if (pWnd != pView && pWnd != pFrame)
-        aTargets[1] = pWnd;                       // a directly-addressed control parent
+    CWnd *aTargets[2] = {pFrame, 0};
+    if (pWnd != pView && pWnd != pFrame) aTargets[1] = pWnd; // a directly-addressed control parent
     for (int i = 0; i < 2; i++) {
         if (!aTargets[i]) continue;
         const AFX_MSGMAP_ENTRY *pE = MfxFindEntry(aTargets[i], WM_COMMAND, nCode, nID);
@@ -200,9 +217,15 @@ static LRESULT MfxDispatchCommand(CWnd *pWnd, WPARAM wParam, LPARAM lParam)
     if (pApp) {
         const AFX_MSGMAP_ENTRY *pE = MfxFindEntry(pApp, WM_COMMAND, nCode, nID);
         if (pE) {
-            union { AFX_PMSG pfn; void (CCmdTarget::*vv)(); } m;
+            union {
+                AFX_PMSG pfn;
+                void (CCmdTarget::*vv)();
+            } m;
             m.pfn = pE->pfn;
-            if (pE->nSig == AfxSig_vv) { (pApp->*m.vv)(); return 0; }
+            if (pE->nSig == AfxSig_vv) {
+                (pApp->*m.vv)();
+                return 0;
+            }
         }
     }
     return 0;
@@ -218,17 +241,21 @@ BOOL MfxQueryCmdUI(CCmdUI *pCmdUI)
     CWnd *pFrame = MfxRootWnd() ? MfxRootWnd()->pWnd : 0;
     CView *pView = pFrame ? ((CFrameWnd *)pFrame)->GetActiveView() : 0;
     CDocument *pDoc = pView ? pView->GetDocument() : 0;
-    CCmdTarget *aTargets[4] = { (CCmdTarget *)pView, (CCmdTarget *)pDoc,
-                                (CCmdTarget *)pFrame, (CCmdTarget *)AfxGetApp() };
+    CCmdTarget *aTargets[4] = {(CCmdTarget *)pView, (CCmdTarget *)pDoc, (CCmdTarget *)pFrame,
+                               (CCmdTarget *)AfxGetApp()};
     UINT nID = pCmdUI->m_nID;
     int bHaveCommand = 0;
     for (int i = 0; i < 4; i++) {
         if (!aTargets[i]) continue;
         if (!bHaveCommand && MfxFindEntry(aTargets[i], WM_COMMAND, CN_COMMAND, nID))
             bHaveCommand = 1;
-        const AFX_MSGMAP_ENTRY *pE = MfxFindEntry(aTargets[i], WM_COMMAND, CN_UPDATE_COMMAND_UI, nID);
+        const AFX_MSGMAP_ENTRY *pE =
+            MfxFindEntry(aTargets[i], WM_COMMAND, CN_UPDATE_COMMAND_UI, nID);
         if (pE) {
-            union { AFX_PMSG pfn; void (CCmdTarget::*cmdui)(CCmdUI *); } m;
+            union {
+                AFX_PMSG pfn;
+                void (CCmdTarget::*cmdui)(CCmdUI *);
+            } m;
             m.pfn = pE->pfn;
             (aTargets[i]->*m.cmdui)(pCmdUI);
             return TRUE;
@@ -243,18 +270,20 @@ BOOL MfxQueryCmdUI(CCmdUI *pCmdUI)
 LRESULT MfxDispatchMsg(CWnd *pWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (!pWnd) return 0;
-    if (message == WM_COMMAND)
-        return MfxDispatchCommand(pWnd, wParam, lParam);
+    if (message == WM_COMMAND) return MfxDispatchCommand(pWnd, wParam, lParam);
     const AFX_MSGMAP_ENTRY *pE = MfxFindEntry(pWnd, message, 0, 0);
-    if (!pE)                                      // unhandled → DefWindowProc-equivalent:
-        return pWnd->MfxCtlProc(message, wParam, lParam);   // controls do EM_*/BM_*/paint here
+    if (!pE)                                              // unhandled → DefWindowProc-equivalent:
+        return pWnd->MfxCtlProc(message, wParam, lParam); // controls do EM_*/BM_*/paint here
     return MfxCallEntry(pWnd, pE, wParam, lParam);
 }
 
 // default "DefWindowProc": most messages ignored; base CWnd controls have no extra behavior
 LRESULT CWnd::MfxCtlProc(UINT message, WPARAM, LPARAM)
 {
-    if (message == WM_PAINT) { MfxCtlPaint(); return 0; }
+    if (message == WM_PAINT) {
+        MfxCtlPaint();
+        return 0;
+    }
     return 0;
 }
 void CWnd::MfxCtlPaint() {}
@@ -267,8 +296,8 @@ LRESULT MfxSendMsg(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 // ── posted-message queue (PostMessage semantics for the pump) ────────────────────────────────
 
-static MSG  g_aPosted[64];
-static int  g_nPostedHead = 0, g_nPostedCount = 0;
+static MSG g_aPosted[64];
+static int g_nPostedHead = 0, g_nPostedCount = 0;
 
 int MfxGetPostedMsg(MSG *pMsg)
 {
@@ -281,7 +310,13 @@ int MfxGetPostedMsg(MSG *pMsg)
 
 // ── timers ───────────────────────────────────────────────────────────────────────────────────
 
-struct MfxTimer { HWND hWnd; UINT nId; UINT nElapse; DWORD nNext; int bUsed; };
+struct MfxTimer {
+    HWND hWnd;
+    UINT nId;
+    UINT nElapse;
+    DWORD nNext;
+    int bUsed;
+};
 static MfxTimer g_aTimers[16];
 
 // one due timer → a WM_TIMER MSG (modal GetMessage loops retrieve timers as messages,
@@ -294,11 +329,12 @@ int MfxNextDueTimer(MSG *pMsg)
         // Freeze the game-loop heartbeat (0x1d1d → CDeskcppView::OnTimer) while a microfx modal is
         // up: Win32 modals deactivate+pause the frame, so its OnTimer no-ops. Without this the tick
         // runs behind the dialog and can spawn a speech-bubble (TextDialog::Run) NESTED inside the
-        // modal loop — that game loop then becomes the active message drainer and mis-dispatches the
-        // dialog's own button WM_COMMAND to the window proc (a no-op) → the dialog can't be closed.
-        // Left un-advanced (no nNext bump) so the game resumes on the very next tick after the modal.
+        // modal loop — that game loop then becomes the active message drainer and mis-dispatches
+        // the dialog's own button WM_COMMAND to the window proc (a no-op) → the dialog can't be
+        // closed. Left un-advanced (no nNext bump) so the game resumes on the very next tick after
+        // the modal.
         if (g_mfxModalDepth > 0 && g_aTimers[i].nId == 0x1d1d) continue;
-        g_aTimers[i].nNext = now + g_aTimers[i].nElapse;   // coalesce missed ticks (Win32-like)
+        g_aTimers[i].nNext = now + g_aTimers[i].nElapse; // coalesce missed ticks (Win32-like)
         pMsg->hwnd = g_aTimers[i].hWnd;
         pMsg->message = WM_TIMER;
         pMsg->wParam = g_aTimers[i].nId;
@@ -332,15 +368,15 @@ void MfxPaintIfDirty()
     // COLOR_3DFACE — DrawGameArea's GetPixel probe at (0x138,0x11c) DEPENDS on that gray
     // (a non-gray probe pixel triggers a full RedrawWindow every blit — a redraw storm).
     MfxDispatchMsg(pView, WM_ERASEBKGND, (WPARAM)MfxScreenDC(), 0);
-    MfxDispatchMsg(pView, WM_PAINT, 0, 0);        // → CView::OnPaint → OnDraw(screen DC)
-    MfxPaintChildren();                           // controls paint OVER the view (z-order)
+    MfxDispatchMsg(pView, WM_PAINT, 0, 0); // → CView::OnPaint → OnDraw(screen DC)
+    MfxPaintChildren();                    // controls paint OVER the view (z-order)
 }
 
 // ── USER C API (real implementations; the M0 stubs for these are gone) ───────────────────────
 extern "C" {
 
-HDC GetDC(HWND) { return MfxScreenDC(); }          // one screen DC for everyone, incl. GetDC(NULL)
-int ReleaseDC(HWND, HDC) { return 1; }             // cached — never freed
+HDC GetDC(HWND) { return MfxScreenDC(); } // one screen DC for everyone, incl. GetDC(NULL)
+int ReleaseDC(HWND, HDC) { return 1; }    // cached — never freed
 
 BOOL GetClientRect(HWND hWnd, LPRECT r)
 {
@@ -351,14 +387,17 @@ BOOL GetClientRect(HWND hWnd, LPRECT r)
         SetRect(r, 0, 0, 0, 0);
     return TRUE;
 }
-BOOL GetWindowRect(HWND hWnd, LPRECT r) { return GetClientRect(hWnd, r); }  // window at (0,0)
+BOOL GetWindowRect(HWND hWnd, LPRECT r) { return GetClientRect(hWnd, r); } // window at (0,0)
 
 UINT SetTimer(HWND hWnd, UINT nId, UINT nElapse, void *)
 {
     if (nElapse < 10) nElapse = 10;
     int nFree = -1;
     for (int i = 0; i < 16; i++) {
-        if (g_aTimers[i].bUsed && g_aTimers[i].hWnd == hWnd && g_aTimers[i].nId == nId) { nFree = i; break; }
+        if (g_aTimers[i].bUsed && g_aTimers[i].hWnd == hWnd && g_aTimers[i].nId == nId) {
+            nFree = i;
+            break;
+        }
         if (!g_aTimers[i].bUsed && nFree < 0) nFree = i;
     }
     if (nFree < 0) return 0;
@@ -373,40 +412,77 @@ UINT SetTimer(HWND hWnd, UINT nId, UINT nElapse, void *)
 BOOL KillTimer(HWND hWnd, UINT nId)
 {
     for (int i = 0; i < 16; i++)
-        if (g_aTimers[i].bUsed && g_aTimers[i].hWnd == hWnd && g_aTimers[i].nId == nId)
-            { g_aTimers[i].bUsed = 0; return TRUE; }
+        if (g_aTimers[i].bUsed && g_aTimers[i].hWnd == hWnd && g_aTimers[i].nId == nId) {
+            g_aTimers[i].bUsed = 0;
+            return TRUE;
+        }
     return FALSE;
 }
 
 LRESULT SendMessageA(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-    { return MfxSendMsg(hWnd, message, wParam, lParam); }
+{
+    return MfxSendMsg(hWnd, message, wParam, lParam);
+}
 
 BOOL PostMessageA(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (g_nPostedCount >= 64) return FALSE;
     MSG *p = &g_aPosted[(g_nPostedHead + g_nPostedCount) % 64];
-    p->hwnd = hWnd; p->message = message; p->wParam = wParam; p->lParam = lParam;
-    p->time = GetTickCount(); p->pt = g_mfxCursorPos;
+    p->hwnd = hWnd;
+    p->message = message;
+    p->wParam = wParam;
+    p->lParam = lParam;
+    p->time = GetTickCount();
+    p->pt = g_mfxCursorPos;
     g_nPostedCount++;
     return TRUE;
 }
 
-void PostQuitMessage(int nExitCode) { g_mfxQuit = 1; g_mfxQuitCode = nExitCode; }
+void PostQuitMessage(int nExitCode)
+{
+    g_mfxQuit = 1;
+    g_mfxQuitCode = nExitCode;
+}
 
 SHORT GetAsyncKeyState(int vKey)
-    { return (vKey >= 0 && vKey < 256 && (g_mfxKeyState[vKey] & 0x80)) ? (SHORT)0x8000 : 0; }
+{
+    return (vKey >= 0 && vKey < 256 && (g_mfxKeyState[vKey] & 0x80)) ? (SHORT)0x8000 : 0;
+}
 
-BOOL GetCursorPos(LPPOINT p) { if (p) *p = g_mfxCursorPos; return TRUE; }
+BOOL GetCursorPos(LPPOINT p)
+{
+    if (p) *p = g_mfxCursorPos;
+    return TRUE;
+}
 
-int g_mfxCursorEverSet = 0;    // before the game's first SetCursor, Win32 shows the class arrow
+int g_mfxCursorEverSet = 0; // before the game's first SetCursor, Win32 shows the class arrow
 HCURSOR SetCursor(HCURSOR h)
-    { HCURSOR hOld = g_mfxCursor; g_mfxCursor = h; g_mfxCursorEverSet = 1; return hOld; }
+{
+    HCURSOR hOld = g_mfxCursor;
+    g_mfxCursor = h;
+    g_mfxCursorEverSet = 1;
+    return hOld;
+}
 
 HWND GetParent(HWND h) { return MfxIsWnd(h) ? h->hParent : 0; }
 
-HWND SetCapture(HWND h)   { HWND hOld = g_mfxCapture; g_mfxCapture = h; return hOld; }
-BOOL ReleaseCapture(void) { g_mfxCapture = 0; return TRUE; }
-HWND SetFocus(HWND h)     { HWND hOld = g_mfxFocus; g_mfxFocus = h; return hOld; }
+HWND SetCapture(HWND h)
+{
+    HWND hOld = g_mfxCapture;
+    g_mfxCapture = h;
+    return hOld;
+}
+BOOL ReleaseCapture(void)
+{
+    g_mfxCapture = 0;
+    return TRUE;
+}
+HWND SetFocus(HWND h)
+{
+    HWND hOld = g_mfxFocus;
+    g_mfxFocus = h;
+    return hOld;
+}
 HWND GetActiveWindow(void) { return g_hRoot; }
 
 BOOL ShowWindow(HWND hWnd, int nCmdShow)
@@ -416,11 +492,11 @@ BOOL ShowWindow(HWND hWnd, int nCmdShow)
     hWnd->bVisible = (nCmdShow != SW_HIDE);
     if (hWnd->bVisible) {
         if (hWnd->hParent && hWnd->nId != AFX_IDW_PANE_FIRST) {
-            (void)bWas;                           // even a redundant show repaints (the game
-            if (hWnd->pWnd)                       // re-shows AFTER blitting over the controls)
+            (void)bWas;     // even a redundant show repaints (the game
+            if (hWnd->pWnd) // re-shows AFTER blitting over the controls)
                 hWnd->pWnd->MfxCtlPaint();
         } else
-            MfxSetDirty();                        // frame/view: every show marks a paint
+            MfxSetDirty(); // frame/view: every show marks a paint
     }
     return TRUE;
 }
@@ -437,7 +513,7 @@ BOOL EnableWindow(HWND hWnd, BOOL bEnable)
     // back on for the button, only for wndDialogText; gating here left the Close button visually
     // stuck grayed after reaching bottom-of-text via keyboard until some other repaint happened.
     if (bWas != hWnd->bEnabled && hWnd->bVisible && hWnd->pWnd)
-        hWnd->pWnd->MfxCtlPaint();                // bitmap buttons swap to the X/U face
+        hWnd->pWnd->MfxCtlPaint(); // bitmap buttons swap to the X/U face
     return !bWas;
 }
 
@@ -474,15 +550,11 @@ int SetScrollPos(HWND hWnd, int, int nPos, BOOL bRedraw)
     if (!MfxIsWnd(hWnd)) return 0;
     int nOld = hWnd->nScrollPos;
     hWnd->nScrollPos = nPos;
-    if (bRedraw && hWnd->bVisible && hWnd->pWnd)
-        hWnd->pWnd->MfxCtlPaint();
+    if (bRedraw && hWnd->bVisible && hWnd->pWnd) hWnd->pWnd->MfxCtlPaint();
     return nOld;
 }
 
-int GetScrollPos(HWND hWnd, int)
-{
-    return MfxIsWnd(hWnd) ? hWnd->nScrollPos : 0;
-}
+int GetScrollPos(HWND hWnd, int) { return MfxIsWnd(hWnd) ? hWnd->nScrollPos : 0; }
 
 BOOL SetScrollRange(HWND hWnd, int, int nMin, int nMax, BOOL bRedraw)
 {
@@ -491,8 +563,7 @@ BOOL SetScrollRange(HWND hWnd, int, int nMin, int nMax, BOOL bRedraw)
     hWnd->nScrollMax = nMax;
     if (hWnd->nScrollPos < nMin) hWnd->nScrollPos = nMin;
     if (hWnd->nScrollPos > nMax) hWnd->nScrollPos = nMax;
-    if (bRedraw && hWnd->bVisible && hWnd->pWnd)
-        hWnd->pWnd->MfxCtlPaint();
+    if (bRedraw && hWnd->bVisible && hWnd->pWnd) hWnd->pWnd->MfxCtlPaint();
     return TRUE;
 }
 
@@ -508,9 +579,22 @@ BOOL ShowScrollBar(HWND hWnd, int, BOOL bShow)
     return ShowWindow(hWnd, bShow ? SW_SHOW : SW_HIDE);
 }
 
-BOOL InvalidateRect(HWND, const RECT *, BOOL) { MfxSetDirty(); return TRUE; }
-BOOL UpdateWindow(HWND) { MfxPaintIfDirty(); return TRUE; }
-BOOL RedrawWindow(HWND, const RECT *, HRGN, UINT) { MfxSetDirty(); MfxPaintIfDirty(); return TRUE; }
+BOOL InvalidateRect(HWND, const RECT *, BOOL)
+{
+    MfxSetDirty();
+    return TRUE;
+}
+BOOL UpdateWindow(HWND)
+{
+    MfxPaintIfDirty();
+    return TRUE;
+}
+BOOL RedrawWindow(HWND, const RECT *, HRGN, UINT)
+{
+    MfxSetDirty();
+    MfxPaintIfDirty();
+    return TRUE;
+}
 
 BOOL DestroyWindow(HWND hWnd)
 {
@@ -519,7 +603,10 @@ BOOL DestroyWindow(HWND hWnd)
     for (;;) {
         HWND child = 0;
         for (int i = 0; i < g_nWnds; ++i)
-            if (g_aWnds[i]->hParent == hWnd) { child = g_aWnds[i]; break; }
+            if (g_aWnds[i]->hParent == hWnd) {
+                child = g_aWnds[i];
+                break;
+            }
         if (!child) break;
         DestroyWindow(child);
     }
@@ -528,9 +615,15 @@ BOOL DestroyWindow(HWND hWnd)
     if (g_mfxCapture == hWnd) g_mfxCapture = 0;
     if (g_mfxFocus == hWnd) g_mfxFocus = 0;
     if (hWnd->pWnd) hWnd->pWnd->m_hWnd = 0;
-    if (g_hRoot == hWnd) { g_hRoot = 0; g_mfxQuit = 1; }   // main window gone → leave the pump
+    if (g_hRoot == hWnd) {
+        g_hRoot = 0;
+        g_mfxQuit = 1;
+    } // main window gone → leave the pump
     for (int i = 0; i < g_nWnds; i++)
-        if (g_aWnds[i] == hWnd) { g_aWnds[i] = g_aWnds[--g_nWnds]; break; }
+        if (g_aWnds[i] == hWnd) {
+            g_aWnds[i] = g_aWnds[--g_nWnds];
+            break;
+        }
     hWnd->nTag = 0;
     free(hWnd);
     return TRUE;
@@ -544,13 +637,13 @@ CWnd *CWnd::FromHandle(HWND hWnd)
 {
     if (!hWnd) return 0;
     if (MfxIsWnd(hWnd)) return hWnd->pWnd;
-    static CWnd wrap;                               // foreign/fake handle: temporary wrapper
+    static CWnd wrap; // foreign/fake handle: temporary wrapper
     wrap.m_hWnd = hWnd;
     return &wrap;
 }
 
-BOOL CWnd::Create(LPCSTR, LPCSTR, DWORD dwStyle, const RECT &rect,
-                  CWnd *pParentWnd, UINT nID, CCreateContext *pContext)
+BOOL CWnd::Create(LPCSTR, LPCSTR, DWORD dwStyle, const RECT &rect, CWnd *pParentWnd, UINT nID,
+                  CCreateContext *pContext)
 {
     HWND h = (HWND)calloc(1, sizeof(HWND__));
     if (!h) return FALSE;
@@ -571,8 +664,10 @@ BOOL CWnd::Create(LPCSTR, LPCSTR, DWORD dwStyle, const RECT &rect,
     memset(&cs, 0, sizeof cs);
     cs.lpCreateParams = pContext;
     cs.hwndParent = h->hParent;
-    cs.x = rect.left; cs.y = rect.top;
-    cs.cx = rect.right - rect.left; cs.cy = rect.bottom - rect.top;
+    cs.x = rect.left;
+    cs.y = rect.top;
+    cs.cx = rect.right - rect.left;
+    cs.cy = rect.bottom - rect.top;
     cs.style = (LONG)dwStyle;
     if (MfxDispatchMsg(this, WM_CREATE, 0, (LPARAM)&cs) == -1) {
         ::DestroyWindow(h);
@@ -589,8 +684,7 @@ BOOL CWnd::DestroyWindow()
 
 CWnd *CWnd::GetParent() const
 {
-    if (MfxIsWnd(m_hWnd) && MfxIsWnd(m_hWnd->hParent))
-        return m_hWnd->hParent->pWnd;
+    if (MfxIsWnd(m_hWnd) && MfxIsWnd(m_hWnd->hParent)) return m_hWnd->hParent->pWnd;
     return 0;
 }
 
@@ -609,8 +703,7 @@ CWnd *CWnd::GetDlgItem(int nID) const
     if (!MfxIsWnd(m_hWnd)) return 0;
     for (int i = 0; i < g_nWnds; i++) {
         HWND h = g_aWnds[i];
-        if (MfxIsWnd(h) && h->hParent == m_hWnd && h->nId == (UINT)nID)
-            return h->pWnd;
+        if (MfxIsWnd(h) && h->hParent == m_hWnd && h->nId == (UINT)nID) return h->pWnd;
     }
     return 0;
 }
@@ -633,8 +726,10 @@ void CWnd::CenterWindow(CWnd *)
         HWND h2 = g_aWnds[i];
         if (!MfxIsWnd(h2)) continue;
         if (h2 == m_hWnd || h2->hParent == m_hWnd) {
-            h2->rc.left += dx; h2->rc.right += dx;
-            h2->rc.top  += dy; h2->rc.bottom += dy;
+            h2->rc.left += dx;
+            h2->rc.right += dx;
+            h2->rc.top += dy;
+            h2->rc.bottom += dy;
         }
     }
     MfxSetDirty();
@@ -642,41 +737,38 @@ void CWnd::CenterWindow(CWnd *)
 
 // ── frame creation (real MFC shape: LoadFrame → WM_CREATE → OnCreate → OnCreateClient) ──────
 
-BOOL CFrameWnd::LoadFrame(UINT /*nIDResource*/, DWORD dwDefaultStyle,
-                          CWnd *pParentWnd, CCreateContext *pContext)
+BOOL CFrameWnd::LoadFrame(UINT /*nIDResource*/, DWORD dwDefaultStyle, CWnd *pParentWnd,
+                          CCreateContext *pContext)
 {
     CREATESTRUCT cs;
     memset(&cs, 0, sizeof cs);
     cs.style = (LONG)dwDefaultStyle;
-    cs.cx = 640; cs.cy = 480;
-    if (!PreCreateWindow(cs))                      // virtual — CMainFrame pins the game size
+    cs.cx = 640;
+    cs.cy = 480;
+    if (!PreCreateWindow(cs)) // virtual — CMainFrame pins the game size
         return FALSE;
-    RECT rc = { 0, 0, cs.cx, cs.cy };
+    RECT rc = {0, 0, cs.cx, cs.cy};
     return Create(cs.lpszClass, cs.lpszName, (DWORD)cs.style, rc, pParentWnd, 0, pContext);
 }
 
 int CFrameWnd::OnCreate(LPCREATESTRUCT lpcs)
 {
-    if (CWnd::OnCreate(lpcs) == -1)
-        return -1;
+    if (CWnd::OnCreate(lpcs) == -1) return -1;
     CCreateContext *pContext = (CCreateContext *)lpcs->lpCreateParams;
-    if (!OnCreateClient(lpcs, pContext))           // virtual — the game realizes its palette here
+    if (!OnCreateClient(lpcs, pContext)) // virtual — the game realizes its palette here
         return -1;
     return 0;
 }
 
 BOOL CFrameWnd::OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext *pContext)
 {
-    if (!pContext || !pContext->m_pNewViewClass)
-        return TRUE;
+    if (!pContext || !pContext->m_pNewViewClass) return TRUE;
     CView *pView = (CView *)pContext->m_pNewViewClass->CreateObject();
-    if (!pView)
-        return FALSE;
-    RECT rc = { 0, 0, lpcs->cx, lpcs->cy };
+    if (!pView) return FALSE;
+    RECT rc = {0, 0, lpcs->cx, lpcs->cy};
     if (!pView->Create(0, 0, WS_CHILD | WS_VISIBLE, rc, this, AFX_IDW_PANE_FIRST, pContext))
         return FALSE;
-    if (pContext->m_pCurrentDoc)
-        pContext->m_pCurrentDoc->AddView(pView);
+    if (pContext->m_pCurrentDoc) pContext->m_pCurrentDoc->AddView(pView);
     SetActiveView(pView, FALSE);
     g_mfxFocus = pView->m_hWnd;
     return TRUE;
@@ -697,14 +789,13 @@ void CView::OnPaint()
 void CWinApp::OnFileNew()
 {
     CDocTemplate *pTemplate = m_pDocTemplate;
-    if (!pTemplate || !pTemplate->m_pDocClass)
-        return;
-    if (pTemplate->m_pDoc)                         // SDI: one document, ever
+    if (!pTemplate || !pTemplate->m_pDocClass) return;
+    if (pTemplate->m_pDoc) // SDI: one document, ever
         return;
     CDocument *pDoc = (CDocument *)pTemplate->m_pDocClass->CreateObject();
     pTemplate->m_pDoc = pDoc;
-    CFrameWnd *pFrame = pTemplate->m_pFrameClass
-        ? (CFrameWnd *)pTemplate->m_pFrameClass->CreateObject() : 0;
+    CFrameWnd *pFrame =
+        pTemplate->m_pFrameClass ? (CFrameWnd *)pTemplate->m_pFrameClass->CreateObject() : 0;
     CView *pView = 0;
     if (pFrame) {
         m_pMainWnd = pFrame;
@@ -716,14 +807,11 @@ void CWinApp::OnFileNew()
         pFrame->LoadFrame(pTemplate->m_nIDResource, 0, 0, &ctx);
         pView = pFrame->GetActiveView();
     }
-    if (!pView && pTemplate->m_pViewClass) {       // no frame class: bare doc/view graph (M0 shape)
+    if (!pView && pTemplate->m_pViewClass) { // no frame class: bare doc/view graph (M0 shape)
         pView = (CView *)pTemplate->m_pViewClass->CreateObject();
-        if (pView)
-            pDoc->AddView(pView);
+        if (pView) pDoc->AddView(pView);
     }
     pDoc->OnNewDocument();
-    if (pView)
-        pView->OnInitialUpdate();
-    if (pFrame)
-        pFrame->ShowWindow(m_nCmdShow);            // marks visible + dirty; pump paints
+    if (pView) pView->OnInitialUpdate();
+    if (pFrame) pFrame->ShowWindow(m_nCmdShow); // marks visible + dirty; pump paints
 }

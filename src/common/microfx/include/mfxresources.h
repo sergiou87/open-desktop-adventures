@@ -3,16 +3,20 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace oda { class ExecutableResources; }
+namespace oda
+{
+class ExecutableResources;
+}
 
 // One archive per game runtime. The binding owns its data and decoded handles;
 // destroy all game windows/consumers before ending its lifetime.
-class MfxResourceScope {
-public:
+class MfxResourceScope
+{
+  public:
     explicit MfxResourceScope(oda::ExecutableResources resources, std::uint16_t language = 0x0409);
     ~MfxResourceScope();
-    MfxResourceScope(const MfxResourceScope&) = delete;
-    MfxResourceScope& operator=(const MfxResourceScope&) = delete;
+    MfxResourceScope(const MfxResourceScope &) = delete;
+    MfxResourceScope &operator=(const MfxResourceScope &) = delete;
 };
 
 struct MfxResourceSummary {

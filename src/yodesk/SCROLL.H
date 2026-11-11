@@ -6,7 +6,7 @@
 
 class CDeskScrollBar : public CScrollBar
 {
-public:
+  public:
     CDeskScrollBar(CWnd *parent, const RECT &rect);
     ~CDeskScrollBar();
     void relayVScroll(UINT code, UINT position, CScrollBar *scrollBar);

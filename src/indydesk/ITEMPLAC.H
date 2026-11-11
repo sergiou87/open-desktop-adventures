@@ -5,8 +5,9 @@
 
 // Generation placement record: tile ID and maximum ring depth.
 // Shared by pending requests and the assigned-item ledger.
-class ItemPlacement : public CObject {
-public:
+class ItemPlacement : public CObject
+{
+  public:
     int tileId;
     int maxRingDepth;
 

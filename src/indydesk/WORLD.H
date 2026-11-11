@@ -14,8 +14,9 @@ class ZoneHotspot;
 
 // Inventory entry (0x10 bytes, CObject-derived in the original): +4 tile
 // resource, +8 name copied from the tile.
-class InventoryEntry : public CObject {
-public:
+class InventoryEntry : public CObject
+{
+  public:
     Tile *tile;
     CString name;
 

@@ -4,8 +4,9 @@
 
 #include <afxwin.h>
 
-class MapCell : public CObject {
-public:
+class MapCell : public CObject
+{
+  public:
     MapCell();
     ~MapCell();
 
@@ -21,7 +22,7 @@ public:
     int visited;
     int field20;
     int objectiveComplete;
-    int rewardComplete;      // May precede inventory pickup.
+    int rewardComplete; // May precede inventory pickup.
     int field2C;
     short questSource;
 };

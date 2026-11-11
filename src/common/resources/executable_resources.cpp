@@ -7,32 +7,39 @@
 #include <stdexcept>
 #include <utility>
 
-namespace oda {
-namespace {
+namespace oda
+{
+namespace
+{
 
 constexpr std::size_t max_file_size = 64 * 1024 * 1024;
 constexpr std::size_t max_resources = 4096;
 
-[[noreturn]] void invalid(const char* detail)
+[[noreturn]] void invalid(const char *detail)
 {
     throw std::runtime_error(std::string("Invalid executable resources: ") + detail);
 }
 
-void charge(std::size_t& total, std::size_t size)
+void charge(std::size_t &total, std::size_t size)
 {
     if (size > max_file_size - total) invalid("resource payload limit exceeded");
     total += size;
 }
 
-class Reader {
-public:
-    explicit Reader(const std::vector<std::uint8_t>& bytes) : bytes_(bytes) {}
+class Reader
+{
+  public:
+    explicit Reader(const std::vector<std::uint8_t> &bytes) : bytes_(bytes) {}
     void require(std::size_t offset, std::size_t size) const
     {
         if (offset > bytes_.size() || size > bytes_.size() - offset)
             invalid("truncated or out-of-range data");
     }
-    std::uint8_t byte(std::size_t offset) const { require(offset, 1); return bytes_[offset]; }
+    std::uint8_t byte(std::size_t offset) const
+    {
+        require(offset, 1);
+        return bytes_[offset];
+    }
     std::uint16_t word(std::size_t offset) const
     {
         require(offset, 2);
@@ -47,35 +54,47 @@ public:
         require(offset, size);
         return {bytes_.begin() + offset, bytes_.begin() + offset + size};
     }
-private:
-    const std::vector<std::uint8_t>& bytes_;
+
+  private:
+    const std::vector<std::uint8_t> &bytes_;
 };
 
-void put_word(std::vector<std::uint8_t>& out, std::uint16_t value)
+void put_word(std::vector<std::uint8_t> &out, std::uint16_t value)
 {
     out.push_back(value & 0xff);
     out.push_back(value >> 8);
 }
 
-void put_dword(std::vector<std::uint8_t>& out, std::uint32_t value)
+void put_dword(std::vector<std::uint8_t> &out, std::uint32_t value)
 {
     put_word(out, value & 0xffff);
     put_word(out, value >> 16);
 }
 
-class NeTemplate {
-public:
-    explicit NeTemplate(const std::vector<std::uint8_t>& data) : reader(data) {}
+class NeTemplate
+{
+  public:
+    explicit NeTemplate(const std::vector<std::uint8_t> &data) : reader(data) {}
     std::uint8_t byte() { return reader.byte(position++); }
-    std::uint16_t word() { auto v = reader.word(position); position += 2; return v; }
-    std::uint32_t dword() { auto v = reader.dword(position); position += 4; return v; }
-    void text(std::vector<std::uint8_t>& out)
+    std::uint16_t word()
+    {
+        auto v = reader.word(position);
+        position += 2;
+        return v;
+    }
+    std::uint32_t dword()
+    {
+        auto v = reader.dword(position);
+        position += 4;
+        return v;
+    }
+    void text(std::vector<std::uint8_t> &out)
     {
         for (auto ch = byte(); ch; ch = byte())
             put_word(out, decode_windows_1252(ch));
         put_word(out, 0);
     }
-    void name(std::vector<std::uint8_t>& out, bool control_class = false)
+    void name(std::vector<std::uint8_t> &out, bool control_class = false)
     {
         auto ch = reader.byte(position);
         if (ch == 0xff) {
@@ -93,7 +112,7 @@ public:
     std::size_t position = 0;
 };
 
-void convert_menu(NeTemplate& in, std::vector<std::uint8_t>& out, unsigned depth, unsigned& count)
+void convert_menu(NeTemplate &in, std::vector<std::uint8_t> &out, unsigned depth, unsigned &count)
 {
     if (depth > 16) invalid("menu nesting limit exceeded");
     for (;;) {
@@ -107,7 +126,7 @@ void convert_menu(NeTemplate& in, std::vector<std::uint8_t>& out, unsigned depth
     }
 }
 
-std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std::uint8_t>& data)
+std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std::uint8_t> &data)
 {
     NeTemplate in(data);
     std::vector<std::uint8_t> out;
@@ -115,7 +134,8 @@ std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std
         for (int i = 0; i < 16; ++i) {
             auto size = in.byte();
             put_word(out, size);
-            for (unsigned j = 0; j < size; ++j) put_word(out, decode_windows_1252(in.byte()));
+            for (unsigned j = 0; j < size; ++j)
+                put_word(out, decode_windows_1252(in.byte()));
         }
     } else if (type == 4) {
         if (in.word() != 0 || in.word() != 0) invalid("unsupported NE menu header");
@@ -128,7 +148,8 @@ std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std
         put_dword(out, style);
         put_dword(out, 0);
         put_word(out, count);
-        for (int i = 0; i < 4; ++i) put_word(out, in.word());
+        for (int i = 0; i < 4; ++i)
+            put_word(out, in.word());
         in.name(out);
         in.name(out);
         in.text(out);
@@ -137,18 +158,22 @@ std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std
             in.text(out);
         }
         for (unsigned i = 0; i < count; ++i) {
-            while (out.size() % 4) out.push_back(0);
+            while (out.size() % 4)
+                out.push_back(0);
             std::uint16_t rect_and_id[5];
-            for (auto& value : rect_and_id) value = in.word();
+            for (auto &value : rect_and_id)
+                value = in.word();
             put_dword(out, in.dword());
             put_dword(out, 0);
-            for (auto value : rect_and_id) put_word(out, value);
+            for (auto value : rect_and_id)
+                put_word(out, value);
             in.name(out, true);
             in.name(out);
             auto extra = in.byte();
             // Win32's size includes its own WORD; NE's byte counts data only.
             put_word(out, extra ? extra + 2 : 0);
-            for (unsigned j = 0; j < extra; ++j) out.push_back(in.byte());
+            for (unsigned j = 0; j < extra; ++j)
+                out.push_back(in.byte());
         }
     } else if (type == 9) {
         std::uint8_t flags;
@@ -165,7 +190,7 @@ std::vector<std::uint8_t> normalize_ne(std::uint32_t type, const std::vector<std
     return out;
 }
 
-std::vector<Resource> read_ne(const Reader& in, std::size_t base)
+std::vector<Resource> read_ne(const Reader &in, std::size_t base)
 {
     in.require(base, 0x40);
     auto start = base + in.word(base + 0x24);
@@ -184,7 +209,8 @@ std::vector<Resource> read_ne(const Reader& in, std::size_t base)
             auto length = in.byte(offset++);
             if (length > end - offset) invalid("truncated NE resource name");
             result.named = true;
-            for (unsigned i = 0; i < length; ++i) result.name += decode_windows_1252(in.byte(offset + i));
+            for (unsigned i = 0; i < length; ++i)
+                result.name += decode_windows_1252(in.byte(offset + i));
         }
         return result;
     };
@@ -207,14 +233,15 @@ std::vector<Resource> read_ne(const Reader& in, std::size_t base)
             auto size = std::size_t(in.word(offset + 2)) << shift;
             charge(total, size);
             auto data = in.copy(std::size_t(in.word(offset)) << shift, size);
-            resource.data = resource.type.named ? std::move(data) : normalize_ne(resource.type.id, data);
+            resource.data =
+                resource.type.named ? std::move(data) : normalize_ne(resource.type.id, data);
             resources.push_back(std::move(resource));
         }
     }
     return resources;
 }
 
-std::vector<Resource> read_pe(const Reader& in, std::size_t base)
+std::vector<Resource> read_pe(const Reader &in, std::size_t base)
 {
     in.require(base, 24);
     auto section_count = in.word(base + 6);
@@ -223,8 +250,7 @@ std::vector<Resource> read_pe(const Reader& in, std::size_t base)
     in.require(optional, optional_size);
     auto magic = in.word(optional);
     std::size_t directory = magic == 0x10b ? 96 : magic == 0x20b ? 112 : 0;
-    if (!directory || optional_size < directory + 24 ||
-        in.dword(optional + directory - 4) < 3)
+    if (!directory || optional_size < directory + 24 || in.dword(optional + directory - 4) < 3)
         invalid("missing PE resource data directory");
     auto section_table = optional + optional_size;
     in.require(section_table, std::size_t(section_count) * 40);
@@ -259,7 +285,8 @@ std::vector<Resource> read_pe(const Reader& in, std::size_t base)
             auto length = in.word(relative(offset, 2));
             auto text = relative(offset, 2 + std::size_t(length) * 2) + 2;
             result.named = true;
-            for (unsigned i = 0; i < length; ++i) result.name += in.word(text + i * 2);
+            for (unsigned i = 0; i < length; ++i)
+                result.name += in.word(text + i * 2);
         } else {
             result.id = value;
         }
@@ -269,7 +296,7 @@ std::vector<Resource> read_pe(const Reader& in, std::size_t base)
     std::size_t total = 0;
     ResourceKey path[3];
     std::size_t directories = 0;
-    auto walk = [&](auto&& self, std::uint32_t offset, unsigned depth) -> void {
+    auto walk = [&](auto &&self, std::uint32_t offset, unsigned depth) -> void {
         if (++directories > max_resources) invalid("PE directory limit exceeded");
         auto table = relative(offset, 16);
         std::size_t count = std::size_t(in.word(table + 12)) + in.word(table + 14);
@@ -300,23 +327,23 @@ std::vector<Resource> read_pe(const Reader& in, std::size_t base)
 
 char16_t fold(char16_t ch) { return ch >= u'a' && ch <= u'z' ? ch - u'a' + u'A' : ch; }
 
-bool same_name(const ResourceKey& a, const ResourceKey& b)
+bool same_name(const ResourceKey &a, const ResourceKey &b)
 {
     if (a.named != b.named) return false;
     if (!a.named) return a.id == b.id;
     return a.name.size() == b.name.size() &&
-        std::equal(a.name.begin(), a.name.end(), b.name.begin(),
-                   [](char16_t x, char16_t y) { return fold(x) == fold(y); });
+           std::equal(a.name.begin(), a.name.end(), b.name.begin(),
+                      [](char16_t x, char16_t y) { return fold(x) == fold(y); });
 }
 
-const Resource* find_resource(const std::vector<Resource>& entries, std::uint16_t type,
-                              const ResourceKey& name, std::uint16_t language)
+const Resource *find_resource(const std::vector<Resource> &entries, std::uint16_t type,
+                              const ResourceKey &name, std::uint16_t language)
 {
-    const Resource* best = nullptr;
+    const Resource *best = nullptr;
     auto rank = [language](std::uint16_t lang) {
         return lang == language ? 0u : lang == 0 ? 1u : 2u + lang;
     };
-    for (const auto& entry : entries) {
+    for (const auto &entry : entries) {
         if (!entry.type.named && entry.type.id == type && same_name(entry.name, name) &&
             (!best || rank(entry.language) < rank(best->language)))
             best = &entry;
@@ -326,7 +353,7 @@ const Resource* find_resource(const std::vector<Resource>& entries, std::uint16_
 
 } // namespace
 
-std::vector<std::uint8_t> ExecutableResources::read_file(const std::filesystem::path& path)
+std::vector<std::uint8_t> ExecutableResources::read_file(const std::filesystem::path &path)
 {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) throw std::runtime_error("Cannot open executable: " + path.u8string());
@@ -335,17 +362,17 @@ std::vector<std::uint8_t> ExecutableResources::read_file(const std::filesystem::
         throw std::runtime_error("Executable exceeds 64 MiB limit: " + path.u8string());
     std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
     file.seekg(0);
-    if (!file.read(reinterpret_cast<char*>(bytes.data()), size))
+    if (!file.read(reinterpret_cast<char *>(bytes.data()), size))
         throw std::runtime_error("Cannot read executable: " + path.u8string());
     return bytes;
 }
 
-ExecutableResources ExecutableResources::load(const std::filesystem::path& path)
+ExecutableResources ExecutableResources::load(const std::filesystem::path &path)
 {
     return parse(read_file(path));
 }
 
-ExecutableResources ExecutableResources::parse(const std::vector<std::uint8_t>& bytes)
+ExecutableResources ExecutableResources::parse(const std::vector<std::uint8_t> &bytes)
 {
     if (bytes.size() > max_file_size) invalid("executable exceeds 64 MiB limit");
     Reader in(bytes);
@@ -363,20 +390,21 @@ ExecutableResources ExecutableResources::parse(const std::vector<std::uint8_t>& 
     }
     if (result.entries_.empty()) invalid("no resources found");
     std::size_t total = 0;
-    for (const auto& entry : result.entries_) {
+    for (const auto &entry : result.entries_) {
         if (entry.data.size() > max_file_size - total) invalid("resource payload limit exceeded");
         total += entry.data.size();
     }
     return result;
 }
 
-const Resource* ExecutableResources::find(std::uint16_t type, std::uint16_t id, std::uint16_t language) const
+const Resource *ExecutableResources::find(std::uint16_t type, std::uint16_t id,
+                                          std::uint16_t language) const
 {
     return find_resource(entries_, type, {id, {}, false}, language);
 }
 
-const Resource* ExecutableResources::find(std::uint16_t type, const std::u16string& name,
-                                         std::uint16_t language) const
+const Resource *ExecutableResources::find(std::uint16_t type, const std::u16string &name,
+                                          std::uint16_t language) const
 {
     return find_resource(entries_, type, {0, name, true}, language);
 }
@@ -393,7 +421,8 @@ std::u16string ExecutableResources::string(std::uint16_t id, std::uint16_t langu
         in.require(offset, std::size_t(size) * 2);
         if (i == (id & 15u)) {
             std::u16string result;
-            for (unsigned j = 0; j < size; ++j) result += in.word(offset + j * 2);
+            for (unsigned j = 0; j < size; ++j)
+                result += in.word(offset + j * 2);
             return result;
         }
         offset += std::size_t(size) * 2;

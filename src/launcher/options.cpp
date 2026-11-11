@@ -3,9 +3,10 @@
 #include <stdexcept>
 #include <string>
 
-namespace oda {
+namespace oda
+{
 
-Options parse_options(int argc, const char* const* argv)
+Options parse_options(int argc, const char *const *argv)
 {
     Options result;
     for (int i = 1; i < argc; ++i) {
@@ -16,7 +17,7 @@ Options parse_options(int argc, const char* const* argv)
             if (result.verify) throw std::runtime_error("Duplicate option: --verify");
             result.verify = true;
         } else if (arg == "--indydesk" || arg == "--yodesk") {
-            auto& folder = arg == "--indydesk" ? result.indydesk : result.yodesk;
+            auto &folder = arg == "--indydesk" ? result.indydesk : result.yodesk;
             if (folder) throw std::runtime_error("Duplicate option: " + arg);
             if (++i >= argc || !*argv[i] || std::string(argv[i]).rfind("--", 0) == 0)
                 throw std::runtime_error("Missing folder after " + arg);
@@ -30,18 +31,17 @@ Options parse_options(int argc, const char* const* argv)
     return result;
 }
 
-const char* usage()
+const char *usage()
 {
-    return
-        "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--verify]\n"
-        "\n"
-        "Provide at least one original game installation; quote paths containing spaces.\n"
-        "  --indydesk FOLDER   Original DESKADV.EXE, DESKTOP.DAW, and referenced audio\n"
-        "  --yodesk FOLDER     Original YODESK.EXE, YODESK.DTA, and referenced SFX audio\n"
-        "  --verify           Verify known English/Spanish files and resources, without GUI\n"
-        "  --help, -h         Show this help\n"
-        "\n"
-        "Fonts are built in. See README for native-engine support and current limitations.\n";
+    return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--verify]\n"
+           "\n"
+           "Provide at least one original game installation; quote paths containing spaces.\n"
+           "  --indydesk FOLDER   Original DESKADV.EXE, DESKTOP.DAW, and referenced audio\n"
+           "  --yodesk FOLDER     Original YODESK.EXE, YODESK.DTA, and referenced SFX audio\n"
+           "  --verify           Verify known English/Spanish files and resources, without GUI\n"
+           "  --help, -h         Show this help\n"
+           "\n"
+           "Fonts are built in. See README for native-engine support and current limitations.\n";
 }
 
 } // namespace oda

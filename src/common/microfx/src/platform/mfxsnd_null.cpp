@@ -7,15 +7,15 @@
 
 extern "C" {
 
-int   MfxSndPlatOpen(void) { return 0; }
-void  MfxSndPlatClose(void) {}
+int MfxSndPlatOpen(void) { return 0; }
+void MfxSndPlatClose(void) {}
 void *MfxSndPlatLoadWave(const char *) { return 0; }
-void  MfxSndPlatFreeWave(void *) {}
-int   MfxSndPlatPlay(void *, int) { return -1; }
-void  MfxSndPlatHalt(int) {}
+void MfxSndPlatFreeWave(void *) {}
+int MfxSndPlatPlay(void *, int) { return -1; }
+void MfxSndPlatHalt(int) {}
 void *MfxSndPlatMusicLoad(const char *) { return 0; }
-void  MfxSndPlatMusicFree(void *) {}
-int   MfxSndPlatMusicPlay(void *) { return 1; }
-void  MfxSndPlatMusicHalt(void) {}
+void MfxSndPlatMusicFree(void *) {}
+int MfxSndPlatMusicPlay(void *) { return 1; }
+void MfxSndPlatMusicHalt(void) {}
 
 } // extern "C"

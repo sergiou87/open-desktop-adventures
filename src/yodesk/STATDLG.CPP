@@ -2,13 +2,12 @@
 #include <afxwin.h>
 #include "STATDLG.H"
 
-#define IDC_STATUS_GOAL   0x7F
+#define IDC_STATUS_GOAL 0x7F
 #define IDC_STATUS_TILE_X 0x78
 #define IDC_STATUS_TILE_Y 0x79
-#define IDC_STATUS_ZONE   0x75
+#define IDC_STATUS_ZONE 0x75
 
-CStatusDlg::CStatusDlg(CWnd* pParent /*=NULL*/)
-    : CDialog(CStatusDlg::IDD, pParent)
+CStatusDlg::CStatusDlg(CWnd *pParent /*=NULL*/) : CDialog(CStatusDlg::IDD, pParent)
 {
     //{{AFX_DATA_INIT(CStatusDlg)
     m_GoalPuzzle = "";
@@ -18,7 +17,7 @@ CStatusDlg::CStatusDlg(CWnd* pParent /*=NULL*/)
     //}}AFX_DATA_INIT
 }
 
-void CStatusDlg::DoDataExchange(CDataExchange* pDX)
+void CStatusDlg::DoDataExchange(CDataExchange *pDX)
 {
     CDialog::DoDataExchange(pDX);
     //{{AFX_DATA_MAP(CStatusDlg)
@@ -40,7 +39,7 @@ END_MESSAGE_MAP()
 // Their real class names are unknown; these are placeholder names.
 class CDeadDlgA : public CDialog
 {
-public:
+  public:
     DECLARE_MESSAGE_MAP()
 };
 
@@ -49,7 +48,7 @@ END_MESSAGE_MAP()
 
 class CDeadDlgB : public CDialog
 {
-public:
+  public:
     DECLARE_MESSAGE_MAP()
 };
 
@@ -58,7 +57,7 @@ END_MESSAGE_MAP()
 
 class CDeadDlgC : public CDialog
 {
-public:
+  public:
     DECLARE_MESSAGE_MAP()
 };
 

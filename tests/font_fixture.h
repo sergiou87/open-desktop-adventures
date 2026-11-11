@@ -4,7 +4,8 @@
 #include <string>
 #include <vector>
 
-namespace font_fixture {
+namespace font_fixture
+{
 inline std::vector<std::uint8_t> font(bool bold = false)
 {
     const std::string width = bold ? "5" : "4";

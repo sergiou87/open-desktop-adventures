@@ -5,15 +5,16 @@
 #include <afxwin.h>
 
 // Complete200-byte storage/lifetimes; startup uses the real MFC factories.
-class CDeskcppApp : public CWinApp {
-public:
+class CDeskcppApp : public CWinApp
+{
+  public:
     CDeskcppApp();
     CString m_strDataPath;
     int m_mci;
     virtual BOOL InitInstance();
     virtual BOOL OnIdle(LONG lCount);
     afx_msg void OnAppAbout();
-    void WriteLog(const char* pszText);
+    void WriteLog(const char *pszText);
     DECLARE_MESSAGE_MAP()
 };
 

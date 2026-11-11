@@ -21,27 +21,32 @@
 
 extern CDeskcppApp theApp;
 
-namespace {
+namespace
+{
 struct ApplicationLifetime {
-    CWinApp& app;
+    CWinApp &app;
     ~ApplicationLifetime() { app.ExitInstance(); }
 };
 
-int run_game(int argc, char** argv)
+int run_game(int argc, char **argv)
 {
     try {
 #ifdef ODA_HEADLESS
-        if (argc != 3) throw std::runtime_error("Usage: oda-yodesk-check ORIGINAL_FOLDER STATE_FOLDER");
+        if (argc != 3)
+            throw std::runtime_error("Usage: oda-yodesk-check ORIGINAL_FOLDER STATE_FOLDER");
         auto state = std::filesystem::u8path(argv[2]);
 #else
         if (argc != 2) throw std::runtime_error("Usage: oda-yodesk ORIGINAL_FOLDER");
-        char* preference = SDL_GetPrefPath("OpenDesktopAdventures", "yodesk");
-        if (!preference) throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
+        char *preference = SDL_GetPrefPath("OpenDesktopAdventures", "yodesk");
+        if (!preference)
+            throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
         auto state = std::filesystem::u8path(preference);
         SDL_free(preference);
 #endif
-        auto installation = oda::verify_installation(oda::Game::yodesk, std::filesystem::u8path(argv[1]));
-        if (installation.language != "en") throw std::runtime_error("Only English Yoda gameplay is currently supported");
+        auto installation =
+            oda::verify_installation(oda::Game::yodesk, std::filesystem::u8path(argv[1]));
+        if (installation.language != "en")
+            throw std::runtime_error("Only English Yoda gameplay is currently supported");
         MfxRuntimeScope files(installation.directory, state, "YODESK.EXE");
         MfxResourceScope resources(std::move(installation.resources));
         MfxInitializeFonts();
@@ -51,9 +56,9 @@ int run_game(int argc, char** argv)
         }
 #ifdef ODA_HEADLESS
         theApp.m_pMainWnd->UpdateWindow();
-        auto* document = static_cast<CDeskcppDoc*>(theApp.m_pDocTemplate->m_pDoc);
-        auto* frame = static_cast<CFrameWnd*>(theApp.m_pMainWnd);
-        auto* view = static_cast<CDeskcppView*>(frame->GetActiveView());
+        auto *document = static_cast<CDeskcppDoc *>(theApp.m_pDocTemplate->m_pDoc);
+        auto *frame = static_cast<CFrameWnd *>(theApp.m_pMainWnd);
+        auto *view = static_cast<CDeskcppView *>(frame->GetActiveView());
         if (!document || !view || document->loadCount != 1 || document->resources.GetSize() == 0 ||
             document->zones.GetSize() == 0 || !document->bitmap)
             throw std::runtime_error("Original Yoda startup/data loading did not complete");
@@ -71,19 +76,19 @@ int run_game(int argc, char** argv)
         const int result = theApp.Run();
 #endif
         return result;
-    } catch (CException* error) {
+    } catch (CException *error) {
         error->ReportError();
         delete error;
         std::cerr << "oda-yodesk: MFC file/memory failure during engine execution\n";
         return 1;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << "oda-yodesk: " << error.what() << '\n';
         return 1;
     }
 }
 } // namespace
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
 #ifdef ODA_HEADLESS
     return run_game(argc, argv);

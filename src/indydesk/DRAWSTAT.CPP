@@ -8,24 +8,24 @@
 
 #define STATE (this->m_pState)
 
-#define MAP_NEIGHBOR_UP      0x01
-#define MAP_NEIGHBOR_DOWN    0x02
-#define MAP_NEIGHBOR_RIGHT   0x04
-#define MAP_NEIGHBOR_LEFT    0x08
+#define MAP_NEIGHBOR_UP 0x01
+#define MAP_NEIGHBOR_DOWN 0x02
+#define MAP_NEIGHBOR_RIGHT 0x04
+#define MAP_NEIGHBOR_LEFT 0x08
 
-#define IDI_MAP_DOWN_ABSENT              196U
-#define IDI_MAP_DOWN_PRESENT             197U
-#define IDI_MAP_LEFT_ABSENT              198U
-#define IDI_MAP_LEFT_PRESENT             199U
-#define IDI_MAP_RIGHT_ABSENT             200U
-#define IDI_MAP_RIGHT_PRESENT            201U
-#define IDI_MAP_UP_ABSENT                202U
-#define IDI_MAP_UP_PRESENT               203U
+#define IDI_MAP_DOWN_ABSENT 196U
+#define IDI_MAP_DOWN_PRESENT 197U
+#define IDI_MAP_LEFT_ABSENT 198U
+#define IDI_MAP_LEFT_PRESENT 199U
+#define IDI_MAP_RIGHT_ABSENT 200U
+#define IDI_MAP_RIGHT_PRESENT 201U
+#define IDI_MAP_UP_ABSENT 202U
+#define IDI_MAP_UP_PRESENT 203U
 
-#define TILE_ID_WHIP         0x1C1
-#define TILE_ID_AZTEC_SWORD  0x42A
+#define TILE_ID_WHIP 0x1C1
+#define TILE_ID_AZTEC_SWORD 0x42A
 
-#define INVENTORY_VISIBLE_ITEMS  7
+#define INVENTORY_VISIBLE_ITEMS 7
 
 // Display assigned map neighbors; a supplied DC retains its caller's palette.
 void CDeskcppView::drawMapStatus(CDC *dc)
@@ -35,8 +35,7 @@ void CDeskcppView::drawMapStatus(CDC *dc)
     BOOL ownDC = FALSE;
     HICON icon;
 
-    if (STATE == NULL)
-        STATE = this->GetDocument();
+    if (STATE == NULL) STATE = this->GetDocument();
 
     if (drawingDC == NULL) {
         drawingDC = GetDC();
@@ -56,29 +55,25 @@ void CDeskcppView::drawMapStatus(CDC *dc)
         icon = AfxGetApp()->LoadIcon(IDI_MAP_UP_PRESENT);
     else
         icon = AfxGetApp()->LoadIcon(IDI_MAP_UP_ABSENT);
-    drawingDC->DrawIcon(STATE->mapBoxRc.left + 11,
-        STATE->mapBoxRc.top, icon);
+    drawingDC->DrawIcon(STATE->mapBoxRc.left + 11, STATE->mapBoxRc.top, icon);
 
     if (neighborFlags & MAP_NEIGHBOR_LEFT)
         icon = AfxGetApp()->LoadIcon(IDI_MAP_LEFT_PRESENT);
     else
         icon = AfxGetApp()->LoadIcon(IDI_MAP_LEFT_ABSENT);
-    drawingDC->DrawIcon(STATE->mapBoxRc.left - 3,
-        STATE->mapBoxRc.top + 14, icon);
+    drawingDC->DrawIcon(STATE->mapBoxRc.left - 3, STATE->mapBoxRc.top + 14, icon);
 
     if (neighborFlags & MAP_NEIGHBOR_DOWN)
         icon = AfxGetApp()->LoadIcon(IDI_MAP_DOWN_PRESENT);
     else
         icon = AfxGetApp()->LoadIcon(IDI_MAP_DOWN_ABSENT);
-    drawingDC->DrawIcon(STATE->mapBoxRc.left + 11,
-        STATE->mapBoxRc.top + 29, icon);
+    drawingDC->DrawIcon(STATE->mapBoxRc.left + 11, STATE->mapBoxRc.top + 29, icon);
 
     if (neighborFlags & MAP_NEIGHBOR_RIGHT)
         icon = AfxGetApp()->LoadIcon(IDI_MAP_RIGHT_PRESENT);
     else
         icon = AfxGetApp()->LoadIcon(IDI_MAP_RIGHT_ABSENT);
-    drawingDC->DrawIcon(STATE->mapBoxRc.left + 26,
-        STATE->mapBoxRc.top + 14, icon);
+    drawingDC->DrawIcon(STATE->mapBoxRc.left + 26, STATE->mapBoxRc.top + 14, icon);
 
     if (ownDC) {
         drawingDC->SelectPalette(previousPalette, FALSE);
@@ -92,8 +87,7 @@ void CDeskcppView::drawMapStatus(CDC *dc)
 #include "SPEECH.H"
 
 // Publish the automatic dialog for callbacks, then restore interaction state.
-int CDeskcppView::showInteraction(const CString& text, int anchorX, int anchorY,
-    int unusedMode)
+int CDeskcppView::showInteraction(const CString &text, int anchorX, int anchorY, int unusedMode)
 {
     CSpeechDlg dialog(this);
     this->m_pSpeechDlg = &dialog;
@@ -133,10 +127,8 @@ void CDeskcppView::drawStatusBorder(CDC *dc)
 
     if (dc == NULL) {
         dc = CDC::FromHandle(::GetDC(this->m_hWnd));
-        if (dc == NULL)
-            return;
-        oldPalette = dc->SelectPalette(
-            this->m_pState->palette, FALSE);
+        if (dc == NULL) return;
+        oldPalette = dc->SelectPalette(this->m_pState->palette, FALSE);
         ownDC = TRUE;
     }
 
@@ -181,10 +173,8 @@ void CDeskcppView::adjustStatus(int amount)
     int newBand;
 
     if (amount < 0) {
-        int scaledAmount = amount /
-            (100 / this->m_pState->difficulty);
-        if (scaledAmount > -1)
-            scaledAmount = -1;
+        int scaledAmount = amount / (100 / this->m_pState->difficulty);
+        if (scaledAmount > -1) scaledAmount = -1;
         status -= scaledAmount;
         if (status > 100) {
             status -= 100;
@@ -217,8 +207,7 @@ void CDeskcppView::adjustStatus(int amount)
     this->m_pState->band = newBand;
     this->drawStatus(NULL);
 
-    if (status > 99 && newBand >= 3 &&
-        this->m_pState->result != 1) {
+    if (status > 99 && newBand >= 3 && this->m_pState->result != 1) {
         this->m_pState->endState = -1;
     }
 }
@@ -234,9 +223,8 @@ void CDeskcppView::adjustStatus(int amount)
 #endif
 
 // Quarter boundaries in the original code read index 25 past this table.
-static int quarterOffsets[25] = {
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11,
-    12, 12, 13, 13, 14, 14, 15, 15, 15, 16, 16 };
+static int quarterOffsets[25] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 10, 11,
+                                 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 16, 16};
 
 // Paint the current band's percentage using quarter-turn endpoint offsets.
 void CDeskcppView::drawStatus(CDC *dc)
@@ -248,10 +236,8 @@ void CDeskcppView::drawStatus(CDC *dc)
 
     if (dc == NULL) {
         dc = CDC::FromHandle(::GetDC(this->m_hWnd));
-        if (dc == NULL)
-            return;
-        oldPalette = dc->SelectPalette(
-            this->m_pState->palette, FALSE);
+        if (dc == NULL) return;
+        oldPalette = dc->SelectPalette(this->m_pState->palette, FALSE);
         ownDC = TRUE;
     }
 
@@ -260,8 +246,7 @@ void CDeskcppView::drawStatus(CDC *dc)
     CPen fillPen;
     CBrush fillBrush;
 
-    CPoint startPoint(this->m_pState->statusRc.left + 16,
-                     this->m_pState->statusRc.top - 1);
+    CPoint startPoint(this->m_pState->statusRc.left + 16, this->m_pState->statusRc.top - 1);
 
     if (this->m_pState->band == 1) {
         backgroundPen.CreatePen(PS_SOLID, 1, RGB(255, 255, 0));
@@ -290,8 +275,7 @@ void CDeskcppView::drawStatus(CDC *dc)
     statusRect.bottom = this->m_pState->statusRc.bottom;
 
     // Original zero-status path does not restore or release an acquired DC.
-    if (this->m_pState->status == 0)
-        return;
+    if (this->m_pState->status == 0) return;
 
     CPoint endPoint;
     if (status == 100) {
@@ -331,8 +315,7 @@ void CDeskcppView::drawStatus(CDC *dc)
 #define ATTACK_STATE (this->m_pState)
 #define ATTACK_GAME (this->m_pState)
 #define ATTACK_ZONE (ATTACK_STATE->activeZone)
-#define ATTACK_FLAGS(tileId) \
-    (ATTACK_STATE->resourceAt(tileId)->flags & TILE_FLAG_CHARACTER_ENEMY)
+#define ATTACK_FLAGS(tileId) (ATTACK_STATE->resourceAt(tileId)->flags & TILE_FLAG_CHARACTER_ENEMY)
 
 // Resolve a whip, sweep or ranged phase in tile coordinates.
 // Valid arms evaluate event 3 even when no damage succeeds.
@@ -352,31 +335,24 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
     CDC *dc = NULL;
     CPalette *oldPalette;
 
-    if (dc == NULL)
-        dc = GetDC();
+    if (dc == NULL) dc = GetDC();
     oldPalette = dc->SelectPalette(ATTACK_STATE->palette, FALSE);
 
     savedResource = ATTACK_STATE->selectedResource;
     weapon = ATTACK_STATE->animation;
-    ATTACK_STATE->selectedResource =
-        (Tile *)ATTACK_STATE->resources[weapon->slots[7]];
+    ATTACK_STATE->selectedResource = (Tile *)ATTACK_STATE->resources[weapon->slots[7]];
 
     damage = weapon->damage;
-    if (ATTACK_STATE->difficulty < 50)
-        damage = (10 - ATTACK_STATE->difficulty / 5) * damage;
-    if (damage < 1)
-        damage = 1;
+    if (ATTACK_STATE->difficulty < 50) damage = (10 - ATTACK_STATE->difficulty / 5) * damage;
+    if (damage < 1) damage = 1;
 
     weaponTileId = weapon->slots[7];
 
-    if (weaponTileId == TILE_ID_WHIP)
-        isWhip = TRUE;
+    if (weaponTileId == TILE_ID_WHIP) isWhip = TRUE;
     if (weaponTileId == TILE_ID_MACHETE || weaponTileId == TILE_ID_AZTEC_SWORD)
         isSweepWeapon = TRUE;
 
-    if (weapon->selectFrame(1, -1, 0, 0,
-            &ATTACK_STATE->resources) != NULL)
-        hasAnimation = TRUE;
+    if (weapon->selectFrame(1, -1, 0, 0, &ATTACK_STATE->resources) != NULL) hasAnimation = TRUE;
 
     // Unsupported weapons retain the original uninitialized attackKind path.
     if (isWhip)
@@ -394,15 +370,13 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
         case 1:
         case 3:
             targetTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
-            if (targetTile >= 0 && ATTACK_FLAGS(targetTile)
-                && ATTACK_ZONE->damageEntity(column + dx, row + dy,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
+                ATTACK_ZONE->damageEntity(column + dx, row + dy, &ATTACK_STATE->animations, damage,
+                                          ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + dx, row + dy, 1, -1);
                 this->redrawCell(column + dx, row + dy);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx, row + dy, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
             break;
         case 2: {
             int offsetX, offsetY;
@@ -417,15 +391,14 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 offsetX = -1;
                 offsetY = dy;
             }
-            if (targetTile >= 0 && ATTACK_FLAGS(targetTile)
-                && ATTACK_ZONE->damageEntity(column + offsetX, row + offsetY,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
+                ATTACK_ZONE->damageEntity(column + offsetX, row + offsetY,
+                                          &ATTACK_STATE->animations, damage, ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0, dc,
+                                         ATTACK_GAME, this);
             break;
         }
         }
@@ -434,15 +407,14 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
         switch (attackKind) {
         case 1:
             targetTile = ATTACK_ZONE->cell(column + dx * 2, row + dy * 2, 1);
-            if (targetTile >= 0 && ATTACK_FLAGS(targetTile)
-                && ATTACK_ZONE->damageEntity(column + dx * 2, row + dy * 2,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
+                ATTACK_ZONE->damageEntity(column + dx * 2, row + dy * 2, &ATTACK_STATE->animations,
+                                          damage, ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + dx * 2, row + dy * 2, 1, -1);
                 this->redrawCell(column + dx * 2, row + dy * 2);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx * 2, row + dy * 2, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
+                                         this);
             break;
         case 2: {
             int offsetX, offsetY;
@@ -457,29 +429,27 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 offsetX = dx;
                 offsetY = dy;
             }
-            if (targetTile >= 0 && ATTACK_FLAGS(targetTile)
-                && ATTACK_ZONE->damageEntity(column + offsetX, row + offsetY,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
+                ATTACK_ZONE->damageEntity(column + offsetX, row + offsetY,
+                                          &ATTACK_STATE->animations, damage, ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0, dc,
+                                         ATTACK_GAME, this);
             break;
         }
         case 3: {
             nearTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
             secondTile = ATTACK_ZONE->cell(column + dx * 2, row + dy * 2, 1);
-            if (nearTile < 0 && secondTile >= 0 && ATTACK_FLAGS(secondTile)
-                && ATTACK_ZONE->damageEntity(column + dx * 2, row + dy * 2,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (nearTile < 0 && secondTile >= 0 && ATTACK_FLAGS(secondTile) &&
+                ATTACK_ZONE->damageEntity(column + dx * 2, row + dy * 2, &ATTACK_STATE->animations,
+                                          damage, ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + dx * 2, row + dy * 2, 1, -1);
                 this->redrawCell(column + dx * 2, row + dy * 2);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx * 2, row + dy * 2, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
+                                         this);
             break;
         }
         }
@@ -488,15 +458,13 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
         switch (attackKind) {
         case 1:
             targetTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
-            if (targetTile >= 0 && ATTACK_FLAGS(targetTile)
-                && ATTACK_ZONE->damageEntity(column + dx, row + dy,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
+                ATTACK_ZONE->damageEntity(column + dx, row + dy, &ATTACK_STATE->animations, damage,
+                                          ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + dx, row + dy, 1, -1);
                 this->redrawCell(column + dx, row + dy);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx, row + dy, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
             break;
         case 2: {
             int offsetX, offsetY;
@@ -511,30 +479,28 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 offsetX = 1;
                 offsetY = dy;
             }
-            if (targetTile >= 0 && ATTACK_FLAGS(targetTile)
-                && ATTACK_ZONE->damageEntity(column + offsetX, row + offsetY,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
+                ATTACK_ZONE->damageEntity(column + offsetX, row + offsetY,
+                                          &ATTACK_STATE->animations, damage, ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0, dc,
+                                         ATTACK_GAME, this);
             break;
         }
         case 3: {
             nearTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
             secondTile = ATTACK_ZONE->cell(column + dx * 2, row + dy * 2, 1);
             thirdTile = ATTACK_ZONE->cell(column + dx * 3, row + dy * 3, 1);
-            if (nearTile < 0 && secondTile < 0 && thirdTile >= 0 && ATTACK_FLAGS(thirdTile)
-                && ATTACK_ZONE->damageEntity(column + dx * 3, row + dy * 3,
-                    &ATTACK_STATE->animations, damage, ATTACK_GAME,
-                    this)) {
+            if (nearTile < 0 && secondTile < 0 && thirdTile >= 0 && ATTACK_FLAGS(thirdTile) &&
+                ATTACK_ZONE->damageEntity(column + dx * 3, row + dy * 3, &ATTACK_STATE->animations,
+                                          damage, ATTACK_GAME, this)) {
                 ATTACK_ZONE->setCell(column + dx * 3, row + dy * 3, 1, -1);
                 this->redrawCell(column + dx * 3, row + dy * 3);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx * 3, row + dy * 3, 0, 0, 0,
-                dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(3, column + dx * 3, row + dy * 3, 0, 0, 0, dc, ATTACK_GAME,
+                                         this);
             break;
         }
         }
@@ -569,8 +535,7 @@ void CDeskcppView::drawWeapon(CDC *dc)
 
     if (dc == NULL) {
         dc = CDC::FromHandle(::GetDC(m_hWnd));
-        if (dc == NULL)
-            return;
+        if (dc == NULL) return;
         previousPalette = dc->SelectPalette(STATE->palette, FALSE);
         releaseDC = TRUE;
     }
@@ -589,11 +554,11 @@ void CDeskcppView::drawWeapon(CDC *dc)
         (int &)tileId = weapon->slots[7];
         (CObject *&)weaponTile = STATE->resources.GetAt(tileId);
         COLORREF color = ::GetSysColor(COLOR_BTNFACE);
-        this->pIcon->clear((unsigned char)::GetNearestPaletteIndex(
-            (HPALETTE)STATE->palette->m_hObject, color));
+        this->pIcon->clear(
+            (unsigned char)::GetNearestPaletteIndex((HPALETTE)STATE->palette->m_hObject, color));
         this->pIcon->copyTransparent(weaponTile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, 0, 0, 0);
-        this->pIcon->blitTo(dc, slotRect.left + 3, slotRect.top + 3,
-            TILE_PIXEL_SIZE - 2, TILE_PIXEL_SIZE - 2, 1, 1);
+        this->pIcon->blitTo(dc, slotRect.left + 3, slotRect.top + 3, TILE_PIXEL_SIZE - 2,
+                            TILE_PIXEL_SIZE - 2, 1, 1);
     }
     STATE->drawBevel(dc, &STATE->weaponRect, 1, 1);
     if (releaseDC) {
@@ -611,29 +576,23 @@ void CDeskcppView::drawWeapon(CDC *dc)
 // Add a tile unless its unique-inventory flag rejects an already-held copy.
 void CDeskcppView::activateTile(Tile *tile)
 {
-    if (tile == NULL)
-        return;
+    if (tile == NULL) return;
 
     int itemCount = STATE->inventory.GetSize();
     {
         BOOL alreadyHeld = FALSE;
         for (int itemIndex = 0; itemIndex < itemCount; itemIndex++) {
-            InventoryEntry *inventoryItem =
-                (InventoryEntry *)STATE->inventory[itemIndex];
+            InventoryEntry *inventoryItem = (InventoryEntry *)STATE->inventory[itemIndex];
             if (inventoryItem->tile == tile) {
                 alreadyHeld = TRUE;
                 break;
             }
         }
-        if (alreadyHeld && (tile->flags & TILE_FLAG_ITEM_LOCATOR))
-            return;
+        if (alreadyHeld && (tile->flags & TILE_FLAG_ITEM_LOCATOR)) return;
     }
 
     InventoryEntry *inventoryItem;
-    TRY
-    {
-        inventoryItem = new InventoryEntry(tile, "");
-    }
+    TRY { inventoryItem = new InventoryEntry(tile, ""); }
     CATCH_ALL(e)
     {
         AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
@@ -652,8 +611,8 @@ void CDeskcppView::activateTile(Tile *tile)
 
     itemCount = STATE->inventory.GetSize();
     if (itemCount > INVENTORY_VISIBLE_ITEMS) {
-        ::SetScrollRange(this->m_pScrollBar->m_hWnd, SB_CTL, 0,
-            itemCount - INVENTORY_VISIBLE_ITEMS, TRUE);
+        ::SetScrollRange(this->m_pScrollBar->m_hWnd, SB_CTL, 0, itemCount - INVENTORY_VISIBLE_ITEMS,
+                         TRUE);
         this->m_pScrollBar->m_maximum = itemCount - INVENTORY_VISIBLE_ITEMS;
     } else {
         ::SetScrollRange(this->m_pScrollBar->m_hWnd, SB_CTL, 0, 1, TRUE);
@@ -673,8 +632,7 @@ void CDeskcppView::removeInventoryItem(Tile *tileResource)
 {
     int itemCount = this->m_pState->inventory.GetSize();
     for (int itemIndex = 0; itemIndex < itemCount; itemIndex++) {
-        InventoryEntry *inventoryItem =
-            (InventoryEntry *)this->m_pState->inventory[itemIndex];
+        InventoryEntry *inventoryItem = (InventoryEntry *)this->m_pState->inventory[itemIndex];
         if (inventoryItem->tile == tileResource) {
             this->m_pState->inventory.RemoveAt(itemIndex, 1);
             delete inventoryItem;

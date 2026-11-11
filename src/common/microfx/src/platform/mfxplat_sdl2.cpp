@@ -23,7 +23,7 @@ static int s_nScale = 2;
 // window-surface flush). User-verified working (v81): correct rendering, marginal speed
 // difference post-batching — kept opt-in. YODA_VSYNC=1 re-adds SDL_RENDERER_PRESENTVSYNC.
 static SDL_Renderer *s_pRen = 0;
-static SDL_Texture  *s_pFrameTex = 0;
+static SDL_Texture *s_pFrameTex = 0;
 
 // soft-cursor state (MfxPlatSetCursor decides; MfxPlatPresent composites)
 static SDL_Surface *s_pCursorSurf = 0;
@@ -46,10 +46,10 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         SDL_Quit();
         return -1;
     }
-    SDL_StartTextInput();                      // MFXPLAT_EV_CHAR synthesis (cheat-code buffer)
+    SDL_StartTextInput(); // MFXPLAT_EV_CHAR synthesis (cheat-code buffer)
 
     if (getenv("YODA_ACCEL")) {
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");   // nearest — chunky pixel-art look
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // nearest — chunky pixel-art look
         Uint32 nRenFlags = SDL_RENDERER_ACCELERATED;
         if (getenv("YODA_VSYNC")) nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
         s_pRen = SDL_CreateRenderer(s_pWin, -1, nRenFlags);
@@ -59,10 +59,18 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
                                             SDL_TEXTUREACCESS_STREAMING, nW, nH);
         }
         if (!s_pRen || !s_pFrameTex) {
-            fprintf(stderr, "microfx: YODA_ACCEL renderer init failed (%s) — "
-                            "falling back to window-surface present\n", SDL_GetError());
-            if (s_pFrameTex) { SDL_DestroyTexture(s_pFrameTex); s_pFrameTex = 0; }
-            if (s_pRen) { SDL_DestroyRenderer(s_pRen); s_pRen = 0; }
+            fprintf(stderr,
+                    "microfx: YODA_ACCEL renderer init failed (%s) — "
+                    "falling back to window-surface present\n",
+                    SDL_GetError());
+            if (s_pFrameTex) {
+                SDL_DestroyTexture(s_pFrameTex);
+                s_pFrameTex = 0;
+            }
+            if (s_pRen) {
+                SDL_DestroyRenderer(s_pRen);
+                s_pRen = 0;
+            }
         }
     }
     return 1;
@@ -70,9 +78,18 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 
 extern "C" void MfxPlatShutdown(void)
 {
-    if (s_pFrameTex) { SDL_DestroyTexture(s_pFrameTex); s_pFrameTex = 0; }
-    if (s_pRen) { SDL_DestroyRenderer(s_pRen); s_pRen = 0; }
-    if (s_pWin) { SDL_DestroyWindow(s_pWin); s_pWin = 0; }
+    if (s_pFrameTex) {
+        SDL_DestroyTexture(s_pFrameTex);
+        s_pFrameTex = 0;
+    }
+    if (s_pRen) {
+        SDL_DestroyRenderer(s_pRen);
+        s_pRen = 0;
+    }
+    if (s_pWin) {
+        SDL_DestroyWindow(s_pWin);
+        s_pWin = 0;
+    }
     SDL_Quit();
 }
 
@@ -94,24 +111,36 @@ extern "C" int MfxPlatShowFileDialog(int, const char *, const char *, const char
 static int MfxKeyToVk(SDL_Keycode sym)
 {
     switch (sym) {
-    case SDLK_UP:        case SDLK_KP_8: return VK_UP;
-    case SDLK_DOWN:      case SDLK_KP_2: return VK_DOWN;
-    case SDLK_LEFT:      case SDLK_KP_4: return VK_LEFT;
-    case SDLK_RIGHT:     case SDLK_KP_6: return VK_RIGHT;
-    case SDLK_HOME:      case SDLK_KP_7: return VK_HOME;   // up-left
-    case SDLK_END:       case SDLK_KP_1: return VK_END;    // down-left
-    case SDLK_PAGEUP:    case SDLK_KP_9: return VK_PRIOR;  // up-right
-    case SDLK_PAGEDOWN:  case SDLK_KP_3: return VK_NEXT;   // down-right
-    case SDLK_SPACE:     return VK_SPACE;
-    case SDLK_INSERT:    case SDLK_KP_0: return VK_INSERT;
-    case SDLK_DELETE:    return VK_DELETE;
-    case SDLK_RETURN:    return VK_RETURN;
+    case SDLK_UP:
+    case SDLK_KP_8: return VK_UP;
+    case SDLK_DOWN:
+    case SDLK_KP_2: return VK_DOWN;
+    case SDLK_LEFT:
+    case SDLK_KP_4: return VK_LEFT;
+    case SDLK_RIGHT:
+    case SDLK_KP_6: return VK_RIGHT;
+    case SDLK_HOME:
+    case SDLK_KP_7: return VK_HOME; // up-left
+    case SDLK_END:
+    case SDLK_KP_1: return VK_END; // down-left
+    case SDLK_PAGEUP:
+    case SDLK_KP_9: return VK_PRIOR; // up-right
+    case SDLK_PAGEDOWN:
+    case SDLK_KP_3: return VK_NEXT; // down-right
+    case SDLK_SPACE: return VK_SPACE;
+    case SDLK_INSERT:
+    case SDLK_KP_0: return VK_INSERT;
+    case SDLK_DELETE: return VK_DELETE;
+    case SDLK_RETURN: return VK_RETURN;
     case SDLK_BACKSPACE: return VK_BACK;
-    case SDLK_TAB:       return VK_TAB;
-    case SDLK_ESCAPE:    return VK_ESCAPE;
-    case SDLK_LSHIFT:    case SDLK_RSHIFT: return VK_SHIFT;
-    case SDLK_LCTRL:     case SDLK_RCTRL:  return VK_CONTROL;
-    case SDLK_LALT:      case SDLK_RALT:   return VK_MENU;
+    case SDLK_TAB: return VK_TAB;
+    case SDLK_ESCAPE: return VK_ESCAPE;
+    case SDLK_LSHIFT:
+    case SDLK_RSHIFT: return VK_SHIFT;
+    case SDLK_LCTRL:
+    case SDLK_RCTRL: return VK_CONTROL;
+    case SDLK_LALT:
+    case SDLK_RALT: return VK_MENU;
     default:
         if (sym >= SDLK_a && sym <= SDLK_z) return 'A' + (int)(sym - SDLK_a);
         if (sym >= SDLK_0 && sym <= SDLK_9) return '0' + (int)(sym - SDLK_0);
@@ -124,7 +153,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
 {
     // one SDL_TEXTINPUT can carry several chars — drain them one MFXPLAT_EV_CHAR at a time
     static char s_szTextPend[32];
-    static int  s_nTextPend = 0;
+    static int s_nTextPend = 0;
 
     pEv->nType = MFXPLAT_EV_NONE;
     pEv->nVk = pEv->nChar = pEv->x = pEv->y = 0;
@@ -140,9 +169,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
         switch (ev.type) {
-        case SDL_QUIT:
-            pEv->nType = MFXPLAT_EV_QUIT;
-            return 1;
+        case SDL_QUIT: pEv->nType = MFXPLAT_EV_QUIT; return 1;
         case SDL_WINDOWEVENT:
             if (ev.window.event == SDL_WINDOWEVENT_EXPOSED)
                 pEv->nType = MFXPLAT_EV_EXPOSED;
@@ -151,11 +178,11 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
                 pEv->nType = MFXPLAT_EV_UNFOCUS;
             if (pEv->nType != MFXPLAT_EV_NONE) return 1;
-            break;                                  // other window events: keep polling
+            break; // other window events: keep polling
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
             int vk = MfxKeyToVk(ev.key.keysym.sym);
-            if (!vk) break;                         // unmapped key: keep polling
+            if (!vk) break; // unmapped key: keep polling
             pEv->nType = (ev.type == SDL_KEYDOWN) ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP;
             pEv->nVk = vk;
             return 1;
@@ -163,13 +190,12 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_TEXTINPUT: {
             int n = 0;
             for (const char *p = ev.text.text; *p && n + 1 < (int)sizeof s_szTextPend; p++)
-                if ((unsigned char)*p < 0x80)
-                    s_szTextPend[n++] = *p;
+                if ((unsigned char)*p < 0x80) s_szTextPend[n++] = *p;
             s_szTextPend[n] = 0;
             if (!n) break;
             pEv->nType = MFXPLAT_EV_CHAR;
             pEv->nChar = (unsigned char)s_szTextPend[0];
-            memmove(s_szTextPend, s_szTextPend + 1, n);   // includes the NUL
+            memmove(s_szTextPend, s_szTextPend + 1, n); // includes the NUL
             s_nTextPend = n - 1;
             return 1;
         }
@@ -186,12 +212,13 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             else if (ev.button.button == SDL_BUTTON_RIGHT)
                 pEv->nType = bDown ? MFXPLAT_EV_RDOWN : MFXPLAT_EV_RUP;
             else
-                break;                              // other buttons: keep polling
+                break; // other buttons: keep polling
             // capture the pointer across a drag so motion + button-up keep arriving even outside
             // the window (a release outside would otherwise strand the game's capture/walk state)
             if (bDown)
                 SDL_CaptureMouse(SDL_TRUE);
-            else if (!(SDL_GetMouseState(0, 0) & (SDL_BUTTON(SDL_BUTTON_LEFT) | SDL_BUTTON(SDL_BUTTON_RIGHT))))
+            else if (!(SDL_GetMouseState(0, 0) &
+                       (SDL_BUTTON(SDL_BUTTON_LEFT) | SDL_BUTTON(SDL_BUTTON_RIGHT))))
                 SDL_CaptureMouse(SDL_FALSE);
             pEv->x = ev.button.x / s_nScale;
             pEv->y = ev.button.y / s_nScale;
@@ -211,12 +238,14 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         aArgb[i] = 0xff000000u | ((Uint32)pDib->pPal[i].rgbRed << 16) |
                    ((Uint32)pDib->pPal[i].rgbGreen << 8) | pDib->pPal[i].rgbBlue;
 
-    void *pPix; int nPitch;
+    void *pPix;
+    int nPitch;
     if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch) == 0) {
         for (int y = 0; y < pDib->nHeight; y++) {
             Uint32 *pDstRow = (Uint32 *)((Uint8 *)pPix + (size_t)y * nPitch);
             const unsigned char *pSrcRow = pDib->pBits + (size_t)y * MfxDIBPitch(pDib);
-            for (int x = 0; x < pDib->nWidth; x++) pDstRow[x] = aArgb[pSrcRow[x]];
+            for (int x = 0; x < pDib->nWidth; x++)
+                pDstRow[x] = aArgb[pSrcRow[x]];
         }
         SDL_UnlockTexture(s_pFrameTex);
     }
@@ -238,7 +267,8 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
             SDL_Rect rcDst;
             rcDst.x = (xCur - s_xHot) * s_nScale;
             rcDst.y = (yCur - s_yHot) * s_nScale;
-            rcDst.w = s_pCursorSurf->w; rcDst.h = s_pCursorSurf->h;
+            rcDst.w = s_pCursorSurf->w;
+            rcDst.h = s_pCursorSurf->h;
             SDL_RenderCopy(s_pRen, pLastTex, 0, &rcDst);
         }
     }
@@ -248,10 +278,13 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
 extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
 {
     if (!s_pWin) return;
-    if (s_pRen && s_pFrameTex) { MfxPresentAccel(pDib, xCur, yCur); return; }
+    if (s_pRen && s_pFrameTex) {
+        MfxPresentAccel(pDib, xCur, yCur);
+        return;
+    }
 
-    SDL_Surface *pSrc = SDL_CreateRGBSurfaceWithFormatFrom(pDib->pBits,
-        pDib->nWidth, pDib->nHeight, 8, MfxDIBPitch(pDib), SDL_PIXELFORMAT_INDEX8);
+    SDL_Surface *pSrc = SDL_CreateRGBSurfaceWithFormatFrom(
+        pDib->pBits, pDib->nWidth, pDib->nHeight, 8, MfxDIBPitch(pDib), SDL_PIXELFORMAT_INDEX8);
     if (!pSrc) return;
     SDL_Color aColors[256];
     for (int i = 0; i < 256; i++) {
@@ -267,7 +300,7 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
         if (pWinSurf->w == pSrc->w && pWinSurf->h == pSrc->h)
             SDL_BlitSurface(pSrc, 0, pWinSurf, 0);
         else {
-            SDL_BlitScaled(pSrc, 0, pWinSurf, 0);   // integer window scale (YODA_SCALE)
+            SDL_BlitScaled(pSrc, 0, pWinSurf, 0); // integer window scale (YODA_SCALE)
             nScale = pSrc->w ? pWinSurf->w / pSrc->w : 1;
             if (nScale < 1) nScale = 1;
         }
@@ -276,7 +309,8 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
             SDL_Rect rcDst;
             rcDst.x = (xCur - s_xHot) * nScale;
             rcDst.y = (yCur - s_yHot) * nScale;
-            rcDst.w = s_pCursorSurf->w; rcDst.h = s_pCursorSurf->h;
+            rcDst.w = s_pCursorSurf->w;
+            rcDst.h = s_pCursorSurf->h;
             SDL_BlitSurface(s_pCursorSurf, 0, pWinSurf, &rcDst);
         }
         SDL_UpdateWindowSurface(s_pWin);
@@ -301,18 +335,22 @@ static SDL_Surface *MfxMakeCursorSurface(const MFXIMG *pImg, int nScale)
             Uint32 v = 0;
             if (!pImg->pMask || !pImg->pMask[n]) {
                 const RGBQUAD *pQ = &pImg->pPal[pImg->pIdx[n]];
-                v = 0xff000000u | ((Uint32)pQ->rgbRed << 16) |
-                    ((Uint32)pQ->rgbGreen << 8) | pQ->rgbBlue;
+                v = 0xff000000u | ((Uint32)pQ->rgbRed << 16) | ((Uint32)pQ->rgbGreen << 8) |
+                    pQ->rgbBlue;
             }
             pPix[(size_t)y * (pSurf->pitch / 4) + x] = v;
         }
     return pSurf;
 }
 
-extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey,
-                                 int xHot, int yHot)
+extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey, int xHot,
+                                 int yHot)
 {
-    static struct { const void *pKey; SDL_Surface *pSurf; SDL_Cursor *pHw; } aCache[24];
+    static struct {
+        const void *pKey;
+        SDL_Surface *pSurf;
+        SDL_Cursor *pHw;
+    } aCache[24];
     static int nCache = 0;
     static int nHwMode = -1;
     if (nHwMode < 0) nHwMode = getenv("YODA_HWCURSOR") ? 1 : 0;
@@ -329,16 +367,25 @@ extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey
     }
     int nHit = -1;
     for (int i = 0; i < nCache; i++)
-        if (aCache[i].pKey == pKey) { nHit = i; break; }
+        if (aCache[i].pKey == pKey) {
+            nHit = i;
+            break;
+        }
     if (nHit < 0 && nCache < 24) {
         nHit = nCache;
         aCache[nHit].pKey = pKey;
         aCache[nHit].pSurf = MfxMakeCursorSurface(pImg, s_nScale);
-        aCache[nHit].pHw = nHwMode && aCache[nHit].pSurf
-            ? SDL_CreateColorCursor(aCache[nHit].pSurf, xHot * s_nScale, yHot * s_nScale) : 0;
+        aCache[nHit].pHw =
+            nHwMode && aCache[nHit].pSurf
+                ? SDL_CreateColorCursor(aCache[nHit].pSurf, xHot * s_nScale, yHot * s_nScale)
+                : 0;
         nCache++;
     }
-    if (nHit < 0) { s_pCursorSurf = 0; SDL_ShowCursor(SDL_ENABLE); return; }
+    if (nHit < 0) {
+        s_pCursorSurf = 0;
+        SDL_ShowCursor(SDL_ENABLE);
+        return;
+    }
     if (nHwMode && aCache[nHit].pHw) {
         s_pCursorSurf = 0;
         SDL_SetCursor(aCache[nHit].pHw);
@@ -347,7 +394,7 @@ extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey
         s_pCursorSurf = aCache[nHit].pSurf;
         s_xHot = xHot;
         s_yHot = yHot;
-        SDL_ShowCursor(SDL_DISABLE);                 // we draw it ourselves
+        SDL_ShowCursor(SDL_DISABLE); // we draw it ourselves
     }
 }
 

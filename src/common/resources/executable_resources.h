@@ -5,7 +5,8 @@
 #include <string>
 #include <vector>
 
-namespace oda {
+namespace oda
+{
 
 struct ResourceKey {
     std::uint32_t id = 0;
@@ -20,26 +21,27 @@ struct Resource {
     std::vector<std::uint8_t> data;
 };
 
-class ExecutableResources {
-public:
+class ExecutableResources
+{
+  public:
     enum class Format { ne, pe };
 
     // Reads data only; never loads or executes Windows code. NE UI templates are
     // normalized to Win32 layouts for microfx's existing resource consumers.
-    static ExecutableResources load(const std::filesystem::path& path);
+    static ExecutableResources load(const std::filesystem::path &path);
     // Allows callers to fingerprint and parse the exact same bounded snapshot.
-    static std::vector<std::uint8_t> read_file(const std::filesystem::path& path);
-    static ExecutableResources parse(const std::vector<std::uint8_t>& bytes);
+    static std::vector<std::uint8_t> read_file(const std::filesystem::path &path);
+    static ExecutableResources parse(const std::vector<std::uint8_t> &bytes);
 
     Format format() const { return format_; }
-    const std::vector<Resource>& entries() const { return entries_; }
-    const Resource* find(std::uint16_t type, std::uint16_t id,
+    const std::vector<Resource> &entries() const { return entries_; }
+    const Resource *find(std::uint16_t type, std::uint16_t id,
                          std::uint16_t language = 0x0409) const;
-    const Resource* find(std::uint16_t type, const std::u16string& name,
+    const Resource *find(std::uint16_t type, const std::u16string &name,
                          std::uint16_t language = 0x0409) const;
     std::u16string string(std::uint16_t id, std::uint16_t language = 0x0409) const;
 
-private:
+  private:
     Format format_ = Format::pe;
     std::vector<Resource> entries_;
 };

@@ -47,20 +47,26 @@
 #include <string.h>
 #include <ctype.h>
 #ifdef _WIN32
-#define strcasecmp _stricmp   // MSVC spelling (declared in <string.h>); mac/Linux get the BSD name
+#define strcasecmp _stricmp // MSVC spelling (declared in <string.h>); mac/Linux get the BSD name
 #endif
 
 static bool s_bSndLog;
-#define SNDLOG(args) do { if (s_bSndLog) { fprintf args; fflush(stderr); } } while (0)
+#define SNDLOG(args)                                                                               \
+    do {                                                                                           \
+        if (s_bSndLog) {                                                                           \
+            fprintf args;                                                                          \
+            fflush(stderr);                                                                        \
+        }                                                                                          \
+    } while (0)
 
 // ── session + wave table ────────────────────────────────────────────────────────────────────
 static bool s_bSessionOpen;
 
-enum { kMaxWaves = 256 };            // 64 SNDS slots + hardcoded extras; handle = index+1
-static void* s_apWaves[kMaxWaves];   // backend wave objects, owned via MfxSndPlat*
+enum { kMaxWaves = 256 };          // 64 SNDS slots + hardcoded extras; handle = index+1
+static void *s_apWaves[kMaxWaves]; // backend wave objects, owned via MfxSndPlat*
 
 // "sfx\\ARMED.WAV" → "sfx/ARMED.WAV" (same normalization CFile::Open applies to game paths)
-static void SndNormalizePath(char* pszDst, size_t nDst, const char* pszSrc)
+static void SndNormalizePath(char *pszDst, size_t nDst, const char *pszSrc)
 {
     size_t i = 0;
     for (; pszSrc[i] != 0 && i + 1 < nDst; i++)
@@ -72,16 +78,13 @@ static void SndNormalizePath(char* pszDst, size_t nDst, const char* pszSrc)
 // SFX session — DESKADV FUN_1018_4c54 tail)
 static bool SndEnsureSession(void)
 {
-    if (s_bSessionOpen)
-        return true;
+    if (s_bSessionOpen) return true;
     s_bSndLog = s_bSndLog || (getenv("YODA_SNDLOG") != NULL);
-    if (getenv("YODA_NOSOUND") != NULL)
-    {
+    if (getenv("YODA_NOSOUND") != NULL) {
         SNDLOG((stderr, "[snd] YODA_NOSOUND set — reporting no session\n"));
         return false;
     }
-    if (!MfxSndPlatOpen())
-    {
+    if (!MfxSndPlatOpen()) {
         SNDLOG((stderr, "[snd] backend open failed — sound disabled\n"));
         return false;
     }
@@ -92,7 +95,7 @@ static bool SndEnsureSession(void)
 
 extern "C" {
 
-void WaveMixPump(void) {}   // backends self-mix; nothing to feed
+void WaveMixPump(void) {} // backends self-mix; nothing to feed
 
 HANDLE WaveMixInit(void)
 {
@@ -100,30 +103,26 @@ HANDLE WaveMixInit(void)
     return SndEnsureSession() ? reinterpret_cast<HANDLE>(1) : nullptr;
 }
 
-LPMIXWAVE WaveMixOpenWave(HANDLE /*session*/, char* szWaveFilename, HINSTANCE /*instance*/, DWORD /*flags*/)
+LPMIXWAVE WaveMixOpenWave(HANDLE /*session*/, char *szWaveFilename, HINSTANCE /*instance*/,
+                          DWORD /*flags*/)
 {
-    if (!s_bSessionOpen || szWaveFilename == NULL || szWaveFilename[0] == 0)
-        return 0;
+    if (!s_bSessionOpen || szWaveFilename == NULL || szWaveFilename[0] == 0) return 0;
     char szPath[512];
     SndNormalizePath(szPath, sizeof szPath, szWaveFilename);
     auto resolved = MfxResolvePath(szPath, false).u8string();
-    void* pWave = resolved.empty() ? nullptr : MfxSndPlatLoadWave(resolved.c_str());
-    if (pWave == NULL)
-    {
-        for (char* p = szPath; *p; p++)
+    void *pWave = resolved.empty() ? nullptr : MfxSndPlatLoadWave(resolved.c_str());
+    if (pWave == NULL) {
+        for (char *p = szPath; *p; p++)
             *p = (char)tolower((unsigned char)*p);
         resolved = MfxResolvePath(szPath, false).u8string();
         pWave = resolved.empty() ? nullptr : MfxSndPlatLoadWave(resolved.c_str());
     }
-    if (pWave == NULL)
-    {
+    if (pWave == NULL) {
         SNDLOG((stderr, "[snd] open FAILED \"%s\"\n", szWaveFilename));
         return 0;
     }
-    for (int i = 0; i < kMaxWaves; i++)
-    {
-        if (s_apWaves[i] == NULL)
-        {
+    for (int i = 0; i < kMaxWaves; i++) {
+        if (s_apWaves[i] == NULL) {
             s_apWaves[i] = pWave;
             SNDLOG((stderr, "[snd] open \"%s\" -> handle %d\n", szWaveFilename, i + 1));
             return reinterpret_cast<LPMIXWAVE>(static_cast<ULONG_PTR>(i + 1));
@@ -135,24 +134,21 @@ LPMIXWAVE WaveMixOpenWave(HANDLE /*session*/, char* szWaveFilename, HINSTANCE /*
 
 UINT WaveMixOpenChannel(HANDLE /*session*/, int /*channel*/, DWORD /*flags*/)
 {
-    return s_bSessionOpen ? 0 : 1;     // 0 = success (channels pre-allocated by the backend)
+    return s_bSessionOpen ? 0 : 1; // 0 = success (channels pre-allocated by the backend)
 }
 
 UINT WaveMixActivate(HANDLE /*session*/, BOOL fActivate)
 {
-    if (!s_bSessionOpen)
-        return 1;
-    if (!fActivate)
-        MfxSndPlatHalt(-1);            // deactivation (view dtor) silences everything
-    return 0;                          // 0 = success
+    if (!s_bSessionOpen) return 1;
+    if (!fActivate) MfxSndPlatHalt(-1); // deactivation (view dtor) silences everything
+    return 0;                           // 0 = success
 }
 
-static DWORD s_anChannelStart[MFXSND_CHANNELS];   // last play-start tick, for LRU stealing
+static DWORD s_anChannelStart[MFXSND_CHANNELS]; // last play-start tick, for LRU stealing
 
 UINT WaveMixPlay(LPMIXPLAYPARAMS lpMixPlayParams)
 {
-    if (!s_bSessionOpen || lpMixPlayParams == NULL)
-        return 1;
+    if (!s_bSessionOpen || lpMixPlayParams == NULL) return 1;
     WORD size;
     memcpy(&size, lpMixPlayParams, sizeof size);
     if (size < sizeof(MIXPLAYPARAMS)) {
@@ -167,39 +163,33 @@ UINT WaveMixPlay(LPMIXPLAYPARAMS lpMixPlayParams)
     const int nWave = static_cast<int>(token);
     const DWORD nFlags = parameters.dwFlags;
     if (nWave < 1 || nWave > kMaxWaves || s_apWaves[nWave - 1] == NULL)
-        return 1;                      // 0 = failed open; anything else = the sic garbage int
-    if (nFlags & 2)                    // WMIX_USELRUCHANNEL — iChannel ignored, sounds mix
+        return 1;   // 0 = failed open; anything else = the sic garbage int
+    if (nFlags & 2) // WMIX_USELRUCHANNEL — iChannel ignored, sounds mix
     {
         nChannel = MfxSndPlatPlay(s_apWaves[nWave - 1], -1);
-        if (nChannel < 0)              // all channels busy: steal the longest-playing one
+        if (nChannel < 0) // all channels busy: steal the longest-playing one
         {
             int nOldest = 0;
             for (int ch = 1; ch < MFXSND_CHANNELS; ch++)
-                if (s_anChannelStart[ch] < s_anChannelStart[nOldest])
-                    nOldest = ch;
+                if (s_anChannelStart[ch] < s_anChannelStart[nOldest]) nOldest = ch;
             MfxSndPlatHalt(nOldest);
             nChannel = MfxSndPlatPlay(s_apWaves[nWave - 1], nOldest);
         }
-    }
-    else                               // explicit channel (CLEARQUEUE halts what's playing)
+    } else // explicit channel (CLEARQUEUE halts what's playing)
     {
-        if (nChannel < 0 || nChannel >= MFXSND_CHANNELS)
-            nChannel = 0;
-        if (nFlags & 1)
-            MfxSndPlatHalt(nChannel);
+        if (nChannel < 0 || nChannel >= MFXSND_CHANNELS) nChannel = 0;
+        if (nFlags & 1) MfxSndPlatHalt(nChannel);
         nChannel = MfxSndPlatPlay(s_apWaves[nWave - 1], nChannel);
     }
     if (nChannel < 0 || nChannel >= MFXSND_CHANNELS) return 1;
-    if (nChannel >= 0 && nChannel < MFXSND_CHANNELS)
-        s_anChannelStart[nChannel] = GetTickCount();
+    if (nChannel >= 0 && nChannel < MFXSND_CHANNELS) s_anChannelStart[nChannel] = GetTickCount();
     SNDLOG((stderr, "[snd] play handle %d ch %d flags 0x%x\n", nWave, nChannel, nFlags));
     return 0;
 }
 
 UINT WaveMixFlushChannel(HANDLE /*session*/, int iChannel, DWORD dwFlags)
 {
-    if (!s_bSessionOpen)
-        return 1;
+    if (!s_bSessionOpen) return 1;
     // WMIX_ALL (flags&1) flushes every channel; the game calls (session, 0, 1)
     MfxSndPlatHalt((dwFlags & 1) ? -1 : iChannel);
     return 0;
@@ -210,29 +200,24 @@ UINT WaveMixFreeWave(HANDLE /*session*/, LPMIXWAVE wave)
     const auto token = reinterpret_cast<ULONG_PTR>(wave);
     if (token < 1 || token > kMaxWaves) return 1;
     const int lpMixWave = static_cast<int>(token);
-    if (lpMixWave < 1 || lpMixWave > kMaxWaves || s_apWaves[lpMixWave - 1] == NULL)
-        return 1;
-    MfxSndPlatFreeWave(s_apWaves[lpMixWave - 1]);   // backend halts it first if playing
+    if (lpMixWave < 1 || lpMixWave > kMaxWaves || s_apWaves[lpMixWave - 1] == NULL) return 1;
+    MfxSndPlatFreeWave(s_apWaves[lpMixWave - 1]); // backend halts it first if playing
     s_apWaves[lpMixWave - 1] = NULL;
     return 0;
 }
 
 UINT WaveMixCloseChannel(HANDLE /*session*/, int /*channel*/, DWORD /*flags*/)
 {
-    if (s_bSessionOpen)
-        MfxSndPlatHalt(-1);
+    if (s_bSessionOpen) MfxSndPlatHalt(-1);
     return 0;
 }
 
 UINT WaveMixCloseSession(HANDLE /*session*/)
 {
-    if (!s_bSessionOpen)
-        return 0;
+    if (!s_bSessionOpen) return 0;
     MfxSndPlatHalt(-1);
-    for (int i = 0; i < kMaxWaves; i++)
-    {
-        if (s_apWaves[i] != NULL)
-        {
+    for (int i = 0; i < kMaxWaves; i++) {
+        if (s_apWaves[i] != NULL) {
             MfxSndPlatFreeWave(s_apWaves[i]);
             s_apWaves[i] = NULL;
         }
@@ -245,19 +230,18 @@ UINT WaveMixCloseSession(HANDLE /*session*/)
 
 // ── mmsystem: PlaySound + MCI sequencer strings (Indy MIDI) ─────────────────────────────────
 
-BOOL PlaySoundA(LPCSTR, HMODULE, DWORD) { return TRUE; }   // no direct callers found; parity stub
+BOOL PlaySoundA(LPCSTR, HMODULE, DWORD) { return TRUE; } // no direct callers found; parity stub
 
 } // extern "C"
 
-struct MciSequencer
-{
-    char  szAlias[32];
-    void* pMusic;                      // backend music object
+struct MciSequencer {
+    char szAlias[32];
+    void *pMusic; // backend music object
 };
-enum { kMaxSequencers = 64 };          // one per possible sound id
+enum { kMaxSequencers = 64 }; // one per possible sound id
 static MciSequencer s_aSeq[kMaxSequencers];
 
-static MciSequencer* MciFindAlias(const char* pszAlias)
+static MciSequencer *MciFindAlias(const char *pszAlias)
 {
     for (int i = 0; i < kMaxSequencers; i++)
         if (s_aSeq[i].pMusic != NULL && strcasecmp(s_aSeq[i].szAlias, pszAlias) == 0)
@@ -266,9 +250,10 @@ static MciSequencer* MciFindAlias(const char* pszAlias)
 }
 
 // read one space-delimited token; returns the char after it
-static const char* MciToken(const char* p, char* pszOut, size_t nOut)
+static const char *MciToken(const char *p, char *pszOut, size_t nOut)
 {
-    while (*p == ' ') p++;
+    while (*p == ' ')
+        p++;
     size_t i = 0;
     while (*p != 0 && *p != ' ' && i + 1 < nOut)
         pszOut[i++] = *p++;
@@ -278,38 +263,33 @@ static const char* MciToken(const char* p, char* pszOut, size_t nOut)
 
 // The game's exact command shapes (DESKADV via src/DeskcppView.cpp Indy_Midi*):
 //   "open sequencer!<file> alias <NAME>"  "play <NAME> from 1"  "stop <NAME>"  "close <NAME>"
-extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, HWND /*hwndCallback*/)
+extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/,
+                                   HWND /*hwndCallback*/)
 {
-    if (cmd == NULL)
-        return 1;
+    if (cmd == NULL) return 1;
     s_bSndLog = s_bSndLog || (getenv("YODA_SNDLOG") != NULL);
     char szVerb[16], szArg[256], szAlias[64];
-    const char* p = MciToken(cmd, szVerb, sizeof szVerb);
+    const char *p = MciToken(cmd, szVerb, sizeof szVerb);
 
-    if (strcasecmp(szVerb, "open") == 0)
-    {
-        p = MciToken(p, szArg, sizeof szArg);              // "sequencer!<file>" (or bare file)
+    if (strcasecmp(szVerb, "open") == 0) {
+        p = MciToken(p, szArg, sizeof szArg); // "sequencer!<file>" (or bare file)
         char szKw[16];
-        p = MciToken(p, szKw, sizeof szKw);                // "alias"
+        p = MciToken(p, szKw, sizeof szKw); // "alias"
         MciToken(p, szAlias, sizeof szAlias);
-        if (strcasecmp(szKw, "alias") != 0 || szAlias[0] == 0)
-            return 1;
-        const char* pszFile = strchr(szArg, '!');
+        if (strcasecmp(szKw, "alias") != 0 || szAlias[0] == 0) return 1;
+        const char *pszFile = strchr(szArg, '!');
         pszFile = (pszFile != NULL) ? pszFile + 1 : szArg;
         char szPath[512];
         SndNormalizePath(szPath, sizeof szPath, pszFile);
-        if (!SndEnsureSession())                           // MIDI opens the device even when
-            return 1;                                      // WaveMix failed/was skipped
-        void* pMusic = MfxSndPlatMusicLoad(szPath);
-        if (pMusic == NULL)
-        {
+        if (!SndEnsureSession()) // MIDI opens the device even when
+            return 1;            // WaveMix failed/was skipped
+        void *pMusic = MfxSndPlatMusicLoad(szPath);
+        if (pMusic == NULL) {
             SNDLOG((stderr, "[snd] mci open FAILED \"%s\"\n", szPath));
             return 1;
         }
-        for (int i = 0; i < kMaxSequencers; i++)
-        {
-            if (s_aSeq[i].pMusic == NULL)
-            {
+        for (int i = 0; i < kMaxSequencers; i++) {
+            if (s_aSeq[i].pMusic == NULL) {
                 strncpy(s_aSeq[i].szAlias, szAlias, sizeof s_aSeq[i].szAlias - 1);
                 s_aSeq[i].szAlias[sizeof s_aSeq[i].szAlias - 1] = 0;
                 s_aSeq[i].pMusic = pMusic;
@@ -321,32 +301,26 @@ extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, H
         return 1;
     }
 
-    if (strcasecmp(szVerb, "play") == 0)
-    {
-        MciToken(p, szAlias, sizeof szAlias);              // trailing "from 1" ignored (= from start)
-        MciSequencer* pSeq = MciFindAlias(szAlias);
-        if (pSeq == NULL)
-            return 1;
-        MfxSndPlatMusicPlay(pSeq->pMusic);                 // halts the current stream first
+    if (strcasecmp(szVerb, "play") == 0) {
+        MciToken(p, szAlias, sizeof szAlias); // trailing "from 1" ignored (= from start)
+        MciSequencer *pSeq = MciFindAlias(szAlias);
+        if (pSeq == NULL) return 1;
+        MfxSndPlatMusicPlay(pSeq->pMusic); // halts the current stream first
         SNDLOG((stderr, "[snd] mci play %s\n", szAlias));
         return 0;
     }
 
-    if (strcasecmp(szVerb, "stop") == 0)
-    {
+    if (strcasecmp(szVerb, "stop") == 0) {
         MciToken(p, szAlias, sizeof szAlias);
-        if (MciFindAlias(szAlias) == NULL)
-            return 1;
-        MfxSndPlatMusicHalt();                             // one music stream — stop is global
+        if (MciFindAlias(szAlias) == NULL) return 1;
+        MfxSndPlatMusicHalt(); // one music stream — stop is global
         return 0;
     }
 
-    if (strcasecmp(szVerb, "close") == 0)
-    {
+    if (strcasecmp(szVerb, "close") == 0) {
         MciToken(p, szAlias, sizeof szAlias);
-        MciSequencer* pSeq = MciFindAlias(szAlias);
-        if (pSeq == NULL)
-            return 1;
+        MciSequencer *pSeq = MciFindAlias(szAlias);
+        if (pSeq == NULL) return 1;
         MfxSndPlatMusicHalt();
         MfxSndPlatMusicFree(pSeq->pMusic);
         pSeq->pMusic = NULL;

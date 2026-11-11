@@ -7,8 +7,9 @@
 #pragma pack(1)
 
 // Partial application views only; never instantiate these as runtime objects.
-class RoomTileReader {
-public:
+class RoomTileReader
+{
+  public:
     void read(CFile *file);
 };
 

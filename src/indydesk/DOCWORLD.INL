@@ -13,20 +13,19 @@
 #include <afxcoll.inl>
 #endif
 
-
-#define CLEAR_WORLD() \
-    this->questIds.RemoveAll(); \
-    this->awardIds.RemoveAll(); \
-    this->goalLog.RemoveAll(); \
-    j = this->objects.GetSize(); \
-    for (i = 0; i < j; i++) \
-        delete this->objects[i]; \
-    this->objects.RemoveAll(); \
-    j = this->itemLedger.GetSize(); \
-    for (i = 0; i < j; i++) \
-        delete this->itemLedger[i]; \
-    this->itemLedger.RemoveAll(); \
-    this->usedRecs.RemoveAll(); \
+#define CLEAR_WORLD()                                                                              \
+    this->questIds.RemoveAll();                                                                    \
+    this->awardIds.RemoveAll();                                                                    \
+    this->goalLog.RemoveAll();                                                                     \
+    j = this->objects.GetSize();                                                                   \
+    for (i = 0; i < j; i++)                                                                        \
+        delete this->objects[i];                                                                   \
+    this->objects.RemoveAll();                                                                     \
+    j = this->itemLedger.GetSize();                                                                \
+    for (i = 0; i < j; i++)                                                                        \
+        delete this->itemLedger[i];                                                                \
+    this->itemLedger.RemoveAll();                                                                  \
+    this->usedRecs.RemoveAll();                                                                    \
     this->excludedZones.RemoveAll()
 
 // Build map topology, link the puzzle chain, then place queued and filler zones.
@@ -58,8 +57,7 @@ int CDeskcppDoc::generateWorld(long seed)
 
     pos = this->GetFirstViewPosition();
     view = NULL;
-    if (pos != NULL)
-        view = (CDeskcppView *)this->GetNextView(pos);
+    if (pos != NULL) view = (CDeskcppView *)this->GetNextView(pos);
     view->m_bBusy = 1;
 
     this->seed = seed;
@@ -100,10 +98,8 @@ int CDeskcppDoc::generateWorld(long seed)
         readGoalHistory();
     }
     oldExcludedCount = this->excludedZones.GetSize();
-    if (this->goalLog.GetSize() == 0)
-        this->goalLog.Add(0x86);
-    if (this->goalLog.GetSize() > 10)
-        this->goalLog.RemoveAt(0, 1);
+    if (this->goalLog.GetSize() == 0) this->goalLog.Add(0x86);
+    if (this->goalLog.GetSize() > 10) this->goalLog.RemoveAt(0, 1);
 
     // Begin with the central square, then grow successive rings.
     mapCodes[4][4] = WORLD_GRID_NORMAL;
@@ -140,16 +136,13 @@ int CDeskcppDoc::generateWorld(long seed)
     mapCodes[startY][startX] = WORLD_GRID_START;
     requestedCells = rand() % (maxRing2 - minRing2 + 1) + minRing2;
     requestedCells += limitB + extraLimit;
-    if (requestedCells > 12)
-        requestedCells = 12;
-    this->placeCells(2, requestedCells, &mapCodes[0][0],
-        extraLimit, &extraCount, limitB, &countB, &countA);
-    this->placeCells(3,
-        rand() % (maxRing3 - minRing3 + 1) + minRing3, &mapCodes[0][0],
-        extraLimit, &extraCount, limitB, &countB, &countA);
-    this->placeCells(4,
-        rand() % (maxRing4 - minRing4 + 1) + minRing4, &mapCodes[0][0],
-        extraLimit, &extraCount, limitB, &countB, &countA);
+    if (requestedCells > 12) requestedCells = 12;
+    this->placeCells(2, requestedCells, &mapCodes[0][0], extraLimit, &extraCount, limitB, &countB,
+                     &countA);
+    this->placeCells(3, rand() % (maxRing3 - minRing3 + 1) + minRing3, &mapCodes[0][0], extraLimit,
+                     &extraCount, limitB, &countB, &countA);
+    this->placeCells(4, rand() % (maxRing4 - minRing4 + 1) + minRing4, &mapCodes[0][0], extraLimit,
+                     &extraCount, limitB, &countB, &countA);
     remainingCells = rand() % (maxRing5 - minRing5 + 1) + minRing5;
 
     // Extend the generated rings to randomly chosen perimeter cells.
@@ -173,24 +166,28 @@ int CDeskcppDoc::generateWorld(long seed)
         if (mapCodes[y][x] == WORLD_GRID_EMPTY) {
             if (horizontalEdge) {
                 if (x == 0) {
-                    if (mapCodes[y][x + 1] != WORLD_GRID_EMPTY && mapCodes[y][x + 1] != WORLD_GRID_RESERVED) {
+                    if (mapCodes[y][x + 1] != WORLD_GRID_EMPTY &&
+                        mapCodes[y][x + 1] != WORLD_GRID_RESERVED) {
                         dx = -1;
                         dy = 0;
                     }
                 } else if (x == WORLD_GRID_LAST) {
-                    if (mapCodes[y][x - 1] != WORLD_GRID_EMPTY && mapCodes[y][x - 1] != WORLD_GRID_RESERVED) {
+                    if (mapCodes[y][x - 1] != WORLD_GRID_EMPTY &&
+                        mapCodes[y][x - 1] != WORLD_GRID_RESERVED) {
                         dx = 1;
                         dy = 0;
                     }
                 }
             } else if (verticalEdge) {
                 if (y == 0) {
-                    if (mapCodes[y + 1][x] != WORLD_GRID_EMPTY && mapCodes[y + 1][x] != WORLD_GRID_RESERVED) {
+                    if (mapCodes[y + 1][x] != WORLD_GRID_EMPTY &&
+                        mapCodes[y + 1][x] != WORLD_GRID_RESERVED) {
                         dx = 0;
                         dy = -1;
                     }
                 } else if (y == WORLD_GRID_LAST) {
-                    if (mapCodes[y - 1][x] != WORLD_GRID_EMPTY && mapCodes[y - 1][x] != WORLD_GRID_RESERVED) {
+                    if (mapCodes[y - 1][x] != WORLD_GRID_EMPTY &&
+                        mapCodes[y - 1][x] != WORLD_GRID_RESERVED) {
                         dx = 0;
                         dy = 1;
                     }
@@ -209,20 +206,15 @@ int CDeskcppDoc::generateWorld(long seed)
                 case WORLD_GRID_BLOCKADE_PATH:
                     mapCodes[y][x] = WORLD_GRID_BLOCKADE_PATH;
                     if (dx == 0) {
-                        if (x > 0)
-                            mapCodes[y][x - 1] = WORLD_GRID_RESERVED;
-                        if (x < WORLD_GRID_LAST)
-                            mapCodes[y][x + 1] = WORLD_GRID_RESERVED;
+                        if (x > 0) mapCodes[y][x - 1] = WORLD_GRID_RESERVED;
+                        if (x < WORLD_GRID_LAST) mapCodes[y][x + 1] = WORLD_GRID_RESERVED;
                     } else if (dy == 0) {
-                        if (y > 0)
-                            mapCodes[y - 1][x] = WORLD_GRID_RESERVED;
-                        if (y < WORLD_GRID_LAST)
-                            mapCodes[y + 1][x] = WORLD_GRID_RESERVED;
+                        if (y > 0) mapCodes[y - 1][x] = WORLD_GRID_RESERVED;
+                        if (y < WORLD_GRID_LAST) mapCodes[y + 1][x] = WORLD_GRID_RESERVED;
                     }
                     break;
                 case WORLD_GRID_BLOCKADE_WEST:
-                    if (dx != -1)
-                        break;
+                    if (dx != -1) break;
                     if (y != 0 && mapCodes[y - 1][x] != WORLD_GRID_EMPTY &&
                         mapCodes[y - 1][x] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
@@ -230,16 +222,13 @@ int CDeskcppDoc::generateWorld(long seed)
                         mapCodes[y + 1][x] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
                     mapCodes[y][x] = WORLD_GRID_BLOCKADE_PATH;
-                    if (y > 0)
-                        mapCodes[y - 1][x] = WORLD_GRID_RESERVED;
-                    if (y < WORLD_GRID_LAST)
-                        mapCodes[y + 1][x] = WORLD_GRID_RESERVED;
+                    if (y > 0) mapCodes[y - 1][x] = WORLD_GRID_RESERVED;
+                    if (y < WORLD_GRID_LAST) mapCodes[y + 1][x] = WORLD_GRID_RESERVED;
                     countA++;
                     remainingCells--;
                     break;
                 case WORLD_GRID_BLOCKADE_EAST:
-                    if (dx != 1)
-                        break;
+                    if (dx != 1) break;
                     if (y != 0 && mapCodes[y - 1][x] != WORLD_GRID_EMPTY &&
                         mapCodes[y - 1][x] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
@@ -247,16 +236,13 @@ int CDeskcppDoc::generateWorld(long seed)
                         mapCodes[y + 1][x] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
                     mapCodes[y][x] = WORLD_GRID_BLOCKADE_PATH;
-                    if (y > 0)
-                        mapCodes[y - 1][x] = WORLD_GRID_RESERVED;
-                    if (y < WORLD_GRID_LAST)
-                        mapCodes[y + 1][x] = WORLD_GRID_RESERVED;
+                    if (y > 0) mapCodes[y - 1][x] = WORLD_GRID_RESERVED;
+                    if (y < WORLD_GRID_LAST) mapCodes[y + 1][x] = WORLD_GRID_RESERVED;
                     countA++;
                     remainingCells--;
                     break;
                 case WORLD_GRID_BLOCKADE_NORTH:
-                    if (dy != -1)
-                        break;
+                    if (dy != -1) break;
                     if (x != 0 && mapCodes[y][x - 1] != WORLD_GRID_EMPTY &&
                         mapCodes[y][x - 1] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
@@ -264,16 +250,13 @@ int CDeskcppDoc::generateWorld(long seed)
                         mapCodes[y][x + 1] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
                     mapCodes[y][x] = WORLD_GRID_BLOCKADE_PATH;
-                    if (x > 0)
-                        mapCodes[y][x - 1] = WORLD_GRID_RESERVED;
-                    if (x < WORLD_GRID_LAST)
-                        mapCodes[y][x + 1] = WORLD_GRID_RESERVED;
+                    if (x > 0) mapCodes[y][x - 1] = WORLD_GRID_RESERVED;
+                    if (x < WORLD_GRID_LAST) mapCodes[y][x + 1] = WORLD_GRID_RESERVED;
                     countA++;
                     remainingCells--;
                     break;
                 case WORLD_GRID_BLOCKADE_SOUTH:
-                    if (dy != 1)
-                        break;
+                    if (dy != 1) break;
                     // Original horizontal accesses use y bounds here, not x bounds.
                     if (y != 0 && mapCodes[y][x - 1] != WORLD_GRID_EMPTY &&
                         mapCodes[y][x - 1] <= WORLD_GRID_BLOCKADE_NORTH)
@@ -282,20 +265,16 @@ int CDeskcppDoc::generateWorld(long seed)
                         mapCodes[y][x + 1] <= WORLD_GRID_BLOCKADE_NORTH)
                         break;
                     mapCodes[y][x] = WORLD_GRID_BLOCKADE_PATH;
-                    if (x > 0)
-                        mapCodes[y][x - 1] = WORLD_GRID_RESERVED;
-                    if (x < WORLD_GRID_LAST)
-                        mapCodes[y][x + 1] = WORLD_GRID_RESERVED;
+                    if (x > 0) mapCodes[y][x - 1] = WORLD_GRID_RESERVED;
+                    if (x < WORLD_GRID_LAST) mapCodes[y][x + 1] = WORLD_GRID_RESERVED;
                     countA++;
                     remainingCells--;
                     break;
                 }
             }
         }
-        if (remainingCells <= 0)
-            ++placementFinished;
-        if (placementAttempts > 400)
-            ++placementFinished;
+        if (remainingCells <= 0) ++placementFinished;
+        if (placementAttempts > 400) ++placementFinished;
     } while (!placementFinished);
 
     this->placeEdgeRuns(extraCount, &mapCodes[0][0]);
@@ -303,8 +282,7 @@ int CDeskcppDoc::generateWorld(long seed)
     for (n = 0; n < zoneCount; n++)
         ((Zone *)this->zones[n])->entered = 0;
     selectionCount = this->adjustGrid(&mapCodes[0][0], &selectionOrder[0][0]);
-    if (this->questIds.GetSize() > 0)
-        this->questIds.RemoveAll();
+    if (this->questIds.GetSize() > 0) this->questIds.RemoveAll();
     this->questIds.SetSize(selectionCount + 1);
 
     if (this->questPick >= 0)
@@ -328,7 +306,8 @@ int CDeskcppDoc::generateWorld(long seed)
                 this->reqTileId = -1;
                 this->awardTile = -1;
                 if (mapCodes[i][j] == WORLD_GRID_GATEWAY_START && this->worldZones[i][j] == NULL) {
-                    pairedZoneIndex = generateZone(ZONE_TYPE_GATEWAY_START, -1, -1, this->cell(j, i));
+                    pairedZoneIndex =
+                        generateZone(ZONE_TYPE_GATEWAY_START, -1, -1, this->cell(j, i));
                     linkedZoneIndex = -1;
                     if (pairedZoneIndex >= 0) {
                         this->worldCells[i][j].zoneId = pairedZoneIndex;
@@ -351,7 +330,8 @@ int CDeskcppDoc::generateWorld(long seed)
                             column = 0;
                             row = 0;
                             for (k = 0; k < WORLD_GRID_SIZE; k++) {
-                                if (mapCodes[k][0] == WORLD_GRID_GATEWAY_END && this->worldZones[k][0] == NULL) {
+                                if (mapCodes[k][0] == WORLD_GRID_GATEWAY_END &&
+                                    this->worldZones[k][0] == NULL) {
                                     row = k;
                                     borderCellFound = 1;
                                     break;
@@ -359,7 +339,8 @@ int CDeskcppDoc::generateWorld(long seed)
                             }
                             if (!borderCellFound) {
                                 for (k = 0; k < WORLD_GRID_SIZE; k++) {
-                                    if (mapCodes[row][k] == WORLD_GRID_GATEWAY_END && this->worldZones[row][k] == NULL) {
+                                    if (mapCodes[row][k] == WORLD_GRID_GATEWAY_END &&
+                                        this->worldZones[row][k] == NULL) {
                                         column = k;
                                         borderCellFound++;
                                         break;
@@ -369,7 +350,8 @@ int CDeskcppDoc::generateWorld(long seed)
                             if (!borderCellFound) {
                                 column = WORLD_GRID_LAST;
                                 for (k = 0; k < WORLD_GRID_SIZE; k++) {
-                                    if (mapCodes[k][WORLD_GRID_LAST] == WORLD_GRID_GATEWAY_END && this->worldZones[k][WORLD_GRID_LAST] == NULL) {
+                                    if (mapCodes[k][WORLD_GRID_LAST] == WORLD_GRID_GATEWAY_END &&
+                                        this->worldZones[k][WORLD_GRID_LAST] == NULL) {
                                         row = k;
                                         borderCellFound++;
                                         break;
@@ -380,7 +362,8 @@ int CDeskcppDoc::generateWorld(long seed)
                                 row = WORLD_GRID_LAST;
                                 column = 0;
                                 for (k = 0; k < WORLD_GRID_SIZE; k++) {
-                                    if (mapCodes[row][k] == WORLD_GRID_GATEWAY_END && this->worldZones[row][k] == NULL) {
+                                    if (mapCodes[row][k] == WORLD_GRID_GATEWAY_END &&
+                                        this->worldZones[row][k] == NULL) {
                                         column = k;
                                         borderCellFound++;
                                         break;
@@ -389,7 +372,8 @@ int CDeskcppDoc::generateWorld(long seed)
                             }
                             if (borderCellFound) {
                                 if (!this->isZoneExcluded(linkedZoneIndex)) {
-                                    this->worldZones[row][column] = (Zone *)this->zones[linkedZoneIndex];
+                                    this->worldZones[row][column] =
+                                        (Zone *)this->zones[linkedZoneIndex];
                                     this->worldCells[row][column].zoneId = linkedZoneIndex;
                                     this->worldCells[row][column].type = ZONE_TYPE_GATEWAY_END;
                                     this->worldCells[row][column].requiredTileId = this->reqTileId;
@@ -427,16 +411,14 @@ int CDeskcppDoc::generateWorld(long seed)
                         break;
                     }
                 }
-                if (selectionCellFound)
-                    break;
+                if (selectionCellFound) break;
             }
             if (selectionCellFound) {
                 zoneIndex = -1;
                 k = 0;
                 n = ((Puzzle *)this->puzzles[puzzleIndex])->id;
                 for (; k <= 200; k++) {
-                    if (zoneIndex >= 0)
-                        break;
+                    if (zoneIndex >= 0) break;
                     if (y == selectionCount) {
                         zoneIndex = generateZone(ZONE_TYPE_GOAL, y - 1, n, this->cell(px, py));
                         if (zoneIndex >= 0) {
@@ -453,14 +435,16 @@ int CDeskcppDoc::generateWorld(long seed)
                             excludeZone(zoneIndex);
                         } else if (zoneIndex < 0) {
                             if (zoneType == ZONE_TYPE_USE) {
-                                zoneIndex = generateZone(ZONE_TYPE_TRADE, y - 1, n, this->cell(px, py));
+                                zoneIndex =
+                                    generateZone(ZONE_TYPE_TRADE, y - 1, n, this->cell(px, py));
                                 if (zoneIndex >= 0) {
                                     this->nRoomType = ZONE_TYPE_TRADE;
                                     this->questStep = y - 1;
                                     excludeZone(zoneIndex);
                                 }
                             } else {
-                                zoneIndex = generateZone(ZONE_TYPE_USE, y - 1, n, this->cell(px, py));
+                                zoneIndex =
+                                    generateZone(ZONE_TYPE_USE, y - 1, n, this->cell(px, py));
                                 if (zoneIndex >= 0) {
                                     this->nRoomType = ZONE_TYPE_USE;
                                     this->questStep = y - 1;
@@ -503,15 +487,14 @@ int CDeskcppDoc::generateWorld(long seed)
                 this->reqTileId = -1;
                 this->awardTile = -1;
                 handled = 0;
-                if (mapCodes[y][x] != WORLD_GRID_EMPTY && mapCodes[y][x] != WORLD_GRID_RESERVED
-                    && this->worldZones[y][x] == NULL) {
+                if (mapCodes[y][x] != WORLD_GRID_EMPTY && mapCodes[y][x] != WORLD_GRID_RESERVED &&
+                    this->worldZones[y][x] == NULL) {
                     value = mapCodes[y][x];
                     zoneIndex = -1;
                     switch (value) {
                     case WORLD_GRID_START:
                         zoneIndex = generateZone(ZONE_TYPE_TOWN, -1, -1, this->cell(x, y));
-                        if (zoneIndex >= 0)
-                            this->worldCells[y][x].type = ZONE_TYPE_TOWN;
+                        if (zoneIndex >= 0) this->worldCells[y][x].type = ZONE_TYPE_TOWN;
                         ++handled;
                         break;
                     case WORLD_GRID_BLOCKADE_WEST:
@@ -531,7 +514,8 @@ int CDeskcppDoc::generateWorld(long seed)
                         ++handled;
                         break;
                     case WORLD_GRID_BLOCKADE_NORTH:
-                        zoneIndex = generateZone(ZONE_TYPE_BLOCKADE_NORTH, -1, -1, this->cell(x, y));
+                        zoneIndex =
+                            generateZone(ZONE_TYPE_BLOCKADE_NORTH, -1, -1, this->cell(x, y));
                         if (zoneIndex >= 0) {
                             this->worldCells[y][x].type = ZONE_TYPE_BLOCKADE_NORTH;
                             this->worldCells[y][x].requiredTileId = this->reqTileId;
@@ -539,7 +523,8 @@ int CDeskcppDoc::generateWorld(long seed)
                         ++handled;
                         break;
                     case WORLD_GRID_BLOCKADE_SOUTH:
-                        zoneIndex = generateZone(ZONE_TYPE_BLOCKADE_SOUTH, -1, -1, this->cell(x, y));
+                        zoneIndex =
+                            generateZone(ZONE_TYPE_BLOCKADE_SOUTH, -1, -1, this->cell(x, y));
                         if (zoneIndex >= 0) {
                             this->worldCells[y][x].type = ZONE_TYPE_BLOCKADE_SOUTH;
                             this->worldCells[y][x].requiredTileId = this->reqTileId;
@@ -551,10 +536,9 @@ int CDeskcppDoc::generateWorld(long seed)
                         this->worldZones[y][x] = (Zone *)this->zones[zoneIndex];
                         this->worldCells[y][x].zoneId = zoneIndex;
                         this->worldCells[y][x].rewardTileId = -1;
-                        if (this->worldCells[y][x].type != ZONE_TYPE_TOWN)
-                            excludeZone(zoneIndex);
+                        if (this->worldCells[y][x].type != ZONE_TYPE_TOWN) excludeZone(zoneIndex);
                     } else if (value != WORLD_GRID_NORMAL && value != WORLD_GRID_GATEWAY_PATH &&
-                        value != WORLD_GRID_BLOCKADE_PATH && handled) {
+                               value != WORLD_GRID_BLOCKADE_PATH && handled) {
                         zoneIndex = generateZone(ZONE_TYPE_EMPTY, -1, -1, this->cell(x, y));
                         if (zoneIndex >= 0) {
                             this->worldZones[y][x] = (Zone *)this->zones[zoneIndex];
@@ -579,14 +563,11 @@ int CDeskcppDoc::generateWorld(long seed)
             for (x = 0; x < WORLD_GRID_SIZE; x++) {
                 zoneId = this->worldCells[y][x].zoneId;
                 selectionIndex = this->worldCells[y][x].questStep;
-                if (selectionIndex >= 0)
-                    value = selectionIndex;
-                if (zoneId >= 0)
-                    this->refreshObjectTiles(zoneId);
+                if (selectionIndex >= 0) value = selectionIndex;
+                if (zoneId >= 0) this->refreshObjectTiles(zoneId);
             }
         }
-        if (oldExcludedCount > 0)
-            this->excludedZones.RemoveAt(0, oldExcludedCount);
+        if (oldExcludedCount > 0) this->excludedZones.RemoveAt(0, oldExcludedCount);
         filterExcludedZones();
         finishWorldA();
         writeGoalHistory();
@@ -639,8 +620,7 @@ int CDeskcppDoc::containsId(int id)
 
 // Pick a normal/blockade-path cell, preferring no neighboring quest sites.
 // Other adjacent cells rank next, followed by deeper normal cells.
-int CDeskcppDoc::findGridCell(int maxDepth, int *grid,
-    int *outColumn, int *outRow)
+int CDeskcppDoc::findGridCell(int maxDepth, int *grid, int *outColumn, int *outRow)
 {
     CObArray isolated;
     CObArray adjacent;
@@ -669,13 +649,17 @@ int CDeskcppDoc::findGridCell(int maxDepth, int *grid,
                 mapCode = grid[row * WORLD_GRID_SIZE + column];
                 if (mapCode == WORLD_GRID_NORMAL || mapCode == WORLD_GRID_BLOCKADE_PATH) {
                     point = new CPoint(column, row);
-                    if (column < 1 || grid[row * WORLD_GRID_SIZE + column - 1] != WORLD_GRID_QUEST_SITE)
+                    if (column < 1 ||
+                        grid[row * WORLD_GRID_SIZE + column - 1] != WORLD_GRID_QUEST_SITE)
                         left = 1;
-                    if (column > 8 || grid[row * WORLD_GRID_SIZE + column + 1] != WORLD_GRID_QUEST_SITE)
+                    if (column > 8 ||
+                        grid[row * WORLD_GRID_SIZE + column + 1] != WORLD_GRID_QUEST_SITE)
                         right = 1;
-                    if (row < 1 || grid[(row - 1) * WORLD_GRID_SIZE + column] != WORLD_GRID_QUEST_SITE)
+                    if (row < 1 ||
+                        grid[(row - 1) * WORLD_GRID_SIZE + column] != WORLD_GRID_QUEST_SITE)
                         up = 1;
-                    if (row > 8 || grid[(row + 1) * WORLD_GRID_SIZE + column] != WORLD_GRID_QUEST_SITE)
+                    if (row > 8 ||
+                        grid[(row + 1) * WORLD_GRID_SIZE + column] != WORLD_GRID_QUEST_SITE)
                         down = 1;
                     if (left && right && up && down)
                         isolated.Add((CObject *)point);
@@ -759,21 +743,11 @@ int CDeskcppDoc::planGridZones(int *grid)
     // Guarantee an early weapon: Luger twice as likely as each other choice.
     switch (rand() % 5) {
     case 0:
-    case 1:
-        weaponTileId = TILE_ID_LUGER;
-        break;
-    case 2:
-        weaponTileId = TILE_ID_BOW;
-        break;
-    case 3:
-        weaponTileId = TILE_ID_SPEAR;
-        break;
-    case 4:
-        weaponTileId = TILE_ID_MACHETE;
-        break;
-    default:
-        weaponTileId = TILE_ID_LUGER;
-        break;
+    case 1: weaponTileId = TILE_ID_LUGER; break;
+    case 2: weaponTileId = TILE_ID_BOW; break;
+    case 3: weaponTileId = TILE_ID_SPEAR; break;
+    case 4: weaponTileId = TILE_ID_MACHETE; break;
+    default: weaponTileId = TILE_ID_LUGER; break;
     }
     insertQueuedId(weaponTileId, 2);
     insertQueuedId(TILE_ID_MAP, 1);
@@ -784,11 +758,9 @@ int CDeskcppDoc::planGridZones(int *grid)
         placementDepth = queued->maxRingDepth;
         found = findGridCell(placementDepth, grid, &x, &y);
         itemId = queued->tileId;
-        if (found != 1)
-            return 0;
+        if (found != 1) return 0;
         zoneIndex = generateZone(ZONE_TYPE_FIND, -1, itemId, placementDepth);
-        if (zoneIndex < 0)
-            return 0;
+        if (zoneIndex < 0) return 0;
         this->worldCells[y][x].type = ZONE_TYPE_FIND;
         this->worldCells[y][x].rewardTileId = this->awardTile;
         this->worldZones[y][x] = (Zone *)this->zones[zoneIndex];
@@ -814,15 +786,13 @@ int CDeskcppDoc::planGridZones(int *grid)
             else
                 this->bareRoom = 1;
             fillerZoneIndex = generateZone(ZONE_TYPE_EMPTY, -1, -1, placementDepth);
-            if (fillerZoneIndex < 0)
-                continue;
+            if (fillerZoneIndex < 0) continue;
             zone = (Zone *)this->zones[fillerZoneIndex];
             if (this->bareRoom == 0) {
                 hasType13 = 0;
                 objectCount = zone->objects.GetSize();
                 for (j = 0; j < objectCount; j++) {
-                    if (((ZoneHotspot *)zone->objects[j])->type == ZOBJ_MAP_TRAVEL)
-                        hasType13 = 1;
+                    if (((ZoneHotspot *)zone->objects[j])->type == ZOBJ_MAP_TRAVEL) hasType13 = 1;
                 }
                 if (hasType13) {
                     type13Count++;
@@ -843,8 +813,8 @@ int CDeskcppDoc::planGridZones(int *grid)
 
     if (type13Count == 1) {
         this->bareRoom = 1;
-        replacementZoneIndex = generateZone(ZONE_TYPE_EMPTY, -1, -1,
-            this->cell(candidateX, candidateY));
+        replacementZoneIndex =
+            generateZone(ZONE_TYPE_EMPTY, -1, -1, this->cell(candidateX, candidateY));
         if (replacementZoneIndex >= 0) {
             x = candidateX;
             y = candidateY;
@@ -864,26 +834,16 @@ int CDeskcppDoc::planGridZones(int *grid)
 
 // Square-ring depth: 1 in the central 2x2 square, through 5 at the outer edge.
 int __near cells[WORLD_GRID_SIZE][WORLD_GRID_SIZE] = {
-    { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 },
-    { 5, 4, 4, 4, 4, 4, 4, 4, 4, 5 },
-    { 5, 4, 3, 3, 3, 3, 3, 3, 4, 5 },
-    { 5, 4, 3, 2, 2, 2, 2, 3, 4, 5 },
-    { 5, 4, 3, 2, 1, 1, 2, 3, 4, 5 },
-    { 5, 4, 3, 2, 1, 1, 2, 3, 4, 5 },
-    { 5, 4, 3, 2, 2, 2, 2, 3, 4, 5 },
-    { 5, 4, 3, 3, 3, 3, 3, 3, 4, 5 },
-    { 5, 4, 4, 4, 4, 4, 4, 4, 4, 5 },
-    { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 }
-};
+    {5, 5, 5, 5, 5, 5, 5, 5, 5, 5}, {5, 4, 4, 4, 4, 4, 4, 4, 4, 5}, {5, 4, 3, 3, 3, 3, 3, 3, 4, 5},
+    {5, 4, 3, 2, 2, 2, 2, 3, 4, 5}, {5, 4, 3, 2, 1, 1, 2, 3, 4, 5}, {5, 4, 3, 2, 1, 1, 2, 3, 4, 5},
+    {5, 4, 3, 2, 2, 2, 2, 3, 4, 5}, {5, 4, 3, 3, 3, 3, 3, 3, 4, 5}, {5, 4, 4, 4, 4, 4, 4, 4, 4, 5},
+    {5, 5, 5, 5, 5, 5, 5, 5, 5, 5}};
 
 class CDeskcppDoc;
 
 // The current document, set by its constructor.
-CDeskcppDoc* __near g_pDoc = 0;
+CDeskcppDoc *__near g_pDoc = 0;
 
 #include "WORLD.H"
 
-int CDeskcppDoc::cell(int column, int row)
-{
-    return ::cells[row][column];
-}
+int CDeskcppDoc::cell(int column, int row) { return ::cells[row][column]; }

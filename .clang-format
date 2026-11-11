@@ -1,0 +1,21 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+BreakBeforeBraces: Linux
+ColumnLimit: 100
+PointerAlignment: Right
+# Legacy MFC/game headers and included implementation fragments depend on order.
+SortIncludes: Never
+IncludeBlocks: Preserve
+BreakStringLiterals: false
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortCaseLabelsOnASingleLine: true
+MacroBlockBegin: '^BEGIN_MESSAGE_MAP$'
+MacroBlockEnd: '^END_MESSAGE_MAP$'
+StatementMacros:
+  - DECLARE_DYNAMIC
+  - DECLARE_DYNCREATE
+  - DECLARE_MESSAGE_MAP
+  - IMPLEMENT_DYNAMIC
+  - IMPLEMENT_DYNCREATE

@@ -11,7 +11,8 @@ class ConversationController
     ConversationController(CDeskcppView *view);
     ~ConversationController();
     friend class CDeskcppView;
-public:
+
+  public:
     // Low scalar semantics/names remain inferred from initialization and Indy.
     int m_nLegacy;
     BOOL m_bActive;
@@ -37,7 +38,7 @@ public:
     CDeskcppView *m_pView;
     HANDLE m_hWaveMix;
 
-public:
+  public:
     BOOL RunModal();
     void LayoutControls();
     void drawBubble(int x, int y, int unused);

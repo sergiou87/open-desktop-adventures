@@ -24,25 +24,21 @@ void CDeskcppDoc::OnFileSave()
     long savedElapsed;
     filter.LoadString(IDS_SAVE_WORLD_FILTER);
 
-    if (mode == GAME_MODE_SCRIPT || mode == GAME_MODE_SCREEN ||
-        mode == GAME_MODE_ZONE_TRANSITION || mode == GAME_MODE_WORLD_START ||
-        result != 0)
+    if (mode == GAME_MODE_SCRIPT || mode == GAME_MODE_SCREEN || mode == GAME_MODE_ZONE_TRANSITION ||
+        mode == GAME_MODE_WORLD_START || result != 0)
         return;
-    if (status > 99 && band >= 3)
-        return;
+    if (status > 99 && band >= 3) return;
 
     POSITION pos = GetFirstViewPosition();
     CView *pView = NULL;
-    if (pos != NULL)
-        pView = GetNextView(pos);
+    if (pos != NULL) pView = GetNextView(pos);
     int savedMode = mode;
     mode = GAME_MODE_SUSPENDED;
 
     CFileDialog *fileDlg = new CFileDialog(FALSE, "WLD", "SAVEGAME.WLD",
-        OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, filter, NULL);
+                                           OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, filter, NULL);
     // Original allocation failure leaves the document paused in mode zero.
-    if (fileDlg == NULL)
-        return;
+    if (fileDlg == NULL) return;
     fileDlg->m_ofn.Flags &= ~OFN_SHOWHELP;
 
     if (fileDlg->DoModal() == IDOK) {
@@ -113,8 +109,7 @@ void CDeskcppDoc::OnFileSave()
                 if (cell->zoneId >= 0) {
                     file->Write(&index, sizeof(index));
                     file->Write(&mapColumn, sizeof(mapColumn));
-                    this->writeLinkedZones(file,
-                        cell->zoneId, cell->visited);
+                    this->writeLinkedZones(file, cell->zoneId, cell->visited);
                 }
             }
         }
@@ -183,15 +178,14 @@ void CDeskcppDoc::OnLoadGame()
         result = AfxMessageBox(IDS_MSG_CONFIRM_LOAD_WORLD, MB_YESNO, 0);
     else
         result = IDYES;
-    if (result != IDYES)
-        return;
+    if (result != IDYES) return;
 
     CString filter;
     filter.LoadString(IDS_LOAD_WORLD_FILTER);
-    CFileDialog *fileDlg = new CFileDialog(TRUE, "WLD", "*.WLD",
-        OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_FILEMUSTEXIST, filter, NULL);
-    if (fileDlg == NULL)
-        return;
+    CFileDialog *fileDlg =
+        new CFileDialog(TRUE, "WLD", "*.WLD",
+                        OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_FILEMUSTEXIST, filter, NULL);
+    if (fileDlg == NULL) return;
     fileDlg->m_ofn.Flags &= ~OFN_SHOWHELP;
 
     // Retain the original defensive branch despite result's unsigned type.
@@ -206,11 +200,9 @@ void CDeskcppDoc::OnLoadGame()
         }
         POSITION pos = GetFirstViewPosition();
         CDeskcppView *view = NULL;
-        if (pos != NULL)
-            view = (CDeskcppView *)GetNextView(pos);
+        if (pos != NULL) view = (CDeskcppView *)GetNextView(pos);
         savedMode = this->mode;
-        if (savedMode == GAME_MODE_SCRIPT)
-            return;
+        if (savedMode == GAME_MODE_SCRIPT) return;
         this->mode = GAME_MODE_SUSPENDED;
         view->m_bBusy = 1;
 
@@ -337,10 +329,7 @@ void CDeskcppDoc::OnLoadGame()
             file->Read(&tileId, sizeof(tileId));
             Tile *tile = (Tile *)this->resources[tileId];
             InventoryEntry *item;
-            TRY
-            {
-                item = new InventoryEntry;
-            }
+            TRY { item = new InventoryEntry; }
             CATCH_ALL(ex)
             {
                 THROW_LAST();
@@ -391,7 +380,8 @@ void CDeskcppDoc::OnLoadGame()
 
         for (i = 0; i < WORLD_GRID_SIZE; i++) {
             for (mapColumn = 0; mapColumn < WORLD_GRID_SIZE; mapColumn++) {
-                if (this->worldCells[i][mapColumn].zoneId >= 0 && this->worldCells[i][mapColumn].visited == 0)
+                if (this->worldCells[i][mapColumn].zoneId >= 0 &&
+                    this->worldCells[i][mapColumn].visited == 0)
                     this->refreshObjectTiles(this->worldCells[i][mapColumn].zoneId);
             }
         }
@@ -405,7 +395,6 @@ void CDeskcppDoc::OnLoadGame()
         return;
     } else {
         delete fileDlg;
-        if (result != IDYES)
-            TRACE0("OnLoadGame: unexpected confirmation result\n");
+        if (result != IDYES) TRACE0("OnLoadGame: unexpected confirmation result\n");
     }
 }

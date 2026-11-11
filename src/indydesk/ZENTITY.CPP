@@ -41,9 +41,7 @@ ZoneEntity::ZoneEntity()
     animIdx = 0;
 }
 
-ZoneEntity::~ZoneEntity()
-{
-}
+ZoneEntity::~ZoneEntity() {}
 
 Tile::Tile()
 {
@@ -54,9 +52,7 @@ Tile::Tile()
 #endif
 }
 
-Tile::~Tile()
-{
-}
+Tile::~Tile() {}
 
 ZoneHotspot::ZoneHotspot()
 {
@@ -67,7 +63,7 @@ ZoneHotspot::ZoneHotspot()
 }
 
 // Type, x/y/enabled words, then a type-dependent extra word.
-void ZoneHotspot::readTypedRecord(CFile* file)
+void ZoneHotspot::readTypedRecord(CFile *file)
 {
     int recordExtra;
     int recordWords[3];
@@ -109,9 +105,7 @@ void ZoneHotspot::readTypedRecord(CFile* file)
     }
 }
 
-ZoneHotspot::~ZoneHotspot()
-{
-}
+ZoneHotspot::~ZoneHotspot() {}
 
 #include "ZONETYPE.H"
 
@@ -135,15 +129,13 @@ Zone::Zone(int zoneWidth, int zoneHeight)
 }
 
 // Return the first enabled object at this tile, not every coincident object.
-ZoneHotspot* Zone::findEnabledHotspot(int x, int y)
+ZoneHotspot *Zone::findEnabledHotspot(int x, int y)
 {
-    ZoneHotspot* result = 0;
+    ZoneHotspot *result = 0;
     int count = this->objects.GetSize();
-    for (int objectIndex = 0; objectIndex < count; ++objectIndex)
-    {
-        ZoneHotspot* object = (ZoneHotspot *) this->objects[objectIndex];
-        if (object->x == x && object->y == y && object->enabled == 1)
-        {
+    for (int objectIndex = 0; objectIndex < count; ++objectIndex) {
+        ZoneHotspot *object = (ZoneHotspot *)this->objects[objectIndex];
+        if (object->x == x && object->y == y && object->enabled == 1) {
             result = object;
             break;
         }
@@ -175,8 +167,7 @@ int Zone::classify(int x, int y)
 
 int Zone::cell(int x, int y, int layer)
 {
-    if (x < 0 || y < 0 || x >= width || y >= height ||
-        layer < 0 || layer > ZoneTileLayers - 1)
+    if (x < 0 || y < 0 || x >= width || y >= height || layer < 0 || layer > ZoneTileLayers - 1)
         return -1;
 
     return tiles[y][x][layer];
@@ -184,8 +175,7 @@ int Zone::cell(int x, int y, int layer)
 
 void Zone::setCell(int x, int y, int layer, int value)
 {
-    if (x < 0 || y < 0 || x >= width || y >= height ||
-        layer < 0 || layer > ZoneTileLayers - 1)
+    if (x < 0 || y < 0 || x >= width || y >= height || layer < 0 || layer > ZoneTileLayers - 1)
         return;
 
     tiles[y][x][layer] = value;
@@ -219,56 +209,43 @@ void Zone::enableLoadedHotspots()
 {
     int count = this->objects.GetSize();
     for (int objectIndex = 0; objectIndex < count; ++objectIndex) {
-        ZoneHotspot* object = (ZoneHotspot *)this->objects[objectIndex];
+        ZoneHotspot *object = (ZoneHotspot *)this->objects[objectIndex];
         switch (object->type) {
         case ZOBJ_ITEM:
         case ZOBJ_NPC:
         case ZOBJ_WEAPON:
         case ZOBJ_DOOR_IN:
-        case ZOBJ_DOOR_OUT:
-            object->enabled = 1;
-            break;
+        case ZOBJ_DOOR_OUT: object->enabled = 1; break;
         }
     }
 }
 
 // Accumulate damage; at the threshold, conditionally clear the old tile and invalidate id.
-int Zone::damageEntity(int x, int y,
-    CObArray* animations, int damage, CDeskcppDoc* state,
-    CDeskcppView* view)
+int Zone::damageEntity(int x, int y, CObArray *animations, int damage, CDeskcppDoc *state,
+                       CDeskcppView *view)
 {
-    int entityCount =
-        this->entities.GetSize();
+    int entityCount = this->entities.GetSize();
     int animationCount = animations->GetSize();
 
     for (int entityIndex = 0; entityIndex < entityCount; ++entityIndex) {
-        ZoneEntity* entity =
-            (ZoneEntity*)this->entities.GetAt(entityIndex);
+        ZoneEntity *entity = (ZoneEntity *)this->entities.GetAt(entityIndex);
         int animationId;
-        if (entity != 0 && entity->active != 0 &&
-            entity->x == x && entity->y == y &&
+        if (entity != 0 && entity->active != 0 && entity->x == x && entity->y == y &&
             (animationId = entity->id) < animationCount && animationId >= 0) {
-            ActorAnimation* animation =
-                (ActorAnimation*)animations->GetAt(animationId);
+            ActorAnimation *animation = (ActorAnimation *)animations->GetAt(animationId);
             entity->damage += damage;
             if (entity->damage >= animation->nHealth) {
                 view->playSound(SOUND_ID_ENTITY_HIT);
 
-                animation = (ActorAnimation*)
-                    state->animations.GetAt(entity->id);
+                animation = (ActorAnimation *)state->animations.GetAt(entity->id);
                 if (animation->nEffect >= 0) {
-                    ActorAnimation* chainedAnimation =
-                        (ActorAnimation*)
-                            state->animations.GetAt(animation->nEffect);
-                    int resourceIndex = state->findTile(
-                        chainedAnimation->selectFrame(0,
-                            entity->shot_dx, entity->shot_dy, 0,
-                            &state->resources));
+                    ActorAnimation *chainedAnimation =
+                        (ActorAnimation *)state->animations.GetAt(animation->nEffect);
+                    int resourceIndex = state->findTile(chainedAnimation->selectFrame(
+                        0, entity->shot_dx, entity->shot_dy, 0, &state->resources));
 
-                    if (this->cell(
-                            entity->secondaryX, entity->secondaryY, 1) == resourceIndex) {
-                        this->setCell(
-                            entity->secondaryX, entity->secondaryY, 1, -1);
+                    if (this->cell(entity->secondaryX, entity->secondaryY, 1) == resourceIndex) {
+                        this->setCell(entity->secondaryX, entity->secondaryY, 1, -1);
                         view->redrawCell(entity->secondaryX, entity->secondaryY);
                     }
                 }
@@ -286,7 +263,7 @@ int Zone::damageEntity(int x, int y,
 #pragma intrinsic(strcmp)
 
 // Optional IZON chunk; a different tag rewinds the complete eight-byte header.
-void RoomTileReader::read(CFile* file)
+void RoomTileReader::read(CFile *file)
 {
     char tag[5];
     unsigned long chunkSize;
@@ -306,12 +283,13 @@ void RoomTileReader::read(CFile* file)
     file->Read(&((Zone *)this)->type, sizeof(((Zone *)this)->type));
 
     for (row = 0; row < ((Zone *)this)->width; ++row)
-        file->Read(((Zone *)this)->tiles[row], ((Zone *)this)->height * ZoneTileLayers * sizeof(int));
+        file->Read(((Zone *)this)->tiles[row],
+                   ((Zone *)this)->height * ZoneTileLayers * sizeof(int));
 }
 
 // Save format: objects/state always present; full state adds tiles, entities and actions.
 // Each entity contributes sixteen separate signed words, not its CObject prefix.
-void Zone::readZone(CFile* file, int includeFullState)
+void Zone::readZone(CFile *file, int includeFullState)
 {
     int index;
     int count;
@@ -329,7 +307,7 @@ void Zone::readZone(CFile* file, int includeFullState)
     file->Read(&this->entered, sizeof(this->entered));
     file->Read(&count, sizeof(count));
     for (index = 0; index < count; ++index) {
-        ZoneHotspot* object = (ZoneHotspot*)this->objects[index];
+        ZoneHotspot *object = (ZoneHotspot *)this->objects[index];
         file->Read(&object->enabled, sizeof(object->enabled));
         file->Read(&object->param, sizeof(object->param));
     }
@@ -337,7 +315,7 @@ void Zone::readZone(CFile* file, int includeFullState)
     if (includeFullState) {
         file->Read(&count, sizeof(count));
         for (index = 0; index < count; ++index) {
-            ZoneEntity* entity = (ZoneEntity*)this->entities[index];
+            ZoneEntity *entity = (ZoneEntity *)this->entities[index];
             file->Read(&entity->id, sizeof(entity->id));
             file->Read(&entity->x, sizeof(entity->x));
             file->Read(&entity->y, sizeof(entity->y));
@@ -358,12 +336,12 @@ void Zone::readZone(CFile* file, int includeFullState)
 
         file->Read(&count, sizeof(count));
         for (index = 0; index < count; ++index)
-            file->Read(&((ZoneAction*)this->actions[index])->state,
-                sizeof(((ZoneAction*)this->actions[index])->state));
+            file->Read(&((ZoneAction *)this->actions[index])->state,
+                       sizeof(((ZoneAction *)this->actions[index])->state));
     }
 }
 
-void Zone::writeZone(CFile* file, int includeFullState)
+void Zone::writeZone(CFile *file, int includeFullState)
 {
     int index;
     int count;
@@ -383,7 +361,7 @@ void Zone::writeZone(CFile* file, int includeFullState)
     count = this->objects.GetSize();
     file->Write(&count, sizeof(count));
     for (index = 0; index < count; ++index) {
-        ZoneHotspot* object = (ZoneHotspot*)this->objects[index];
+        ZoneHotspot *object = (ZoneHotspot *)this->objects[index];
         file->Write(&object->enabled, sizeof(object->enabled));
         file->Write(&object->param, sizeof(object->param));
     }
@@ -392,7 +370,7 @@ void Zone::writeZone(CFile* file, int includeFullState)
         count = this->entities.GetSize();
         file->Write(&count, sizeof(count));
         for (index = 0; index < count; ++index) {
-            ZoneEntity* entity = (ZoneEntity*)this->entities[index];
+            ZoneEntity *entity = (ZoneEntity *)this->entities[index];
             file->Write(&entity->id, sizeof(entity->id));
             file->Write(&entity->x, sizeof(entity->x));
             file->Write(&entity->y, sizeof(entity->y));
@@ -414,21 +392,21 @@ void Zone::writeZone(CFile* file, int includeFullState)
         count = this->actions.GetSize();
         file->Write(&count, sizeof(count));
         for (index = 0; index < count; ++index) {
-            file->Write(&((ZoneAction*)this->actions[index])->state,
-                sizeof(((ZoneAction*)this->actions[index])->state));
+            file->Write(&((ZoneAction *)this->actions[index])->state,
+                        sizeof(((ZoneAction *)this->actions[index])->state));
         }
     }
 }
 
 // ZAUX: one discarded word, counted id/x/y triples, then counted required-tile IDs.
-void Zone::readEntitiesAndItems(CFile* file)
+void Zone::readEntitiesAndItems(CFile *file)
 {
     int count;
     int entityIndex;
     int entityCount;
     int idIndex;
     int idCount;
-    ZoneEntity* entity;
+    ZoneEntity *entity;
 
     file->Read(&count, sizeof(count));
     file->Read(&count, sizeof(count));
@@ -455,7 +433,7 @@ void Zone::readEntitiesAndItems(CFile* file)
 }
 
 // Append the counted signed-word IDs from ZAX2.
-void Zone::readRewardItems(CFile* file)
+void Zone::readRewardItems(CFile *file)
 {
     int count;
     int idIndex;
@@ -473,7 +451,7 @@ void Zone::readRewardItems(CFile* file)
 }
 
 // Append the counted signed-word IDs from ZAX3.
-void Zone::readTriggerItems(CFile* file)
+void Zone::readTriggerItems(CFile *file)
 {
     int count;
     int idIndex;
@@ -493,12 +471,11 @@ void Zone::readTriggerItems(CFile* file)
 enum { TileBlocksMovement = TILE_FLAG_OBJECT };
 
 // Original helper has no bounds check and uses [x][y], unlike cell().
-int Zone::isTileOpen(int x, int y, CObArray* tileList)
+int Zone::isTileOpen(int x, int y, CObArray *tileList)
 {
     int tileId = tiles[x][y][1];
-    if (tileId < 0)
-        return 1;
-    return !(((Tile*)tileList->GetAt(tileId))->flags & TileBlocksMovement);
+    if (tileId < 0) return 1;
+    return !(((Tile *)tileList->GetAt(tileId))->flags & TileBlocksMovement);
 }
 
 enum {
@@ -513,8 +490,8 @@ enum {
 
 // Try a one-tile step, using the tick low bit to choose the first side to try.
 // The result tells the caller how to adjust dx/dy, not the final coordinates.
-int FAR PASCAL findZoneDetour(int x, int y, int dx, int dy,
-    CObArray* resources, int allowOccupiedDetour, Zone* zone)
+int FAR PASCAL findZoneDetour(int x, int y, int dx, int dy, CObArray *resources,
+                              int allowOccupiedDetour, Zone *zone)
 {
     int sideBias;
     int foundDetour = 0;
@@ -522,8 +499,7 @@ int FAR PASCAL findZoneDetour(int x, int y, int dx, int dy,
     int nextY = dy + y;
     int intendedX, intendedY, candidate;
 
-    if (nextX >= 0 && nextY >= 0 &&
-        nextX < zone->width && nextY < zone->height) {
+    if (nextX >= 0 && nextY >= 0 && nextX < zone->width && nextY < zone->height) {
         sideBias = (GetTickCount() & 1) ? -1 : 1;
         intendedX = nextX;
         intendedY = nextY;
@@ -580,16 +556,11 @@ int FAR PASCAL findZoneDetour(int x, int y, int dx, int dy,
                 }
             }
 
-            if (!foundDetour)
-                return DetourBlocked;
-            if (intendedY > nextY)
-                return DetourAdjustUp;
-            if (intendedY < nextY)
-                return DetourAdjustDown;
-            if (intendedX > nextX)
-                return DetourAdjustLeft;
-            if (intendedX < nextX)
-                return DetourAdjustRight;
+            if (!foundDetour) return DetourBlocked;
+            if (intendedY > nextY) return DetourAdjustUp;
+            if (intendedY < nextY) return DetourAdjustDown;
+            if (intendedX > nextX) return DetourAdjustLeft;
+            if (intendedX < nextX) return DetourAdjustRight;
             return DetourBlocked;
         }
         return DetourStraight;
@@ -599,47 +570,36 @@ int FAR PASCAL findZoneDetour(int x, int y, int dx, int dy,
 
 // Evaluate conditions in order and combine matching actions' command results.
 // Pickup leaves the new mode in place instead of restoring the caller's mode.
-int Zone::evaluateActions(int event, int x, int y,
-    int dx, int dy, int unused, CDC* dc,
-    CDeskcppDoc* state, CDeskcppView* view)
+int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, CDC *dc,
+                          CDeskcppDoc *state, CDeskcppView *view)
 {
     int resultFlags = 0;
     int actionCount = this->actions.GetSize();
-    if (actionCount == 0)
-        return 0;
+    if (actionCount == 0) return 0;
 
     int savedMode = state->mode;
     state->mode = GAME_MODE_SCRIPT;
 
     for (int actionIndex = 0; actionIndex < actionCount; ++actionIndex) {
-        if (view->m_hWaveMix != 0)
-            WaveMixPump();
-        if (state != 0 && state->endState != 0)
-            break;
+        if (view->m_hWaveMix != 0) WaveMixPump();
+        if (state != 0 && state->endState != 0) break;
 
-        ZoneAction* action =
-            (ZoneAction*)
-                this->actions[actionIndex];
-        if (action->state == 1)
-            continue;
+        ZoneAction *action = (ZoneAction *)this->actions[actionIndex];
+        if (action->state == 1) continue;
 
         int matches = 1;
         int conditionCount = action->conditions.GetSize();
-        for (int conditionIndex = 0; conditionIndex < conditionCount;
-             ++conditionIndex) {
-            if (!matches)
-                break;
+        for (int conditionIndex = 0; conditionIndex < conditionCount; ++conditionIndex) {
+            if (!matches) break;
             ActionCondition *condition =
-                (ActionCondition *)
-                    action->conditions.GetAt(conditionIndex);
+                (ActionCondition *)action->conditions.GetAt(conditionIndex);
 
             switch (condition->opcode) {
             case ZCOND_CLICK_TILE:
-                if (event == 2 || event == 3 || event == 4 ||
-                    view->steer == 0)
+                if (event == 2 || event == 3 || event == 4 || view->steer == 0)
                     matches = 0;
                 else if (state->clickX != condition->operands[0] ||
-                    state->clickY != condition->operands[1])
+                         state->clickY != condition->operands[1])
                     matches = 0;
                 else if (this->tiles[y][x][condition->operands[2]] != condition->operands[3])
                     matches = 0;
@@ -649,223 +609,157 @@ int Zone::evaluateActions(int event, int x, int y,
                 if (event != 1)
                     matches = 0;
                 else if (condition->operands[0] != x || condition->operands[1] != y ||
-                    this->tiles[y][x][0] != condition->operands[2])
+                         this->tiles[y][x][0] != condition->operands[2])
                     matches = 0;
                 break;
 
             case ZCOND_BUMP_TILE:
                 if (event != 2)
                     matches = 0;
-                else if (condition->operands[0] - dx != x ||
-                    condition->operands[1] - dy != y ||
-                    this->tiles[y + dy][x + dx][1] != condition->operands[2])
+                else if (condition->operands[0] - dx != x || condition->operands[1] - dy != y ||
+                         this->tiles[y + dy][x + dx][1] != condition->operands[2])
                     matches = 0;
                 break;
 
-            case ZCOND_USE_ITEM:
-                {
-                    if (event != 3 || condition->operands[0] != x ||
-                        condition->operands[1] != y ||
-                        this->tiles[y][x]
-                            [condition->operands[2]] !=
-                            condition->operands[3]) {
-                        matches = 0;
-                        break;
-                    }
-
-                    int resourceIndex;
-                    if (condition->operands[4] == -1)
-                        resourceIndex = ((MapCell *)
-                            &state->worldCells
-                                [state->row]
-                                [state->column])
-                            ->requiredTileId;
-                    else
-                        resourceIndex = condition->operands[4];
-
-                    if (resourceIndex >= 0 &&
-                        state->resources[resourceIndex] !=
-                            state->selectedResource)
-                        matches = 0;
+            case ZCOND_USE_ITEM: {
+                if (event != 3 || condition->operands[0] != x || condition->operands[1] != y ||
+                    this->tiles[y][x][condition->operands[2]] != condition->operands[3]) {
+                    matches = 0;
+                    break;
                 }
-                break;
 
-            case ZCOND_FIRST_ENTER:
-                {
-                    if (event != 4 ||
-                        this->entered != 0 || state == 0) {
-                        matches = 0;
-                        break;
-                    }
+                int resourceIndex;
+                if (condition->operands[4] == -1)
+                    resourceIndex =
+                        ((MapCell *)&state->worldCells[state->row][state->column])->requiredTileId;
+                else
+                    resourceIndex = condition->operands[4];
 
-                    int column, row;
-                    if (state->findZoneCell(
-                            state->findZone(this),
-                            &column, &row) != 0 &&
-                        ((MapCell *)
-                            &state->worldCells
-                                [state->row]
-                                [state->column])
-                            ->visited == 1)
-                        matches = 0;
+                if (resourceIndex >= 0 &&
+                    state->resources[resourceIndex] != state->selectedResource)
+                    matches = 0;
+            } break;
+
+            case ZCOND_FIRST_ENTER: {
+                if (event != 4 || this->entered != 0 || state == 0) {
+                    matches = 0;
+                    break;
                 }
-                break;
+
+                int column, row;
+                if (state->findZoneCell(state->findZone(this), &column, &row) != 0 &&
+                    ((MapCell *)&state->worldCells[state->row][state->column])->visited == 1)
+                    matches = 0;
+            } break;
 
             case ZCOND_ENTER:
-                if (event != 4)
-                    matches = 0;
+                if (event != 4) matches = 0;
                 break;
 
             case ZCOND_COUNTER_IS:
                 // Original unsigned test cannot reject a negative event.
-                if ((UINT)event < 0 || condition->operands[0] !=
-                    this->savedState[0])
-                    matches = 0;
+                if ((UINT)event < 0 || condition->operands[0] != this->savedState[0]) matches = 0;
                 break;
 
             case ZCOND_DEBUG_NONNEGATIVE:
-                if (condition->operands[0] < 0)
-                    TRACE0("condition 7\n");
+                if (condition->operands[0] < 0) TRACE0("condition 7\n");
                 break;
 
             case ZCOND_GAME_LOST:
-                if (state->result != -1)
-                    matches = 0;
+                if (state->result != -1) matches = 0;
                 break;
 
             case ZCOND_GAME_WON:
-                if (state->result != 1)
+                if (state->result != 1) matches = 0;
+                break;
+
+            case ZCOND_HAS_ITEM: {
+                if (state == 0) {
                     matches = 0;
-                break;
-
-            case ZCOND_HAS_ITEM:
-                {
-                    if (state == 0) {
-                        matches = 0;
-                        break;
-                    }
-
-                    int resourceIndex;
-                    if (condition->operands[0] == -1)
-                        resourceIndex = ((MapCell *)
-                            &state->worldCells
-                                [state->row]
-                                [state->column])
-                            ->rewardTileId;
-                    else
-                        resourceIndex = condition->operands[0];
-
-                    Tile *resource = (Tile *)state->resources[resourceIndex];
-                    int inventoryCount =
-                        state->inventory.GetSize();
-                    int found = 0;
-                    for (int inventoryIndex = 0;
-                         inventoryIndex < inventoryCount; ++inventoryIndex) {
-                        if (((InventoryEntry*)
-                                state->inventory[inventoryIndex])
-                                ->tile == resource)
-                            found = 1;
-                    }
-                    if (!found)
-                        matches = 0;
+                    break;
                 }
-                break;
+
+                int resourceIndex;
+                if (condition->operands[0] == -1)
+                    resourceIndex =
+                        ((MapCell *)&state->worldCells[state->row][state->column])->rewardTileId;
+                else
+                    resourceIndex = condition->operands[0];
+
+                Tile *resource = (Tile *)state->resources[resourceIndex];
+                int inventoryCount = state->inventory.GetSize();
+                int found = 0;
+                for (int inventoryIndex = 0; inventoryIndex < inventoryCount; ++inventoryIndex) {
+                    if (((InventoryEntry *)state->inventory[inventoryIndex])->tile == resource)
+                        found = 1;
+                }
+                if (!found) matches = 0;
+            } break;
 
             case ZCOND_RANDOM_READY:
-                if (this->savedState[1] < 0)
-                    matches = 0;
+                if (this->savedState[1] < 0) matches = 0;
                 break;
 
             case ZCOND_RANDOM_GREATER:
-                if (condition->operands[0] >=
-                    this->savedState[1])
-                    matches = 0;
+                if (condition->operands[0] >= this->savedState[1]) matches = 0;
                 break;
 
             case ZCOND_RANDOM_IS:
-                if (condition->operands[0] !=
-                    this->savedState[1])
-                    matches = 0;
+                if (condition->operands[0] != this->savedState[1]) matches = 0;
                 break;
 
             case ZCOND_RANDOM_LESS:
-                if (condition->operands[0] <=
-                    this->savedState[1])
-                    matches = 0;
+                if (condition->operands[0] <= this->savedState[1]) matches = 0;
                 break;
 
             case ZCOND_REWARD_COMPLETE:
-                if (((MapCell *)
-                        &state->worldCells
-                            [state->row]
-                            [state->column])
-                        ->rewardComplete == 0)
+                if (((MapCell *)&state->worldCells[state->row][state->column])->rewardComplete == 0)
                     matches = 0;
                 break;
 
             case ZCOND_ZONE_READY:
-                if (event != 5)
+                if (event != 5) matches = 0;
+                break;
+
+            case ZCOND_ENTITY_DEAD: {
+                // Original bound is >, not >=; negative indices are unchecked.
+                register int entityIndex = condition->operands[0];
+                if (entityIndex > this->entities.GetSize() ||
+                    ((ZoneEntity *)this->entities[entityIndex])->id != -1)
                     matches = 0;
-                break;
+            } break;
 
-            case ZCOND_ENTITY_DEAD:
-                {
-                    // Original bound is >, not >=; negative indices are unchecked.
-                    register int entityIndex = condition->operands[0];
-                    if (entityIndex > this->entities.GetSize() ||
-                        ((ZoneEntity *)this->entities[entityIndex])->id != -1)
-                        matches = 0;
+            case ZCOND_ALL_ENTITIES_DEAD: {
+                int activeCount = 0;
+                int entityCount = this->entities.GetSize();
+                for (int entityIndex = 0; entityIndex < entityCount; ++entityIndex) {
+                    if (((ZoneEntity *)this->entities[entityIndex])->id >= 0) ++activeCount;
                 }
-                break;
-
-            case ZCOND_ALL_ENTITIES_DEAD:
-                {
-                    int activeCount = 0;
-                    int entityCount = this->entities.GetSize();
-                    for (int entityIndex = 0;
-                         entityIndex < entityCount; ++entityIndex) {
-                        if (((ZoneEntity *)this->entities[entityIndex])->id >= 0)
-                            ++activeCount;
-                    }
-                    if (activeCount != 0)
-                        matches = 0;
-                }
-                break;
+                if (activeCount != 0) matches = 0;
+            } break;
 
             case ZCOND_TILE_IS:
-                if (this->tiles[condition->operands[2]]
-                                                   [condition->operands[1]]
-                                                   [condition->operands[3]] !=
-                        condition->operands[0])
+                if (this->tiles[condition->operands[2]][condition->operands[1]]
+                               [condition->operands[3]] != condition->operands[0])
                     matches = 0;
                 break;
 
             case ZCOND_REQUIRED_ITEM_IS:
                 if (state == 0 ||
-                    ((MapCell *)
-                        &state->worldCells
-                            [state->row]
-                            [state->column])
-                        ->requiredTileId != condition->operands[0])
+                    ((MapCell *)&state->worldCells[state->row][state->column])->requiredTileId !=
+                        condition->operands[0])
                     matches = 0;
                 break;
 
             case ZCOND_GOAL_ITEM_IS:
-                if (state == 0 ||
-                    state->goalTile !=
-                        condition->operands[0])
-                    matches = 0;
+                if (state == 0 || state->goalTile != condition->operands[0]) matches = 0;
                 break;
 
             case ZCOND_HEALTH_LESS:
-                if (401 - 100 * state->band -
-                        state->status >=
-                        condition->operands[0])
-                    matches = 0;
+                if (401 - 100 * state->band - state->status >= condition->operands[0]) matches = 0;
                 break;
 
-            default:
-                break;
+            default: break;
             }
         }
 
@@ -873,8 +767,7 @@ int Zone::evaluateActions(int event, int x, int y,
             resultFlags |= executeAction(actionIndex, dc, state, view);
     }
 
-    if (resultFlags & ACTION_RESULT_PICKUP)
-        return resultFlags;
+    if (resultFlags & ACTION_RESULT_PICKUP) return resultFlags;
     state->mode = savedMode;
     return resultFlags;
 }
@@ -885,177 +778,149 @@ enum { TilePixelSize = TILE_PIXEL_SIZE, ScriptDelayTicks = 100 };
 
 // Run the selected command list, accumulating effects for the caller.
 // Disabling is deferred until normal completion; movement may return early.
-int Zone::executeAction(int actionIndex, CDC* dc,
-    CDeskcppDoc* state, CDeskcppView* view)
+int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppView *view)
 {
     int resultFlags = 0;
     int tileX = state->actorX / TilePixelSize;
     int tileY = state->actorY / TilePixelSize;
     int viewX = state->actorX - state->viewport.left;
     int viewY = state->actorY - state->viewport.top;
-    ZoneAction* action =
-        (ZoneAction*)this->actions[actionIndex];
+    ZoneAction *action = (ZoneAction *)this->actions[actionIndex];
     int commandCount = action->commands.GetSize();
     int disableAction = 0;
     MSG message;
     int commandIndex;
 
     for (commandIndex = 0; commandIndex < commandCount; commandIndex++) {
-        if (view->m_hWaveMix)
-            WaveMixPump();
+        if (view->m_hWaveMix) WaveMixPump();
         // Original probe filters only WM_CREATE and never removes a message.
         PeekMessage(&message, NULL, WM_CREATE, WM_CREATE, PM_NOREMOVE);
 
-        ActionCommand* command =
-            (ActionCommand*)action->commands.GetAt(commandIndex);
+        ActionCommand *command = (ActionCommand *)action->commands.GetAt(commandIndex);
         switch (command->opcode) {
         case ZCMD_SET_TILE:
-            this->tiles[command->operands[1]][command->operands[0]]
-                [command->operands[2]] = command->operands[3];
+            this->tiles[command->operands[1]][command->operands[0]][command->operands[2]] =
+                command->operands[3];
             resultFlags |= ACTION_RESULT_TILES;
             break;
 
-        case ZCMD_MOVE_TILE:
-            {
-                int tileId = this->tiles[command->operands[1]]
-                    [command->operands[0]][command->operands[2]];
-                this->tiles[command->operands[1]][command->operands[0]]
-                    [command->operands[2]] = -1;
-                this->tiles[command->operands[4]][command->operands[3]]
-                    [command->operands[2]] = tileId;
-                resultFlags |= ACTION_RESULT_TILES;
-            }
-            break;
+        case ZCMD_MOVE_TILE: {
+            int tileId =
+                this->tiles[command->operands[1]][command->operands[0]][command->operands[2]];
+            this->tiles[command->operands[1]][command->operands[0]][command->operands[2]] = -1;
+            this->tiles[command->operands[4]][command->operands[3]][command->operands[2]] = tileId;
+            resultFlags |= ACTION_RESULT_TILES;
+        } break;
 
         case ZCMD_REMOVE_TILE:
-            this->tiles[command->operands[1]][command->operands[0]]
-                [command->operands[2]] = -1;
+            this->tiles[command->operands[1]][command->operands[0]][command->operands[2]] = -1;
             resultFlags |= ACTION_RESULT_TILES;
             break;
 
-        case ZCMD_ENABLE_HOTSPOT:
-            {
-                int objectIndex = command->operands[0];
-                int objectCount = this->objects.GetSize();
-                if (objectIndex >= 0 && objectCount > objectIndex)
-                    ((ZoneHotspot*)this->objects[objectIndex])->enabled = 1;
+        case ZCMD_ENABLE_HOTSPOT: {
+            int objectIndex = command->operands[0];
+            int objectCount = this->objects.GetSize();
+            if (objectIndex >= 0 && objectCount > objectIndex)
+                ((ZoneHotspot *)this->objects[objectIndex])->enabled = 1;
+            resultFlags |= ACTION_RESULT_HOTSPOTS;
+        } break;
+
+        case ZCMD_DISABLE_HOTSPOT: {
+            int objectIndex = command->operands[0];
+            int objectCount = this->objects.GetSize();
+            if (objectIndex >= 0 && objectCount > objectIndex) {
+                ((ZoneHotspot *)this->objects[objectIndex])->enabled = 0;
                 resultFlags |= ACTION_RESULT_HOTSPOTS;
             }
-            break;
-
-        case ZCMD_DISABLE_HOTSPOT:
-            {
-                int objectIndex = command->operands[0];
-                int objectCount = this->objects.GetSize();
-                if (objectIndex >= 0 && objectCount > objectIndex) {
-                    ((ZoneHotspot*)this->objects[objectIndex])->enabled = 0;
-                    resultFlags |= ACTION_RESULT_HOTSPOTS;
-                }
-            }
-            break;
+        } break;
 
         case ZCMD_SPEAK_ACTOR:
-        case ZCMD_SPEAK_AT:
-            {
-                if (state->endState != 0)
-                    break;
-                CSpeechDlg dialog(view);
-                if (command->opcode == ZCMD_SPEAK_ACTOR) {
-                    dialog.m_nAnchorX = viewX + TilePixelSize / 2;
-                    dialog.m_nAnchorY = viewY + TilePixelSize / 2;
-                } else if (command->opcode == ZCMD_SPEAK_AT) {
-                    dialog.m_nAnchorX = command->operands[0] * TilePixelSize -
-                        state->viewport.left + TilePixelSize / 2;
-                    dialog.m_nAnchorY = command->operands[1] * TilePixelSize -
-                        state->viewport.top + TilePixelSize / 2;
-                }
-                // Replace the first marker with the cell resource's name.
-                CString speechText;
-                speechText = command->text;
-                int markerPos = speechText.FindOneOf("\xA2");
-                if (markerPos >= 0) {
-                    int resourceIndex = CELL.requiredTileId;
-                    if (resourceIndex >= 0) {
+        case ZCMD_SPEAK_AT: {
+            if (state->endState != 0) break;
+            CSpeechDlg dialog(view);
+            if (command->opcode == ZCMD_SPEAK_ACTOR) {
+                dialog.m_nAnchorX = viewX + TilePixelSize / 2;
+                dialog.m_nAnchorY = viewY + TilePixelSize / 2;
+            } else if (command->opcode == ZCMD_SPEAK_AT) {
+                dialog.m_nAnchorX =
+                    command->operands[0] * TilePixelSize - state->viewport.left + TilePixelSize / 2;
+                dialog.m_nAnchorY =
+                    command->operands[1] * TilePixelSize - state->viewport.top + TilePixelSize / 2;
+            }
+            // Replace the first marker with the cell resource's name.
+            CString speechText;
+            speechText = command->text;
+            int markerPos = speechText.FindOneOf("\xA2");
+            if (markerPos >= 0) {
+                int resourceIndex = CELL.requiredTileId;
+                if (resourceIndex >= 0) {
 #if _SPANISH
-                        Tile *resourceTile = (Tile*)
-                            state->resources[CELL.requiredTileId];
-                        CString resourceName(resourceTile->name);
+                    Tile *resourceTile = (Tile *)state->resources[CELL.requiredTileId];
+                    CString resourceName(resourceTile->name);
 #else
-                        CString resourceName(((Tile*)
-                            state->resources[CELL.requiredTileId])->name);
+                    CString resourceName(((Tile *)state->resources[CELL.requiredTileId])->name);
 #endif
-                        CString prefix = speechText.Left(markerPos);
-                        char initial = resourceName[0];
-                        if (initial >= 'A')
-                            initial = toupper(initial);
+                    CString prefix = speechText.Left(markerPos);
+                    char initial = resourceName[0];
+                    if (initial >= 'A') initial = toupper(initial);
 #if _SPANISH
-                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
-                            initial == 'O' || initial == 'U') {
-                            TRACE("Vowel-starting item: %s\n", (LPCSTR)resourceName);
-                        }
-                        if (prefix[markerPos - 2] == 'n') {
-                            if (resourceTile->gender == 1) {
-                                prefix.SetAt(markerPos - 1, 'a');
-                                prefix += " ";
-                            }
-                        } else if (prefix[markerPos - 2] == 'l') {
-                            if (resourceTile->gender == 1) {
-                                prefix.SetAt(markerPos - 3, 'l');
-                                prefix.SetAt(markerPos - 2, 'a');
-                            }
-                        }
-#else
-                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
-                            initial == 'O' || initial == 'U') {
-                            // Original article check assumes two preceding characters.
-                            if (prefix[markerPos - 2] == 'A' || prefix[markerPos - 2] == 'a') {
-                                prefix.SetAt(markerPos - 1, 'n');
-                                prefix += " ";
-                            }
-                        }
-#endif
-                        prefix += resourceName;
-                        prefix += speechText.Right(speechText.GetLength() - markerPos - 1);
-                        speechText = prefix;
+                    if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                        initial == 'U') {
+                        TRACE("Vowel-starting item: %s\n", (LPCSTR)resourceName);
                     }
+                    if (prefix[markerPos - 2] == 'n') {
+                        if (resourceTile->gender == 1) {
+                            prefix.SetAt(markerPos - 1, 'a');
+                            prefix += " ";
+                        }
+                    } else if (prefix[markerPos - 2] == 'l') {
+                        if (resourceTile->gender == 1) {
+                            prefix.SetAt(markerPos - 3, 'l');
+                            prefix.SetAt(markerPos - 2, 'a');
+                        }
+                    }
+#else
+                    if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                        initial == 'U') {
+                        // Original article check assumes two preceding characters.
+                        if (prefix[markerPos - 2] == 'A' || prefix[markerPos - 2] == 'a') {
+                            prefix.SetAt(markerPos - 1, 'n');
+                            prefix += " ";
+                        }
+                    }
+#endif
+                    prefix += resourceName;
+                    prefix += speechText.Right(speechText.GetLength() - markerPos - 1);
+                    speechText = prefix;
                 }
-                dialog.m_strText = speechText;
-                int savedMode = state->mode;
-                state->mode = GAME_MODE_DIALOG;
-                dialog.DoModal();
-                state->mode = savedMode;
-                resultFlags |= ACTION_RESULT_SPEECH;
             }
-            break;
+            dialog.m_strText = speechText;
+            int savedMode = state->mode;
+            state->mode = GAME_MODE_DIALOG;
+            dialog.DoModal();
+            state->mode = savedMode;
+            resultFlags |= ACTION_RESULT_SPEECH;
+        } break;
 
-        case ZCMD_WAIT:
-            {
-                clock_t now = clock();
-                clock_t deadline = now + command->operands[0] * ScriptDelayTicks;
-                while (deadline > now) {
-                    if (view != NULL && view->m_hWaveMix)
-                        WaveMixPump();
-                    now = clock();
-                    PeekMessage(&message, NULL, WM_CREATE, WM_CREATE, PM_NOREMOVE);
-                }
+        case ZCMD_WAIT: {
+            clock_t now = clock();
+            clock_t deadline = now + command->operands[0] * ScriptDelayTicks;
+            while (deadline > now) {
+                if (view != NULL && view->m_hWaveMix) WaveMixPump();
+                now = clock();
+                PeekMessage(&message, NULL, WM_CREATE, WM_CREATE, PM_NOREMOVE);
             }
-            break;
+        } break;
 
         case ZCMD_NO_OP:
-        case ZCMD_NO_OP_ALT:
-            break;
+        case ZCMD_NO_OP_ALT: break;
 
-        case ZCMD_SET_COUNTER:
-            this->savedState[0] = command->operands[0];
-            break;
+        case ZCMD_SET_COUNTER: this->savedState[0] = command->operands[0]; break;
 
-        case ZCMD_ADD_COUNTER:
-            this->savedState[0] += command->operands[0];
-            break;
+        case ZCMD_ADD_COUNTER: this->savedState[0] += command->operands[0]; break;
 
         case ZCMD_PLAY_SOUND:
-            if (view == NULL)
-                break;
+            if (view == NULL) break;
             view->playSound(command->operands[0]);
             PeekMessage(&message, NULL, WM_CREATE, WM_CREATE, PM_NOREMOVE);
             resultFlags |= ACTION_RESULT_SOUND_HANDLED;
@@ -1066,9 +931,7 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             resultFlags |= ACTION_RESULT_PRESENTED;
             break;
 
-        case ZCMD_RANDOMIZE:
-            this->savedState[1] = rand() % command->operands[0] + 1;
-            break;
+        case ZCMD_RANDOMIZE: this->savedState[1] = rand() % command->operands[0] + 1; break;
 
         case ZCMD_HIDE_ACTOR:
             state->hideHero = 1;
@@ -1084,19 +947,15 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             resultFlags |= ACTION_RESULT_ACTOR_VISIBILITY;
             break;
 
-        case ZCMD_DRAW_TILE:
-            {
-                Tile* tile =
-                    (Tile*)state->resources[command->operands[2]];
-                if (tile != NULL) {
-                    state->bitmap->copyTransparent(
-                        tile->pixels, TilePixelSize, TilePixelSize,
-                        command->operands[0] * TilePixelSize,
-                        command->operands[1] * TilePixelSize, 0);
-                    resultFlags |= ACTION_RESULT_TILES;
-                }
+        case ZCMD_DRAW_TILE: {
+            Tile *tile = (Tile *)state->resources[command->operands[2]];
+            if (tile != NULL) {
+                state->bitmap->copyTransparent(tile->pixels, TilePixelSize, TilePixelSize,
+                                               command->operands[0] * TilePixelSize,
+                                               command->operands[1] * TilePixelSize, 0);
+                resultFlags |= ACTION_RESULT_TILES;
             }
-            break;
+        } break;
 
         case ZCMD_REDRAW_CELL:
             view->redrawCell(command->operands[0], command->operands[1]);
@@ -1109,20 +968,17 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             state->actorY = command->operands[1] * TilePixelSize;
             tileX = command->operands[0];
             tileY = command->operands[1];
-            if (view->enter == 0)
-                state->redrawActor();
+            if (view->enter == 0) state->redrawActor();
             state->updateViewport();
             viewX = state->actorX - state->viewport.left;
             viewY = state->actorY - state->viewport.top;
             resultFlags |= ACTION_RESULT_ACTOR_MOVED;
-            if (view->enter != 0)
-                return resultFlags;
+            if (view->enter != 0) return resultFlags;
             break;
 
         case ZCMD_REDRAW_RECT:
-            view->redrawRectangle(
-                command->operands[0], command->operands[1],
-                command->operands[2], command->operands[3]);
+            view->redrawRectangle(command->operands[0], command->operands[1], command->operands[2],
+                                  command->operands[3]);
             state->redrawActor();
             break;
 
@@ -1131,109 +987,90 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             state->redrawActor();
             break;
 
-        case ZCMD_DISABLE_ACTION:
-            disableAction = 1;
-            break;
+        case ZCMD_DISABLE_ACTION: disableAction = 1; break;
 
-        case ZCMD_ENABLE_ENTITY:
-            {
-                ZoneEntity* entity =
-                    (ZoneEntity*)this->entities[command->operands[0]];
+        case ZCMD_ENABLE_ENTITY: {
+            ZoneEntity *entity = (ZoneEntity *)this->entities[command->operands[0]];
+            if (entity != NULL) {
+                entity->active = 1;
+                resultFlags |= ACTION_RESULT_ENTITIES;
+            }
+        } break;
+
+        case ZCMD_DISABLE_ENTITY: {
+            ZoneEntity *entity = (ZoneEntity *)this->entities[command->operands[0]];
+            if (entity != NULL) {
+                entity->active = 0;
+                resultFlags |= ACTION_RESULT_ENTITIES;
+            }
+        } break;
+
+        case ZCMD_ENABLE_ALL_ENTITIES: {
+            int entityCount = this->entities.GetSize();
+            for (int entityIndex = 0; entityIndex < entityCount; entityIndex++) {
+                ZoneEntity *entity = (ZoneEntity *)this->entities[entityIndex];
                 if (entity != NULL) {
                     entity->active = 1;
                     resultFlags |= ACTION_RESULT_ENTITIES;
                 }
             }
-            break;
+        } break;
 
-        case ZCMD_DISABLE_ENTITY:
-            {
-                ZoneEntity* entity =
-                    (ZoneEntity*)this->entities[command->operands[0]];
-                if (entity != NULL) {
-                    entity->active = 0;
-                    resultFlags |= ACTION_RESULT_ENTITIES;
-                }
+        case ZCMD_DISABLE_ALL_ENTITIES: {
+            int entityCount = this->entities.GetSize();
+            for (int entityIndex = 0; entityIndex < entityCount; entityIndex++) {
+                ZoneEntity *entity = (ZoneEntity *)this->entities[entityIndex];
+                if (entity != NULL) entity->active = 0;
             }
-            break;
+            resultFlags |= ACTION_RESULT_ENTITIES;
+        } break;
 
-        case ZCMD_ENABLE_ALL_ENTITIES:
-            {
-                int entityCount = this->entities.GetSize();
-                for (int entityIndex = 0; entityIndex < entityCount; entityIndex++) {
-                    ZoneEntity* entity =
-                        (ZoneEntity*)this->entities[entityIndex];
-                    if (entity != NULL) {
-                        entity->active = 1;
-                        resultFlags |= ACTION_RESULT_ENTITIES;
+        case ZCMD_WALK_ACTOR: {
+            int atTarget = 0;
+            int walkX = command->operands[0];
+            int targetX = command->operands[2];
+            int walkY = command->operands[1];
+            int targetY = command->operands[3];
+            do {
+                if (view->m_hWaveMix) WaveMixPump();
+                if (targetX == walkX && targetY == walkY)
+                    atTarget++;
+                else {
+                    if (targetY != walkY) {
+                        int stepY = targetY - walkY;
+                        if (stepY < 0)
+                            stepY = -1;
+                        else
+                            stepY = 1;
+                        walkY += stepY;
+                        state->actorY = walkY * TilePixelSize;
+                        viewY = state->actorY - state->viewport.top;
+                    }
+                    if (targetX != walkX) {
+                        int stepX = targetX - walkX;
+                        if (stepX < 0)
+                            stepX = -1;
+                        else
+                            stepX = 1;
+                        walkX += stepX;
+                        state->actorX = walkX * TilePixelSize;
+                        // Original horizontal offset uses top, not left.
+                        viewX = state->actorX - state->viewport.top;
+                    }
+                    state->updateViewport();
+                    view->present(dc);
+                    clock_t now = clock();
+                    clock_t deadline = now + command->operands[4] * ScriptDelayTicks;
+                    while (now < deadline) {
+                        if (view->m_hWaveMix) WaveMixPump();
+                        PeekMessage(&message, NULL, WM_CREATE, WM_CREATE, PM_NOREMOVE);
+                        now = clock();
                     }
                 }
-            }
-            break;
-
-        case ZCMD_DISABLE_ALL_ENTITIES:
-            {
-                int entityCount = this->entities.GetSize();
-                for (int entityIndex = 0; entityIndex < entityCount; entityIndex++) {
-                    ZoneEntity* entity =
-                        (ZoneEntity*)this->entities[entityIndex];
-                    if (entity != NULL)
-                        entity->active = 0;
-                }
-                resultFlags |= ACTION_RESULT_ENTITIES;
-            }
-            break;
-
-        case ZCMD_WALK_ACTOR:
-            {
-                int atTarget = 0;
-                int walkX = command->operands[0];
-                int targetX = command->operands[2];
-                int walkY = command->operands[1];
-                int targetY = command->operands[3];
-                do {
-                    if (view->m_hWaveMix)
-                        WaveMixPump();
-                    if (targetX == walkX && targetY == walkY)
-                        atTarget++;
-                    else {
-                        if (targetY != walkY) {
-                            int stepY = targetY - walkY;
-                            if (stepY < 0)
-                                stepY = -1;
-                            else
-                                stepY = 1;
-                            walkY += stepY;
-                            state->actorY = walkY * TilePixelSize;
-                            viewY = state->actorY - state->viewport.top;
-                        }
-                        if (targetX != walkX) {
-                            int stepX = targetX - walkX;
-                            if (stepX < 0)
-                                stepX = -1;
-                            else
-                                stepX = 1;
-                            walkX += stepX;
-                            state->actorX = walkX * TilePixelSize;
-                            // Original horizontal offset uses top, not left.
-                            viewX = state->actorX - state->viewport.top;
-                        }
-                        state->updateViewport();
-                        view->present(dc);
-                        clock_t now = clock();
-                        clock_t deadline = now + command->operands[4] * ScriptDelayTicks;
-                        while (now < deadline) {
-                            if (view->m_hWaveMix)
-                                WaveMixPump();
-                            PeekMessage(&message, NULL, WM_CREATE, WM_CREATE, PM_NOREMOVE);
-                            now = clock();
-                        }
-                    }
-                    resultFlags |= ACTION_RESULT_ACTOR_MOVED;
-                } while (atTarget == 0);
-                view->present(dc);
-            }
-            break;
+                resultFlags |= ACTION_RESULT_ACTOR_MOVED;
+            } while (atTarget == 0);
+            view->present(dc);
+        } break;
 
         case ZCMD_WIN_GAME:
             if (state != NULL) {
@@ -1244,7 +1081,7 @@ int Zone::executeAction(int actionIndex, CDC* dc,
 
         case ZCMD_ADD_ITEM:
             if (state != NULL && command->operands[0] >= 0) {
-                Tile* resource = (Tile*)state->resources[command->operands[0]];
+                Tile *resource = (Tile *)state->resources[command->operands[0]];
                 if (view != NULL) {
                     view->activateTile(resource);
                     resultFlags |= ACTION_RESULT_INVENTORY;
@@ -1253,14 +1090,12 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             break;
 
         case ZCMD_PICKUP_ITEM:
-            if (state == NULL || view == NULL)
-                break;
+            if (state == NULL || view == NULL) break;
             view->itemX = command->operands[1];
             view->itemY = command->operands[2];
             if (command->operands[0] < 0) {
                 view->pickupTileId = CELL.rewardTileId;
-                if (view->pickupTileId < 0)
-                    break;
+                if (view->pickupTileId < 0) break;
             } else
                 view->pickupTileId = command->operands[0];
             view->pickupHotspot = NULL;
@@ -1271,20 +1106,17 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             break;
 
         case ZCMD_LOSE_GAME:
-            if (view == NULL)
-                break;
+            if (view == NULL) break;
             view->adjustStatus(-300);
-            if (state == NULL)
-                break;
+            if (state == NULL) break;
             state->endState = -1;
             resultFlags |= ACTION_RESULT_GAME_END;
             break;
 
         case ZCMD_REMOVE_ITEM:
-            if (state == NULL)
-                break;
+            if (state == NULL) break;
             if (command->operands[0] >= 0) {
-                Tile* itemResource = (Tile*)state->resources[command->operands[0]];
+                Tile *itemResource = (Tile *)state->resources[command->operands[0]];
                 if (view != NULL) {
                     view->removeInventoryItem(itemResource);
                     resultFlags |= ACTION_RESULT_INVENTORY;
@@ -1292,7 +1124,7 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             } else {
                 int resourceIndex = CELL.requiredTileId;
                 if (resourceIndex >= 0) {
-                    Tile* itemResource = (Tile*)state->resources[resourceIndex];
+                    Tile *itemResource = (Tile *)state->resources[resourceIndex];
                     if (itemResource != NULL) {
                         // Original fallback does not check view for NULL.
                         view->removeInventoryItem(itemResource);
@@ -1319,12 +1151,10 @@ int Zone::executeAction(int actionIndex, CDC* dc,
             resultFlags |= ACTION_RESULT_SOUND_HANDLED;
             break;
 
-        default:
-            break;
+        default: break;
         }
     }
 
-    if (disableAction == 1)
-        action->state = 1;
+    if (disableAction == 1) action->state = 1;
     return resultFlags;
 }

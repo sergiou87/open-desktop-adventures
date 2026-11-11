@@ -6,8 +6,9 @@
 
 class CDC;
 
-class GameBitmapSurface {
-public:
+class GameBitmapSurface
+{
+  public:
     HDC dc;
     HBITMAP bitmap;
     HGDIOBJ previous;
@@ -21,16 +22,14 @@ public:
     unsigned char *dibPixels();
     void extent(short *width, short *height);
     BOOL initializePalette();
-    UINT setColors(UINT firstColor, UINT colorCount,
-        const RGBQUAD *paletteColors);
-    BOOL blitTo(CDC *dc, int destX, int destY,
-        int width, int height, int sourceX, int sourceY);
+    UINT setColors(UINT firstColor, UINT colorCount, const RGBQUAD *paletteColors);
+    BOOL blitTo(CDC *dc, int destX, int destY, int width, int height, int sourceX, int sourceY);
     void clear();
     void clear(unsigned char color);
-    void copyPixels(const unsigned char *source, int width, short height,
-        short sourceStride, short x, short y);
-    void copyTransparent(const unsigned char *source, short sourceStride,
-        short height, short x, short y, unsigned char transparentKey);
+    void copyPixels(const unsigned char *source, int width, short height, short sourceStride,
+                    short x, short y);
+    void copyTransparent(const unsigned char *source, short sourceStride, short height, short x,
+                         short y, unsigned char transparentKey);
 };
 
 #endif

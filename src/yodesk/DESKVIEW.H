@@ -15,18 +15,18 @@
 #define ID_OPTIONS_WORLDSIZE 0x800d
 
 // Cursor-handle array slots, not the IDC_* resource identifiers.
-#define CURSOR_MOVE_WEST       0
-#define CURSOR_MOVE_EAST       1
-#define CURSOR_ARROW           2
-#define CURSOR_MOVE_NORTHWEST  3
-#define CURSOR_MOVE_SOUTHWEST  4
-#define CURSOR_MOVE_NORTH      5
-#define CURSOR_MOVE_NORTHEAST  6
-#define CURSOR_MOVE_SOUTHEAST  7
-#define CURSOR_MOVE_SOUTH      8
-#define CURSOR_MOVE_NEUTRAL    9
-#define CURSOR_PICKUP         10
-#define CURSOR_COUNT          11
+#define CURSOR_MOVE_WEST 0
+#define CURSOR_MOVE_EAST 1
+#define CURSOR_ARROW 2
+#define CURSOR_MOVE_NORTHWEST 3
+#define CURSOR_MOVE_SOUTHWEST 4
+#define CURSOR_MOVE_NORTH 5
+#define CURSOR_MOVE_NORTHEAST 6
+#define CURSOR_MOVE_SOUTHEAST 7
+#define CURSOR_MOVE_SOUTH 8
+#define CURSOR_MOVE_NEUTRAL 9
+#define CURSOR_PICKUP 10
+#define CURSOR_COUNT 11
 
 class ConversationController;
 class Tile;
@@ -35,11 +35,11 @@ class Tile;
 // Marked gaps remain unaccessed, uninitialized and zero-credit field scaffolding.
 class CDeskcppView : public CView
 {
-protected:
+  protected:
     CDeskcppView();
     DECLARE_DYNCREATE(CDeskcppView)
 
-public:
+  public:
     CDeskcppDoc *GetDocument();
     CDeskScrollBar *m_pScrollBar;
     CDeskcppDoc *m_pState;
@@ -61,8 +61,8 @@ public:
     CPoint m_mouse;
     int palCt;
     int exits;
-    char *pBack;             // Saved display-format pixels behind the drag image.
-    char *pScrn;             // Display-format screen-capture scratch buffer.
+    char *pBack; // Saved display-format pixels behind the drag image.
+    char *pScrn; // Display-format screen-capture scratch buffer.
     short ticks;
     int m_nGameSpeed;
     int unused;
@@ -112,11 +112,11 @@ public:
     virtual void OnDraw(CDC *dc);
     virtual void OnInitialUpdate();
 
-protected:
+  protected:
     virtual void OnActivateView(BOOL active, CView *activate, CView *deactivate);
     virtual void OnUpdate(CView *sender, LPARAM hint, CObject *object);
 
-public:
+  public:
     virtual BOOL PreCreateWindow(CREATESTRUCT &cs);
     void redrawCell(short x, short y);
     void redrawRectangle(int left, int top, int right, int bottom);
@@ -159,8 +159,7 @@ public:
     void drawMapStatus(CDC *dc);
     void drawStatusBorder(CDC *dc);
     void drawStatus(CDC *dc);
-    BOOL showConversation(const CString& text, int x, int y,
-        BOOL fixedPosition);
+    BOOL showConversation(const CString &text, int x, int y, BOOL fixedPosition);
     void adjustStatus(int amount);
     void activateTile(Tile *tile);
     void removeInventoryItem(Tile *tileResource);
@@ -168,7 +167,7 @@ public:
     void drawExplosionFrame();
     void applyExplosionDamage(int x, int y);
 
-protected:
+  protected:
     void OnUpdateOptionsStatistics(CCmdUI *ui);
     afx_msg BOOL OnEraseBkgnd(CDC *dc);
     afx_msg void OnDestroy();
@@ -187,13 +186,13 @@ protected:
     afx_msg void OnOptionsStatistics();
     afx_msg void OnLButtonDown(UINT, CPoint);
     afx_msg void OnLButtonUp(UINT, CPoint);
-    afx_msg BOOL OnSetCursor(CWnd*, UINT, UINT);
+    afx_msg BOOL OnSetCursor(CWnd *, UINT, UINT);
     afx_msg void OnMouseMove(UINT, CPoint);
     afx_msg void OnRButtonDown(UINT, CPoint);
     void checkCheatCodes();
     afx_msg void OnKeyDown(UINT, UINT, UINT);
     afx_msg void OnTimer(UINT);
-    afx_msg void OnVScroll(UINT, UINT, CScrollBar*);
+    afx_msg void OnVScroll(UINT, UINT, CScrollBar *);
     afx_msg void OnAppExit();
     afx_msg void OnOptionsPause();
     afx_msg void OnChar(UINT, UINT, UINT);
@@ -201,37 +200,36 @@ protected:
     DECLARE_MESSAGE_MAP()
 };
 
-#ifndef _DEBUG  // AppWizard release accessor (Indy DESKVIEW.H keeps the same)
-inline CDeskcppDoc *CDeskcppView::GetDocument()
-   { return (CDeskcppDoc *)m_pDocument; }
+#ifndef _DEBUG // AppWizard release accessor (Indy DESKVIEW.H keeps the same)
+inline CDeskcppDoc *CDeskcppView::GetDocument() { return (CDeskcppDoc *)m_pDocument; }
 #endif
 
-#define SOUND_ID_ITEM_USE        0
-#define SOUND_ID_PUSH            1
-#define SOUND_ID_ITEM_PICKUP     3
-#define SOUND_ID_PLAYER_HURT     4
-#define SOUND_ID_ENTITY_HIT      5
-#define SOUND_ID_NO_GO           6
-#define SOUND_ID_LARGE_EXPLOSION  11
-#define SOUND_ID_SABER_DRAW      31
-#define SOUND_ID_WEAPON_READY    32
-#define SOUND_ID_GRENADE         33
-#define SOUND_ID_LOCATOR         34
-#define SOUND_ID_MAP_CLOSE       35
-#define SOUND_ID_VADER           37
-#define SOUND_ID_R2D2_1          42
-#define SOUND_ID_R2D2_2          43
-#define SOUND_ID_TRANSPORT       49
-#define SOUND_ID_FORCE_READY     52
+#define SOUND_ID_ITEM_USE 0
+#define SOUND_ID_PUSH 1
+#define SOUND_ID_ITEM_PICKUP 3
+#define SOUND_ID_PLAYER_HURT 4
+#define SOUND_ID_ENTITY_HIT 5
+#define SOUND_ID_NO_GO 6
+#define SOUND_ID_LARGE_EXPLOSION 11
+#define SOUND_ID_SABER_DRAW 31
+#define SOUND_ID_WEAPON_READY 32
+#define SOUND_ID_GRENADE 33
+#define SOUND_ID_LOCATOR 34
+#define SOUND_ID_MAP_CLOSE 35
+#define SOUND_ID_VADER 37
+#define SOUND_ID_R2D2_1 42
+#define SOUND_ID_R2D2_2 43
+#define SOUND_ID_TRANSPORT 49
+#define SOUND_ID_FORCE_READY 52
 
 // These waves follow the music option rather than the sound-effects option.
-#define MUSIC_ID_CANTINA         55
-#define MUSIC_ID_FLOURISH        58
-#define MUSIC_ID_IMPERIAL_THEME  59
-#define MUSIC_ID_MYSTERY         60
-#define MUSIC_ID_OPENING         61
-#define MUSIC_ID_DEFEAT          62
-#define MUSIC_ID_VICTORY         63
+#define MUSIC_ID_CANTINA 55
+#define MUSIC_ID_FLOURISH 58
+#define MUSIC_ID_IMPERIAL_THEME 59
+#define MUSIC_ID_MYSTERY 60
+#define MUSIC_ID_OPENING 61
+#define MUSIC_ID_DEFEAT 62
+#define MUSIC_ID_VICTORY 63
 
 #include "GAMESIZE.H"
 

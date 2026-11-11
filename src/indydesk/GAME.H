@@ -16,26 +16,24 @@ class Tile;
 
 // Directional frame table loaded from the animation chunks. Frame selectors
 // return borrowed tile resources; the resource table owns those tiles.
-class ActorAnimation : public CObject {
-public:
+class ActorAnimation : public CObject
+{
+  public:
     int slots[ANIMATION_TILE_COUNT];
-    int rawWord;             // Unclassified first animation-file scalar.
-    int aiStyle;             // Entity movement behavior, 1..6.
-    int nEffect;             // Secondary animation ID, or sound ID on effect/weapon records.
-    int nHealth;             // Total damage that removes an entity, not remaining health.
-    int currentTileId;       // Tile ID selected by selectDirectionFrame.
+    int rawWord;       // Unclassified first animation-file scalar.
+    int aiStyle;       // Entity movement behavior, 1..6.
+    int nEffect;       // Secondary animation ID, or sound ID on effect/weapon records.
+    int nHealth;       // Total damage that removes an entity, not remaining health.
+    int currentTileId; // Tile ID selected by selectDirectionFrame.
     int damage;
 
     ActorAnimation();
     ~ActorAnimation();
     void initialize(int dataVal, int behavior);
     void read(CFile *file);
-    Tile * selectBaseFrame(int dy, int dx,
-        CObArray *resources);
-    Tile * selectDirectionFrame(int dy, int dx,
-        CObArray *resources, int mode);
-    Tile * selectFrame(int mode, int dy, int dx, int frame,
-        CObArray *resources);
+    Tile *selectBaseFrame(int dy, int dx, CObArray *resources);
+    Tile *selectDirectionFrame(int dy, int dx, CObArray *resources, int mode);
+    Tile *selectFrame(int mode, int dy, int dx, int frame, CObArray *resources);
 };
 
 #pragma pack()

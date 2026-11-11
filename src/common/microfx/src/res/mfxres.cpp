@@ -13,7 +13,8 @@
 #include <afxwin.h>
 #include <microfx.h>
 
-namespace {
+namespace
+{
 
 struct Image {
     // Generic GDI handle checks inspect the leading tag.
@@ -27,7 +28,7 @@ struct Image {
 };
 
 struct CachedImage {
-    const oda::Resource* resource;
+    const oda::Resource *resource;
     std::unique_ptr<Image> image;
 };
 
@@ -38,30 +39,30 @@ struct Resources {
     std::vector<std::unique_ptr<Image>> system_cursors;
 };
 
-Resources& state()
+Resources &state()
 {
     static Resources resources;
     return resources;
 }
 
-void report(const char* operation, const char* detail)
+void report(const char *operation, const char *detail)
 {
     fprintf(stderr, "microfx resources: %s: %s\n", operation, detail);
 }
 
 bool valid_id(unsigned value) { return value <= 0xffff; }
 
-std::u16string wide_name(const char* name)
+std::u16string wide_name(const char *name)
 {
     // Resource names in the game APIs use the Windows ANSI code page.
     std::u16string result;
-    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(name); *p; ++p) {
+    for (const unsigned char *p = reinterpret_cast<const unsigned char *>(name); *p; ++p) {
         result += oda::decode_windows_1252(*p);
     }
     return result;
 }
 
-const oda::Resource* find(unsigned type, const oda::ResourceKey& name)
+const oda::Resource *find(unsigned type, const oda::ResourceKey &name)
 {
     if (!state().archive) {
         report("lookup", "no executable archive bound");
@@ -72,32 +73,36 @@ const oda::Resource* find(unsigned type, const oda::ResourceKey& name)
         return nullptr;
     }
     return name.named
-        ? state().archive->find(static_cast<std::uint16_t>(type), name.name, state().language)
-        : state().archive->find(static_cast<std::uint16_t>(type), static_cast<std::uint16_t>(name.id), state().language);
+               ? state().archive->find(static_cast<std::uint16_t>(type), name.name,
+                                       state().language)
+               : state().archive->find(static_cast<std::uint16_t>(type),
+                                       static_cast<std::uint16_t>(name.id), state().language);
 }
 
 oda::ResourceKey resource_key(LPCSTR name)
 {
     auto value = reinterpret_cast<ULONG_PTR>(name);
     return value <= 0xffff ? oda::ResourceKey{static_cast<std::uint32_t>(value), {}, false}
-                          : oda::ResourceKey{0, wide_name(name), true};
+                           : oda::ResourceKey{0, wide_name(name), true};
 }
 
-WORD read_word(const BYTE* data) { return data[0] | (WORD(data[1]) << 8); }
-DWORD read_dword(const BYTE* data) { return read_word(data) | (DWORD(read_word(data + 2)) << 16); }
+WORD read_word(const BYTE *data) { return data[0] | (WORD(data[1]) << 8); }
+DWORD read_dword(const BYTE *data) { return read_word(data) | (DWORD(read_word(data + 2)) << 16); }
 
-bool decode_rle(Image& image, const BYTE* data, std::size_t size, unsigned colors, unsigned bits)
+bool decode_rle(Image &image, const BYTE *data, std::size_t size, unsigned colors, unsigned bits)
 {
-    auto failure = [](const char* reason) {
+    auto failure = [](const char *reason) {
         report("RLE decode", reason);
         return false;
     };
     std::size_t offset = 0;
     unsigned x = 0, y = 0;
     auto emit = [&](unsigned index) {
-        if (x >= static_cast<unsigned>(image.width) || y >= static_cast<unsigned>(image.height) || index >= colors)
+        if (x >= static_cast<unsigned>(image.width) || y >= static_cast<unsigned>(image.height) ||
+            index >= colors)
             return false;
-        image.indices[std::size_t(image.height - 1 - y) * image.width + x++] = static_cast<BYTE>(index);
+        image.indices[std::size_t(image.height - 1 - y) * image.width + x++] =
+            static_cast<BYTE>(index);
         return true;
     };
     while (offset < size) {
@@ -114,7 +119,8 @@ bool decode_rle(Image& image, const BYTE* data, std::size_t size, unsigned color
             return true;
         } else if (value == 2) {
             if (size - offset < 2) return failure("truncated delta");
-            x += data[offset++]; y += data[offset++];
+            x += data[offset++];
+            y += data[offset++];
             if (x > static_cast<unsigned>(image.width) || y >= static_cast<unsigned>(image.height))
                 return failure("delta outside image");
         } else {
@@ -122,7 +128,8 @@ bool decode_rle(Image& image, const BYTE* data, std::size_t size, unsigned color
             unsigned padded = (bytes + 1u) & ~1u;
             if (padded > size - offset) return failure("truncated absolute packet");
             for (unsigned i = 0; i < value; ++i)
-                if (!emit(bits == 8 ? data[offset + i] : (data[offset + i / 2] >> (i & 1 ? 0 : 4)) & 15))
+                if (!emit(bits == 8 ? data[offset + i]
+                                    : (data[offset + i / 2] >> (i & 1 ? 0 : 4)) & 15))
                     return failure("absolute packet outside image or palette");
             offset += padded;
         }
@@ -130,10 +137,10 @@ bool decode_rle(Image& image, const BYTE* data, std::size_t size, unsigned color
     return failure("missing end-of-bitmap marker");
 }
 
-std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
-                                 int hotspot_x = 0, int hotspot_y = 0)
+std::unique_ptr<Image> decode_dib(const BYTE *data, std::size_t size, bool icon, int hotspot_x = 0,
+                                  int hotspot_y = 0)
 {
-    auto failure = [](const char* reason) -> std::unique_ptr<Image> {
+    auto failure = [](const char *reason) -> std::unique_ptr<Image> {
         report("DIB decode", reason);
         return nullptr;
     };
@@ -144,7 +151,8 @@ std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
     const auto signed_dword = [](DWORD bits) -> std::int64_t {
         return bits & 0x80000000u ? std::int64_t(bits) - 0x100000000LL : bits;
     };
-    const auto width = core ? std::int64_t(read_word(data + 4)) : signed_dword(read_dword(data + 4));
+    const auto width =
+        core ? std::int64_t(read_word(data + 4)) : signed_dword(read_dword(data + 4));
     auto height = core ? std::int64_t(read_word(data + 6)) : signed_dword(read_dword(data + 8));
     auto planes = read_word(data + (core ? 8 : 12));
     auto bits = read_word(data + (core ? 10 : 14));
@@ -176,7 +184,8 @@ std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
     const std::size_t xor_size = xor_pitch * height;
     const std::size_t mask_pitch = ((std::size_t(width) + 31) / 32) * 4;
     const std::size_t mask_size = icon ? mask_pitch * height : 0;
-    if (compression == BI_RGB && (xor_size > size - xor_offset || mask_size > size - xor_offset - xor_size))
+    if (compression == BI_RGB &&
+        (xor_size > size - xor_offset || mask_size > size - xor_offset - xor_size))
         return failure("truncated image planes");
 
     auto image = std::make_unique<Image>();
@@ -194,7 +203,8 @@ std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
     if (compression != BI_RGB) {
         const auto stored_size = read_dword(data + 20);
         if (stored_size > size - xor_offset) return failure("truncated RLE data");
-        if (!decode_rle(*image, data + xor_offset, stored_size ? stored_size : size - xor_offset, colors, bits))
+        if (!decode_rle(*image, data + xor_offset, stored_size ? stored_size : size - xor_offset,
+                        colors, bits))
             return nullptr;
         return image;
     }
@@ -202,8 +212,9 @@ std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
         const std::size_t source_row = top_down ? y : height - 1 - y;
         const auto source = data + xor_offset + source_row * xor_pitch;
         for (int x = 0; x < width; ++x) {
-            auto index = bits == 8 ? source[x] : bits == 4
-                ? (source[x / 2] >> (x & 1 ? 0 : 4)) & 15 : (source[x / 8] >> (7 - (x & 7))) & 1;
+            auto index = bits == 8   ? source[x]
+                         : bits == 4 ? (source[x / 2] >> (x & 1 ? 0 : 4)) & 15
+                                     : (source[x / 8] >> (7 - (x & 7))) & 1;
             if (index >= colors) return failure("pixel index outside palette");
             auto offset = std::size_t(y) * width + x;
             image->indices[offset] = static_cast<BYTE>(index);
@@ -216,21 +227,21 @@ std::unique_ptr<Image> decode_dib(const BYTE* data, std::size_t size, bool icon,
     return image;
 }
 
-Image* load_image(unsigned type, const oda::ResourceKey& name)
+Image *load_image(unsigned type, const oda::ResourceKey &name)
 {
     auto resource = find(type, name);
     if (!resource) {
         report("image lookup", "resource not found");
         return nullptr;
     }
-    for (const auto& entry : state().images)
+    for (const auto &entry : state().images)
         if (entry.resource == resource) return entry.image.get();
 
     std::unique_ptr<Image> image;
     if (type == 2) {
         image = decode_dib(resource->data.data(), resource->data.size(), false);
     } else {
-        const auto& group = resource->data;
+        const auto &group = resource->data;
         if (group.size() < 6 || read_word(group.data()) != 0 ||
             read_word(group.data() + 2) != (type == 14 ? 1 : 2) ||
             read_word(group.data() + 4) == 0 ||
@@ -243,7 +254,7 @@ Image* load_image(unsigned type, const oda::ResourceKey& name)
             report("image group", "missing icon/cursor member");
             return nullptr;
         }
-        const auto& data = member->data;
+        const auto &data = member->data;
         if (type == 14) {
             image = decode_dib(data.data(), data.size(), true);
         } else {
@@ -251,8 +262,8 @@ Image* load_image(unsigned type, const oda::ResourceKey& name)
                 report("cursor decode", "truncated hotspot");
                 return nullptr;
             }
-            image = decode_dib(data.data() + 4, data.size() - 4, true,
-                               read_word(data.data()), read_word(data.data() + 2));
+            image = decode_dib(data.data() + 4, data.size() - 4, true, read_word(data.data()),
+                               read_word(data.data() + 2));
         }
     }
     if (!image) return nullptr;
@@ -260,9 +271,9 @@ Image* load_image(unsigned type, const oda::ResourceKey& name)
     return state().images.back().image.get();
 }
 
-Image* system_cursor(int id)
+Image *system_cursor(int id)
 {
-    for (const auto& image : state().system_cursors)
+    for (const auto &image : state().system_cursors)
         if (image->system_cursor == id) return image.get();
     auto image = std::make_unique<Image>();
     image->system_cursor = id;
@@ -270,11 +281,11 @@ Image* system_cursor(int id)
     return state().system_cursors.back().get();
 }
 
-const Image* find_handle(const void* handle)
+const Image *find_handle(const void *handle)
 {
-    for (const auto& entry : state().images)
+    for (const auto &entry : state().images)
         if (entry.image.get() == handle) return entry.image.get();
-    for (const auto& image : state().system_cursors)
+    for (const auto &image : state().system_cursors)
         if (image.get() == handle) return image.get();
     return nullptr;
 }
@@ -284,7 +295,8 @@ const Image* find_handle(const void* handle)
 MfxResourceScope::MfxResourceScope(oda::ExecutableResources resources, std::uint16_t language)
 {
     if (state().archive) throw std::logic_error("A microfx executable archive is already bound");
-    if (resources.entries().empty()) throw std::invalid_argument("Cannot bind an empty microfx executable archive");
+    if (resources.entries().empty())
+        throw std::invalid_argument("Cannot bind an empty microfx executable archive");
     state().archive = std::make_unique<oda::ExecutableResources>(std::move(resources));
     state().language = language;
 }
@@ -295,7 +307,7 @@ MfxResourceScope::~MfxResourceScope()
     state().archive.reset();
 }
 
-BOOL MfxLoadString(UINT id, CString& text)
+BOOL MfxLoadString(UINT id, CString &text)
 {
     text.Empty();
     if (!valid_id(id)) {
@@ -304,7 +316,7 @@ BOOL MfxLoadString(UINT id, CString& text)
     }
     auto resource = find(6, {(id >> 4) + 1, {}, false});
     if (!resource) return FALSE;
-    const auto& bytes = resource->data;
+    const auto &bytes = resource->data;
     std::size_t offset = 0;
     for (unsigned i = 0; i <= (id & 15); ++i) {
         if (offset > bytes.size() || bytes.size() - offset < 2) {
@@ -350,7 +362,7 @@ HBITMAP LoadBitmapA(HINSTANCE, LPCSTR name)
     return reinterpret_cast<HBITMAP>(load_image(2, resource_key(name)));
 }
 
-const unsigned char* MfxFindResourceData(unsigned type, unsigned id, unsigned* size)
+const unsigned char *MfxFindResourceData(unsigned type, unsigned id, unsigned *size)
 {
     if (size) *size = 0;
     auto resource = find(type, {id, {}, false});
@@ -359,7 +371,7 @@ const unsigned char* MfxFindResourceData(unsigned type, unsigned id, unsigned* s
     return resource->data.data();
 }
 
-int MfxGetImage(const void* handle, MFXIMG* out)
+int MfxGetImage(const void *handle, MFXIMG *out)
 {
     if (!handle || !out) return 0;
     auto image = find_handle(handle);
@@ -382,7 +394,7 @@ MfxResourceSummary MfxCheckResources()
 {
     if (!state().archive) throw std::logic_error("No microfx executable archive bound");
     MfxResourceSummary summary;
-    for (const auto& resource : state().archive->entries()) {
+    for (const auto &resource : state().archive->entries()) {
         if (resource.type.named || !valid_id(resource.type.id)) continue;
         if (!resource.name.named && !valid_id(resource.name.id))
             throw std::runtime_error("MFC resource ID exceeds 16 bits");
@@ -403,19 +415,25 @@ MfxResourceSummary MfxCheckResources()
             // Use the same handle APIs as the games, for numeric and named resources.
             std::string name;
             if (resource.name.named)
-                for (auto ch : resource.name.name) name += oda::encode_windows_1252(ch);
+                for (auto ch : resource.name.name)
+                    name += oda::encode_windows_1252(ch);
             LPCSTR key = resource.name.named ? name.c_str() : MAKEINTRESOURCE(resource.name.id);
-            const void* handle = resource.type.id == 2
-                ? static_cast<const void*>(LoadBitmapA(nullptr, key))
-                : resource.type.id == 12 ? static_cast<const void*>(LoadCursorA(reinterpret_cast<HINSTANCE>(1), key))
-                                         : static_cast<const void*>(LoadIconA(nullptr, key));
+            const void *handle =
+                resource.type.id == 2 ? static_cast<const void *>(LoadBitmapA(nullptr, key))
+                : resource.type.id == 12
+                    ? static_cast<const void *>(LoadCursorA(reinterpret_cast<HINSTANCE>(1), key))
+                    : static_cast<const void *>(LoadIconA(nullptr, key));
             MFXIMG image;
             if (!handle || !MfxGetImage(handle, &image))
-                throw std::runtime_error("MFC image consumer rejected type " + std::to_string(resource.type.id) +
-                                         " resource " + (resource.name.named ? name : std::to_string(resource.name.id)));
-            if (resource.type.id == 2) ++summary.bitmaps;
-            else if (resource.type.id == 12) ++summary.cursors;
-            else ++summary.icons;
+                throw std::runtime_error(
+                    "MFC image consumer rejected type " + std::to_string(resource.type.id) +
+                    " resource " + (resource.name.named ? name : std::to_string(resource.name.id)));
+            if (resource.type.id == 2)
+                ++summary.bitmaps;
+            else if (resource.type.id == 12)
+                ++summary.cursors;
+            else
+                ++summary.icons;
         }
     }
     return summary;

@@ -6,8 +6,9 @@
 
 class Tile;
 
-class InventoryEntry : public CObject {
-public:
+class InventoryEntry : public CObject
+{
+  public:
     Tile *tile;
     CString name;
 

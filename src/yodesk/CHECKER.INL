@@ -12,8 +12,7 @@ void CDeskcppView::drawCheckerboard()
 #endif
     BOOL ownDC = TRUE;
     CDC *dc = CDC::FromHandle(::GetDC(m_hWnd));
-    if (dc == NULL)
-        return;
+    if (dc == NULL) return;
     CPalette *oldPalette = dc->SelectPalette(m_pState->palette, FALSE);
 #if _SPANISH
     unsigned char *pixels = m_pState->bitmap->dibPixels();
@@ -29,14 +28,11 @@ void CDeskcppView::drawCheckerboard()
         for (column = 0; column < 576; ++column)
 #endif
         {
-            if ((row * column) % 2 == 0)
-                pixels[row * 576 + column] = 0;
+            if ((row * column) % 2 == 0) pixels[row * 576 + column] = 0;
         }
     }
-    m_pState->bitmap->blitTo(dc, 8, 7, 288, 288,
-        m_pState->viewport.left, m_pState->viewport.top);
-    if (ownDC)
-    {
+    m_pState->bitmap->blitTo(dc, 8, 7, 288, 288, m_pState->viewport.left, m_pState->viewport.top);
+    if (ownDC) {
         dc->SelectPalette(oldPalette, FALSE);
         ::ReleaseDC(m_hWnd, dc->m_hDC);
     }

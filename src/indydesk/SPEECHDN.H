@@ -7,16 +7,16 @@
 // forwarded to the dialog's scroll and OK buttons.
 class CSpeechDnBt : public CBitmapButton
 {
-public:
+  public:
     CSpeechDnBt();
     ~CSpeechDnBt();
 
     afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
     afx_msg UINT OnGetDlgCode();
 
-protected:
+  protected:
     static AFX_MSGMAP AFXAPP_DATA messageMap;
-    virtual AFX_MSGMAP* GetMessageMap() const;
+    virtual AFX_MSGMAP *GetMessageMap() const;
 };
 
 #endif

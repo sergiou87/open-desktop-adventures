@@ -7,24 +7,29 @@
 // Incomplete frame storage; the original runtime record specifies 216 bytes.
 // Unread reservations remain zero-credit, even with the recovered methods.
 // Construction is protected; runtime creation uses the real MFC macro.
-class CMainFrame : public CFrameWnd {
+class CMainFrame : public CFrameWnd
+{
     // Unrecovered frame storage [188,204); zero lifetime/data credit.
     unsigned char unrecovered_00BC[16];
     CPalette *m_pOldPalette;
     // Unrecovered storage [208,212); zero lifetime/data credit.
     unsigned char unrecovered_00D0[4];
-public:
+
+  public:
     int m_nSavedMode;
-protected:
+
+  protected:
     CMainFrame();
     DECLARE_DYNCREATE(CMainFrame)
-protected:
+  protected:
     virtual BOOL OnCreateClient(LPCREATESTRUCT cs, CCreateContext *context);
     afx_msg int OnCreate(LPCREATESTRUCT cs);
-public:
+
+  public:
     virtual ~CMainFrame();
-    virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
-protected:
+    virtual BOOL PreCreateWindow(CREATESTRUCT &cs);
+
+  protected:
     afx_msg void OnGetMinMaxInfo(MINMAXINFO *info);
     afx_msg void OnSize(UINT type, int cx, int cy);
     afx_msg void OnPaletteChanged(CWnd *focus);

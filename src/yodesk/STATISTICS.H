@@ -6,8 +6,9 @@
 
 class CDeskcppDoc;
 
-class CStatisticsDlg : public CDialog {
-public:
+class CStatisticsDlg : public CDialog
+{
+  public:
     CStatisticsDlg(CWnd *parent, CDeskcppDoc *document);
     enum { IDD = 225 };
     // Unknown storage [92,96); original lifetime does not touch it; zero data credit.
@@ -18,7 +19,7 @@ public:
     CString m_strHighScore;
     CString m_strLastScore;
 
-protected:
+  protected:
     virtual void DoDataExchange(CDataExchange *pDX);
     virtual BOOL OnInitDialog();
     DECLARE_MESSAGE_MAP()

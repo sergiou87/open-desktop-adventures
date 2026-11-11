@@ -40,14 +40,11 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
             int count = DROP_STATE->animations.GetSize();
             int found = FALSE;
             for (int i = 0; i < count; i++) {
-                ActorAnimation *animation =
-                    (ActorAnimation *)DROP_STATE->animations[i];
+                ActorAnimation *animation = (ActorAnimation *)DROP_STATE->animations[i];
                 if (animation != NULL) {
                     int resource = animation->slots[7];
-                    if (resource >= 0 &&
-                        DROP_STATE->resources[resource] == this->pDrag) {
-                        if (DROP_STATE->animation == animation)
-                            sound = 1;
+                    if (resource >= 0 && DROP_STATE->resources[resource] == this->pDrag) {
+                        if (DROP_STATE->animation == animation) sound = 1;
                         DROP_STATE->animation = animation;
                         DROP_STATE->weaponCode = i + 8;
                         found++;
@@ -73,23 +70,16 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                 int id = DROP_STATE->findTile(item);
                 int amount;
                 switch (id) {
-                case TILE_ID_YERBA_BUENA:
-                    amount = 50;
-                    break;
-                case TILE_ID_FIRST_AID_KIT:
-                    amount = 75;
-                    break;
-                case TILE_ID_BANANAS:
-                    amount = 25;
-                    break;
-                default:
-                    amount = 0;
-                    break;
+                case TILE_ID_YERBA_BUENA: amount = 50; break;
+                case TILE_ID_FIRST_AID_KIT: amount = 75; break;
+                case TILE_ID_BANANAS: amount = 25; break;
+                default: amount = 0; break;
                 }
                 if (id == TILE_ID_BANANAS && cx == 3 && cy == 4 &&
                     DROP_STATE->zones[ZONE_ID_BANANA_EASTER_EGG] == DROP_STATE->activeZone) {
                     LPMIXWAVE wave = WaveMixOpenWave(this->m_hWaveMix,
-                        MAKEINTRESOURCE(IDR_WAVE_BANANA_EASTER_EGG), AfxGetInstanceHandle(), 2);
+                                                     MAKEINTRESOURCE(IDR_WAVE_BANANA_EASTER_EGG),
+                                                     AfxGetInstanceHandle(), 2);
                     MIXPLAYPARAMS params;
                     params.wSize = sizeof(MIXPLAYPARAMS);
                     params.hMixSession = this->m_hWaveMix;
@@ -100,8 +90,8 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                     params.dwFlags = WMIX_USELRUCHANNEL;
                     WaveMixPlay(&params);
                     CString text("Ugh. Too much fruit!");
-                    this->showInteraction(text,
-                        cx * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2, cy * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2, 0);
+                    this->showInteraction(text, cx * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2,
+                                          cy * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2, 0);
                     WaveMixFreeWave(this->m_hWaveMix, wave);
                 }
                 this->adjustStatus(amount);
@@ -124,15 +114,11 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
             int id = DROP_STATE->questIds[DROP_CELL.questStep];
             if (id >= 0) {
                 Puzzle *record = (Puzzle *)DROP_STATE->puzzles[id];
-                if (record != NULL &&
-                    DROP_STATE->resources[DROP_CELL.requiredTileId] == item) {
+                if (record != NULL && DROP_STATE->resources[DROP_CELL.requiredTileId] == item) {
                     switch (record->type) {
                     case PUZZLE_TYPE_USE: {
-                        int tile = DROP_STATE->activeZone
-                            ->cell(cx, cy, 1);
-                        ZoneHotspot *object =
-                            DROP_STATE->activeZone
-                                ->findEnabledHotspot(cx, cy);
+                        int tile = DROP_STATE->activeZone->cell(cx, cy, 1);
+                        ZoneHotspot *object = DROP_STATE->activeZone->findEnabledHotspot(cx, cy);
                         if (DROP_CELL.interactionTileId == tile && object != NULL &&
                             object->enabled == 1) {
                             sound = SOUND_ID_ITEM_USE;
@@ -142,9 +128,13 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                                 this->drawInformation(NULL);
                                 DROP_CELL.objectiveComplete = 1;
                                 CString text(record->completionText);
-                                this->showInteraction(text,
-                                    cx * TILE_PIXEL_SIZE - DROP_STATE->viewport.left + TILE_PIXEL_SIZE / 2,
-                                    cy * TILE_PIXEL_SIZE - DROP_STATE->viewport.top + TILE_PIXEL_SIZE / 2, 1);
+                                this->showInteraction(
+                                    text,
+                                    cx * TILE_PIXEL_SIZE - DROP_STATE->viewport.left +
+                                        TILE_PIXEL_SIZE / 2,
+                                    cy * TILE_PIXEL_SIZE - DROP_STATE->viewport.top +
+                                        TILE_PIXEL_SIZE / 2,
+                                    1);
                                 this->itemX = cx;
                                 this->itemY = cy;
                                 this->pickupTileId = resourceId;
@@ -165,10 +155,9 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                         int i = 0;
                         ZoneHotspot *object;
                         for (; i < count && !found; i++) {
-                            object = (ZoneHotspot *)
-                                DROP_STATE->activeZone->objects[i];
-                            if (object->x == cx && object->y == cy &&
-                                object->enabled != 0 && object->type == ZOBJ_ITEM_LOCK) {
+                            object = (ZoneHotspot *)DROP_STATE->activeZone->objects[i];
+                            if (object->x == cx && object->y == cy && object->enabled != 0 &&
+                                object->type == ZOBJ_ITEM_LOCK) {
                                 DROP_CELL.objectiveComplete = 1;
                                 found++;
                             }
@@ -185,8 +174,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                             int done = 0;
                             if (resourceId >= 0) {
                                 for (i = 0; i < count && !done; i++) {
-                                    target = (ZoneHotspot *)
-                                        DROP_STATE->activeZone->objects[i];
+                                    target = (ZoneHotspot *)DROP_STATE->activeZone->objects[i];
                                     if (target->x == cx && target->y == cy &&
                                         target->enabled != 0 && target->type == ZOBJ_QUEST_ITEM &&
                                         target->param == resourceId) {
@@ -210,9 +198,8 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                 }
             }
         } else if (DROP_CELL.requiredTileId >= 0 &&
-            DROP_STATE->resources[DROP_CELL.requiredTileId] == item) {
-            ZoneHotspot *object =
-                DROP_STATE->activeZone->findEnabledHotspot(cx, cy);
+                   DROP_STATE->resources[DROP_CELL.requiredTileId] == item) {
+            ZoneHotspot *object = DROP_STATE->activeZone->findEnabledHotspot(cx, cy);
             if (object != NULL && object->enabled == 1 && object->type == ZOBJ_ITEM_LOCK) {
                 sound = SOUND_ID_ITEM_USE;
                 DROP_CELL.objectiveComplete = 1;
@@ -224,19 +211,18 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
         }
         int oldMode = DROP_STATE->mode;
         DROP_STATE->mode = GAME_MODE_SCRIPT;
-        int result = DROP_STATE->activeZone->evaluateActions(
-            3, cx, cy, 0, 0, 0, dc,
-                DROP_STATE, this);
+        int result =
+            DROP_STATE->activeZone->evaluateActions(3, cx, cy, 0, 0, 0, dc, DROP_STATE, this);
         unsigned long type = DROP_STATE->activeZone->type;
-        if (type == 6 || type == 7)
-            this->tryExit();
+        if (type == 6 || type == 7) this->tryExit();
         if (oldMode == GAME_MODE_DRAGGING) {
-            if (DROP_STATE->mode != GAME_MODE_PICKUP && DROP_STATE->mode != GAME_MODE_ZONE_TRANSITION)
+            if (DROP_STATE->mode != GAME_MODE_PICKUP &&
+                DROP_STATE->mode != GAME_MODE_ZONE_TRANSITION)
                 DROP_STATE->mode = GAME_MODE_IDLE;
-        } else if (DROP_STATE->mode != GAME_MODE_ZONE_TRANSITION && DROP_STATE->mode != GAME_MODE_PICKUP)
+        } else if (DROP_STATE->mode != GAME_MODE_ZONE_TRANSITION &&
+                   DROP_STATE->mode != GAME_MODE_PICKUP)
             DROP_STATE->mode = oldMode;
-        if (!(result & ACTION_RESULT_SOUND_HANDLED))
-            this->playSound(sound);
+        if (!(result & ACTION_RESULT_SOUND_HANDLED)) this->playSound(sound);
     }
     dc->SelectPalette(oldPalette, FALSE);
     ReleaseDC(dc);

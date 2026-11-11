@@ -20,8 +20,8 @@
 #define KEY_STATE_DOWN_MASK 0x8000
 
 // Marcus interaction sprites from DESKTOP.DAW, not Windows resources.
-#define TILE_ID_MARCUS_DESK   0x31A
-#define TILE_ID_MARCUS_BRODY  0x317
+#define TILE_ID_MARCUS_DESK 0x31A
+#define TILE_ID_MARCUS_BRODY 0x317
 
 #if !_SPANISH
 DWORD viewTicks;
@@ -30,12 +30,10 @@ LPMIXWAVE LoadedWaves[WAVE_SLOT_COUNT];
 
 // Inventory-panel font.
 const char *fontFace = "MS Sans Serif";
-const char *EffectFileNames[14] = {"","","","","","","","","","","","","",""};
+const char *EffectFileNames[14] = {"", "", "", "", "", "", "", "", "", "", "", "", "", ""};
 
 // MCI aliases of the game music and their open flags.
-const char *MusicDeviceAliases[MCI_DEVICE_COUNT] = {
-    "FLOURISH", "THEME", "DIED", "WIN", "EERIE"
-};
+const char *MusicDeviceAliases[MCI_DEVICE_COUNT] = {"FLOURISH", "THEME", "DIED", "WIN", "EERIE"};
 WORD MusicDeviceOpen[MCI_DEVICE_COUNT] = {0};
 
 /////////////////////////////////////////////////////////////////////////////
@@ -49,69 +47,45 @@ struct ViewMessageTables {
     AFX_MSGMAP_ENTRY scrollBar[2];
 };
 
-void PASCAL CDeskcppView::Construct(void* p)
-    { new(p) CDeskcppView; }
+void PASCAL CDeskcppView::Construct(void *p) { new (p) CDeskcppView; }
 
 // Ordinary MFC registration, using the class name owned by the shared block.
 CRuntimeClass AFXAPP_DATA CDeskcppView::classCDeskcppView = {
     sharedMessageTables.className, sizeof(CDeskcppView), 0xFFFF,
-    CDeskcppView::Construct, RUNTIME_CLASS(CView), NULL
-};
+    CDeskcppView::Construct,       RUNTIME_CLASS(CView), NULL};
 static AFX_CLASSINIT _init_CDeskcppView(&CDeskcppView::classCDeskcppView);
-CRuntimeClass* CDeskcppView::GetRuntimeClass() const
-    { return &CDeskcppView::classCDeskcppView; }
+CRuntimeClass *CDeskcppView::GetRuntimeClass() const { return &CDeskcppView::classCDeskcppView; }
 
-AFX_MSGMAP* CDeskcppView::GetMessageMap() const
-    { return &CDeskcppView::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CDeskcppView::messageMap =
-    { &(CView::messageMap),
-      (AFX_MSGMAP_ENTRY FAR*) &CDeskcppView::sharedMessageTables.view[0] };
+AFX_MSGMAP *CDeskcppView::GetMessageMap() const { return &CDeskcppView::messageMap; }
+AFX_MSGMAP AFXAPP_DATA CDeskcppView::messageMap = {
+    &(CView::messageMap), (AFX_MSGMAP_ENTRY FAR *)&CDeskcppView::sharedMessageTables.view[0]};
 
 ViewMessageTables BASED_CODE CDeskcppView::sharedMessageTables = {
-"CDeskcppView",
-{
-    { 0, 0, AfxSig_end, (AFX_PMSG)0 }
-},
-{
-    //{{AFX_MSG_MAP(CDeskcppView)
-    ON_COMMAND(ID_WINDOW_HIDEME, OnWindowHideme)
-    ON_WM_LBUTTONDOWN()
-    ON_WM_LBUTTONUP()
-    ON_WM_SETCURSOR()
-    ON_WM_MOUSEMOVE()
-    ON_WM_ERASEBKGND()
-    ON_WM_RBUTTONDOWN()
-    ON_WM_KEYDOWN()
-    ON_WM_KEYUP()
-    ON_WM_TIMER()
-    ON_WM_DESTROY()
-    ON_WM_VSCROLL()
-    ON_COMMAND(ID_APP_EXIT, OnAppExit)
-    ON_COMMAND(ID_OPTIONS_DIFFICULTY, OnOptionsDifficulty)
-    ON_COMMAND(ID_OPTIONS_PAUSE, OnOptionsPause)
-    ON_UPDATE_COMMAND_UI(ID_OPTIONS_PAUSE, OnUpdateOptionsPause)
-    ON_COMMAND(ID_OPTIONS_SPEED, OnOptionsSpeed)
-    ON_UPDATE_COMMAND_UI(ID_OPTIONS_SPEED, OnUpdateOptionsSpeed)
-    ON_COMMAND(ID_OPTIONS_WORLDSIZE, OnOptionsWorldSize)
-    ON_UPDATE_COMMAND_UI(ID_OPTIONS_WORLDSIZE, OnUpdateOptionsWorldSize)
-    ON_UPDATE_COMMAND_UI(ID_OPTIONS_DIFFICULTY, OnUpdateOptionsDifficulty)
-    //}}AFX_MSG_MAP
-    { 0, 0, AfxSig_end, (AFX_PMSG)0 }
-},
-{
-    { WM_VSCROLL, 0, AfxSig_vwwW,
-      (AFX_PMSG)(AFX_PMSGW)
-        (void (AFX_MSG_CALL CWnd::*)(UINT, UINT, CScrollBar*))
-          &CDeskScrollBar::OnVScroll },
-    { 0, 0, AfxSig_end, (AFX_PMSG)0 }
-}
-};
+    "CDeskcppView",
+    {{0, 0, AfxSig_end, (AFX_PMSG)0}},
+    {//{{AFX_MSG_MAP(CDeskcppView)
+     ON_COMMAND(ID_WINDOW_HIDEME, OnWindowHideme) ON_WM_LBUTTONDOWN() ON_WM_LBUTTONUP()
+         ON_WM_SETCURSOR() ON_WM_MOUSEMOVE() ON_WM_ERASEBKGND() ON_WM_RBUTTONDOWN() ON_WM_KEYDOWN()
+             ON_WM_KEYUP() ON_WM_TIMER() ON_WM_DESTROY() ON_WM_VSCROLL() ON_COMMAND(
+                 ID_APP_EXIT, OnAppExit) ON_COMMAND(ID_OPTIONS_DIFFICULTY, OnOptionsDifficulty)
+                 ON_COMMAND(ID_OPTIONS_PAUSE, OnOptionsPause) ON_UPDATE_COMMAND_UI(
+                     ID_OPTIONS_PAUSE, OnUpdateOptionsPause) ON_COMMAND(ID_OPTIONS_SPEED,
+                                                                        OnOptionsSpeed)
+                     ON_UPDATE_COMMAND_UI(ID_OPTIONS_SPEED, OnUpdateOptionsSpeed)
+                         ON_COMMAND(ID_OPTIONS_WORLDSIZE, OnOptionsWorldSize) ON_UPDATE_COMMAND_UI(
+                             ID_OPTIONS_WORLDSIZE, OnUpdateOptionsWorldSize)
+                             ON_UPDATE_COMMAND_UI(ID_OPTIONS_DIFFICULTY, OnUpdateOptionsDifficulty)
+     //}}AFX_MSG_MAP
+     {0, 0, AfxSig_end, (AFX_PMSG)0}},
+    {{WM_VSCROLL, 0, AfxSig_vwwW,
+      (AFX_PMSG)(AFX_PMSGW)(void (AFX_MSG_CALL CWnd::*)(UINT, UINT, CScrollBar *)) &
+          CDeskScrollBar::OnVScroll},
+     {0, 0, AfxSig_end, (AFX_PMSG)0}}};
 
-AFX_MSGMAP* CDeskScrollBar::GetMessageMap() const
-    { return &CDeskScrollBar::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CDeskScrollBar::messageMap =
-    { &(CScrollBar::messageMap),
-      (AFX_MSGMAP_ENTRY FAR*) &CDeskcppView::sharedMessageTables.scrollBar[0] };
+AFX_MSGMAP *CDeskScrollBar::GetMessageMap() const { return &CDeskScrollBar::messageMap; }
+AFX_MSGMAP AFXAPP_DATA CDeskScrollBar::messageMap = {
+    &(CScrollBar::messageMap),
+    (AFX_MSGMAP_ENTRY FAR *)&CDeskcppView::sharedMessageTables.scrollBar[0]};
 
 // Document declarations must follow the MFC maps to preserve VC1.52 data order.
 #include "DESKDOC.H"
@@ -126,10 +100,7 @@ CDeskScrollBar::CDeskScrollBar(CWnd *parent, const RECT &rect)
     m_position = m_maximum = 0;
 }
 
-CDeskScrollBar::~CDeskScrollBar()
-{
-    DestroyWindow();
-}
+CDeskScrollBar::~CDeskScrollBar() { DestroyWindow(); }
 
 CDeskcppView::CDeskcppView()
 {
@@ -184,24 +155,19 @@ CDeskcppView::~CDeskcppView()
     if (m_hWaveMix) {
         WaveMixActivate(m_hWaveMix, FALSE);
         for (i = 0; i < WAVE_SLOT_COUNT; i++)
-            if (LoadedWaves[i])
-                WaveMixFreeWave(m_hWaveMix, LoadedWaves[i]);
+            if (LoadedWaves[i]) WaveMixFreeWave(m_hWaveMix, LoadedWaves[i]);
         WaveMixCloseChannel(m_hWaveMix, 8, 1);
         WaveMixCloseSession(m_hWaveMix);
         m_hWaveMix = 0;
     }
-    if (pBack)
-        delete[] pBack;
-    if (pScrn)
-        delete[] pScrn;
-    if (pIcon)
-        delete pIcon;
+    if (pBack) delete[] pBack;
+    if (pScrn) delete[] pScrn;
+    if (pIcon) delete pIcon;
 }
 
 // sub_22FA6: CDeskcppView::OnActivateView. Cancels a pending drag when the
 // view loses activation and toggles the custom cursor.
-void CDeskcppView::OnActivateView(BOOL activate, CView* activateView,
-                                  CView* deactiveView)
+void CDeskcppView::OnActivateView(BOOL activate, CView *activateView, CView *deactiveView)
 {
     switch (activate) {
     case FALSE:
@@ -213,72 +179,64 @@ void CDeskcppView::OnActivateView(BOOL activate, CView* activateView,
         }
         curOn = 0;
         break;
-    case TRUE:
-        curOn = 1;
-        break;
+    case TRUE: curOn = 1; break;
     }
     CView::OnActivateView(activate, activateView, deactiveView);
 }
 
 // Update hints: 0 redraws everything, 1 information, 2 inventory, 3 play area,
 // 4 status. Hint 399 attaches the document and initializes music/drag buffers.
-void CDeskcppView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
+void CDeskcppView::OnUpdate(CView *pSender, LPARAM lHint, CObject *pHint)
 {
     if (lHint == 0) {
         RedrawWindow();
         return;
-    }
-    else if (lHint == 1) {
+    } else if (lHint == 1) {
         this->drawInformation(NULL);
         return;
-    }
-    else if (lHint == 2) {
+    } else if (lHint == 2) {
         this->drawWeapon(NULL);
         return;
-    }
-    else if (lHint == 3) {
-        CDC* pDC = GetDC();
-        CPalette* pOldPalette = pDC->SelectPalette(m_pState->palette, FALSE);
+    } else if (lHint == 3) {
+        CDC *pDC = GetDC();
+        CPalette *pOldPalette = pDC->SelectPalette(m_pState->palette, FALSE);
         this->present(pDC);
         pDC->SelectPalette(pOldPalette, FALSE);
         ReleaseDC(pDC);
         return;
-    }
-    else if (lHint == 4) {
+    } else if (lHint == 4) {
         drawStatusBorder(NULL);
         this->drawStatus(NULL);
         return;
-    }
-    else if (lHint == 0x18F) {
-        if (m_pState == NULL)
-            m_pState = (CDeskcppDoc*)m_pDocument;
+    } else if (lHint == 0x18F) {
+        if (m_pState == NULL) m_pState = (CDeskcppDoc *)m_pDocument;
         {
             char command[MCI_BUFFER_SIZE];
             char response[MCI_BUFFER_SIZE];
             if (m_pState->mciMode == 30)
-                wsprintf(command, "open sequencer!%s alias ", (LPCSTR)"themw3.mid");
+                wsprintf(command, "open sequencer!%s alias ", (LPCSTR) "themw3.mid");
             else
                 wsprintf(command, "open sequencer!%s alias ", m_pState->audio[15]);
             strcat(command, MusicDeviceAliases[1]);
             DWORD result = mciSendString(command, response, sizeof(response), m_hWnd);
             if (result == 0) {
                 MusicDeviceOpen[1] = 1;
-                if (m_pState->mciMode > 30)
-                    this->playMusic();
+                if (m_pState->mciMode > 30) this->playMusic();
             }
         }
         nStep = 0;
         HDC hdc = ::GetDC(NULL);
-        if (hdc == NULL)
-            return;
+        if (hdc == NULL) return;
         {
             long bitsPixel = ::GetDeviceCaps(hdc, BITSPIXEL);
             long size = bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT;
-            TRY {
+            TRY
+            {
                 pBack = new char[size];
                 pScrn = new char[size];
             }
-            CATCH_ALL(e) {
+            CATCH_ALL(e)
+            {
                 AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
                 THROW_LAST();
                 AfxAbort();
@@ -296,20 +254,15 @@ void CDeskcppView::playSound(int soundId)
     char response[MCI_BUFFER_SIZE];
 
     if (soundId >= MUSIC_ID_FLOURISH && soundId != SOUND_ID_ENTITY_HIT) {
-        if (this->m_pState->musicEnabled &&
-            MusicDeviceOpen[soundId - MUSIC_ID_FLOURISH] == 1) {
+        if (this->m_pState->musicEnabled && MusicDeviceOpen[soundId - MUSIC_ID_FLOURISH] == 1) {
             wsprintf(command, "play %s from 1", MusicDeviceAliases[soundId - MUSIC_ID_FLOURISH]);
-            mciSendString(command, response, sizeof(response),
-                this->m_hWnd);
+            mciSendString(command, response, sizeof(response), this->m_hWnd);
             return;
         }
         return;
     }
-    if (soundId == SOUND_ID_ITEM_USE)
-        this->m_pState->diffHist.Add(
-            this->m_pState->difficulty);
-    if (this->m_pState->soundEnabled &&
-        this->m_hWaveMix) {
+    if (soundId == SOUND_ID_ITEM_USE) this->m_pState->diffHist.Add(this->m_pState->difficulty);
+    if (this->m_pState->soundEnabled && this->m_hWaveMix) {
         MIXPLAYPARAMS params;
         params.wSize = sizeof(MIXPLAYPARAMS);
         params.hMixSession = this->m_hWaveMix;
@@ -326,24 +279,18 @@ void CDeskcppView::playSound(int soundId)
 }
 
 // Release-inline GetDocument()-style accessor for the view document at +1C.
-static inline CDeskcppDoc *drawDocument(
-    CDeskcppView *view)
-{
-    return view->GetDocument();
-}
+static inline CDeskcppDoc *drawDocument(CDeskcppView *view) { return view->GetDocument(); }
 
 #define DRAW_STATE (this->m_pState)
 
 // sub_233C2: CDeskcppView::OnDraw.
-void CDeskcppView::OnDraw(CDC* dc)
+void CDeskcppView::OnDraw(CDC *dc)
 {
     CPalette *old;
     RECT rect;
 
-    if (this->m_pState == NULL)
-        this->m_pState = drawDocument(this);
-    if (!this->m_pState)
-        return;
+    if (this->m_pState == NULL) this->m_pState = drawDocument(this);
+    if (!this->m_pState) return;
 
     old = dc->SelectPalette(DRAW_STATE->palette, FALSE);
     ::RealizePalette(dc->m_hDC);
@@ -375,11 +322,9 @@ void CDeskcppView::OnDraw(CDC* dc)
     this->drawWeapon(dc);
 
     // The original returns here without restoring the selected palette.
-    if (!DRAW_STATE->bitmap)
-        return;
-    DRAW_STATE->bitmap->blitTo(dc, DRAW_STATE->playRect.left,
-        DRAW_STATE->playRect.top, 0x120, 0x120,
-        DRAW_STATE->viewport.left, DRAW_STATE->viewport.top);
+    if (!DRAW_STATE->bitmap) return;
+    DRAW_STATE->bitmap->blitTo(dc, DRAW_STATE->playRect.left, DRAW_STATE->playRect.top, 0x120,
+                               0x120, DRAW_STATE->viewport.left, DRAW_STATE->viewport.top);
     dc->SelectPalette(old, FALSE);
 
     if (this->m_pState && DRAW_STATE->loadCount == 0) {
@@ -412,32 +357,26 @@ void CDeskScrollBar::OnVScroll(UINT code, UINT position, CScrollBar *scrollBar)
 
         switch (code) {
         case SB_LINEUP:
-            if (--m_position < 0)
-                m_position = 0;
+            if (--m_position < 0) m_position = 0;
             ++handled;
             break;
         case SB_LINEDOWN:
-            if (++m_position > m_maximum)
-                m_position = m_maximum;
+            if (++m_position > m_maximum) m_position = m_maximum;
             ++handled;
             break;
         case SB_PAGEUP:
-            if ((m_position -= 7) < 0)
-                m_position = 0;
+            if ((m_position -= 7) < 0) m_position = 0;
             ++handled;
             break;
         case SB_PAGEDOWN:
-            if ((m_position += 7) > m_maximum)
-                m_position = m_maximum;
+            if ((m_position += 7) > m_maximum) m_position = m_maximum;
             ++handled;
             break;
         case SB_THUMBPOSITION:
         case SB_THUMBTRACK:
             m_position = position;
-            if (m_position < 0)
-                m_position = 0;
-            if (m_position > m_maximum)
-                m_position = m_maximum;
+            if (m_position < 0) m_position = 0;
+            if (m_position > m_maximum) m_position = m_maximum;
             ++handled;
             break;
         }
@@ -449,9 +388,8 @@ void CDeskScrollBar::OnVScroll(UINT code, UINT position, CScrollBar *scrollBar)
             GetScrollPos();
             GetScrollRange(&minPos, &maxPos);
             int oldPos = SetScrollPos(m_position);
-            CWnd* parent = GetParent();
-            if (parent != NULL)
-                ((CDeskcppView *)parent)->drawInformation(NULL);
+            CWnd *parent = GetParent();
+            if (parent != NULL) ((CDeskcppView *)parent)->drawInformation(NULL);
         }
     }
 }
@@ -460,59 +398,45 @@ void CDeskScrollBar::OnVScroll(UINT code, UINT position, CScrollBar *scrollBar)
 // The original y bound is inclusive, unlike the x bound.
 void CDeskcppView::redrawCell(int x, int y)
 {
-    if (x >= 0 &&
-        x < this->m_pState->activeZone->width &&
-        y >= 0 &&
-        y <= this->m_pState->activeZone->height)
-    {
+    if (x >= 0 && x < this->m_pState->activeZone->width && y >= 0 &&
+        y <= this->m_pState->activeZone->height) {
         int pixelX = x * TILE_PIXEL_SIZE;
         int pixelY = y * TILE_PIXEL_SIZE;
         Tile *resource;
 
-        resource = this->m_pState->resourceAt(
-            this->m_pState->activeZone->cell(x, y, 0));
-        if (resource)
-        {
-            this->m_pState->bitmap->copyPixels(resource->pixels,
-                TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
+        resource = this->m_pState->resourceAt(this->m_pState->activeZone->cell(x, y, 0));
+        if (resource) {
+            this->m_pState->bitmap->copyPixels(resource->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                               TILE_PIXEL_SIZE, pixelX, pixelY);
         }
 
-        resource = this->m_pState->resourceAt(
-            this->m_pState->activeZone->cell(x, y, 1));
-        if (resource)
-        {
-            if (resource->flags & TILE_FLAG_TRANSPARENT)
-            {
-                this->m_pState->bitmap->copyTransparent(resource->pixels,
-                    TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY, 0);
-            }
-            else
-            {
-                this->m_pState->bitmap->copyPixels(resource->pixels,
-                    TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
+        resource = this->m_pState->resourceAt(this->m_pState->activeZone->cell(x, y, 1));
+        if (resource) {
+            if (resource->flags & TILE_FLAG_TRANSPARENT) {
+                this->m_pState->bitmap->copyTransparent(resource->pixels, TILE_PIXEL_SIZE,
+                                                        TILE_PIXEL_SIZE, pixelX, pixelY, 0);
+            } else {
+                this->m_pState->bitmap->copyPixels(resource->pixels, TILE_PIXEL_SIZE,
+                                                   TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX,
+                                                   pixelY);
             }
         }
 
-        resource = this->m_pState->resourceAt(
-            this->m_pState->activeZone->cell(x, y, 2));
-        if (resource)
-        {
-            if (resource->flags & TILE_FLAG_TRANSPARENT)
-            {
-                this->m_pState->bitmap->copyTransparent(resource->pixels,
-                    TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY, 0);
-            }
-            else
-            {
-                this->m_pState->bitmap->copyPixels(resource->pixels,
-                    TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
+        resource = this->m_pState->resourceAt(this->m_pState->activeZone->cell(x, y, 2));
+        if (resource) {
+            if (resource->flags & TILE_FLAG_TRANSPARENT) {
+                this->m_pState->bitmap->copyTransparent(resource->pixels, TILE_PIXEL_SIZE,
+                                                        TILE_PIXEL_SIZE, pixelX, pixelY, 0);
+            } else {
+                this->m_pState->bitmap->copyPixels(resource->pixels, TILE_PIXEL_SIZE,
+                                                   TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX,
+                                                   pixelY);
             }
         }
     }
 }
 
-void CDeskcppView::redrawRectangle(int left, int top, int right,
-    int bottom)
+void CDeskcppView::redrawRectangle(int left, int top, int right, int bottom)
 {
     int x, y;
 
@@ -530,8 +454,7 @@ void CDeskcppView::redrawSquare()
     int x;
 
     for (y = last; y >= 0; --y) {
-        if (this->m_hWaveMix != 0)
-            WaveMixPump();
+        if (this->m_hWaveMix != 0) WaveMixPump();
         for (x = last; x >= 0; --x)
             this->redrawCell(x, y);
     }
@@ -558,10 +481,7 @@ void CDeskcppView::runSequence(int first, int second)
     CDC *dc;
     CPalette *oldPalette;
 
-    TRY
-    {
-        tile = new Tile;
-    }
+    TRY { tile = new Tile; }
     CATCH_ALL(e)
     {
         AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
@@ -587,29 +507,24 @@ void CDeskcppView::runSequence(int first, int second)
 
         for (i = 0; i < count; i++) {
             edge = (count - 1) * TILE_PIXEL_SIZE;
-            if (this->m_hWaveMix)
-                WaveMixPump();
+            if (this->m_hWaveMix) WaveMixPump();
             offset = i * TILE_PIXEL_SIZE;
-            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-                x0 + offset, y0);
-            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-                x0 + offset, y0 + edge);
-            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-                x0, y0 + offset);
-            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-                x0 + edge, y0 + offset);
+            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                          TILE_PIXEL_SIZE, x0 + offset, y0);
+            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                          TILE_PIXEL_SIZE, x0 + offset, y0 + edge);
+            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                          TILE_PIXEL_SIZE, x0, y0 + offset);
+            SEQ_STATE->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                          TILE_PIXEL_SIZE, x0 + edge, y0 + offset);
         }
-        SEQ_STATE->bitmap->blitTo(dc,
-            SEQ_STATE->playRect.left, SEQ_STATE->playRect.top,
-            0x120, 0x120,
-            SEQ_STATE->viewport.left, SEQ_STATE->viewport.top);
+        SEQ_STATE->bitmap->blitTo(dc, SEQ_STATE->playRect.left, SEQ_STATE->playRect.top, 0x120,
+                                  0x120, SEQ_STATE->viewport.left, SEQ_STATE->viewport.top);
     } else if (second == 5) {
         Zone *saved = SEQ_STATE->activeZone;
 
-        SEQ_STATE->activeZone =
-            SEQ_STATE->zoneAtIndex(first);
-        if (SEQ_STATE->activeZone == NULL)
-            SEQ_STATE->activeZone = saved;
+        SEQ_STATE->activeZone = SEQ_STATE->zoneAtIndex(first);
+        if (SEQ_STATE->activeZone == NULL) SEQ_STATE->activeZone = saved;
 
         if (SEQ_STATE->busy == 0) {
             int r;
@@ -619,12 +534,10 @@ void CDeskcppView::runSequence(int first, int second)
             column = -1;
             row = -1;
             for (r = 0; r < WORLD_GRID_SIZE; r++) {
-                if (this->m_hWaveMix)
-                    WaveMixPump();
+                if (this->m_hWaveMix) WaveMixPump();
                 for (c = 0; c < WORLD_GRID_SIZE; c++) {
                     zone = SEQ_STATE->zoneAt(c, r);
-                    if (SEQ_STATE->activeZone ==
-                        SEQ_STATE->zoneAtIndex(zone)) {
+                    if (SEQ_STATE->activeZone == SEQ_STATE->zoneAtIndex(zone)) {
                         column = c;
                         row = r;
                         break;
@@ -635,8 +548,7 @@ void CDeskcppView::runSequence(int first, int second)
                 SEQ_STATE->column = column;
                 SEQ_STATE->row = row;
             }
-            if (column >= 0 && row >= 0 &&
-                SEQ_STATE->worldCells[row][column].type == 7)
+            if (column >= 0 && row >= 0 && SEQ_STATE->worldCells[row][column].type == 7)
                 SEQ_STATE->worldCells[row][column].objectiveComplete = 1;
         }
 
@@ -647,26 +559,18 @@ void CDeskcppView::runSequence(int first, int second)
         mode = SEQ_STATE->mode;
         result = 0;
         if (SEQ_STATE->busy == 0)
-            result = SEQ_STATE->activeZone->evaluateActions(
-                4, 0, 0, 0, 0, 0, dc,
-                    SEQ_STATE,
-                    this);
+            result = SEQ_STATE->activeZone->evaluateActions(4, 0, 0, 0, 0, 0, dc, SEQ_STATE, this);
         this->enter = 1;
         if (SEQ_STATE->busy == 0)
-            result |= SEQ_STATE->activeZone->evaluateActions(
-                5, 0, 0, 0, 0, 0, dc,
-                    SEQ_STATE,
-                    this);
+            result |= SEQ_STATE->activeZone->evaluateActions(5, 0, 0, 0, 0, 0, dc, SEQ_STATE, this);
         this->enter = 0;
-        if (result & ACTION_RESULT_ACTOR_MOVED)
-            SEQ_STATE->updateViewport();
+        if (result & ACTION_RESULT_ACTOR_MOVED) SEQ_STATE->updateViewport();
         if (mode != GAME_MODE_WORLD_START)
             SEQ_STATE->mode = GAME_MODE_ZONE_TRANSITION;
         else
             SEQ_STATE->mode = GAME_MODE_WORLD_START;
         SEQ_STATE->activeZone->entered = 1;
-        if (SEQ_STATE->busy == 0)
-            this->initializeEntityTiles();
+        if (SEQ_STATE->busy == 0) this->initializeEntityTiles();
         this->redrawSquare();
         SEQ_STATE->worldCells[row][column].visited = 1;
     } else if (second == 10) {
@@ -674,31 +578,23 @@ void CDeskcppView::runSequence(int first, int second)
         mode = SEQ_STATE->mode;
         // Suppressed entry leaves result uninitialized in the original.
         if (this->noEvt == 0 && SEQ_STATE->busy == 0)
-            result = SEQ_STATE->activeZone->evaluateActions(
-                5, 0, 0, 0, 0, 0, dc,
-                    SEQ_STATE,
-                    this);
-        if (result & ACTION_RESULT_ACTOR_MOVED)
-            SEQ_STATE->updateViewport();
+            result = SEQ_STATE->activeZone->evaluateActions(5, 0, 0, 0, 0, 0, dc, SEQ_STATE, this);
+        if (result & ACTION_RESULT_ACTOR_MOVED) SEQ_STATE->updateViewport();
         this->noEvt = 0;
         if (mode != GAME_MODE_WORLD_START)
             SEQ_STATE->mode = GAME_MODE_ZONE_TRANSITION;
         else
             SEQ_STATE->mode = mode;
-        if (result & ACTION_RESULT_TILES)
-            this->redrawSquare();
+        if (result & ACTION_RESULT_TILES) this->redrawSquare();
     } else {
         int top = (10 - second) * TILE_PIXEL_SIZE;
         int left = top;
         int bottom = (second - 1) * TILE_PIXEL_SIZE;
         int right = bottom;
 
-        SEQ_STATE->bitmap->blitTo(dc,
-            SEQ_STATE->playRect.left + left,
-            SEQ_STATE->playRect.top + top,
-            right - left, bottom - top,
-            SEQ_STATE->viewport.left + left,
-            SEQ_STATE->viewport.top + top);
+        SEQ_STATE->bitmap->blitTo(dc, SEQ_STATE->playRect.left + left,
+                                  SEQ_STATE->playRect.top + top, right - left, bottom - top,
+                                  SEQ_STATE->viewport.left + left, SEQ_STATE->viewport.top + top);
     }
 
     dc->SelectPalette(oldPalette, FALSE);
@@ -719,8 +615,7 @@ void CDeskcppView::runSequence(int first, int second)
 #define _AFXWIN_INLINE inline
 
 #define PRESENT_STATE (this->m_pState)
-#define PRESENT_PALETTE \
-    PRESENT_STATE->palette
+#define PRESENT_PALETTE PRESENT_STATE->palette
 
 void CDeskcppView::present(CDC *dc)
 {
@@ -731,8 +626,7 @@ void CDeskcppView::present(CDC *dc)
 
     if (dc == NULL) {
         dc = GetDC();
-        if (dc == NULL)
-            return;
+        if (dc == NULL) return;
         oldPalette = dc->SelectPalette(PRESENT_PALETTE, FALSE);
     }
 
@@ -740,15 +634,14 @@ void CDeskcppView::present(CDC *dc)
     pixel = ::GetPixel(dc->m_hDC, 0x132, 0x132);
     face = ::GetSysColor(COLOR_BTNFACE);
     if (pixel != 0xFFFFFFFFL && face != pixel)
-        ::RedrawWindow(m_hWnd, NULL, NULL,
-            RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+        ::RedrawWindow(m_hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
 
-    if ((mode == GAME_MODE_DIALOG && this->mapOn != 0) || mode == GAME_MODE_SCREEN
-            || this->mapOn != 0)
+    if ((mode == GAME_MODE_DIALOG && this->mapOn != 0) || mode == GAME_MODE_SCREEN ||
+        this->mapOn != 0)
         PRESENT_STATE->bitmap->blitTo(dc, 12, 12, 288, 288, 0, 0);
     else
-        PRESENT_STATE->bitmap->blitTo(dc, 12, 12, 288, 288,
-            PRESENT_STATE->viewport.left, PRESENT_STATE->viewport.top);
+        PRESENT_STATE->bitmap->blitTo(dc, 12, 12, 288, 288, PRESENT_STATE->viewport.left,
+                                      PRESENT_STATE->viewport.top);
 
     if (oldPalette != NULL) {
         dc->SelectPalette(oldPalette, FALSE);
@@ -759,29 +652,24 @@ void CDeskcppView::present(CDC *dc)
 // ---- DRAWRES
 #include "RENDER.H"
 
-void CDeskcppView::drawTile(int y, int x, int layer,
-    Tile *resource)
+void CDeskcppView::drawTile(int y, int x, int layer, Tile *resource)
 {
-    if (!this->m_pState->bitmap || !resource)
-        return;
+    if (!this->m_pState->bitmap || !resource) return;
 
     int limit = this->m_pState->activeZone->width;
-    if (x < 0 || y < 0 || x >= limit || y >= limit)
-        return;
+    if (x < 0 || y < 0 || x >= limit || y >= limit) return;
 
     int pixelX = x * TILE_PIXEL_SIZE;
     int pixelY = y * TILE_PIXEL_SIZE;
 
     if (resource->flags & TILE_FLAG_TRANSPARENT) {
-        this->m_pState->bitmap->copyTransparent(
-            resource->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-            pixelX, pixelY, 0);
+        this->m_pState->bitmap->copyTransparent(resource->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                                pixelX, pixelY, 0);
         return;
     }
 
-    this->m_pState->bitmap->copyPixels(
-        resource->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
-        pixelX, pixelY);
+    this->m_pState->bitmap->copyPixels(resource->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                       TILE_PIXEL_SIZE, pixelX, pixelY);
 }
 
 // ---- DRAWCELL
@@ -795,8 +683,7 @@ static inline Tile *tileAt(CDeskcppDoc *state, int id)
 
 void CDeskcppView::drawCell(int x, int y, int layer)
 {
-    if (!this->m_pState->bitmap)
-        return;
+    if (!this->m_pState->bitmap) return;
 
     Zone *zone = this->m_pState->activeZone;
     int *cell = zone->tiles[y][x];
@@ -804,44 +691,38 @@ void CDeskcppView::drawCell(int x, int y, int layer)
 
     // The original computes the cell pointer first and uses one dimension
     // for both coordinate limits.
-    if (x < 0 || y < 0 || x >= limit || y >= limit)
-        return;
+    if (x < 0 || y < 0 || x >= limit || y >= limit) return;
 
     int pixelX = x * TILE_PIXEL_SIZE;
     int pixelY = y * TILE_PIXEL_SIZE;
 
-    if (layer < 0)
-    {
-        for (int i = 0; i < 3; i++)
-        {
+    if (layer < 0) {
+        for (int i = 0; i < 3; i++) {
             int id = cell[i];
-            if (id >= 0)
-            {
-                Tile *tile =
-                    tileAt(this->m_pState, id);
+            if (id >= 0) {
+                Tile *tile = tileAt(this->m_pState, id);
                 if (tile->flags & TILE_FLAG_TRANSPARENT)
-                    this->m_pState->bitmap->copyTransparent(
-                        tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY, 0);
+                    this->m_pState->bitmap->copyTransparent(tile->pixels, TILE_PIXEL_SIZE,
+                                                            TILE_PIXEL_SIZE, pixelX, pixelY, 0);
                 else
-                    this->m_pState->bitmap->copyPixels(
-                        tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
+                    this->m_pState->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE,
+                                                       TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX,
+                                                       pixelY);
             }
         }
         return;
     }
 
     int id = cell[layer];
-    if (id < 0)
-        return;
+    if (id < 0) return;
 
-    Tile *tile =
-        tileAt(this->m_pState, id);
+    Tile *tile = tileAt(this->m_pState, id);
     if (tile->flags & TILE_FLAG_TRANSPARENT)
-        this->m_pState->bitmap->copyTransparent(
-            tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY, 0);
+        this->m_pState->bitmap->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                                pixelX, pixelY, 0);
     else
-        this->m_pState->bitmap->copyPixels(
-            tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
+        this->m_pState->bitmap->copyPixels(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
+                                           TILE_PIXEL_SIZE, pixelX, pixelY);
 }
 
 // ---- ACTORACT
@@ -869,39 +750,24 @@ void CDeskcppView::performActorAction(int mode)
     coordinate = actorX + this->atkDx;
 
     animation = this->m_pState->animation;
-    if (animation == NULL)
-        return;
+    if (animation == NULL) return;
 
-    if (mode == 0)
-        this->playSound(animation->nEffect);
-    if (this->m_hWaveMix != 0)
-        WaveMixPump();
+    if (mode == 0) this->playSound(animation->nEffect);
+    if (this->m_hWaveMix != 0) WaveMixPump();
 
-    actorFrame = animation->selectFrame(
-        mode % 2 + 1,
-        this->atkDx,
-        this->atkDy, 1,
-        &this->m_pState->resources);
-    adjacentFrame = animation->selectFrame(
-        mode % 2 + 1,
-        this->atkDx,
-        this->atkDy, 2,
-        &this->m_pState->resources);
-    rangedFrame = animation->selectFrame(
-        mode % 2 + 1,
-        this->atkDx,
-        this->atkDy, 0,
-        &this->m_pState->resources);
+    actorFrame = animation->selectFrame(mode % 2 + 1, this->atkDx, this->atkDy, 1,
+                                        &this->m_pState->resources);
+    adjacentFrame = animation->selectFrame(mode % 2 + 1, this->atkDx, this->atkDy, 2,
+                                           &this->m_pState->resources);
+    rangedFrame = animation->selectFrame(mode % 2 + 1, this->atkDx, this->atkDy, 0,
+                                         &this->m_pState->resources);
 
-    if (this->aStep < 3)
-        this->drawCell(actorX, actorY, 0);
+    if (this->aStep < 3) this->drawCell(actorX, actorY, 0);
 
     if (this->atkDx != 0) {
-        if (coordinate >= 0 && coordinate < limit)
-            this->redrawCell(coordinate, actorY);
+        if (coordinate >= 0 && coordinate < limit) this->redrawCell(coordinate, actorY);
     } else if (this->atkDy != 0) {
-        if (adjacentY >= 0 && adjacentY < limit)
-            this->redrawCell(actorX, adjacentY);
+        if (adjacentY >= 0 && adjacentY < limit) this->redrawCell(actorX, adjacentY);
     }
 
     if (mode < 3) {
@@ -910,14 +776,12 @@ void CDeskcppView::performActorAction(int mode)
         this->drawCell(actorX, actorY, 2);
         if (this->atkDx != 0 && adjacentFrame) {
             if (coordinate >= 0 && coordinate < limit) {
-                this->drawTile(
-                    actorY, coordinate, 1, adjacentFrame);
+                this->drawTile(actorY, coordinate, 1, adjacentFrame);
                 this->drawCell(coordinate, actorY, 2);
             }
         } else if (this->atkDy != 0 && adjacentFrame) {
             if (adjacentY >= 0 && adjacentY < limit) {
-                this->drawTile(
-                    adjacentY, actorX, 1, adjacentFrame);
+                this->drawTile(adjacentY, actorX, 1, adjacentFrame);
                 this->drawCell(actorX, adjacentY, 2);
             }
         }
@@ -926,55 +790,35 @@ void CDeskcppView::performActorAction(int mode)
     if (rangedFrame) {
         if (mode > 0) {
             if (this->atkDx != 0) {
-                coordinate = actorX +
-                    this->atkDx * mode;
-                if (coordinate >= 0 && coordinate < limit)
-                    this->drawCell(coordinate, actorY, -1);
+                coordinate = actorX + this->atkDx * mode;
+                if (coordinate >= 0 && coordinate < limit) this->drawCell(coordinate, actorY, -1);
             } else if (this->atkDy != 0) {
-                coordinate = actorY +
-                    this->atkDy * mode;
-                if (coordinate >= 0 && coordinate < limit)
-                    this->drawCell(actorX, coordinate, -1);
+                coordinate = actorY + this->atkDy * mode;
+                if (coordinate >= 0 && coordinate < limit) this->drawCell(actorX, coordinate, -1);
             }
         }
 
         if (mode >= 0 && mode < 3) {
             if (this->atkDx != 0) {
-                coordinate = actorX +
-                    this->atkDx * (mode + 1);
+                coordinate = actorX + this->atkDx * (mode + 1);
                 if (coordinate >= 0 && coordinate < limit &&
-                    this->m_pState->activeZone->cell(
-                            coordinate, actorY, 1) == -1 &&
-                    this->m_pState->activeZone->cell(
-                            actorX + this->atkDx,
-                            actorY, 1) == -1 &&
-                    this->m_pState->activeZone->cell(
-                            coordinate - this->atkDx,
-                            actorY, 1) == -1) {
+                    this->m_pState->activeZone->cell(coordinate, actorY, 1) == -1 &&
+                    this->m_pState->activeZone->cell(actorX + this->atkDx, actorY, 1) == -1 &&
+                    this->m_pState->activeZone->cell(coordinate - this->atkDx, actorY, 1) == -1) {
                     this->drawCell(coordinate, actorY, 0);
                     this->drawCell(coordinate, actorY, 1);
-                    this->drawTile(
-                        actorY, coordinate, 1, rangedFrame);
+                    this->drawTile(actorY, coordinate, 1, rangedFrame);
                     this->drawCell(coordinate, actorY, 2);
                 }
             } else if (this->atkDy != 0) {
-                coordinate = actorY +
-                    this->atkDy * (mode + 1);
+                coordinate = actorY + this->atkDy * (mode + 1);
                 if (coordinate >= 0 && coordinate < limit &&
-                    this->m_pState->activeZone->cell(
-                            actorX, coordinate, 1) == -1 &&
-                    this->m_pState->activeZone->cell(
-                            actorX,
-                            actorY + this->atkDy,
-                            1) == -1 &&
-                    this->m_pState->activeZone->cell(
-                            actorX,
-                            coordinate - this->atkDy,
-                            1) == -1) {
+                    this->m_pState->activeZone->cell(actorX, coordinate, 1) == -1 &&
+                    this->m_pState->activeZone->cell(actorX, actorY + this->atkDy, 1) == -1 &&
+                    this->m_pState->activeZone->cell(actorX, coordinate - this->atkDy, 1) == -1) {
                     this->drawCell(actorX, coordinate, 0);
                     this->drawCell(actorX, coordinate, 1);
-                    this->drawTile(
-                        coordinate, actorX, 1, rangedFrame);
+                    this->drawTile(coordinate, actorX, 1, rangedFrame);
                     this->drawCell(actorX, coordinate, 2);
                 }
             }
@@ -982,15 +826,11 @@ void CDeskcppView::performActorAction(int mode)
     }
 
     CDC *dc = GetDC();
-    CPalette *previousPalette = dc->SelectPalette(
-        this->m_pState->palette,
-        FALSE);
+    CPalette *previousPalette = dc->SelectPalette(this->m_pState->palette, FALSE);
     this->present(dc);
     dc->SelectPalette(previousPalette, FALSE);
     ReleaseDC(dc);
-    attackTiles(actorX, actorY,
-        this->atkDx,
-        this->atkDy, mode);
+    attackTiles(actorX, actorY, this->atkDx, this->atkDy, mode);
 }
 
 // ---- INITENTS
@@ -1003,24 +843,18 @@ void CDeskcppView::initializeEntityTiles()
     ZoneEntity *entity;
     ActorAnimation *animation;
     int i;
-    Zone *zone =
-        this->m_pState->activeZone;
+    Zone *zone = this->m_pState->activeZone;
     int count = zone->entities.GetSize();
 
-    if (count < 1)
-        return;
+    if (count < 1) return;
 
     for (i = 0; i < count; ++i) {
-        entity = (ZoneEntity *)
-            zone->entities.GetAt(i);
+        entity = (ZoneEntity *)zone->entities.GetAt(i);
         if (entity->id >= 0 && entity->active == 1) {
-            animation = (ActorAnimation *)
-                this->m_pState->animations.GetAt(entity->id);
+            animation = (ActorAnimation *)this->m_pState->animations.GetAt(entity->id);
             // Unused frame snapshot retained; the call also sets currentTileId.
-            Tile *firstFrame = animation->selectBaseFrame(0, 0,
-                &this->m_pState->resources);
-            zone->setCell(
-                entity->x, entity->y, 1, animation->currentTileId);
+            Tile *firstFrame = animation->selectBaseFrame(0, 0, &this->m_pState->resources);
+            zone->setCell(entity->x, entity->y, 1, animation->currentTileId);
             this->drawCell(entity->x, entity->y, -1);
         }
     }
@@ -1039,8 +873,7 @@ int CDeskcppView::findEntityId(int x, int y)
     int entityIndex;
 
     for (entityIndex = 0; entityIndex < entityCount; ++entityIndex) {
-        ZoneEntity *entity =
-            (ZoneEntity *)zone->entities.GetAt(entityIndex);
+        ZoneEntity *entity = (ZoneEntity *)zone->entities.GetAt(entityIndex);
         if (entity->x == x && entity->y == y) {
             animationId = entity->id;
             break;
@@ -1065,15 +898,11 @@ void CDeskcppView::OnTimer(UINT id)
 {
     int i;
 
-    if (id != IDT_GAME_UPDATE_ALT && this->m_nTimer != id)
-        return;
-    if (this->m_bBusy)
-        return;
+    if (id != IDT_GAME_UPDATE_ALT && this->m_nTimer != id) return;
+    if (this->m_bBusy) return;
 
-    if (this->m_hWaveMix)
-        WaveMixPump();
-    if (this->steer && TS->mode == GAME_MODE_IDLE)
-        TS->mode = GAME_MODE_WALKING;
+    if (this->m_hWaveMix) WaveMixPump();
+    if (this->steer && TS->mode == GAME_MODE_IDLE) TS->mode = GAME_MODE_WALKING;
 
     if (TS->endState) {
         if (TS->endState == 1) {
@@ -1086,8 +915,7 @@ void CDeskcppView::OnTimer(UINT id)
             this->pDrag = 0;
             this->m_bBusy = 1;
             TS->winCount++;
-            if (TS->winCount > 11)
-                TS->winCount = 11;
+            if (TS->winCount > 11) TS->winCount = 11;
             AfxGetApp()->WriteProfileInt("OPTIONS", "Count", TS->winCount);
             int zone = TS->findVictoryZoneIndex();
             TS->savedX = TS->actorX;
@@ -1106,10 +934,8 @@ void CDeskcppView::OnTimer(UINT id)
             int oldMode = ::SetBkMode(TS->bitmap->dc, TRANSPARENT);
             TS->score = 0;
             TS->updateTimingValue();
-            if (TS->score > 1000)
-                TS->score = 1000;
-            if (TS->score < 0)
-                TS->score = -TS->score;
+            if (TS->score > 1000) TS->score = 1000;
+            if (TS->score < 0) TS->score = -TS->score;
             char text[6];
             // Shared with the keyboard status dialog's numeric fields.
             sprintf(text, "%d", TS->score);
@@ -1126,8 +952,7 @@ void CDeskcppView::OnTimer(UINT id)
             this->m_bBusy = 0;
             this->nStep = 0;
             return;
-        }
-        else if (TS->endState == -1) {
+        } else if (TS->endState == -1) {
             TS->result = -1;
             this->bDrag = 0;
             this->iDrag = -1;
@@ -1151,15 +976,12 @@ void CDeskcppView::OnTimer(UINT id)
     }
 
     switch (TS->mode) {
-    case GAME_MODE_SCRIPT:
-        this->cyclePalette();
-        break;
+    case GAME_MODE_SCRIPT: this->cyclePalette(); break;
     case GAME_MODE_WALKING: // Movement
         this->cyclePalette();
         this->updateEntities();
         this->walkF++;
-        if (this->walkF > 3)
-            this->walkF = 0;
+        if (this->walkF > 3) this->walkF = 0;
         if (this->keyDn && ((UINT &)this->m_nMoveKey) != -1) {
             switch (((UINT &)this->m_nMoveKey)) {
             case VK_PRIOR:
@@ -1225,8 +1047,7 @@ void CDeskcppView::OnTimer(UINT id)
             }
         }
         this->moveActor(this->moveX, this->moveY);
-        if (!this->steer)
-            ::ReleaseCapture();
+        if (!this->steer) ::ReleaseCapture();
         break;
     case GAME_MODE_IDLE: // Idle gameplay and cell events
         this->cyclePalette();
@@ -1236,23 +1057,18 @@ void CDeskcppView::OnTimer(UINT id)
         {
             int x = TS->actorX / TILE_PIXEL_SIZE;
             int y = TS->actorY / TILE_PIXEL_SIZE;
-            int r = TS->activeZone->evaluateActions(1,
-                x, y, 0, 0, 0, NULL,
-                TS, this);
+            int r = TS->activeZone->evaluateActions(1, x, y, 0, 0, 0, NULL, TS, this);
         }
         {
             unsigned long type = TS->activeZone->type;
-            if (type == 6 || type == 7)
-                this->tryExit();
+            if (type == 6 || type == 7) this->tryExit();
         }
         break;
     case GAME_MODE_DRAGGING: // Inventory drag
         this->cyclePalette();
         this->prepareDragImage(0);
         break;
-    case GAME_MODE_DIALOG:
-        this->steer = 0;
-        break;
+    case GAME_MODE_DIALOG: this->steer = 0; break;
     case GAME_MODE_ZONE_TRANSITION: // Zone-entry sequence
         switch (TS->transition) {
         case 1:
@@ -1331,14 +1147,12 @@ void CDeskcppView::OnTimer(UINT id)
             this->nStep = 0;
             // Assignment toggles the blink before choosing draw or restore.
             if (this->blink = !this->blink) {
-                this->drawTile(this->itemY,
-                    this->itemX, 2, (Tile *)TS->resources.GetAt(this->pickupTileId));
+                this->drawTile(this->itemY, this->itemX, 2,
+                               (Tile *)TS->resources.GetAt(this->pickupTileId));
                 this->present(NULL);
                 return;
-            }
-            else {
-                this->drawCell(this->itemX,
-                    this->itemY, -1);
+            } else {
+                this->drawCell(this->itemX, this->itemY, -1);
                 this->present(NULL);
                 return;
             }
@@ -1346,14 +1160,12 @@ void CDeskcppView::OnTimer(UINT id)
         break;
     case GAME_MODE_WORLD_START: // New or loaded game's entry sequence
         if (this->nStep == 0) {
-            if (TS->busy == 0)
-                this->initializeAudio();
+            if (TS->busy == 0) this->initializeAudio();
             this->bDrag = 0;
             this->iDrag = -1;
             this->m_nDragX = this->m_nDragY = -1;
             this->pDrag = 0;
-            if (TS->busy)
-                this->drawWeapon(NULL);
+            if (TS->busy) this->drawWeapon(NULL);
             ::SetScrollRange(this->m_pScrollBar->m_hWnd, SB_CTL, 0, 1, FALSE);
             this->m_pScrollBar->m_maximum = 0;
             this->m_pScrollBar->m_position = 0;
@@ -1367,8 +1179,7 @@ void CDeskcppView::OnTimer(UINT id)
                     count -= 7;
                     ::SetScrollRange(this->m_pScrollBar->m_hWnd, SB_CTL, 0, count, TRUE);
                     this->m_pScrollBar->m_maximum = count;
-                }
-                else {
+                } else {
                     ::SetScrollRange(this->m_pScrollBar->m_hWnd, SB_CTL, 0, 1, TRUE);
                     this->m_pScrollBar->m_maximum = 0;
                 }
@@ -1390,14 +1201,12 @@ void CDeskcppView::OnTimer(UINT id)
             }
         }
         break;
-    case GAME_MODE_FATAL_ERROR:
-        {
-            CString message;
-            TS->OnCloseDocument();
-            message.LoadString(IDS_MSG_UNRECOVERABLE_ERROR);
-            ::FatalAppExit(0, message);
-        }
-        break;
+    case GAME_MODE_FATAL_ERROR: {
+        CString message;
+        TS->OnCloseDocument();
+        message.LoadString(IDS_MSG_UNRECOVERABLE_ERROR);
+        ::FatalAppExit(0, message);
+    } break;
     }
 }
 
@@ -1417,17 +1226,14 @@ int CDeskcppView::objectAt(int dx, int dy, int x, int y)
     int type;
 
     count = this->m_pState->activeZone->objects.GetSize();
-    if (count == 0)
-        return 0;
+    if (count == 0) return 0;
 
     for (i = 0; i < count; ++i) {
         object = (ZoneHotspot *)this->m_pState->activeZone->objects[i];
         // The original tests only the low word of the type field.
         type = (int)object->type;
         switch (type) {
-        default:
-            result = 0;
-            break;
+        default: result = 0; break;
         case ZOBJ_QUEST_ITEM:
         case ZOBJ_QUEST_WEAPON:
         case ZOBJ_MAP_ITEM:
@@ -1438,9 +1244,7 @@ int CDeskcppView::objectAt(int dx, int dy, int x, int y)
             else
                 result = 0;
             break;
-        case ZOBJ_ITEM_LOCK:
-            result = 0;
-            break;
+        case ZOBJ_ITEM_LOCK: result = 0; break;
         }
     }
     return result;
@@ -1455,8 +1259,7 @@ int CDeskcppView::useExit(ZoneHotspot *object)
     int column;
     int row;
 
-    if (object->enabled == 0)
-        return 0;
+    if (object->enabled == 0) return 0;
 
     this->m_bBusy = 1;
     if (object->type == ZOBJ_VEHICLE_TO) {
@@ -1477,10 +1280,8 @@ int CDeskcppView::useExit(ZoneHotspot *object)
                         break;
                     }
                 }
-                if (!found)
-                    goto notFound;
-                if (zone->entered == 0)
-                    this->m_pState->refreshObjectTiles(zoneIndex);
+                if (!found) goto notFound;
+                if (zone->entered == 0) this->m_pState->refreshObjectTiles(zoneIndex);
                 this->m_pState->actorX = x * TILE_PIXEL_SIZE;
                 this->m_pState->actorY = y * TILE_PIXEL_SIZE;
                 this->m_pState->transition = 1;
@@ -1511,8 +1312,7 @@ int CDeskcppView::useExit(ZoneHotspot *object)
                         break;
                     }
                 }
-                if (!found)
-                    goto notFound;
+                if (!found) goto notFound;
                 this->m_pState->actorX = x * TILE_PIXEL_SIZE;
                 this->m_pState->actorY = y * TILE_PIXEL_SIZE;
                 this->m_pState->transition = 2;
@@ -1542,8 +1342,7 @@ notFound:
 // Type 10 restores that zone's saved tile coordinates.
 void CDeskcppView::usePortal(ZoneHotspot *hotspot)
 {
-    if (hotspot->enabled == 0)
-        return;
+    if (hotspot->enabled == 0) return;
 
     this->m_bBusy = 1;
     if (hotspot->type == ZOBJ_DOOR_IN) {
@@ -1575,8 +1374,7 @@ void CDeskcppView::usePortal(ZoneHotspot *hotspot)
             }
         }
         if (found) {
-            if (zone->entered == 0)
-                this->m_pState->refreshObjectTiles(zoneIndex);
+            if (zone->entered == 0) this->m_pState->refreshObjectTiles(zoneIndex);
             this->m_pState->actorX = x * TILE_PIXEL_SIZE;
             this->m_pState->actorY = y * TILE_PIXEL_SIZE;
             this->m_pState->transition = 3;
@@ -1617,8 +1415,7 @@ void CDeskcppView::usePortal(ZoneHotspot *hotspot)
 void CDeskcppView::enableZoneHotspots()
 {
     int count = this->m_pState->activeZone->objects.GetSize();
-    for (int i = 0; i < count; ++i)
-    {
+    for (int i = 0; i < count; ++i) {
         ZoneHotspot *object = (ZoneHotspot *)this->m_pState->activeZone->objects[i];
         if (object->type == ZOBJ_VEHICLE_TO || object->type == ZOBJ_VEHICLE_BACK)
             object->enabled = 1;
@@ -1637,12 +1434,12 @@ int CDeskcppView::tryExit()
     int i;
     ZoneHotspot *object;
 
-    if (this->m_pState->mode == GAME_MODE_ZONE_TRANSITION || this->m_pState->mode == GAME_MODE_SCREEN)
+    if (this->m_pState->mode == GAME_MODE_ZONE_TRANSITION ||
+        this->m_pState->mode == GAME_MODE_SCREEN)
         return 0;
 
     count = this->m_pState->activeZone->objects.GetSize();
-    if (count == 0)
-        return 0;
+    if (count == 0) return 0;
 
     this->m_bBusy = 1;
     x = this->m_pState->actorX / TILE_PIXEL_SIZE;
@@ -1653,12 +1450,10 @@ int CDeskcppView::tryExit()
         if (object->enabled) {
             switch ((int)object->type) {
             case ZOBJ_VEHICLE_TO:
-                if (object->x == x && object->y == y)
-                    result = useExit((ZoneHotspot *)object);
+                if (object->x == x && object->y == y) result = useExit((ZoneHotspot *)object);
                 break;
             case ZOBJ_VEHICLE_BACK:
-                if (object->x == x && object->y == y)
-                    result = useExit((ZoneHotspot *)object);
+                if (object->x == x && object->y == y) result = useExit((ZoneHotspot *)object);
                 break;
             }
         }
@@ -1687,8 +1482,7 @@ void CDeskcppView::processCellObjects()
         return;
 
     count = this->m_pState->activeZone->objects.GetSize();
-    if (count == 0)
-        return;
+    if (count == 0) return;
 
     this->m_bBusy = 1;
     actorTileX = this->m_pState->actorX / TILE_PIXEL_SIZE;
@@ -1696,8 +1490,7 @@ void CDeskcppView::processCellObjects()
 
     for (index = 0; index < count; ++index) {
         object = (ZoneHotspot *)this->m_pState->activeZone->objects[index];
-        if (object->enabled == 0)
-            continue;
+        if (object->enabled == 0) continue;
 
         switch ((unsigned int)object->type) {
         case ZOBJ_QUEST_ITEM:
@@ -1707,30 +1500,25 @@ void CDeskcppView::processCellObjects()
             if (object->x == actorTileX && object->y == actorTileY) {
                 Tile *resource;
                 int tile;
-                tile = this->m_pState->activeZone->cell(
-                    object->x, object->y, 1);
+                tile = this->m_pState->activeZone->cell(object->x, object->y, 1);
                 if (tile < 0) {
                     this->m_bBusy = 0;
                     return;
                 }
-                resource = (Tile *)
-                    this->m_pState->resources.GetAt(tile);
+                resource = (Tile *)this->m_pState->resources.GetAt(tile);
                 if (!(resource->flags & TILE_FLAG_ITEM) && !(resource->flags & TILE_FLAG_WEAPON)) {
                     this->m_bBusy = 0;
                     return;
                 }
                 activateTile(resource);
-                this->m_pState->activeZone->setCell(
-                    object->x, object->y, 1, -1);
+                this->m_pState->activeZone->setCell(object->x, object->y, 1, -1);
                 object->enabled = 0;
                 drawCell(object->x, object->y, -1);
                 present(0);
             } else {
-                tile = this->m_pState->activeZone->cell(
-                    object->x, object->y, 1);
+                tile = this->m_pState->activeZone->cell(object->x, object->y, 1);
                 if (tile < 0) {
-                    this->m_pState->activeZone->setCell(
-                        object->x, object->y, 1, object->param);
+                    this->m_pState->activeZone->setCell(object->x, object->y, 1, object->param);
                     drawCell(object->x, object->y, -1);
                     present(0);
                 }
@@ -1738,44 +1526,37 @@ void CDeskcppView::processCellObjects()
             break;
 
         case ZOBJ_QUEST_NPC:
-            tile = this->m_pState->activeZone->cell(
-                object->x, object->y, 1);
-            if (tile >= 0)
-                break;
+            tile = this->m_pState->activeZone->cell(object->x, object->y, 1);
+            if (tile >= 0) break;
 
             // This signed map word is at +0x0E, not the zoneId field.
-            if (this->m_pState->worldCells[this->m_pState->row][this->m_pState->column].interactionTileId < 0)
+            if (this->m_pState->worldCells[this->m_pState->row][this->m_pState->column]
+                    .interactionTileId < 0)
                 break;
 
             this->m_pState->activeZone->setCell(
                 object->x, object->y, 1,
-                this->m_pState->worldCells[this->m_pState->row][this->m_pState->column].interactionTileId);
+                this->m_pState->worldCells[this->m_pState->row][this->m_pState->column]
+                    .interactionTileId);
             drawCell(object->x, object->y, -1);
             present(0);
             break;
 
         case ZOBJ_MAP_ITEM:
             if (object->x == actorTileX && object->y == actorTileY) {
-                tile = this->m_pState->activeZone->cell(
-                    object->x, object->y, 1);
-                if (tile < 0)
-                    break;
-                resource = (Tile *)
-                    this->m_pState->resources.GetAt(tile);
-                if (!(resource->flags & TILE_MASK_ITEM_OR_LOCATOR))
-                    break;
+                tile = this->m_pState->activeZone->cell(object->x, object->y, 1);
+                if (tile < 0) break;
+                resource = (Tile *)this->m_pState->resources.GetAt(tile);
+                if (!(resource->flags & TILE_MASK_ITEM_OR_LOCATOR)) break;
                 activateTile(resource);
-                this->m_pState->activeZone->setCell(
-                    object->x, object->y, 1, -1);
+                this->m_pState->activeZone->setCell(object->x, object->y, 1, -1);
                 object->enabled = 0;
                 drawCell(object->x, object->y, -1);
                 present(0);
             } else {
-                tile = this->m_pState->activeZone->cell(
-                    object->x, object->y, 1);
+                tile = this->m_pState->activeZone->cell(object->x, object->y, 1);
                 if (tile < 0) {
-                    this->m_pState->activeZone->setCell(
-                        object->x, object->y, 1, object->param);
+                    this->m_pState->activeZone->setCell(object->x, object->y, 1, object->param);
                     drawCell(object->x, object->y, -1);
                     present(0);
                 }
@@ -1811,21 +1592,19 @@ void CDeskcppView::drawInformation(CDC *dc)
 
     if (dc == NULL) {
         dc = CDC::FromHandle(::GetDC(m_hWnd));
-        if (dc == NULL)
-            return;
+        if (dc == NULL) return;
         oldPalette = dc->SelectPalette(STATE->palette, FALSE);
         ownDC = TRUE;
     }
 
-    HFONT font = ::CreateFont(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-        ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        DEFAULT_QUALITY, DEFAULT_PITCH, fontFace);
+    HFONT font =
+        ::CreateFont(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
+                     CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, fontFace);
     CFont *oldFont = dc->SelectObject(CFont::FromHandle(font));
     int count = STATE->inventory.GetSize();
     dc->SetBkMode(TRANSPARENT);
     int first = this->m_pScrollBar->m_position;
-    if (first < 0)
-        first = 0;
+    if (first < 0) first = 0;
 
     RECT rect;
     for (int i = 0; i < 7; i++) {
@@ -1837,7 +1616,8 @@ void CDeskcppView::drawInformation(CDC *dc)
             this->pIcon->clear((unsigned char)::GetNearestPaletteIndex(
                 (HPALETTE)STATE->palette->m_hObject, color));
             if (this->iDrag - i != first)
-                this->pIcon->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, 0, 0, 0);
+                this->pIcon->copyTransparent(tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, 0, 0,
+                                             0);
         }
         CBrush brush(::GetSysColor(COLOR_BTNFACE));
         CBrush *oldBrush = dc->SelectObject(&brush);
@@ -1849,17 +1629,15 @@ void CDeskcppView::drawInformation(CDC *dc)
             dc->PatBlt(rect.left, rect.top, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, PATCOPY);
         STATE->drawBevel(dc, &rect, 1, 1);
         if (i + first < count)
-            this->pIcon->blitTo(dc, rect.left + 1, rect.top + 1,
-                TILE_PIXEL_SIZE - 2, TILE_PIXEL_SIZE - 2, 1, 1);
+            this->pIcon->blitTo(dc, rect.left + 1, rect.top + 1, TILE_PIXEL_SIZE - 2,
+                                TILE_PIXEL_SIZE - 2, 1, 1);
         rect.left += TILE_PIXEL_SIZE + 1;
         rect.right = STATE->itemsBox.right;
         CRect text(rect);
-        dc->PatBlt(text.left, text.top, text.Width(), text.Height(),
-            PATCOPY);
+        dc->PatBlt(text.left, text.top, text.Width(), text.Height(), PATCOPY);
         dc->SelectObject(oldBrush);
         STATE->drawBevel(dc, &rect, 1, 1);
-        if (i + first < count)
-            dc->TextOut(rect.left + 4, rect.top + 8, item->name);
+        if (i + first < count) dc->TextOut(rect.left + 4, rect.top + 8, item->name);
     }
     rect.top = STATE->itemsBox.top;
     rect.left = STATE->itemsBox.left;
@@ -1880,24 +1658,24 @@ void CDeskcppView::drawInformation(CDC *dc)
 #pragma pack(1)
 class CGotoZoneDlg : public CDialog
 {
-// Construction
-public:
-	CGotoZoneDlg(CWnd* pParent = NULL);	// standard constructor
+    // Construction
+  public:
+    CGotoZoneDlg(CWnd *pParent = NULL); // standard constructor
 
-// Dialog Data
-	//{{AFX_DATA(CGotoZoneDlg)
-	enum { IDD = 147 };
-	int		m_nZone;
-	//}}AFX_DATA
+    // Dialog Data
+    //{{AFX_DATA(CGotoZoneDlg)
+    enum { IDD = 147 };
+    int m_nZone;
+    //}}AFX_DATA
 
-// Implementation
-protected:
-	virtual void DoDataExchange(CDataExchange* pDX);
+    // Implementation
+  protected:
+    virtual void DoDataExchange(CDataExchange *pDX);
 
-	// Generated message map functions
-	//{{AFX_MSG(CGotoZoneDlg)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+    // Generated message map functions
+    //{{AFX_MSG(CGotoZoneDlg)
+    //}}AFX_MSG
+    DECLARE_MESSAGE_MAP()
 };
 #pragma pack()
 
@@ -1916,26 +1694,28 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
         if (this->m_pState->worldCells[mapRow][mapColumn].type == 11) {
             if (this->m_pState->worldCells[mapRow][mapColumn].objectiveComplete == 0) {
                 int selectionCount = this->m_pState->questIds.GetSize();
-                CString text(((Puzzle *)
-                    this->m_pState->puzzles.GetAt(
-                        this->m_pState->questIds.GetAt(selectionCount - 1)))->briefingText);
+                CString text(((Puzzle *)this->m_pState->puzzles.GetAt(
+                                  this->m_pState->questIds.GetAt(selectionCount - 1)))
+                                 ->briefingText);
                 int dialogResult;
                 int resourceId;
 
                 this->m_pState->redrawActor();
                 this->present(NULL);
-                if (this->m_pState->activeZone->cell(4, 1, 1)
-                        == TILE_ID_MARCUS_BRODY) {
-                    dialogResult = showInteraction(text,
-                        targetX * TILE_PIXEL_SIZE - this->m_pState->viewport.left + TILE_PIXEL_SIZE / 2,
-                        targetY * TILE_PIXEL_SIZE - this->m_pState->viewport.top - TILE_PIXEL_SIZE / 2,
-                        1);
+                if (this->m_pState->activeZone->cell(4, 1, 1) == TILE_ID_MARCUS_BRODY) {
+                    dialogResult =
+                        showInteraction(text,
+                                        targetX * TILE_PIXEL_SIZE - this->m_pState->viewport.left +
+                                            TILE_PIXEL_SIZE / 2,
+                                        targetY * TILE_PIXEL_SIZE - this->m_pState->viewport.top -
+                                            TILE_PIXEL_SIZE / 2,
+                                        1);
                 } else {
-                    dialogResult = showInteraction(text,
-                        this->m_pState->actorX
-                            - this->m_pState->viewport.left + TILE_PIXEL_SIZE / 2,
-                        this->m_pState->actorY
-                            - this->m_pState->viewport.top + TILE_PIXEL_SIZE / 2,
+                    dialogResult = showInteraction(
+                        text,
+                        this->m_pState->actorX - this->m_pState->viewport.left +
+                            TILE_PIXEL_SIZE / 2,
+                        this->m_pState->actorY - this->m_pState->viewport.top + TILE_PIXEL_SIZE / 2,
                         1);
                 }
 
@@ -1945,11 +1725,11 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
                 }
 
                 this->m_pState->worldCells[mapRow][mapColumn].objectiveComplete = 1;
-                resourceId = ((Puzzle *)
-                    this->m_pState->puzzles.GetAt(
-                        this->m_pState->questIds.GetAt(0)))->id;
+                resourceId =
+                    ((Puzzle *)this->m_pState->puzzles.GetAt(this->m_pState->questIds.GetAt(0)))
+                        ->id;
                 this->drawTile(targetY, targetX, 2,
-                    (Tile *)this->m_pState->resources.GetAt(resourceId));
+                               (Tile *)this->m_pState->resources.GetAt(resourceId));
                 this->present(NULL);
                 this->itemX = targetX;
                 this->itemY = targetY;
@@ -1962,61 +1742,62 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
                 this->m_pState->worldCells[mapRow][mapColumn].rewardComplete = 1;
             } else {
                 int selectionCount = this->m_pState->questIds.GetSize();
-                CString text(((Puzzle *)
-                    this->m_pState->puzzles.GetAt(
-                        this->m_pState->questIds.GetAt(selectionCount - 1)))->objectiveText);
+                CString text(((Puzzle *)this->m_pState->puzzles.GetAt(
+                                  this->m_pState->questIds.GetAt(selectionCount - 1)))
+                                 ->objectiveText);
 
                 this->m_pState->redrawActor();
                 this->present(NULL);
-                if (this->m_pState->activeZone->cell(4, 1, 1)
-                        == TILE_ID_MARCUS_BRODY) {
-                    if (this->m_pState->result == 1)
-                        text.LoadString(IDS_VICTORY_GREETING);
+                if (this->m_pState->activeZone->cell(4, 1, 1) == TILE_ID_MARCUS_BRODY) {
+                    if (this->m_pState->result == 1) text.LoadString(IDS_VICTORY_GREETING);
                     showInteraction(text,
-                        targetX * TILE_PIXEL_SIZE - this->m_pState->viewport.left + TILE_PIXEL_SIZE / 2,
-                        targetY * TILE_PIXEL_SIZE - this->m_pState->viewport.top - TILE_PIXEL_SIZE / 2,
-                        1);
+                                    targetX * TILE_PIXEL_SIZE - this->m_pState->viewport.left +
+                                        TILE_PIXEL_SIZE / 2,
+                                    targetY * TILE_PIXEL_SIZE - this->m_pState->viewport.top -
+                                        TILE_PIXEL_SIZE / 2,
+                                    1);
                 } else {
-                    if (this->m_pState->result == 1)
-                        text.LoadString(IDS_VICTORY_RETURN_MARCUS);
+                    if (this->m_pState->result == 1) text.LoadString(IDS_VICTORY_RETURN_MARCUS);
                     showInteraction(text,
-                        this->m_pState->actorX
-                            - this->m_pState->viewport.left + TILE_PIXEL_SIZE / 2,
-                        this->m_pState->actorY
-                            - this->m_pState->viewport.top + TILE_PIXEL_SIZE / 2,
-                        1);
+                                    this->m_pState->actorX - this->m_pState->viewport.left +
+                                        TILE_PIXEL_SIZE / 2,
+                                    this->m_pState->actorY - this->m_pState->viewport.top +
+                                        TILE_PIXEL_SIZE / 2,
+                                    1);
                 }
             }
         }
-    } else if (this->m_pState->worldCells[mapRow][mapColumn].questStep >= 0
-            && this->m_pState->questIds.GetAt(this->m_pState->worldCells[mapRow][mapColumn].questStep) >= 0
-            && this->m_pState->worldCells[mapRow][mapColumn].interactionTileId >= 0
-            && this->m_pState->resources.GetAt(this->m_pState->worldCells[mapRow][mapColumn].interactionTileId) == selectedTile) {
-        int screenX = targetX * TILE_PIXEL_SIZE
-            - this->m_pState->viewport.left + TILE_PIXEL_SIZE / 2;
-        int screenY = targetY * TILE_PIXEL_SIZE
-            - this->m_pState->viewport.top + TILE_PIXEL_SIZE / 2;
+    } else if (this->m_pState->worldCells[mapRow][mapColumn].questStep >= 0 &&
+               this->m_pState->questIds.GetAt(
+                   this->m_pState->worldCells[mapRow][mapColumn].questStep) >= 0 &&
+               this->m_pState->worldCells[mapRow][mapColumn].interactionTileId >= 0 &&
+               this->m_pState->resources.GetAt(
+                   this->m_pState->worldCells[mapRow][mapColumn].interactionTileId) ==
+                   selectedTile) {
+        int screenX =
+            targetX * TILE_PIXEL_SIZE - this->m_pState->viewport.left + TILE_PIXEL_SIZE / 2;
+        int screenY =
+            targetY * TILE_PIXEL_SIZE - this->m_pState->viewport.top + TILE_PIXEL_SIZE / 2;
 
         if (this->m_pState->worldCells[mapRow][mapColumn].objectiveComplete == 0) {
             int index = this->m_pState->worldCells[mapRow][mapColumn].questStep;
-            Puzzle *record = (Puzzle *)
-                this->m_pState->puzzles.GetAt(this->m_pState->questIds.GetAt(index));
+            Puzzle *record =
+                (Puzzle *)this->m_pState->puzzles.GetAt(this->m_pState->questIds.GetAt(index));
 
             if (record != NULL) {
                 CString text(record->requestText);
                 text += " ";
                 index = this->m_pState->worldCells[mapRow][mapColumn].questStep + 1;
-                text += ((Puzzle *)
-                    this->m_pState->puzzles.GetAt(
-                        this->m_pState->questIds.GetAt(index)))->objectiveText;
+                text +=
+                    ((Puzzle *)this->m_pState->puzzles.GetAt(this->m_pState->questIds.GetAt(index)))
+                        ->objectiveText;
                 this->m_pState->redrawActor();
                 this->present(NULL);
                 showInteraction(text, screenX, screenY, 1);
             }
         } else {
-            Puzzle *record = (Puzzle *)
-                this->m_pState->puzzles.GetAt(this->m_pState->questIds.GetAt(
-                    this->m_pState->worldCells[mapRow][mapColumn].questStep));
+            Puzzle *record = (Puzzle *)this->m_pState->puzzles.GetAt(this->m_pState->questIds.GetAt(
+                this->m_pState->worldCells[mapRow][mapColumn].questStep));
 
             if (record != NULL) {
                 CString text(record->completionText);
@@ -2053,8 +1834,7 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
 #pragma optimize("l", off)
 void CDeskcppView::animateTransition()
 {
-    CDC *dc = CDC::FromHandle(::GetDC(
-        this->m_hWnd));
+    CDC *dc = CDC::FromHandle(::GetDC(this->m_hWnd));
 
     if (this->mciMk == 0) {
         CWinApp *app = afxCurrentWinApp;
@@ -2063,27 +1843,20 @@ void CDeskcppView::animateTransition()
         this->mciMk = 1;
     }
 
-    CPalette *previousPalette = dc->SelectPalette(
-        this->m_pState->palette, FALSE);
+    CPalette *previousPalette = dc->SelectPalette(this->m_pState->palette, FALSE);
     int savedC38 = this->m_pState->hideHero;
     this->m_pState->hideHero = 1;
 
-    int actions = this->m_pState->activeZone->evaluateActions(
-        4, -1, -1, -1, -1, -1, NULL,
-            this->m_pState,
-            this);
-    if (this->m_pState->activeZone->entered == 0)
-        this->initializeEntityTiles();
-    if (actions & ACTION_RESULT_TILES)
-        this->redrawSquare();
+    int actions = this->m_pState->activeZone->evaluateActions(4, -1, -1, -1, -1, -1, NULL,
+                                                              this->m_pState, this);
+    if (this->m_pState->activeZone->entered == 0) this->initializeEntityTiles();
+    if (actions & ACTION_RESULT_TILES) this->redrawSquare();
 
     int frame = 1;
     int previousExtent = 0;
     int extent = TILE_PIXEL_SIZE / 2;
     for (; frame <= VIEWPORT_SIZE / (TILE_PIXEL_SIZE / 2); ++frame) {
-        if (this->m_hWaveMix != NULL &&
-            this->m_pState->soundEnabled != 0)
-            WaveMixPump();
+        if (this->m_hWaveMix != NULL && this->m_pState->soundEnabled != 0) WaveMixPump();
 
         if (this->m_pState->scrollX > 0) {
             int stripExtent = extent;
@@ -2091,15 +1864,11 @@ void CDeskcppView::animateTransition()
             int sourceX = this->m_pState->playRect.left + TILE_PIXEL_SIZE / 2;
             int destinationY = sourceY;
             int destinationX = this->m_pState->playRect.left;
-            ::BitBlt(dc->m_hDC,
-                destinationX, destinationY,
-                VIEWPORT_SIZE - stripExtent, VIEWPORT_SIZE,
-                dc == NULL ? NULL : dc->m_hDC,
-                sourceX, sourceY, SRCCOPY);
-            this->m_pState->bitmap->blitTo(dc,
-                this->m_pState->playRect.left - stripExtent + (VIEWPORT_SIZE - 1),
-                this->m_pState->playRect.top,
-                stripExtent, VIEWPORT_SIZE, 0,
+            ::BitBlt(dc->m_hDC, destinationX, destinationY, VIEWPORT_SIZE - stripExtent,
+                     VIEWPORT_SIZE, dc == NULL ? NULL : dc->m_hDC, sourceX, sourceY, SRCCOPY);
+            this->m_pState->bitmap->blitTo(
+                dc, this->m_pState->playRect.left - stripExtent + (VIEWPORT_SIZE - 1),
+                this->m_pState->playRect.top, stripExtent, VIEWPORT_SIZE, 0,
                 this->m_pState->viewport.top);
         } else if (this->m_pState->scrollX < 0) {
             int stripExtent;
@@ -2108,17 +1877,14 @@ void CDeskcppView::animateTransition()
             int sourceX = this->m_pState->playRect.left + stripExtent;
             int destinationY = sourceY;
             int destinationX = sourceX + TILE_PIXEL_SIZE / 2;
-            ::BitBlt(dc->m_hDC,
-                destinationX, destinationY,
-                VIEWPORT_SIZE - TILE_PIXEL_SIZE / 2 - stripExtent, VIEWPORT_SIZE,
-                dc == NULL ? NULL : dc->m_hDC,
-                sourceX, sourceY, SRCCOPY);
-            this->m_pState->bitmap->blitTo(dc,
-                this->m_pState->playRect.left,
-                this->m_pState->playRect.top,
-                stripExtent + TILE_PIXEL_SIZE / 2, VIEWPORT_SIZE,
-                ZONE_BITMAP_SIZE - TILE_PIXEL_SIZE / 2 - 1 - stripExtent,
-                this->m_pState->viewport.top);
+            ::BitBlt(dc->m_hDC, destinationX, destinationY,
+                     VIEWPORT_SIZE - TILE_PIXEL_SIZE / 2 - stripExtent, VIEWPORT_SIZE,
+                     dc == NULL ? NULL : dc->m_hDC, sourceX, sourceY, SRCCOPY);
+            this->m_pState->bitmap->blitTo(dc, this->m_pState->playRect.left,
+                                           this->m_pState->playRect.top,
+                                           stripExtent + TILE_PIXEL_SIZE / 2, VIEWPORT_SIZE,
+                                           ZONE_BITMAP_SIZE - TILE_PIXEL_SIZE / 2 - 1 - stripExtent,
+                                           this->m_pState->viewport.top);
         } else if (this->m_pState->scrollDY < 0) {
             struct {
                 HDC sourceDC;
@@ -2134,9 +1900,7 @@ void CDeskcppView::animateTransition()
             int stripExtent;
             // Old document-specific inspector now has only its default case.
             switch (phase.geometry.document->hideHero) {
-            default:
-                stripExtent = previousExtent;
-                break;
+            default: stripExtent = previousExtent; break;
             }
             int sourceY = phase.geometry.document->playRect.top + stripExtent;
             int sourceX = phase.geometry.document->playRect.left;
@@ -2145,16 +1909,12 @@ void CDeskcppView::animateTransition()
             phase.geometry.destination.y = sourceY + TILE_PIXEL_SIZE / 2;
             phase.geometry.destination.x = sourceX;
             phase.sourceDC = dc == NULL ? NULL : dc->m_hDC;
-            ::BitBlt(dc->m_hDC,
-                phase.geometry.destination.x, phase.geometry.destination.y,
-                VIEWPORT_SIZE, VIEWPORT_SIZE - TILE_PIXEL_SIZE / 2 - stripExtent,
-                phase.sourceDC,
-                sourceX, sourceY, SRCCOPY);
-            this->m_pState->bitmap->blitTo(dc,
-                this->m_pState->playRect.left,
-                this->m_pState->playRect.top,
-                VIEWPORT_SIZE, stripExtent + TILE_PIXEL_SIZE / 2,
-                this->m_pState->viewport.left,
+            ::BitBlt(dc->m_hDC, phase.geometry.destination.x, phase.geometry.destination.y,
+                     VIEWPORT_SIZE, VIEWPORT_SIZE - TILE_PIXEL_SIZE / 2 - stripExtent,
+                     phase.sourceDC, sourceX, sourceY, SRCCOPY);
+            this->m_pState->bitmap->blitTo(
+                dc, this->m_pState->playRect.left, this->m_pState->playRect.top, VIEWPORT_SIZE,
+                stripExtent + TILE_PIXEL_SIZE / 2, this->m_pState->viewport.left,
                 ZONE_BITMAP_SIZE - TILE_PIXEL_SIZE / 2 - 1 - stripExtent);
         } else if (this->m_pState->scrollDY > 0) {
             int stripExtent = extent;
@@ -2162,16 +1922,13 @@ void CDeskcppView::animateTransition()
             int sourceX = this->m_pState->playRect.left;
             int destinationY = this->m_pState->playRect.top;
             int destinationX = sourceX;
-            ::BitBlt(dc->m_hDC,
-                destinationX, destinationY,
-                VIEWPORT_SIZE, VIEWPORT_SIZE - stripExtent,
-                dc == NULL ? NULL : dc->m_hDC,
-                sourceX, sourceY, SRCCOPY);
-            this->m_pState->bitmap->blitTo(dc,
-                this->m_pState->playRect.left,
-                this->m_pState->playRect.top - stripExtent + (VIEWPORT_SIZE - 1),
-                VIEWPORT_SIZE, stripExtent,
-                this->m_pState->viewport.left, 0);
+            ::BitBlt(dc->m_hDC, destinationX, destinationY, VIEWPORT_SIZE,
+                     VIEWPORT_SIZE - stripExtent, dc == NULL ? NULL : dc->m_hDC, sourceX, sourceY,
+                     SRCCOPY);
+            this->m_pState->bitmap->blitTo(
+                dc, this->m_pState->playRect.left,
+                this->m_pState->playRect.top - stripExtent + (VIEWPORT_SIZE - 1), VIEWPORT_SIZE,
+                stripExtent, this->m_pState->viewport.left, 0);
         }
 
         clock_t current = clock();
@@ -2189,11 +1946,8 @@ void CDeskcppView::animateTransition()
     this->m_pState->hideHero = savedC38;
     this->m_pState->activeZone->entered = 1;
     this->redrawSquare();
-    ((MapCell *)&
-        this->m_pState->worldCells
-        [this->m_pState->row]
-        [this->m_pState->column])
-        ->visited = 1;
+    ((MapCell *)&this->m_pState->worldCells[this->m_pState->row][this->m_pState->column])->visited =
+        1;
     drawMapStatus(dc);
     dc->SelectPalette(previousPalette, FALSE);
     ::ReleaseDC(this->m_hWnd, dc->m_hDC);
@@ -2210,8 +1964,7 @@ void CDeskcppView::initializeAudio()
     char command[MCI_BUFFER_SIZE];
     char response[MCI_BUFFER_SIZE];
 
-    if (this->m_hWaveMix != 0)
-        return;
+    if (this->m_hWaveMix != 0) return;
 
     this->m_hWaveMix = WaveMixInit();
     if (this->m_hWaveMix == 0) {
@@ -2220,68 +1973,45 @@ void CDeskcppView::initializeAudio()
         for (int i = 0; i < WAVE_PRELOAD_COUNT; ++i) {
             if (this->m_pState->audio[i].GetLength() > 0) {
                 char filename[100];
-                strcpy(filename,
-                    this->m_pState->audio[i]);
-                LoadedWaves[i] = WaveMixOpenWave(
-                    this->m_hWaveMix,
-                    filename, 0, 1UL);
+                strcpy(filename, this->m_pState->audio[i]);
+                LoadedWaves[i] = WaveMixOpenWave(this->m_hWaveMix, filename, 0, 1UL);
             }
         }
 
-        LoadedWaves[SOUND_SLOT_ENTITY_HIT] = WaveMixOpenWave(
-            this->m_hWaveMix,
-            "eep.wav", 0, 1UL);
+        LoadedWaves[SOUND_SLOT_ENTITY_HIT] = WaveMixOpenWave(this->m_hWaveMix, "eep.wav", 0, 1UL);
 
-        if (WaveMixOpenChannel(
-                this->m_hWaveMix,
-                8, 1UL) != 0) {
+        if (WaveMixOpenChannel(this->m_hWaveMix, 8, 1UL) != 0) {
             for (i = 0; i < WAVE_SLOT_COUNT; ++i) {
-                if (LoadedWaves[i] != 0)
-                    WaveMixFreeWave(
-                        this->m_hWaveMix,
-                        LoadedWaves[i]);
+                if (LoadedWaves[i] != 0) WaveMixFreeWave(this->m_hWaveMix, LoadedWaves[i]);
             }
-            WaveMixCloseSession(
-                this->m_hWaveMix);
+            WaveMixCloseSession(this->m_hWaveMix);
             this->m_hWaveMix = 0;
             this->m_pState->soundEnabled = 0;
-        } else if (WaveMixActivate(
-                this->m_hWaveMix,
-                TRUE) != 0) {
+        } else if (WaveMixActivate(this->m_hWaveMix, TRUE) != 0) {
             this->m_pState->soundEnabled = 0;
-            WaveMixCloseChannel(
-                this->m_hWaveMix,
-                8, 1UL);
+            WaveMixCloseChannel(this->m_hWaveMix, 8, 1UL);
             for (i = 0; i < WAVE_SLOT_COUNT; ++i) {
-                if (LoadedWaves[i] != 0)
-                    WaveMixFreeWave(
-                        this->m_hWaveMix,
-                        LoadedWaves[i]);
+                if (LoadedWaves[i] != 0) WaveMixFreeWave(this->m_hWaveMix, LoadedWaves[i]);
             }
-            WaveMixCloseSession(
-                this->m_hWaveMix);
+            WaveMixCloseSession(this->m_hWaveMix);
             this->m_hWaveMix = 0;
         }
     }
 
     for (i = MUSIC_ID_FLOURISH; i < MUSIC_ID_EERIE; ++i) {
         skip = (i == MUSIC_ID_THEME && MusicDeviceOpen[i - MUSIC_ID_FLOURISH] == 1);
-        if (this->m_pState->audio[i].GetLength() > 0
-                && !skip) {
+        if (this->m_pState->audio[i].GetLength() > 0 && !skip) {
             // The original variadic call passes all eight bytes of CString.
-            wsprintf(command, "open sequencer!%s alias ",
-                this->m_pState->audio[i]);
+            wsprintf(command, "open sequencer!%s alias ", this->m_pState->audio[i]);
             strcat(command, MusicDeviceAliases[i - MUSIC_ID_FLOURISH]);
-            if (mciSendString(command, response, sizeof(response),
-                    this->m_hWnd) == 0)
+            if (mciSendString(command, response, sizeof(response), this->m_hWnd) == 0)
                 MusicDeviceOpen[i - MUSIC_ID_FLOURISH] = 1;
         }
     }
 
     wsprintf(command, "open sequencer!%s alias ", "eerie.mid");
     strcat(command, MusicDeviceAliases[4]);
-    if (mciSendString(command, response, sizeof(response),
-            this->m_hWnd) == 0)
+    if (mciSendString(command, response, sizeof(response), this->m_hWnd) == 0)
         MusicDeviceOpen[4] = 1;
 }
 
@@ -2295,15 +2025,13 @@ void CDeskcppView::playMusic()
     char response[MCI_BUFFER_SIZE];
 
     if (this->m_pState) {
-        if (!this->m_pState->musicEnabled)
-            return;
+        if (!this->m_pState->musicEnabled) return;
     }
 
     // Legacy signed-value check after conversion to WORD; always true.
     if ((WORD)this->m_pState->musicEnabled >= 0 && MusicDeviceOpen[1]) {
         wsprintf(command, "play %s from 0", MusicDeviceAliases[1]);
-        mciSendString(command, response, sizeof(response),
-            this->m_hWnd);
+        mciSendString(command, response, sizeof(response), this->m_hWnd);
     }
 }
 
@@ -2316,24 +2044,19 @@ void CDeskcppView::stopMusic()
 
     if (this->m_pState) {
         wsprintf(command, "stop %s", MusicDeviceAliases[0]);
-        mciSendString(command, response, sizeof(response),
-            this->m_hWnd);
+        mciSendString(command, response, sizeof(response), this->m_hWnd);
 
         wsprintf(command, "stop %s", MusicDeviceAliases[1]);
-        mciSendString(command, response, sizeof(response),
-            this->m_hWnd);
+        mciSendString(command, response, sizeof(response), this->m_hWnd);
 
         wsprintf(command, "stop %s", MusicDeviceAliases[2]);
-        mciSendString(command, response, sizeof(response),
-            this->m_hWnd);
+        mciSendString(command, response, sizeof(response), this->m_hWnd);
 
         wsprintf(command, "stop %s", MusicDeviceAliases[3]);
-        mciSendString(command, response, sizeof(response),
-            this->m_hWnd);
+        mciSendString(command, response, sizeof(response), this->m_hWnd);
 
         wsprintf(command, "stop %s", MusicDeviceAliases[4]);
-        mciSendString(command, response, sizeof(response),
-            this->m_hWnd);
+        mciSendString(command, response, sizeof(response), this->m_hWnd);
     }
 }
 
@@ -2342,40 +2065,30 @@ void CDeskcppView::OnRButtonDown(UINT flags, CPoint point)
 {
     switch (this->m_pState->mode) {
     case GAME_MODE_IDLE:
-        if (this->m_pState->animation == NULL)
-            return;
+        if (this->m_pState->animation == NULL) return;
 
-        if (this->moveX != 0 &&
-            this->moveY != 0) {
-            if ((this->moveX < 0 &&
-                 this->moveY < 0) ||
-                (this->moveX == 1 &&
-                 this->moveY < 0)) {
+        if (this->moveX != 0 && this->moveY != 0) {
+            if ((this->moveX < 0 && this->moveY < 0) || (this->moveX == 1 && this->moveY < 0)) {
                 this->atkDx = 0;
                 this->atkDy = -1;
-            } else if (this->moveX < 0 &&
-                       this->moveY == 1) {
+            } else if (this->moveX < 0 && this->moveY == 1) {
                 this->atkDx = -1;
                 this->atkDy = 0;
-            } else if (this->moveX == 1 &&
-                       this->moveY == 1) {
+            } else if (this->moveX == 1 && this->moveY == 1) {
                 this->atkDx = 1;
                 this->atkDy = 0;
             }
         } else {
-            this->atkDx =
-                this->moveX;
-            this->atkDy =
-                this->moveY;
+            this->atkDx = this->moveX;
+            this->atkDy = this->moveY;
         }
 
         if (this->atkDx != 0) {
             if (this->atkDx < 0) {
-                if (this->m_pState->actorX < TILE_PIXEL_SIZE)
-                    return;
+                if (this->m_pState->actorX < TILE_PIXEL_SIZE) return;
             } else if (this->atkDx > 0) {
-                if ((this->m_pState->activeZone->width
-                    - 2) * TILE_PIXEL_SIZE < this->m_pState->actorX)
+                if ((this->m_pState->activeZone->width - 2) * TILE_PIXEL_SIZE <
+                    this->m_pState->actorX)
                     return;
             }
             aStep = 0;
@@ -2383,14 +2096,12 @@ void CDeskcppView::OnRButtonDown(UINT flags, CPoint point)
             this->m_pState->mode = GAME_MODE_ATTACKING;
             break;
         } else {
-            if (this->atkDy == 0)
-                return;
+            if (this->atkDy == 0) return;
             if (this->atkDy < 0) {
-                if (this->m_pState->actorY < TILE_PIXEL_SIZE)
-                    return;
+                if (this->m_pState->actorY < TILE_PIXEL_SIZE) return;
             } else if (this->atkDy > 0) {
-                if ((this->m_pState->activeZone->height
-                    - 2) * TILE_PIXEL_SIZE < this->m_pState->actorY)
+                if ((this->m_pState->activeZone->height - 2) * TILE_PIXEL_SIZE <
+                    this->m_pState->actorY)
                     return;
             }
             aStep = 0;
@@ -2400,8 +2111,7 @@ void CDeskcppView::OnRButtonDown(UINT flags, CPoint point)
         }
 
     case GAME_MODE_SCREEN:
-        if (this->m_pState->transition != 4)
-            return;
+        if (this->m_pState->transition != 4) return;
 
         this->m_pState->activeZone = pZone;
         this->mapOn = 0;
@@ -2430,16 +2140,13 @@ void CDeskcppView::pickUpObjectAt(int dx, int dy, int x, int y)
     Tile *tile;
 
     count = this->m_pState->activeZone->objects.GetSize();
-    if (count == 0)
-        return;
+    if (count == 0) return;
 
     for (i = 0; i < count; ++i) {
         object = (ZoneHotspot *)this->m_pState->activeZone->objects.GetAt(i);
         if (object->enabled != 0) {
             switch ((int)object->type) {
-            default:
-                found = -1;
-                break;
+            default: found = -1; break;
             case ZOBJ_QUEST_ITEM:
             case ZOBJ_QUEST_WEAPON:
             case ZOBJ_MAP_ITEM:
@@ -2450,27 +2157,20 @@ void CDeskcppView::pickUpObjectAt(int dx, int dy, int x, int y)
                 else
                     found = -1;
                 break;
-            case ZOBJ_DOOR_OUT:
-                found = -1;
-                break;
+            case ZOBJ_DOOR_OUT: found = -1; break;
             }
-            if (found >= 0)
-                break;
+            if (found >= 0) break;
         }
     }
-    if (found < 0)
-        return;
+    if (found < 0) return;
 
     object = (ZoneHotspot *)this->m_pState->activeZone->objects.GetAt(i);
     item = object->param;
-    if (item < 0)
-        return;
+    if (item < 0) return;
 
     tile = (Tile *)this->m_pState->resources.GetAt(item);
-    if (this->m_pState->activeZone->cell(
-            object->x, object->y, 1) == item) {
-        this->m_pState->activeZone->setCell(
-            object->x, object->y, 1, -1);
+    if (this->m_pState->activeZone->cell(object->x, object->y, 1) == item) {
+        this->m_pState->activeZone->setCell(object->x, object->y, 1, -1);
         // Original typo: x is supplied for both coordinates.
         this->drawCell(object->x, object->x, -1);
     }
@@ -2529,11 +2229,9 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
     case VK_SPACE:
     case VK_INSERT:
         if (KD_STATE->mode == GAME_MODE_IDLE) {
-            if (KD_STATE->animation == NULL)
-                break;
+            if (KD_STATE->animation == NULL) break;
             if (this->moveX != 0 && this->moveY != 0) {
-                if ((this->moveX < 0 && this->moveY < 0) ||
-                    (this->moveX == 1 && this->moveY < 0)) {
+                if ((this->moveX < 0 && this->moveY < 0) || (this->moveX == 1 && this->moveY < 0)) {
                     this->atkDx = 0;
                     this->atkDy = -1;
                 } else if (this->moveX < 0 && this->moveY == 1) {
@@ -2549,8 +2247,7 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
             }
             if (this->atkDx != 0) {
                 if (this->atkDx < 0) {
-                    if (KD_STATE->actorX < TILE_PIXEL_SIZE)
-                        break;
+                    if (KD_STATE->actorX < TILE_PIXEL_SIZE) break;
                 } else if (this->atkDx > 0) {
                     if ((KD_STATE->activeZone->width - 2) * TILE_PIXEL_SIZE < KD_STATE->actorX)
                         break;
@@ -2560,8 +2257,7 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
                 KD_STATE->mode = GAME_MODE_ATTACKING;
             } else if (this->atkDy != 0) {
                 if (this->atkDy < 0) {
-                    if (KD_STATE->actorY < TILE_PIXEL_SIZE)
-                        break;
+                    if (KD_STATE->actorY < TILE_PIXEL_SIZE) break;
                 } else if (this->atkDy > 0) {
                     if ((KD_STATE->activeZone->height - 2) * TILE_PIXEL_SIZE < KD_STATE->actorY)
                         break;
@@ -2572,18 +2268,16 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
             }
         } else if (KD_STATE->mode == GAME_MODE_PICKUP) {
             if (this->pickupTileId >= 0 && this->m_bBusy == 0) {
-                this->activateTile(
-                    (Tile *)KD_STATE->resources[this->pickupTileId]);
+                this->activateTile((Tile *)KD_STATE->resources[this->pickupTileId]);
                 if (KD_STATE->worldCells[KD_STATE->row][KD_STATE->column].rewardTileId >= 0 &&
-                    KD_STATE->worldCells[KD_STATE->row][KD_STATE->column].rewardTileId == this->pickupTileId)
+                    KD_STATE->worldCells[KD_STATE->row][KD_STATE->column].rewardTileId ==
+                        this->pickupTileId)
                     KD_STATE->worldCells[KD_STATE->row][KD_STATE->column].rewardComplete = 1;
                 if (this->pickupHotspot != NULL) {
                     this->pickupHotspot->enabled = 0;
-                    KD_STATE->activeZone->setCell(
-                        this->itemX, this->itemY, 1, -1);
+                    KD_STATE->activeZone->setCell(this->itemX, this->itemY, 1, -1);
                 }
-                this->drawCell(
-                    this->itemX, this->itemY, -1);
+                this->drawCell(this->itemX, this->itemY, -1);
                 this->present(NULL);
                 KD_STATE->mode = GAME_MODE_IDLE;
                 this->steer = 0;
@@ -2623,8 +2317,7 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
             this->mapGo = 0;
             this->pZone = KD_STATE->activeZone;
             this->mapOn = 1;
-            KD_STATE->drawOverview(
-                dc, this->blink, this->mapGo);
+            KD_STATE->drawOverview(dc, this->blink, this->mapGo);
             dc->SelectPalette(oldPalette, FALSE);
             ::ReleaseDC(m_hWnd, dc->m_hDC);
             KD_STATE->mode = GAME_MODE_SCREEN;
@@ -2638,8 +2331,7 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
             CStatusDlg dlg(NULL);
             char valueText[20];
             // Shared with the timer's score display.
-            sprintf(valueText, "%d", KD_STATE->findZone(
-                KD_STATE->activeZone));
+            sprintf(valueText, "%d", KD_STATE->findZone(KD_STATE->activeZone));
             dlg.m_Zone = valueText;
             sprintf(valueText, "%d", KD_STATE->actorX / TILE_PIXEL_SIZE);
             dlg.m_X = valueText;
@@ -2652,14 +2344,11 @@ void CDeskcppView::OnKeyDown(UINT keyCode, UINT repeatCount, UINT flags)
         }
         break;
 
-    default:
-        Default();
-        break;
+    default: Default(); break;
     }
 
     if (movementKey) {
-        if (KD_STATE->mode == GAME_MODE_IDLE)
-            KD_STATE->mode = GAME_MODE_WALKING;
+        if (KD_STATE->mode == GAME_MODE_IDLE) KD_STATE->mode = GAME_MODE_WALKING;
         this->keyDn = 1;
         if (this->kbCtl == 0) {
             if (this->shift)
@@ -2711,16 +2400,14 @@ void CDeskcppView::cyclePalette()
     CPalette *previousPalette;
     int colorIndex;
 
-    if (this->m_pState->cycleEnabled == 0)
-        return;
+    if (this->m_pState->cycleEnabled == 0) return;
 
     savedEntry = this->m_pState->palEntries[160 + 7];
     savedColor = this->m_pState->colors[160 + 7];
     for (colorIndex = 7; colorIndex > 0; --colorIndex) {
         this->m_pState->palEntries[160 + colorIndex] =
             this->m_pState->palEntries[160 + colorIndex - 1];
-        this->m_pState->colors[160 + colorIndex] =
-            this->m_pState->colors[160 + colorIndex - 1];
+        this->m_pState->colors[160 + colorIndex] = this->m_pState->colors[160 + colorIndex - 1];
     }
     this->m_pState->colors[160 + 0] = savedColor;
     this->m_pState->palEntries[160 + 0] = savedEntry;
@@ -2761,22 +2448,18 @@ void CDeskcppView::cyclePalette()
         this->m_pState->palEntries[160 + 83] = savedEntry;
 
         savedEntry = this->m_pState->palEntries[160 + 84];
-        this->m_pState->palEntries[160 + 84] =
-            this->m_pState->palEntries[160 + 85];
+        this->m_pState->palEntries[160 + 84] = this->m_pState->palEntries[160 + 85];
         this->m_pState->palEntries[160 + 85] = savedEntry;
 
         savedColor = this->m_pState->colors[160 + 84];
-        this->m_pState->colors[160 + 84] =
-            this->m_pState->colors[160 + 85];
+        this->m_pState->colors[160 + 84] = this->m_pState->colors[160 + 85];
         this->m_pState->colors[160 + 85] = savedColor;
     }
 
-    this->m_pState->bitmap->setColors(160, 86,
-        this->m_pState->colors + 160);
+    this->m_pState->bitmap->setColors(160, 86, this->m_pState->colors + 160);
     dc = GetDC();
     previousPalette = dc->SelectPalette(this->m_pState->palette, FALSE);
-    this->m_pState->palette->AnimatePalette(
-        160, 86, this->m_pState->palEntries + 160);
+    this->m_pState->palette->AnimatePalette(160, 86, this->m_pState->palEntries + 160);
     dc->RealizePalette();
     dc->SelectPalette(previousPalette, FALSE);
     ReleaseDC(dc);
@@ -2788,28 +2471,25 @@ void CDeskcppView::cyclePalette()
 /////////////////////////////////////////////////////////////////////////////
 // CGotoZoneDlg dialog ("Cheat! Go To Zone...")
 
-CGotoZoneDlg::CGotoZoneDlg(CWnd* pParent)
-	: CDialog(CGotoZoneDlg::IDD, pParent)
+CGotoZoneDlg::CGotoZoneDlg(CWnd *pParent) : CDialog(CGotoZoneDlg::IDD, pParent)
 {
-	//{{AFX_DATA_INIT(CGotoZoneDlg)
-	m_nZone = 0;
-	//}}AFX_DATA_INIT
+    //{{AFX_DATA_INIT(CGotoZoneDlg)
+    m_nZone = 0;
+    //}}AFX_DATA_INIT
 }
 
-void CGotoZoneDlg::DoDataExchange(CDataExchange* pDX)
+void CGotoZoneDlg::DoDataExchange(CDataExchange *pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CGotoZoneDlg)
-	DDX_Text(pDX, 117, m_nZone);
-	DDV_MinMaxInt(pDX, m_nZone, 0, 999);
-	//}}AFX_DATA_MAP
+    CDialog::DoDataExchange(pDX);
+    //{{AFX_DATA_MAP(CGotoZoneDlg)
+    DDX_Text(pDX, 117, m_nZone);
+    DDV_MinMaxInt(pDX, m_nZone, 0, 999);
+    //}}AFX_DATA_MAP
 }
 
-AFX_MSGMAP* CGotoZoneDlg::GetMessageMap() const
-    { return &CGotoZoneDlg::messageMap; }
-AFX_MSGMAP AFXAPP_DATA CGotoZoneDlg::messageMap =
-    { &(CDialog::messageMap),
-      (AFX_MSGMAP_ENTRY FAR*) &CDeskcppView::sharedMessageTables.gotoZone[0] };
+AFX_MSGMAP *CGotoZoneDlg::GetMessageMap() const { return &CGotoZoneDlg::messageMap; }
+AFX_MSGMAP AFXAPP_DATA CGotoZoneDlg::messageMap = {
+    &(CDialog::messageMap), (AFX_MSGMAP_ENTRY FAR *)&CDeskcppView::sharedMessageTables.gotoZone[0]};
 
 // ---- VIEWVSCR
 #include <afxwin.h>
@@ -2845,8 +2525,7 @@ void CDeskcppView::confirmQuit()
     if (AfxMessageBox(IDS_MSG_CONFIRM_QUIT, MB_YESNO, 0) == IDYES) {
         this->m_pState->OnCloseDocument();
         CWinApp *app = afxCurrentWinApp;
-        if (this->m_pState->musicEnabled)
-            app->WriteProfileInt("OPTIONS", "MIDILoad", 1);
+        if (this->m_pState->musicEnabled) app->WriteProfileInt("OPTIONS", "MIDILoad", 1);
         PostQuitMessage(0);
     }
 }
@@ -2855,10 +2534,7 @@ void CDeskcppView::confirmQuit()
 #include "RUNTIME.H"
 
 // sub_2CC3E: CDeskcppView ID_APP_EXIT (E141h, AfxSig_vv) handler.
-void CDeskcppView::OnAppExit()
-{
-    this->confirmQuit();
-}
+void CDeskcppView::OnAppExit() { this->confirmQuit(); }
 
 // ---- OPTDIFF
 #include <afxwin.h>
@@ -2877,8 +2553,7 @@ void CDeskcppView::OnOptionsDifficulty()
     int savedMode = m_pState->mode;
     m_pState->mode = GAME_MODE_SUSPENDED;
     difficultyDlg.m_nDifficulty = m_pState->difficulty;
-    if (difficultyDlg.DoModal() == IDOK)
-        m_pState->difficulty = difficultyDlg.m_nDifficulty;
+    if (difficultyDlg.DoModal() == IDOK) m_pState->difficulty = difficultyDlg.m_nDifficulty;
     m_pState->mode = savedMode;
     m_bBusy = FALSE;
 }
@@ -2903,12 +2578,8 @@ void CDeskcppView::OnUpdateOptionsPause(CCmdUI *ui)
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_SCREEN:
-    case GAME_MODE_PICKUP:
-        ui->Enable(FALSE);
-        break;
-    default:
-        ui->Enable(TRUE);
-        break;
+    case GAME_MODE_PICKUP: ui->Enable(FALSE); break;
+    default: ui->Enable(TRUE); break;
     }
 
     ui->SetCheck(m_pState->mode == GAME_MODE_SUSPENDED);
@@ -2920,17 +2591,12 @@ void CDeskcppView::OnOptionsSpeed()
     CSpeedDlg speedDlg(this);
 
     speedDlg.m_nSpeed = 186 - m_nGameSpeed;
-    if (speedDlg.m_nSpeed < 1)
-        speedDlg.m_nSpeed = 1;
-    if (speedDlg.m_nSpeed > 90)
-        speedDlg.m_nSpeed = 90;
-    if (speedDlg.DoModal() == IDOK)
-    {
+    if (speedDlg.m_nSpeed < 1) speedDlg.m_nSpeed = 1;
+    if (speedDlg.m_nSpeed > 90) speedDlg.m_nSpeed = 90;
+    if (speedDlg.DoModal() == IDOK) {
         m_nGameSpeed = 186 - speedDlg.m_nSpeed;
-        if (m_nGameSpeed > 185)
-            m_nGameSpeed = 185;
-        if (m_nGameSpeed < 96)
-            m_nGameSpeed = 96;
+        if (m_nGameSpeed > 185) m_nGameSpeed = 185;
+        if (m_nGameSpeed < 96) m_nGameSpeed = 96;
         m_pState->gameSpeed = m_nGameSpeed;
         ::KillTimer(m_hWnd, IDT_GAME_UPDATE);
         m_nTimer = SetTimer(IDT_GAME_UPDATE, m_nGameSpeed, NULL);
@@ -2954,9 +2620,7 @@ void CDeskcppView::OnUpdateOptionsSpeed(CCmdUI *ui)
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_ATTACKING:
-    case GAME_MODE_WORLD_START:
-        ui->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: ui->Enable(FALSE); break;
     }
 }
 
@@ -2972,8 +2636,7 @@ void CDeskcppView::OnOptionsWorldSize()
     CWorldSizeDlg worldSizeDlg(this);
 
     worldSizeDlg.m_nWorldSize = m_pState->worldSize;
-    if (worldSizeDlg.DoModal() == IDOK)
-        m_pState->worldSize = worldSizeDlg.m_nWorldSize;
+    if (worldSizeDlg.DoModal() == IDOK) m_pState->worldSize = worldSizeDlg.m_nWorldSize;
 }
 
 // Command UI: world size
@@ -2981,8 +2644,7 @@ void CDeskcppView::OnOptionsWorldSize()
 
 void CDeskcppView::OnUpdateOptionsWorldSize(CCmdUI *ui)
 {
-    switch (m_pState->mode)
-    {
+    switch (m_pState->mode) {
     default:
         if (m_bBusy == 0)
             ui->Enable(TRUE);
@@ -2995,9 +2657,7 @@ void CDeskcppView::OnUpdateOptionsWorldSize(CCmdUI *ui)
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_ATTACKING:
-    case GAME_MODE_WORLD_START:
-        ui->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: ui->Enable(FALSE); break;
     }
 }
 
@@ -3006,16 +2666,13 @@ void CDeskcppView::OnUpdateOptionsWorldSize(CCmdUI *ui)
 
 void CDeskcppView::OnUpdateOptionsDifficulty(CCmdUI *ui)
 {
-    switch (m_pState->mode)
-    {
+    switch (m_pState->mode) {
     case GAME_MODE_SCRIPT:
     case GAME_MODE_DRAGGING:
     case GAME_MODE_DIALOG:
     case GAME_MODE_ZONE_TRANSITION:
     case GAME_MODE_ATTACKING:
-    case GAME_MODE_WORLD_START:
-        ui->Enable(FALSE);
-        break;
+    case GAME_MODE_WORLD_START: ui->Enable(FALSE); break;
 
     default:
         if (m_bBusy == 0)

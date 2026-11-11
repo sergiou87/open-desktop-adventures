@@ -5,27 +5,23 @@
 #include <afxwin.h>
 #include <ctype.h>
 #include <time.h>
-#include <chrono>       // portable monotonic clock (was POSIX clock_gettime)
-#include <thread>       // portable sleep (was POSIX nanosleep)
+#include <chrono> // portable monotonic clock (was POSIX clock_gettime)
+#include <thread> // portable sleep (was POSIX nanosleep)
 
 // ── CRuntimeClass / CObject ──────────────────────────────────────────────────────────────────
-CObject* CRuntimeClass::CreateObject()
-{
-    return m_pfnCreateObject ? (*m_pfnCreateObject)() : 0;
-}
+CObject *CRuntimeClass::CreateObject() { return m_pfnCreateObject ? (*m_pfnCreateObject)() : 0; }
 
-BOOL CRuntimeClass::IsDerivedFrom(const CRuntimeClass* pBaseClass) const
+BOOL CRuntimeClass::IsDerivedFrom(const CRuntimeClass *pBaseClass) const
 {
-    for (const CRuntimeClass* p = this; p; p = p->m_pBaseClass)
-        if (p == pBaseClass)
-            return TRUE;
+    for (const CRuntimeClass *p = this; p; p = p->m_pBaseClass)
+        if (p == pBaseClass) return TRUE;
     return FALSE;
 }
 
-CRuntimeClass CObject::classCObject = { "CObject", sizeof(CObject), 0xFFFF, 0, 0 };
-CRuntimeClass* CObject::GetRuntimeClass() const { return &CObject::classCObject; }
-void CObject::Serialize(CArchive&) {}
-BOOL CObject::IsKindOf(const CRuntimeClass* pClass) const
+CRuntimeClass CObject::classCObject = {"CObject", sizeof(CObject), 0xFFFF, 0, 0};
+CRuntimeClass *CObject::GetRuntimeClass() const { return &CObject::classCObject; }
+void CObject::Serialize(CArchive &) {}
+BOOL CObject::IsKindOf(const CRuntimeClass *pClass) const
 {
     return GetRuntimeClass()->IsDerivedFrom(pClass);
 }
@@ -39,32 +35,31 @@ int CException::ReportError(UINT, UINT)
 
 AFX_EXCEPTION_LINK::~AFX_EXCEPTION_LINK()
 {
-    if (m_pException)
-        m_pException->Delete();
+    if (m_pException) m_pException->Delete();
 }
 
-void AfxThrowFileException(int cause, LONG lOsError)
-{
-    throw new CFileException(cause, lOsError);
-}
+void AfxThrowFileException(int cause, LONG lOsError) { throw new CFileException(cause, lOsError); }
 
-void AfxThrowMemoryException()
-{
-    throw new CMemoryException();
-}
+void AfxThrowMemoryException() { throw new CMemoryException(); }
 
 // ── CString ──────────────────────────────────────────────────────────────────────────────────
 // Layout: one char* pointing just past a CStringData header. The empty string is a shared
 // static (never freed); every non-empty string owns its block.
-static struct { CStringData hdr; char ch[4]; } _mfxEmptyString = { { -1, 0, 0 }, { 0, 0, 0, 0 } };
-static char* _mfxEmptyStr() { return _mfxEmptyString.hdr.data(); }
+static struct {
+    CStringData hdr;
+    char ch[4];
+} _mfxEmptyString = {{-1, 0, 0}, {0, 0, 0, 0}};
+static char *_mfxEmptyStr() { return _mfxEmptyString.hdr.data(); }
 
 void CString::Init() { m_pchData = _mfxEmptyStr(); }
 
 void CString::AllocBuffer(int nLen)
 {
-    if (nLen <= 0) { Init(); return; }
-    CStringData* pData = (CStringData*)malloc(sizeof(CStringData) + nLen + 1);
+    if (nLen <= 0) {
+        Init();
+        return;
+    }
+    CStringData *pData = (CStringData *)malloc(sizeof(CStringData) + nLen + 1);
     pData->nRefs = 1;
     pData->nDataLength = nLen;
     pData->nAllocLength = nLen;
@@ -74,22 +69,19 @@ void CString::AllocBuffer(int nLen)
 
 void CString::Empty()
 {
-    if (GetData()->nRefs != -1)
-        free(GetData());
+    if (GetData()->nRefs != -1) free(GetData());
     Init();
 }
 
 CString::~CString()
 {
-    if (GetData()->nRefs != -1)
-        free(GetData());
+    if (GetData()->nRefs != -1) free(GetData());
 }
 
 CString::CString(char ch, int nRepeat)
 {
     Init();
-    if (nRepeat > 0)
-    {
+    if (nRepeat > 0) {
         AllocBuffer(nRepeat);
         memset(m_pchData, ch, nRepeat);
     }
@@ -99,13 +91,12 @@ void CString::Assign(LPCSTR p, int n)
 {
     if (!p) n = 0;
     // self-assign safe: build the new block before freeing the old
-    char* pOld = m_pchData;
-    CStringData* pOldData = (pOld == _mfxEmptyStr()) ? 0 : GetData();
+    char *pOld = m_pchData;
+    CStringData *pOldData = (pOld == _mfxEmptyStr()) ? 0 : GetData();
     if (n <= 0)
         m_pchData = _mfxEmptyStr();
-    else
-    {
-        CStringData* pData = (CStringData*)malloc(sizeof(CStringData) + n + 1);
+    else {
+        CStringData *pData = (CStringData *)malloc(sizeof(CStringData) + n + 1);
         pData->nRefs = 1;
         pData->nDataLength = n;
         pData->nAllocLength = n;
@@ -113,38 +104,60 @@ void CString::Assign(LPCSTR p, int n)
         pData->data()[n] = 0;
         m_pchData = pData->data();
     }
-    if (pOldData)
-        free(pOldData);
+    if (pOldData) free(pOldData);
 }
 
 void CString::Concat(LPCSTR p, int n)
 {
     if (!p || n <= 0) return;
     int nOld = GetLength();
-    CStringData* pData = (CStringData*)malloc(sizeof(CStringData) + nOld + n + 1);
+    CStringData *pData = (CStringData *)malloc(sizeof(CStringData) + nOld + n + 1);
     pData->nRefs = 1;
     pData->nDataLength = nOld + n;
     pData->nAllocLength = nOld + n;
     memcpy(pData->data(), m_pchData, nOld);
     memcpy(pData->data() + nOld, p, n);
     pData->data()[nOld + n] = 0;
-    if (GetData()->nRefs != -1)
-        free(GetData());
+    if (GetData()->nRefs != -1) free(GetData());
     m_pchData = pData->data();
 }
 
-CString operator+(const CString& a, const CString& b) { CString r(a); r += b; return r; }
-CString operator+(const CString& a, LPCSTR b)         { CString r(a); r += b; return r; }
-CString operator+(LPCSTR a, const CString& b)         { CString r(a); r += b; return r; }
-CString operator+(const CString& a, char b)           { CString r(a); r += b; return r; }
-CString operator+(char a, const CString& b)           { CString r(a, 1); r += b; return r; }
+CString operator+(const CString &a, const CString &b)
+{
+    CString r(a);
+    r += b;
+    return r;
+}
+CString operator+(const CString &a, LPCSTR b)
+{
+    CString r(a);
+    r += b;
+    return r;
+}
+CString operator+(LPCSTR a, const CString &b)
+{
+    CString r(a);
+    r += b;
+    return r;
+}
+CString operator+(const CString &a, char b)
+{
+    CString r(a);
+    r += b;
+    return r;
+}
+CString operator+(char a, const CString &b)
+{
+    CString r(a, 1);
+    r += b;
+    return r;
+}
 
 int CString::CompareNoCase(LPCSTR psz) const
 {
-    const char* a = m_pchData;
-    const char* b = psz ? psz : "";
-    for (;; ++a, ++b)
-    {
+    const char *a = m_pchData;
+    const char *b = psz ? psz : "";
+    for (;; ++a, ++b) {
         int ca = tolower((unsigned char)*a), cb = tolower((unsigned char)*b);
         if (ca != cb) return ca < cb ? -1 : 1;
         if (!ca) return 0;
@@ -178,14 +191,14 @@ CString CString::Right(int nCount) const
 
 int CString::Find(char ch) const
 {
-    const char* p = strchr(m_pchData, ch);
+    const char *p = strchr(m_pchData, ch);
     return p ? (int)(p - m_pchData) : -1;
 }
 
 int CString::Find(LPCSTR psz) const
 {
     if (!psz) return -1;
-    const char* p = strstr(m_pchData, psz);
+    const char *p = strstr(m_pchData, psz);
     return p ? (int)(p - m_pchData) : -1;
 }
 
@@ -198,24 +211,34 @@ int CString::FindOneOf(LPCSTR pszCharSet) const
 
 int CString::ReverseFind(char ch) const
 {
-    const char* p = strrchr(m_pchData, ch);
+    const char *p = strrchr(m_pchData, ch);
     return p ? (int)(p - m_pchData) : -1;
 }
 
-void CString::MakeUpper() { for (char* p = m_pchData; *p; ++p) *p = (char)toupper((unsigned char)*p); }
-void CString::MakeLower() { for (char* p = m_pchData; *p; ++p) *p = (char)tolower((unsigned char)*p); }
+void CString::MakeUpper()
+{
+    for (char *p = m_pchData; *p; ++p)
+        *p = (char)toupper((unsigned char)*p);
+}
+void CString::MakeLower()
+{
+    for (char *p = m_pchData; *p; ++p)
+        *p = (char)tolower((unsigned char)*p);
+}
 
 void CString::TrimLeft()
 {
-    const char* p = m_pchData;
-    while (*p && isspace((unsigned char)*p)) ++p;
+    const char *p = m_pchData;
+    while (*p && isspace((unsigned char)*p))
+        ++p;
     if (p != m_pchData) Assign(p, (int)strlen(p));
 }
 
 void CString::TrimRight()
 {
     int n = GetLength();
-    while (n > 0 && isspace((unsigned char)m_pchData[n - 1])) --n;
+    while (n > 0 && isspace((unsigned char)m_pchData[n - 1]))
+        --n;
     if (n != GetLength()) Assign(m_pchData, n);
 }
 
@@ -231,7 +254,7 @@ void CString::Format(LPCSTR pszFormat, ...)
 
 BOOL CString::LoadString(UINT nID)
 {
-    extern BOOL MfxLoadString(UINT nID, CString& str);
+    extern BOOL MfxLoadString(UINT nID, CString & str);
     return MfxLoadString(nID, *this);
 }
 
@@ -239,15 +262,13 @@ LPSTR CString::GetBuffer(int nMinBufLength)
 {
     int len = GetLength();
     if (nMinBufLength < len) nMinBufLength = len;
-    if (nMinBufLength > GetData()->nAllocLength || GetData()->nRefs == -1)
-    {
-        CStringData* pData = (CStringData*)malloc(sizeof(CStringData) + nMinBufLength + 1);
+    if (nMinBufLength > GetData()->nAllocLength || GetData()->nRefs == -1) {
+        CStringData *pData = (CStringData *)malloc(sizeof(CStringData) + nMinBufLength + 1);
         pData->nRefs = 1;
         pData->nDataLength = len;
         pData->nAllocLength = nMinBufLength;
         memcpy(pData->data(), m_pchData, len + 1);
-        if (GetData()->nRefs != -1)
-            free(GetData());
+        if (GetData()->nRefs != -1) free(GetData());
         m_pchData = pData->data();
     }
     return m_pchData;
@@ -256,8 +277,7 @@ LPSTR CString::GetBuffer(int nMinBufLength)
 void CString::ReleaseBuffer(int nNewLength)
 {
     if (nNewLength < 0) nNewLength = (int)strlen(m_pchData);
-    if (GetData()->nRefs != -1)
-    {
+    if (GetData()->nRefs != -1) {
         m_pchData[nNewLength] = 0;
         GetData()->nDataLength = nNewLength;
     }
@@ -267,17 +287,15 @@ void CString::ReleaseBuffer(int nNewLength)
 CFile::CFile(LPCSTR pszFileName, UINT nOpenFlags) : m_pStream(0)
 {
     CFileException fe;
-    if (!Open(pszFileName, nOpenFlags, &fe))
-        throw new CFileException(fe.m_cause, fe.m_lOsError);
+    if (!Open(pszFileName, nOpenFlags, &fe)) throw new CFileException(fe.m_cause, fe.m_lOsError);
 }
 
 CFile::~CFile()
 {
-    if (m_pStream)
-        Close();
+    if (m_pStream) Close();
 }
 
-BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException* pError)
+BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException *pError)
 {
     ASSERT(m_pStream == 0);
     const bool writing = (nOpenFlags & (modeWrite | modeReadWrite | modeCreate)) != 0;
@@ -286,34 +304,32 @@ BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException* pError)
         if (pError) pError->m_cause = CFileException::accessDenied;
         return FALSE;
     }
-    const char* mode;
+    const char *mode;
     if (nOpenFlags & modeCreate)
         mode = (nOpenFlags & modeNoTruncate) ? "r+b" : "w+b";
     else if (nOpenFlags & modeReadWrite)
         mode = "r+b";
     else if (nOpenFlags & modeWrite)
-        mode = "r+b";                 // Win32 modeWrite w/o modeCreate opens existing
+        mode = "r+b"; // Win32 modeWrite w/o modeCreate opens existing
     else
         mode = "rb";
 #ifdef _WIN32
     wchar_t wide_mode[8] = {};
-    for (size_t i = 0; mode[i]; ++i) wide_mode[i] = mode[i];
+    for (size_t i = 0; mode[i]; ++i)
+        wide_mode[i] = mode[i];
     m_pStream = _wfopen(path.c_str(), wide_mode);
 #else
     m_pStream = fopen(path.c_str(), mode);
 #endif
-    if (!m_pStream && (nOpenFlags & modeCreate) && (nOpenFlags & modeNoTruncate))
-    {
+    if (!m_pStream && (nOpenFlags & modeCreate) && (nOpenFlags & modeNoTruncate)) {
 #ifdef _WIN32
         m_pStream = _wfopen(path.c_str(), L"w+b");
 #else
         m_pStream = fopen(path.c_str(), "w+b");
 #endif
     }
-    if (!m_pStream)
-    {
-        if (pError)
-        {
+    if (!m_pStream) {
+        if (pError) {
             pError->m_cause = CFileException::fileNotFound;
             pError->m_lOsError = -1;
         }
@@ -327,40 +343,35 @@ BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException* pError)
 // CFileException — game code leans on this (CDeskcppDoc::LoadWorldStateFile TRY/CATCHes the
 // Read of a possibly-absent .wld and treats the throw as "no state file"). An assert here
 // turns that designed control path into an abort.
-UINT CFile::Read(void* lpBuf, UINT nCount)
+UINT CFile::Read(void *lpBuf, UINT nCount)
 {
-    if (!m_pStream)
-        AfxThrowFileException(CFileException::fileNotFound);
+    if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     return (UINT)fread(lpBuf, 1, nCount, m_pStream);
 }
 
-void CFile::Write(const void* lpBuf, UINT nCount)
+void CFile::Write(const void *lpBuf, UINT nCount)
 {
-    if (!m_pStream)
-        AfxThrowFileException(CFileException::fileNotFound);
+    if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     if (fwrite(lpBuf, 1, nCount, m_pStream) != nCount)
         AfxThrowFileException(CFileException::diskFull);
 }
 
 LONG CFile::Seek(LONG lOff, UINT nFrom)
 {
-    if (!m_pStream)
-        AfxThrowFileException(CFileException::fileNotFound);
+    if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     fseek(m_pStream, lOff, nFrom == begin ? SEEK_SET : nFrom == current ? SEEK_CUR : SEEK_END);
     return (LONG)ftell(m_pStream);
 }
 
 DWORD CFile::GetPosition() const
 {
-    if (!m_pStream)
-        AfxThrowFileException(CFileException::fileNotFound);
+    if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     return (DWORD)ftell(m_pStream);
 }
 
 DWORD CFile::GetLength() const
 {
-    if (!m_pStream)
-        AfxThrowFileException(CFileException::fileNotFound);
+    if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     long cur = ftell(m_pStream);
     fseek(m_pStream, 0, SEEK_END);
     long len = ftell(m_pStream);
@@ -370,8 +381,7 @@ DWORD CFile::GetLength() const
 
 void CFile::Close()
 {
-    if (m_pStream)
-    {
+    if (m_pStream) {
         fclose(m_pStream);
         m_pStream = 0;
     }
@@ -380,8 +390,7 @@ void CFile::Close()
 
 void CFile::Abort()
 {
-    if (m_pStream)
-    {
+    if (m_pStream) {
         fclose(m_pStream);
         m_pStream = 0;
     }
@@ -393,37 +402,40 @@ void CObArray::EnsureAlloc(int n)
 {
     if (n <= m_nMaxSize) return;
     int nNew = m_nMaxSize ? m_nMaxSize : 8;
-    while (nNew < n) nNew *= 2;
-    m_pData = (CObject**)realloc(m_pData, nNew * sizeof(CObject*));
+    while (nNew < n)
+        nNew *= 2;
+    m_pData = (CObject **)realloc(m_pData, nNew * sizeof(CObject *));
     m_nMaxSize = nNew;
 }
 
 void CObArray::SetSize(int nNewSize, int)
 {
     EnsureAlloc(nNewSize);
-    if (nNewSize > m_nSize)
-        memset(m_pData + m_nSize, 0, (nNewSize - m_nSize) * sizeof(CObject*));
+    if (nNewSize > m_nSize) memset(m_pData + m_nSize, 0, (nNewSize - m_nSize) * sizeof(CObject *));
     m_nSize = nNewSize;
 }
 
-int CObArray::Add(CObject* p)
+int CObArray::Add(CObject *p)
 {
     EnsureAlloc(m_nSize + 1);
     m_pData[m_nSize] = p;
     return m_nSize++;
 }
 
-void CObArray::SetAtGrow(int i, CObject* p)
+void CObArray::SetAtGrow(int i, CObject *p)
 {
     if (i >= m_nSize) SetSize(i + 1);
     m_pData[i] = p;
 }
 
-void CObArray::InsertAt(int i, CObject* p, int nCount)
+void CObArray::InsertAt(int i, CObject *p, int nCount)
 {
-    if (i > m_nSize) { SetAtGrow(i, p); return; }
+    if (i > m_nSize) {
+        SetAtGrow(i, p);
+        return;
+    }
     EnsureAlloc(m_nSize + nCount);
-    memmove(m_pData + i + nCount, m_pData + i, (m_nSize - i) * sizeof(CObject*));
+    memmove(m_pData + i + nCount, m_pData + i, (m_nSize - i) * sizeof(CObject *));
     for (int k = 0; k < nCount; ++k)
         m_pData[i + k] = p;
     m_nSize += nCount;
@@ -432,7 +444,7 @@ void CObArray::InsertAt(int i, CObject* p, int nCount)
 void CObArray::RemoveAt(int i, int nCount)
 {
     ASSERT(i >= 0 && i + nCount <= m_nSize);
-    memmove(m_pData + i, m_pData + i + nCount, (m_nSize - i - nCount) * sizeof(CObject*));
+    memmove(m_pData + i, m_pData + i + nCount, (m_nSize - i - nCount) * sizeof(CObject *));
     m_nSize -= nCount;
 }
 
@@ -440,16 +452,16 @@ void CWordArray::EnsureAlloc(int n)
 {
     if (n <= m_nMaxSize) return;
     int nNew = m_nMaxSize ? m_nMaxSize : 16;
-    while (nNew < n) nNew *= 2;
-    m_pData = (WORD*)realloc(m_pData, nNew * sizeof(WORD));
+    while (nNew < n)
+        nNew *= 2;
+    m_pData = (WORD *)realloc(m_pData, nNew * sizeof(WORD));
     m_nMaxSize = nNew;
 }
 
 void CWordArray::SetSize(int nNewSize, int)
 {
     EnsureAlloc(nNewSize);
-    if (nNewSize > m_nSize)
-        memset(m_pData + m_nSize, 0, (nNewSize - m_nSize) * sizeof(WORD));
+    if (nNewSize > m_nSize) memset(m_pData + m_nSize, 0, (nNewSize - m_nSize) * sizeof(WORD));
     m_nSize = nNewSize;
 }
 
@@ -468,7 +480,10 @@ void CWordArray::SetAtGrow(int i, WORD w)
 
 void CWordArray::InsertAt(int i, WORD w, int nCount)
 {
-    if (i > m_nSize) { SetAtGrow(i, w); return; }
+    if (i > m_nSize) {
+        SetAtGrow(i, w);
+        return;
+    }
     EnsureAlloc(m_nSize + nCount);
     memmove(m_pData + i + nCount, m_pData + i, (m_nSize - i) * sizeof(WORD));
     for (int k = 0; k < nCount; ++k)
@@ -486,83 +501,94 @@ void CWordArray::RemoveAt(int i, int nCount)
 // ── rect helpers (extern "C" in windows.h) ───────────────────────────────────────────────────
 extern "C" {
 
-BOOL PtInRect(const RECT* lprc, POINT pt)
+BOOL PtInRect(const RECT *lprc, POINT pt)
 {
-    return pt.x >= lprc->left && pt.x < lprc->right &&
-           pt.y >= lprc->top  && pt.y < lprc->bottom;
+    return pt.x >= lprc->left && pt.x < lprc->right && pt.y >= lprc->top && pt.y < lprc->bottom;
 }
 
 BOOL SetRect(LPRECT lprc, int l, int t, int r, int b)
 {
-    lprc->left = l; lprc->top = t; lprc->right = r; lprc->bottom = b;
+    lprc->left = l;
+    lprc->top = t;
+    lprc->right = r;
+    lprc->bottom = b;
     return TRUE;
 }
 
-BOOL IsRectEmpty(const RECT* lprc)
+BOOL IsRectEmpty(const RECT *lprc)
 {
     return lprc->right <= lprc->left || lprc->bottom <= lprc->top;
 }
 
 BOOL OffsetRect(LPRECT lprc, int dx, int dy)
 {
-    lprc->left += dx; lprc->right += dx; lprc->top += dy; lprc->bottom += dy;
+    lprc->left += dx;
+    lprc->right += dx;
+    lprc->top += dy;
+    lprc->bottom += dy;
     return TRUE;
 }
 
-BOOL IntersectRect(LPRECT dst, const RECT* a, const RECT* b)
+BOOL IntersectRect(LPRECT dst, const RECT *a, const RECT *b)
 {
-    dst->left   = a->left   > b->left   ? a->left   : b->left;
-    dst->top    = a->top    > b->top    ? a->top    : b->top;
-    dst->right  = a->right  < b->right  ? a->right  : b->right;
+    dst->left = a->left > b->left ? a->left : b->left;
+    dst->top = a->top > b->top ? a->top : b->top;
+    dst->right = a->right < b->right ? a->right : b->right;
     dst->bottom = a->bottom < b->bottom ? a->bottom : b->bottom;
-    if (IsRectEmpty(dst)) { SetRect(dst, 0, 0, 0, 0); return FALSE; }
+    if (IsRectEmpty(dst)) {
+        SetRect(dst, 0, 0, 0, 0);
+        return FALSE;
+    }
     return TRUE;
 }
 
 // On real Windows the ucrt provides _splitpath/_makepath — defining our own would collide at
 // link (and the decls are suppressed in windows.h to dodge C2375). Only implement them off-Windows.
 #ifndef _WIN32
-void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext)
+void _splitpath(const char *path, char *drive, char *dir, char *fname, char *ext)
 {
-    if (drive) drive[0] = 0;                      // no drive letters on POSIX hosts
-    const char* p = path;
-    if (p[0] && p[1] == ':') { if (drive) { drive[0] = p[0]; drive[1] = ':'; drive[2] = 0; } p += 2; }
-    const char* slash = 0;
-    for (const char* q = p; *q; ++q)
+    if (drive) drive[0] = 0; // no drive letters on POSIX hosts
+    const char *p = path;
+    if (p[0] && p[1] == ':') {
+        if (drive) {
+            drive[0] = p[0];
+            drive[1] = ':';
+            drive[2] = 0;
+        }
+        p += 2;
+    }
+    const char *slash = 0;
+    for (const char *q = p; *q; ++q)
         if (*q == '/' || *q == '\\') slash = q;
-    const char* base = slash ? slash + 1 : p;
-    if (dir)
-    {
+    const char *base = slash ? slash + 1 : p;
+    if (dir) {
         size_t n = slash ? (size_t)(slash + 1 - p) : 0;
         memcpy(dir, p, n);
         dir[n] = 0;
     }
-    const char* dot = strrchr(base, '.');
-    if (fname)
-    {
+    const char *dot = strrchr(base, '.');
+    if (fname) {
         size_t n = dot ? (size_t)(dot - base) : strlen(base);
         memcpy(fname, base, n);
         fname[n] = 0;
     }
-    if (ext)
-        strcpy(ext, dot ? dot : "");
+    if (ext) strcpy(ext, dot ? dot : "");
 }
 
-void _makepath(char* path, const char* drive, const char* dir, const char* fname, const char* ext)
+void _makepath(char *path, const char *drive, const char *dir, const char *fname, const char *ext)
 {
     path[0] = 0;
     if (drive && drive[0]) strcat(path, drive);
     if (dir && dir[0]) strcat(path, dir);
     if (fname) strcat(path, fname);
-    if (ext && ext[0])
-    {
+    if (ext && ext[0]) {
         if (ext[0] != '.') strcat(path, ".");
         strcat(path, ext);
     }
 }
 #endif // !_WIN32 (host _splitpath/_makepath)
 
-#ifndef _WIN32   // Windows: use the real user32 wsprintfA export (avoids LNK2005)
+#ifndef _WIN32 // Windows: use the real user32 wsprintfA export (avoids LNK2005)
 int wsprintfA(LPSTR buf, LPCSTR fmt, ...)
 {
     va_list ap;
@@ -579,11 +605,8 @@ static long long mfx_monotonic_ms(void)
     return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
-#ifndef _WIN32   // Windows: use the real kernel32 GetTickCount export (avoids LNK2005)
-DWORD GetTickCount(void)
-{
-    return (DWORD)mfx_monotonic_ms();
-}
+#ifndef _WIN32 // Windows: use the real kernel32 GetTickCount export (avoids LNK2005)
+DWORD GetTickCount(void) { return (DWORD)mfx_monotonic_ms(); }
 #endif
 
 // game TUs' clock() remaps here (afxwin.h tail #define) — Win32 CRT semantics:
@@ -600,28 +623,25 @@ clock_t mfx_clock(void)
     return (clock_t)mfx_monotonic_ms();
 }
 
-#ifndef _WIN32   // Windows: use the real kernel32 Sleep export (avoids LNK2005)
-void Sleep(DWORD ms)
-{
-    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
-}
+#ifndef _WIN32 // Windows: use the real kernel32 Sleep export (avoids LNK2005)
+void Sleep(DWORD ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 #endif
 
 #ifndef _WIN32
-DWORD GetLastError(void) { return 0; }   // Windows: use the real kernel32 export (avoids LNK2005)
+DWORD GetLastError(void) { return 0; } // Windows: use the real kernel32 export (avoids LNK2005)
 #endif
 
 } // extern "C"
 
 // ── afx globals (app object arrives with microfx/src/app at M2; hooks here) ─────────────────
-CWinApp* g_pMfxApp = 0;
-static AFX_MODULE_STATE g_mfxModuleState = { 0, 0 };
+CWinApp *g_pMfxApp = 0;
+static AFX_MODULE_STATE g_mfxModuleState = {0, 0};
 
-CWinApp* AfxGetApp() { return g_pMfxApp; }
-CWnd*    AfxGetMainWnd() { return g_pMfxApp ? g_pMfxApp->m_pMainWnd : 0; }
+CWinApp *AfxGetApp() { return g_pMfxApp; }
+CWnd *AfxGetMainWnd() { return g_pMfxApp ? g_pMfxApp->m_pMainWnd : 0; }
 HINSTANCE AfxGetInstanceHandle() { return g_mfxModuleState.m_hCurrentInstanceHandle; }
 HINSTANCE AfxGetResourceHandle() { return g_mfxModuleState.m_hCurrentResourceHandle; }
-AFX_MODULE_STATE* AfxGetModuleState() { return &g_mfxModuleState; }
+AFX_MODULE_STATE *AfxGetModuleState() { return &g_mfxModuleState; }
 
 void AfxAbort()
 {
@@ -630,7 +650,7 @@ void AfxAbort()
 }
 
 // ── MSVC-4.2 CRT rand()/srand() (afxwin.h redirects the game TUs here) ───────────────────────
-static DWORD g_mfxHoldrand = 1;    // MSVC CRT state wraps at 32 bits on every host.
+static DWORD g_mfxHoldrand = 1; // MSVC CRT state wraps at 32 bits on every host.
 extern "C" void mfx_srand(unsigned int nSeed) { g_mfxHoldrand = nSeed; }
 extern "C" int mfx_rand(void)
 {
@@ -639,14 +659,14 @@ extern "C" int mfx_rand(void)
 }
 
 // ── CCmdTarget root message map ──────────────────────────────────────────────────────────────
-const AFX_MSGMAP* CCmdTarget::GetMessageMap() const { return CCmdTarget::GetThisMessageMap(); }
-const AFX_MSGMAP* CCmdTarget::GetThisMessageMap()
+const AFX_MSGMAP *CCmdTarget::GetMessageMap() const { return CCmdTarget::GetThisMessageMap(); }
+const AFX_MSGMAP *CCmdTarget::GetThisMessageMap()
 {
-    static const AFX_MSGMAP_ENTRY _entries[] = { { 0, 0, 0, 0, AfxSig_end, (AFX_PMSG)0 } };
-    static const AFX_MSGMAP map = { 0, _entries };
+    static const AFX_MSGMAP_ENTRY _entries[] = {{0, 0, 0, 0, AfxSig_end, (AFX_PMSG)0}};
+    static const AFX_MSGMAP map = {0, _entries};
     return &map;
 }
-BOOL CCmdTarget::OnCmdMsg(UINT, int, void*, void*) { return FALSE; }
+BOOL CCmdTarget::OnCmdMsg(UINT, int, void *, void *) { return FALSE; }
 void CCmdTarget::BeginWaitCursor() {}
 void CCmdTarget::EndWaitCursor() {}
 

@@ -20,6 +20,5 @@ GameBitmapSurface::~GameBitmapSurface()
         bitmap = NULL;
     }
 
-    if (palette)
-        DeleteObject(palette);
+    if (palette) DeleteObject(palette);
 }

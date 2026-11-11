@@ -5,11 +5,9 @@
 void CDeskcppDoc::selectInitialZone()
 {
     int count = zones.GetSize();
-    for (int index = 0; index < count; ++index)
-    {
+    for (int index = 0; index < count; ++index) {
         Zone *zone = (Zone *)zones[index];
-        if (zone->type == ZONE_TYPE_LOADING)
-        {
+        if (zone->type == ZONE_TYPE_LOADING) {
             activeZone = zone;
             this->redrawZone();
             return;
@@ -25,8 +23,7 @@ void CDeskcppDoc::readBitmapRows(CFile *file)
         return;
     }
 
-    unsigned char __huge *destination =
-        bitmap->dibPixels();
+    unsigned char __huge *destination = bitmap->dibPixels();
     int remaining = VIEWPORT_SIZE;
     do {
         file->Read(destination, VIEWPORT_SIZE);
@@ -39,8 +36,7 @@ int CDeskcppDoc::findZone(Zone *zone)
     int i;
     int count = this->zones.GetSize();
     for (i = 0; i < count; ++i) {
-        if (this->zones[i] == zone)
-            return i;
+        if (this->zones[i] == zone) return i;
     }
     return -1;
 }
@@ -62,15 +58,13 @@ void CDeskcppDoc::drawOverview(CDC *dc, int highlight, int mapMode)
         do {
             int index = this->mapDisplay(column, row, mapMode);
             if (index >= 0) {
-                DRAW_BITMAP->copyPixels(
-                    this->overviewSprites[index]->pixels,
-                    MAP_CELL_SIZE, MAP_CELL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
+                DRAW_BITMAP->copyPixels(this->overviewSprites[index]->pixels, MAP_CELL_SIZE,
+                                        MAP_CELL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
 
-                if (this->column == column &&
-                    this->row == row && highlight != 0) {
-                    DRAW_BITMAP->copyTransparent(
-                        this->overviewSprites[MAP_ICON_PLAYER]->pixels,
-                        TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY, 0);
+                if (this->column == column && this->row == row && highlight != 0) {
+                    DRAW_BITMAP->copyTransparent(this->overviewSprites[MAP_ICON_PLAYER]->pixels,
+                                                 TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY,
+                                                 0);
                 }
             }
             ++column;
@@ -80,7 +74,8 @@ void CDeskcppDoc::drawOverview(CDC *dc, int highlight, int mapMode)
         pixelY += MAP_CELL_SIZE;
     } while (pixelY < MAP_DRAW_LIMIT);
 
-    DRAW_BITMAP->blitTo(dc, this->playRect.left, this->playRect.top, VIEWPORT_SIZE, VIEWPORT_SIZE, 0, 0);
+    DRAW_BITMAP->blitTo(dc, this->playRect.left, this->playRect.top, VIEWPORT_SIZE, VIEWPORT_SIZE,
+                        0, 0);
 }
 
 #undef DRAW_BITMAP
@@ -120,13 +115,10 @@ void CDeskcppDoc::drawBevel(CDC *dc, const RECT *bounds, int style, int thicknes
     CPen *bottomRight;
     CPen *topLeft;
 
-    if (style != 1)
-    {
+    if (style != 1) {
         bottomRight = ::new CPen(PS_SOLID, 1, highlight);
         topLeft = ::new CPen(PS_SOLID, 1, shadow);
-    }
-    else
-    {
+    } else {
         bottomRight = ::new CPen(PS_SOLID, 1, shadow);
         topLeft = ::new CPen(PS_SOLID, 1, highlight);
     }
@@ -138,8 +130,7 @@ void CDeskcppDoc::drawBevel(CDC *dc, const RECT *bounds, int style, int thicknes
     CPen *previous = dc->SelectObject(topLeft);
     int i;
 
-    for (i = 0; i < thickness; ++i)
-    {
+    for (i = 0; i < thickness; ++i) {
         dc->MoveTo(x1, y1);
         dc->LineTo(x2, y2);
         ++y1;
@@ -151,8 +142,7 @@ void CDeskcppDoc::drawBevel(CDC *dc, const RECT *bounds, int style, int thicknes
     y1 = bounds->top;
     x2 = bounds->left;
     y2 = bounds->bottom - 1;
-    for (i = 0; i < thickness; ++i)
-    {
+    for (i = 0; i < thickness; ++i) {
         dc->MoveTo(x1, y1);
         dc->LineTo(x2, y2);
         ++x1;
@@ -165,8 +155,7 @@ void CDeskcppDoc::drawBevel(CDC *dc, const RECT *bounds, int style, int thicknes
     y1 = bounds->bottom - 1;
     x2 = bounds->right;
     y2 = bounds->bottom - 1;
-    for (i = 0; i < thickness; ++i)
-    {
+    for (i = 0; i < thickness; ++i) {
         dc->MoveTo(x1, y1);
         dc->LineTo(x2, y2);
         ++x1;
@@ -178,8 +167,7 @@ void CDeskcppDoc::drawBevel(CDC *dc, const RECT *bounds, int style, int thicknes
     y1 = bounds->bottom - 1;
     x2 = bounds->right - 1;
     y2 = bounds->top;
-    for (i = 0; i < thickness; ++i)
-    {
+    for (i = 0; i < thickness; ++i) {
         dc->MoveTo(x1, y1);
         dc->LineTo(x2, y2);
         --x1;
@@ -201,15 +189,11 @@ void CDeskcppDoc::OnSound()
     soundEnabled = !soundEnabled;
     POSITION pos = GetFirstViewPosition();
     CView *view = GetNextView(pos);
-    if (view != NULL && soundEnabled &&
-        ((CDeskcppView *)view)->m_hWaveMix == 0)
+    if (view != NULL && soundEnabled && ((CDeskcppView *)view)->m_hWaveMix == 0)
         ((CDeskcppView *)view)->initializeAudio();
 }
 
-void CDeskcppDoc::OnUpdateSound(CCmdUI* pCmdUI)
-{
-    pCmdUI->SetCheck(soundEnabled);
-}
+void CDeskcppDoc::OnUpdateSound(CCmdUI *pCmdUI) { pCmdUI->SetCheck(soundEnabled); }
 
 void CDeskcppDoc::OnMusic()
 {
@@ -217,15 +201,11 @@ void CDeskcppDoc::OnMusic()
     if (!musicEnabled) {
         POSITION pos = GetFirstViewPosition();
         CView *view = GetNextView(pos);
-        if (view != NULL)
-            ((CDeskcppView *)view)->stopMusic();
+        if (view != NULL) ((CDeskcppView *)view)->stopMusic();
     }
 }
 
-void CDeskcppDoc::OnUpdateMusic(CCmdUI* pCmdUI)
-{
-    pCmdUI->SetCheck(musicEnabled);
-}
+void CDeskcppDoc::OnUpdateMusic(CCmdUI *pCmdUI) { pCmdUI->SetCheck(musicEnabled); }
 
 unsigned long CDeskcppDoc::randomPackedValue()
 {
@@ -287,27 +267,23 @@ void CDeskcppDoc::OnNewWorld()
     else
         answer = IDYES;
 
-    if (answer == IDYES)
-    {
+    if (answer == IDYES) {
         unsigned long newSeed = this->randomPackedValue();
-        CWaitDlg* waitDlg = new CWaitDlg(AfxGetApp()->m_pMainWnd);
+        CWaitDlg *waitDlg = new CWaitDlg(AfxGetApp()->m_pMainWnd);
         CString progressText;
         progressText.LoadString(IDS_STATUS_BUILDING_WORLD);
-        if (waitDlg != NULL)
-            waitDlg->SetText(progressText, 1);
+        if (waitDlg != NULL) waitDlg->SetText(progressText, 1);
 
         AfxGetApp()->DoWaitCursor(1);
         int worldCreated = this->resetWorld(newSeed, 0);
         AfxGetApp()->DoWaitCursor(-1);
 
-        if (waitDlg != NULL)
-        {
+        if (waitDlg != NULL) {
             waitDlg->Close();
             delete waitDlg;
         }
 
-        if (!worldCreated)
-        {
+        if (!worldCreated) {
             CString message;
             message.LoadString(IDS_MSG_UNRECOVERABLE_ERROR);
             mode = GAME_MODE_FATAL_ERROR;

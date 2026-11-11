@@ -8,32 +8,50 @@
 #include <microfx.h>
 #include <mfxfonts.h>
 
-namespace {
-void check(bool value, const char* message)
+namespace
+{
+void check(bool value, const char *message)
 {
     if (!value) throw std::runtime_error(message);
 }
-class Canvas {
-public:
+class Canvas
+{
+  public:
     Canvas()
     {
-        struct { BITMAPINFOHEADER header; RGBQUAD colors[256]; } info{};
+        struct {
+            BITMAPINFOHEADER header;
+            RGBQUAD colors[256];
+        } info{};
         info.header.biSize = sizeof(BITMAPINFOHEADER);
-        info.header.biWidth = 8; info.header.biHeight = -16;
-        info.header.biPlanes = 1; info.header.biBitCount = 8; info.header.biClrUsed = 256;
-        for (int i = 0; i < 256; ++i) info.colors[i] = {BYTE(i), BYTE(i), BYTE(i), 0};
+        info.header.biWidth = 8;
+        info.header.biHeight = -16;
+        info.header.biPlanes = 1;
+        info.header.biBitCount = 8;
+        info.header.biClrUsed = 256;
+        for (int i = 0; i < 256; ++i)
+            info.colors[i] = {BYTE(i), BYTE(i), BYTE(i), 0};
         dc = CreateCompatibleDC(nullptr);
         check(dc != nullptr, "memory DC");
-        bitmap = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO*>(&info), DIB_RGB_COLORS, &bits, nullptr, 0);
-        if (!bitmap) { DeleteDC(dc); throw std::runtime_error("memory bitmap"); }
+        bitmap = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO *>(&info), DIB_RGB_COLORS, &bits,
+                                  nullptr, 0);
+        if (!bitmap) {
+            DeleteDC(dc);
+            throw std::runtime_error("memory bitmap");
+        }
         SelectObject(dc, bitmap);
         check(MfxGetDCDib(dc, &view), "DIB view");
     }
-    ~Canvas() { DeleteDC(dc); if (font) DeleteObject(font); DeleteObject(bitmap); }
+    ~Canvas()
+    {
+        DeleteDC(dc);
+        if (font) DeleteObject(font);
+        DeleteObject(bitmap);
+    }
     HDC dc = nullptr;
     HBITMAP bitmap = nullptr;
     HFONT font = nullptr;
-    void* bits = nullptr;
+    void *bits = nullptr;
     MFXDIB view{};
 };
 
@@ -51,14 +69,16 @@ void image_composition()
           "AND/XOR truth table must blacken, whiten, preserve, and invert");
     MfxDrawImage(canvas.dc, -1, 2, &mono);
     const unsigned char clipped[] = {255, 96, 159, 96, 96, 96, 96, 96};
-    check(std::equal(std::begin(clipped), std::end(clipped), canvas.view.pBits + 16), "clipped icon composition");
+    check(std::equal(std::begin(clipped), std::end(clipped), canvas.view.pBits + 16),
+          "clipped icon composition");
 
     RGBQUAD duplicate{0, 0, 0, 0};
     SetDIBColorTable(canvas.dc, 5, 1, &duplicate);
     canvas.view.pBits[0] = 5;
     MFXIMG transparent{1, 1, 0, 0, 0, indices, mask + 2, palette, 1};
     MfxDrawImage(canvas.dc, 0, 0, &transparent);
-    check(canvas.view.pBits[0] == 5, "transparent pixels must preserve palette index, not just RGB");
+    check(canvas.view.pBits[0] == 5,
+          "transparent pixels must preserve palette index, not just RGB");
 
     const unsigned char color_index[] = {1};
     const unsigned char color_mask[] = {1};
@@ -73,25 +93,36 @@ void image_composition()
 
 void unaligned_dib_rows()
 {
-    struct { BITMAPINFOHEADER header; RGBQUAD colors[256]; } info{};
+    struct {
+        BITMAPINFOHEADER header;
+        RGBQUAD colors[256];
+    } info{};
     info.header.biSize = sizeof(BITMAPINFOHEADER);
-    info.header.biWidth = 525; info.header.biHeight = -2;
-    info.header.biPlanes = 1; info.header.biBitCount = 8; info.header.biClrUsed = 256;
-    for (int i = 0; i < 256; ++i) info.colors[i] = {BYTE(i), BYTE(i), BYTE(i), 0};
+    info.header.biWidth = 525;
+    info.header.biHeight = -2;
+    info.header.biPlanes = 1;
+    info.header.biBitCount = 8;
+    info.header.biClrUsed = 256;
+    for (int i = 0; i < 256; ++i)
+        info.colors[i] = {BYTE(i), BYTE(i), BYTE(i), 0};
     auto dc = CreateCompatibleDC(nullptr);
-    void* bits = nullptr;
-    auto bitmap = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO*>(&info), DIB_RGB_COLORS, &bits, nullptr, 0);
+    void *bits = nullptr;
+    auto bitmap = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO *>(&info), DIB_RGB_COLORS, &bits,
+                                   nullptr, 0);
     check(bitmap != nullptr, "unaligned logical bitmap width");
     SelectObject(dc, bitmap);
     MFXDIB view{};
-    check(MfxGetDCDib(dc, &view) && view.nWidth == 525 && MfxDIBPitch(&view) == 528, "logical width must not include alignment padding");
+    check(MfxGetDCDib(dc, &view) && view.nWidth == 525 && MfxDIBPitch(&view) == 528,
+          "logical width must not include alignment padding");
     SetPixel(dc, 524, 0, RGB(41, 41, 41));
     SetPixel(dc, 0, 1, RGB(83, 83, 83));
     check(view.pBits[524] == 41 && view.pBits[528] == 83 && view.pBits[525] == 0,
           "row addressing must use DWORD-aligned pitch");
     BitBlt(dc, 1, 1, 524, 1, dc, 0, 0, SRCCOPY);
-    check(view.pBits[528] == 83 && view.pBits[528 + 524] == 0, "unaligned-row blits preserve clipping and pitch");
-    DeleteDC(dc); DeleteObject(bitmap);
+    check(view.pBits[528] == 83 && view.pBits[528 + 524] == 0,
+          "unaligned-row blits preserve clipping and pitch");
+    DeleteDC(dc);
+    DeleteObject(bitmap);
 }
 
 void fonts_and_text()
@@ -99,18 +130,22 @@ void fonts_and_text()
     Canvas canvas;
     TEXTMETRIC metrics{};
     {
-        const auto& glyph = MfxGetFontGlyph(13, false, 'A');
+        const auto &glyph = MfxGetFontGlyph(13, false, 'A');
         check(glyph.advance == 4 && glyph.width == 3 && glyph.height == 3 &&
-              glyph.mask == std::vector<std::uint8_t>({0, 1, 0, 1, 0, 1, 1, 1, 1}),
+                  glyph.mask == std::vector<std::uint8_t>({0, 1, 0, 1, 0, 1, 1, 1, 1}),
               "FreeType output must become expected monochrome glyph pixels");
         const auto saved = glyph.mask;
         MfxGetFontGlyph(13, false, '?');
-        check(glyph.mask == saved && &glyph == &MfxGetFontGlyph(13, false, 'A'), "glyph cache owns stable bitmap data");
-        check(MfxGetFontGlyph(13, false, 0x80).mask == MfxGetFontGlyph(13, false, '?').mask, "missing glyph uses font default");
-        check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmHeight == 13 && metrics.tmAscent == 11,
+        check(glyph.mask == saved && &glyph == &MfxGetFontGlyph(13, false, 'A'),
+              "glyph cache owns stable bitmap data");
+        check(MfxGetFontGlyph(13, false, 0x80).mask == MfxGetFontGlyph(13, false, '?').mask,
+              "missing glyph uses font default");
+        check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmHeight == 13 &&
+                  metrics.tmAscent == 11,
               "legacy cell and baseline mapping");
         SIZE extent{};
-        check(GetTextExtentPoint32A(canvas.dc, "AA", 2, &extent) && extent.cx == 8 && extent.cy == 13,
+        check(GetTextExtentPoint32A(canvas.dc, "AA", 2, &extent) && extent.cx == 8 &&
+                  extent.cy == 13,
               "text extent must use glyph advances");
         std::fill_n(canvas.view.pBits, 128, 7);
         SetTextColor(canvas.dc, RGB(255, 255, 255));
@@ -123,19 +158,24 @@ void fonts_and_text()
             expected[3 * 8 + x] = expected[3 * 8 + x + 2] = 255;
             expected[4 * 8 + x] = expected[4 * 8 + x + 1] = expected[4 * 8 + x + 2] = 255;
         }
-        check(std::equal(expected.begin(), expected.end(), canvas.view.pBits), "exact text raster, background, and baseline");
+        check(std::equal(expected.begin(), expected.end(), canvas.view.pBits),
+              "exact text raster, background, and baseline");
         std::fill_n(canvas.view.pBits, 128, 0);
         SetBkMode(canvas.dc, TRANSPARENT);
         check(TextOutA(canvas.dc, -1, -2, "A", 1), "clipped transparent text draw");
         expected.assign(128, 0);
         expected[0] = expected[9] = expected[16] = expected[17] = 255;
-        check(std::equal(expected.begin(), expected.end(), canvas.view.pBits), "glyph clipping and transparent background");
+        check(std::equal(expected.begin(), expected.end(), canvas.view.pBits),
+              "glyph clipping and transparent background");
 
         canvas.font = CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
         SelectObject(canvas.dc, canvas.font);
-        check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmAveCharWidth == 5, "bold metrics must select bold face");
-        check(GetTextExtentPoint32A(canvas.dc, "AA", 2, &extent) && extent.cx == 10, "bold uses selected font, not synthetic smear");
-        check(MfxGetFontGlyph(13, true, 'A').mask != glyph.mask, "bold face supplies its own bitmap");
+        check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmAveCharWidth == 5,
+              "bold metrics must select bold face");
+        check(GetTextExtentPoint32A(canvas.dc, "AA", 2, &extent) && extent.cx == 10,
+              "bold uses selected font, not synthetic smear");
+        check(MfxGetFontGlyph(13, true, 'A').mask != glyph.mask,
+              "bold face supplies its own bitmap");
     }
 }
 } // namespace
@@ -148,7 +188,7 @@ int main()
         fonts_and_text();
         std::cout << "Microfx GDI rendering passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;
     }

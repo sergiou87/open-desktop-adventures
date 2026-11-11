@@ -24,21 +24,21 @@
 #include <unistd.h>
 
 #if defined(__APPLE__) || defined(__linux__)
-#include <execinfo.h>            // backtrace_symbols_fd (best-effort in the handler)
+#include <execinfo.h> // backtrace_symbols_fd (best-effort in the handler)
 #endif
 
 static void HarnessWatchdogAlarm(int /*sig*/)
 {
 #if defined(__APPLE__) || defined(__linux__)
-    void* buf[32];
-    int n = backtrace(buf, 32);          // technically not async-signal-safe, but works for this
+    void *buf[32];
+    int n = backtrace(buf, 32); // technically not async-signal-safe, but works for this
     fputs("HARNESS WATCHDOG: main() exceeded the time budget — probable infinite loop.\n", stderr);
     fputs("HARNESS WATCHDOG: call stack:\n", stderr);
     backtrace_symbols_fd(buf, n, STDERR_FILENO);
 #else
     fputs("HARNESS WATCHDOG: main() exceeded the time budget — probable infinite loop.\n", stderr);
 #endif
-    _Exit(1);                            // loud non-zero failure; no atexit cleanup needed here
+    _Exit(1); // loud non-zero failure; no atexit cleanup needed here
 }
 
 static inline void HarnessArmWatchdog(unsigned seconds)

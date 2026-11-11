@@ -9,11 +9,11 @@
 
 #include <afxwin.h>
 #include <microfx.h>
-#include "Deskcpp.h"     // CDeskcppApp
-#include "Worldgen.h"    // CDeskcppDoc facade: nFrameMode, playerX/playerY
-#include "../src/app/mfxwnd.h"   // the pump internals — this harness IS a headless pump
+#include "Deskcpp.h"           // CDeskcppApp
+#include "Worldgen.h"          // CDeskcppDoc facade: nFrameMode, playerX/playerY
+#include "../src/app/mfxwnd.h" // the pump internals — this harness IS a headless pump
 #include <stdlib.h>
-#include <thread>       // portable sleep (was POSIX usleep)
+#include <thread> // portable sleep (was POSIX usleep)
 #include <chrono>
 #include "harness_watchdog.h"
 
@@ -33,18 +33,18 @@ static void Pump(int nIters)
 
 static void TraceView(const char *pszWhen)
 {
-    printf("game_walk:   [%s] mode=%d cam=(%d,%d) dxy=(%d,%d) pend=%d cmd=0x%x kbd=%d busy=%d lock=%d\n",
-           pszWhen, g_pDoc->nFrameMode, g_pDoc->cameraX, g_pDoc->cameraY,
-           g_pGameView->nMoveDX, g_pGameView->nMoveDY, g_pGameView->nMovePending,
-           g_pGameView->nMoveCommand, g_pGameView->bKeyboardMoveActive,
-           g_pGameView->bBusy, g_pGameView->bInputLocked);
+    printf(
+        "game_walk:   [%s] mode=%d cam=(%d,%d) dxy=(%d,%d) pend=%d cmd=0x%x kbd=%d busy=%d lock=%d\n",
+        pszWhen, g_pDoc->nFrameMode, g_pDoc->cameraX, g_pDoc->cameraY, g_pGameView->nMoveDX,
+        g_pGameView->nMoveDY, g_pGameView->nMovePending, g_pGameView->nMoveCommand,
+        g_pGameView->bKeyboardMoveActive, g_pGameView->bBusy, g_pGameView->bInputLocked);
 }
 
 static void HoldKey(int vk, int nIters)
 {
     g_mfxKeyState[vk] |= 0x80;
     for (int i = 0; i < nIters; i++) {
-        MfxSendMsg(g_hView, WM_KEYDOWN, (WPARAM)vk, 1);   // Win32 auto-repeat shape
+        MfxSendMsg(g_hView, WM_KEYDOWN, (WPARAM)vk, 1); // Win32 auto-repeat shape
         if (i == 0) TraceView("first keydown");
         if (i == 20) TraceView("mid-hold");
         MfxPumpTimers();
@@ -57,7 +57,7 @@ static void HoldKey(int vk, int nIters)
 
 int main(int argc, char **argv)
 {
-    HarnessArmWatchdog(180);   // generous: this harness pumps a live game loop; a hang = loud frame
+    HarnessArmWatchdog(180); // generous: this harness pumps a live game loop; a hang = loud frame
     setenv("YODA_SEED", argc > 1 ? argv[1] : "0x2a", 1);
 
     CWinApp *pApp = AfxGetApp();
@@ -69,15 +69,15 @@ int main(int argc, char **argv)
     CFrameWnd *pFrame = (CFrameWnd *)pApp->m_pMainWnd;
     CView *pView = pFrame ? pFrame->GetActiveView() : 0;
     if (!g_pDoc || !pView || !MfxIsWnd(pView->m_hWnd)) {
-        fprintf(stderr, "game_walk: bootstrap incomplete (doc=%p view=%p)\n",
-                (void *)g_pDoc, (void *)pView);
+        fprintf(stderr, "game_walk: bootstrap incomplete (doc=%p view=%p)\n", (void *)g_pDoc,
+                (void *)pView);
         return 2;
     }
     g_hView = pView->m_hWnd;
     g_pGameView = (CDeskcppView *)pView;
 
     MfxSetDirty();
-    MfxPaintIfDirty();                       // first paint → OnDraw → World::Load + worldgen
+    MfxPaintIfDirty(); // first paint → OnDraw → World::Load + worldgen
     printf("game_walk: after first paint mode=%d\n", g_pDoc->nFrameMode);
 
     // run the game loop until play mode (3); trace mode transitions
@@ -87,8 +87,8 @@ int main(int argc, char **argv)
         Pump(1);
         if (g_pDoc->nFrameMode != nMode) {
             nMode = g_pDoc->nFrameMode;
-            printf("game_walk: t=%3.1fs mode=%d cam=(%d,%d)\n",
-                   i * 0.01, nMode, g_pDoc->cameraX, g_pDoc->cameraY);
+            printf("game_walk: t=%3.1fs mode=%d cam=(%d,%d)\n", i * 0.01, nMode, g_pDoc->cameraX,
+                   g_pDoc->cameraY);
         }
     }
     if (g_pDoc->nFrameMode != 3) {
@@ -96,20 +96,19 @@ int main(int argc, char **argv)
         MfxWriteDibBMP(MfxScreenDC(), "walk.bmp");
         return 1;
     }
-    Pump(50);                                // settle after the entry transition
+    Pump(50); // settle after the entry transition
 
     int x0 = g_pDoc->cameraX, y0 = g_pDoc->cameraY;
     printf("game_walk: play mode reached at t=%3.1fs, cam=(%d,%d)\n", i * 0.01, x0, y0);
 
     // walk: a few held arrow strokes in each direction (any of them moving = pass)
-    static const int aKeys[4] = { VK_DOWN, VK_RIGHT, VK_UP, VK_LEFT };
+    static const int aKeys[4] = {VK_DOWN, VK_RIGHT, VK_UP, VK_LEFT};
     for (int k = 0; k < 4; k++) {
         HoldKey(aKeys[k], 60);
         Pump(30);
-        printf("game_walk: after vk=0x%02x cam=(%d,%d) mode=%d\n",
-               aKeys[k], g_pDoc->cameraX, g_pDoc->cameraY, g_pDoc->nFrameMode);
-        if (g_pDoc->cameraX != x0 || g_pDoc->cameraY != y0)
-            break;
+        printf("game_walk: after vk=0x%02x cam=(%d,%d) mode=%d\n", aKeys[k], g_pDoc->cameraX,
+               g_pDoc->cameraY, g_pDoc->nFrameMode);
+        if (g_pDoc->cameraX != x0 || g_pDoc->cameraY != y0) break;
     }
 
     MfxWriteDibBMP(MfxScreenDC(), "walk.bmp");

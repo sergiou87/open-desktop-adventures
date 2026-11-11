@@ -51,6 +51,30 @@ cmake --build build-resources
 ctest --test-dir build-resources --output-on-failure
 ```
 
+## Formatting C++
+
+Use **clang-format 18.1.8**, matching CI. Install the standalone formatter with
+`python3 -m pip install --user clang-format==18.1.8` (or `py -m pip` on Windows),
+and ensure its executable is on `PATH`.
+If Python requires a virtual environment, install there without `--user`.
+Python is only needed to install this formatter, not to build the game.
+
+```sh
+cmake -P tools/format.cmake
+cmake -DFIX=ON -P tools/format.cmake
+```
+
+The first command checks; the second applies formatting. Pass
+`-DCLANG_FORMAT=/absolute/path/to/clang-format` before `-P` to select an executable
+outside `PATH`. Other versions are rejected.
+
+All C/C++ headers, sources, and `.INL` fragments under `src/`, `tests/`, and
+`tools/` are included, including new files. Generated build files and original
+game assets are excluded. Style uses four spaces, a 100-column target, and
+function braces on the next line. Include order is deliberately preserved:
+legacy MFC headers and included implementation fragments depend on it.
+Keep formatting-only commits separate from behavior changes.
+
 ## Original files and startup
 
 Supply your own original games. They are never downloaded, copied into the

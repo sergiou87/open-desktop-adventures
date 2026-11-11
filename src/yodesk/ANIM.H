@@ -7,12 +7,16 @@
 #include <stddef.h>
 #include "GAMESIZE.H"
 
-enum { AnimationTileCount = ANIMATION_TILE_COUNT, AnimationDirectionCount = ANIMATION_DIRECTION_COUNT };
+enum {
+    AnimationTileCount = ANIMATION_TILE_COUNT,
+    AnimationDirectionCount = ANIMATION_DIRECTION_COUNT
+};
 
 class Tile;
 
-class ActorAnimation : public CObject {
-public:
+class ActorAnimation : public CObject
+{
+  public:
     short slots[AnimationTileCount];
     short rawWord;
     short aiStyle;
@@ -27,13 +31,11 @@ public:
 
     ActorAnimation();
     ~ActorAnimation();
-    void initialize(short dataVal, short behavior, short extraWord,
-        DWORD extraData);
-    void read(CFile* file);
-    Tile* selectBaseFrame(int dy, int dx, CObArray* resources);
-    Tile* selectDirectionFrame(int dy, int dx, CObArray* resources, int mode);
-    Tile* selectFrame(int mode, int dy, int dx, int frame,
-        CObArray* resources);
+    void initialize(short dataVal, short behavior, short extraWord, DWORD extraData);
+    void read(CFile *file);
+    Tile *selectBaseFrame(int dy, int dx, CObArray *resources);
+    Tile *selectDirectionFrame(int dy, int dx, CObArray *resources, int mode);
+    Tile *selectFrame(int mode, int dy, int dx, int frame, CObArray *resources);
 };
 
 #endif

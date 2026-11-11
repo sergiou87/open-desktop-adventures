@@ -1,4 +1,5 @@
-// Origin: fn_004282b0, fn_00428370, fn_00428390, fn_00428480, fn_004286c0, fn_00428720, fn_00428740, fn_00428790, fn_004287e0, fn_00428860, fn_00428880, fn_004288f0
+// Origin: fn_004282b0, fn_00428370, fn_00428390, fn_00428480, fn_004286c0, fn_00428720,
+// fn_00428740, fn_00428790, fn_004287e0, fn_00428860, fn_00428880, fn_004288f0
 #include "ZACTION.H"
 #include "RESOURCE.H"
 
@@ -31,7 +32,7 @@ ZoneAction::~ZoneAction()
     commands.RemoveAll();
 }
 
-void ZoneAction::read(CFile* file)
+void ZoneAction::read(CFile *file)
 {
     char chunkTag[5];
     DWORD chunkSize;
@@ -44,46 +45,34 @@ void ZoneAction::read(CFile* file)
     file->Read(&chunkSize, sizeof(chunkSize));
 
     file->Read(&conditionCount, sizeof(conditionCount));
-    if (conditionCount > 0)
-        conditions.SetSize(conditionCount, 1);
-    for (conditionIndex = 0; conditionIndex < conditionCount; conditionIndex++)
-    {
-        ActionCondition* condition;
-        TRY
-        {
-            condition = new ActionCondition;
-        }
+    if (conditionCount > 0) conditions.SetSize(conditionCount, 1);
+    for (conditionIndex = 0; conditionIndex < conditionCount; conditionIndex++) {
+        ActionCondition *condition;
+        TRY { condition = new ActionCondition; }
         CATCH_ALL(e)
         {
             AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
             AfxAbort();
         }
         END_CATCH_ALL
-        if (condition != NULL)
-        {
+        if (condition != NULL) {
             conditions[conditionIndex] = condition;
             condition->read(file);
         }
     }
 
     file->Read(&commandCount, sizeof(commandCount));
-    if (commandCount > 0)
-        commands.SetSize(commandCount, 1);
-    for (commandIndex = 0; commandIndex < commandCount; commandIndex++)
-    {
-        ActionCommand* command;
-        TRY
-        {
-            command = new ActionCommand;
-        }
+    if (commandCount > 0) commands.SetSize(commandCount, 1);
+    for (commandIndex = 0; commandIndex < commandCount; commandIndex++) {
+        ActionCommand *command;
+        TRY { command = new ActionCommand; }
         CATCH_ALL(e)
         {
             AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
             AfxAbort();
         }
         END_CATCH_ALL
-        if (command != NULL)
-        {
+        if (command != NULL) {
             commands[commandIndex] = command;
             command->read(file);
         }
@@ -92,16 +81,11 @@ void ZoneAction::read(CFile* file)
     state = 0;
 }
 
-ActionCondition::ActionCondition()
-{
-    opcode = ZCOND_FIRST_ENTER;
-}
+ActionCondition::ActionCondition() { opcode = ZCOND_FIRST_ENTER; }
 
-ActionCondition::~ActionCondition()
-{
-}
+ActionCondition::~ActionCondition() {}
 
-void ActionCondition::read(CFile* file)
+void ActionCondition::read(CFile *file)
 {
     // The seventh serialized word is consumed but not retained.
     short instructionWords[ACTION_CONDITION_WORDS];
@@ -115,16 +99,11 @@ void ActionCondition::read(CFile* file)
     operands[4] = instructionWords[5];
 }
 
-ActionCommand::ActionCommand()
-{
-    opcode = ZCMD_SET_TILE;
-}
+ActionCommand::ActionCommand() { opcode = ZCMD_SET_TILE; }
 
-ActionCommand::~ActionCommand()
-{
-}
+ActionCommand::~ActionCommand() {}
 
-void ActionCommand::read(CFile* file)
+void ActionCommand::read(CFile *file)
 {
     short instructionWords[ACTION_COMMAND_WORDS];
     short textLength;
@@ -137,8 +116,7 @@ void ActionCommand::read(CFile* file)
     operands[3] = instructionWords[4];
     operands[4] = instructionWords[5];
     file->Read(&textLength, sizeof(textLength));
-    if (textLength > 0)
-    {
+    if (textLength > 0) {
         // The original has no length bound and leaves text alone otherwise.
         file->Read(commandTextBuffer, textLength);
         commandTextBuffer[textLength] = 0;

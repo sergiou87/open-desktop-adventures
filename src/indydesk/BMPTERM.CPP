@@ -23,6 +23,5 @@ GameBitmapSurface::~GameBitmapSurface()
         this->bitmap = NULL;
     }
 
-    if (this->palette)
-        DeleteObject(this->palette);
+    if (this->palette) DeleteObject(this->palette);
 }

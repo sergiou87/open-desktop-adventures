@@ -6,7 +6,7 @@
 // The SDK body and this partial metadata earn no application-body credit.
 class CUnidentifiedPaintDialog : public CDialog
 {
-private:
+  private:
     CUnidentifiedPaintDialog();
     DECLARE_MESSAGE_MAP()
 };

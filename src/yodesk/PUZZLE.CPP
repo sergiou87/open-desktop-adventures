@@ -8,11 +8,9 @@ Puzzle::Puzzle()
     secondId = id = -1;
 }
 
-Puzzle::~Puzzle()
-{
-}
+Puzzle::~Puzzle() {}
 
-void Puzzle::read(CFile* pFile)
+void Puzzle::read(CFile *pFile)
 {
     short textLength;
     DWORD unusedHeader = 0;
@@ -23,8 +21,7 @@ void Puzzle::read(CFile* pFile)
     recordTag[sizeof recordTag - 1] = 0;
     pFile->Read(&unusedHeader, sizeof unusedHeader);
 
-    if (strcmp(recordTag, "IPUZ") == 0)
-    {
+    if (strcmp(recordTag, "IPUZ") == 0) {
         pFile->Read(&type, sizeof type);
         pFile->Read(&flags, sizeof flags);
         pFile->Read(&recordData, sizeof recordData);
@@ -32,40 +29,35 @@ void Puzzle::read(CFile* pFile)
 
         // The original does not bound these signed lengths to the buffer.
         pFile->Read(&textLength, sizeof textLength);
-        if (textLength > 0)
-        {
+        if (textLength > 0) {
             memset(textBuffer, 0, sizeof textBuffer);
             pFile->Read(textBuffer, textLength);
             requestText = textBuffer;
         }
 
         pFile->Read(&textLength, sizeof textLength);
-        if (textLength > 0)
-        {
+        if (textLength > 0) {
             memset(textBuffer, 0, sizeof textBuffer);
             pFile->Read(textBuffer, textLength);
             completionText = textBuffer;
         }
 
         pFile->Read(&textLength, sizeof textLength);
-        if (textLength > 0)
-        {
+        if (textLength > 0) {
             memset(textBuffer, 0, sizeof textBuffer);
             pFile->Read(textBuffer, textLength);
             objectiveText = textBuffer;
         }
 
         pFile->Read(&textLength, sizeof textLength);
-        if (textLength > 0)
-        {
+        if (textLength > 0) {
             memset(textBuffer, 0, sizeof textBuffer);
             pFile->Read(textBuffer, textLength);
             briefingText = textBuffer;
         }
 
         pFile->Read(&textLength, sizeof textLength);
-        if (textLength > 0)
-        {
+        if (textLength > 0) {
             memset(textBuffer, 0, sizeof textBuffer);
             pFile->Read(textBuffer, textLength);
             extraText = textBuffer;

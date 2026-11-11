@@ -4,24 +4,25 @@
 // "World size" slider box (dialog 218), scroll bar 144, range 1..3.
 class CWorldSizeDlg : public CDialog
 {
-public:
-    CWorldSizeDlg(CWnd* pParent = NULL);
+  public:
+    CWorldSizeDlg(CWnd *pParent = NULL);
 
     //{{AFX_DATA(CWorldSizeDlg)
     enum { IDD = 218 };
     //}}AFX_DATA
     int m_nWorldSize;
 
-protected:
-    virtual void DoDataExchange(CDataExchange* pDX);
+  protected:
+    virtual void DoDataExchange(CDataExchange *pDX);
     //{{AFX_MSG(CWorldSizeDlg)
     virtual BOOL OnInitDialog();
-public:
-    afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
+
+  public:
+    afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar *pScrollBar);
     //}}AFX_MSG
-protected:
+  protected:
     static AFX_MSGMAP AFXAPP_DATA messageMap;
-    virtual AFX_MSGMAP* GetMessageMap() const;
+    virtual AFX_MSGMAP *GetMessageMap() const;
 };
 
 #endif

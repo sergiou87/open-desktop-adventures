@@ -14,4 +14,4 @@ struct MfxFontGlyph {
 
 void MfxInitializeFonts();
 MfxFontMetrics MfxGetFontMetrics(int cell_height, bool bold);
-const MfxFontGlyph& MfxGetFontGlyph(int cell_height, bool bold, unsigned char character);
+const MfxFontGlyph &MfxGetFontGlyph(int cell_height, bool bold, unsigned char character);

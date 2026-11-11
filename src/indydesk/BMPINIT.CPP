@@ -11,8 +11,7 @@ GameBitmapSurface::GameBitmapSurface(int width, int height)
     }
 
     info.biHeight *= height;
-    if (info.biHeight > 0)
-        info.biHeight = -info.biHeight;
+    if (info.biHeight > 0) info.biHeight = -info.biHeight;
     info.biWidth = width;
     info.biClrUsed = sizeof colors / sizeof colors[0];
     // Original overflow: multiply as 16-bit int, then sign-extend to DWORD.
@@ -27,8 +26,7 @@ GameBitmapSurface::GameBitmapSurface(int width, int height)
             pixels = dibPixels();
         } else {
             DeleteDC(dc);
-            if (palette)
-                DeleteObject(palette);
+            if (palette) DeleteObject(palette);
             dc = 0;
         }
     }

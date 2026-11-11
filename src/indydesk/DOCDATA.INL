@@ -17,17 +17,12 @@ int CDeskcppDoc::readAnimations(CFile *file)
     int animationId;
     ActorAnimation *loadedAnimation;
 
-    do
-    {
+    do {
         file->Read(&animationId, sizeof(animationId));
         if (animationId < 0)
             done++;
-        else
-        {
-            TRY
-            {
-                loadedAnimation = new ActorAnimation;
-            }
+        else {
+            TRY { loadedAnimation = new ActorAnimation; }
             CATCH_ALL(e)
             {
                 THROW_LAST();
@@ -35,14 +30,12 @@ int CDeskcppDoc::readAnimations(CFile *file)
                 AfxAbort();
             }
             END_CATCH_ALL
-            if (loadedAnimation == NULL)
-                return 0;
+            if (loadedAnimation == NULL) return 0;
             animations.Add(loadedAnimation);
             loadedAnimation->read(file);
         }
     } while (!done);
-    if (animations[0] != NULL)
-        actorAnim = (ActorAnimation *)animations[0];
+    if (animations[0] != NULL) actorAnim = (ActorAnimation *)animations[0];
     return 1;
 }
 
@@ -70,8 +63,7 @@ int CDeskcppDoc::loadZoneData()
     long chunkSize;
     MSG msg;
     int zoneCount = zones.GetSize();
-    for (int zoneIndex = 0; zoneIndex < zoneCount; zoneIndex++)
-    {
+    for (int zoneIndex = 0; zoneIndex < zoneCount; zoneIndex++) {
         CObject *zone = zones[zoneIndex];
         delete zone;
     }
@@ -82,8 +74,7 @@ int CDeskcppDoc::loadZoneData()
     dataPath = app->m_strDataPath;
     CFile *file = new CFile;
     BOOL opened = file->Open(dataPath, CFile::modeRead | CFile::typeBinary);
-    if (!opened)
-    {
+    if (!opened) {
         delete file;
         mode = GAME_MODE_FATAL_ERROR;
         return 0;
@@ -92,8 +83,7 @@ int CDeskcppDoc::loadZoneData()
     file->Seek(0L, CFile::begin);
 
     done = 0;
-    while (!done)
-    {
+    while (!done) {
         PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
         TRY
         {
@@ -108,56 +98,33 @@ int CDeskcppDoc::loadZoneData()
         }
         END_CATCH
 
-        if (!done)
-        {
-            if (strcmp(chunkTag, "VERS") == 0)
-            {
-                if (chunkSize != 0x200L)
-                {
+        if (!done) {
+            if (strcmp(chunkTag, "VERS") == 0) {
+                if (chunkSize != 0x200L) {
                     AfxMessageBox(IDS_MSG_DATA_FILE_VERSION_ERROR);
                     done++;
                 }
-            }
-            else if (strcmp(chunkTag, "ZONE") == 0)
-            {
+            } else if (strcmp(chunkTag, "ZONE") == 0) {
                 result = readZones(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ZAUX") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ZAUX") == 0) {
                 result = readZoneEntitiesAndItems(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ZAX2") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ZAX2") == 0) {
                 result = readZoneRewardItems(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ZAX3") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ZAX3") == 0) {
                 result = readZoneTriggerItems(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "HTSP") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "HTSP") == 0) {
                 result = readHotspots(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ACTN") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ACTN") == 0) {
                 result = readActions(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ENDF") == 0)
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ENDF") == 0)
                 done++;
-            else
-            {
+            else {
                 long offset = chunkSize;
                 file->Seek(offset, CFile::current);
             }
@@ -183,29 +150,21 @@ int CDeskcppDoc::loadGameData()
     dataPath = app->m_strDataPath;
     CFileException fileError;
     BOOL opened = file->Open(dataPath, CFile::modeRead | CFile::typeBinary, &fileError);
-    if (!opened)
-    {
-        switch (fileError.m_cause)
-        {
+    if (!opened) {
+        switch (fileError.m_cause) {
         case CFileException::fileNotFound:
         case CFileException::badPath:
         case CFileException::tooManyOpenFiles:
         case CFileException::invalidFile:
         case CFileException::badSeek:
         case CFileException::hardIO:
-        case CFileException::endOfFile:
-            AfxMessageBox(IDS_MSG_DATA_FILE_OPEN_ERROR);
-            break;
+        case CFileException::endOfFile: AfxMessageBox(IDS_MSG_DATA_FILE_OPEN_ERROR); break;
         case CFileException::accessDenied:
         case CFileException::directoryFull:
         case CFileException::sharingViolation:
         case CFileException::lockViolation:
-        case CFileException::diskFull:
-            AfxMessageBox(IDS_MSG_DATA_FILE_SHARING_VIOLATION);
-            break;
-        default:
-            AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR);
-            break;
+        case CFileException::diskFull: AfxMessageBox(IDS_MSG_DATA_FILE_SHARING_VIOLATION); break;
+        default: AfxMessageBox(IDS_MSG_UNRECOVERABLE_ERROR); break;
         }
         AfxAbort();
         mode = GAME_MODE_FATAL_ERROR;
@@ -221,8 +180,7 @@ int CDeskcppDoc::loadGameData()
     file->Seek(0L, CFile::begin);
 
     done = 0;
-    while (!done)
-    {
+    while (!done) {
         WaitMessage();
         TRY
         {
@@ -237,118 +195,73 @@ int CDeskcppDoc::loadGameData()
         }
         END_CATCH
 
-        if (!done)
-        {
+        if (!done) {
             PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
-            if (strcmp(chunkTag, "VERS") == 0)
-            {
-                if (chunkSize != 0x200L)
-                    done++;
-            }
-            else if (strcmp(chunkTag, "TILE") == 0)
-            {
+            if (strcmp(chunkTag, "VERS") == 0) {
+                if (chunkSize != 0x200L) done++;
+            } else if (strcmp(chunkTag, "TILE") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readTiles(file, chunkSize);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "TNAM") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "TNAM") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readTileNames(file);
-                if (!result)
-                    break;
+                if (!result) break;
             }
 #if _SPANISH
-            else if (strcmp(chunkTag, "TGEN") == 0)
-            {
+            else if (strcmp(chunkTag, "TGEN") == 0) {
                 result = readTileGenders(file);
-                if (!result)
-                    break;
+                if (!result) break;
             }
 #endif
-            else if (strcmp(chunkTag, "ZONE") == 0)
-            {
+            else if (strcmp(chunkTag, "ZONE") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readZones(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ZAUX") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ZAUX") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readZoneEntitiesAndItems(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ZAX2") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ZAX2") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readZoneRewardItems(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ZAX3") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ZAX3") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readZoneTriggerItems(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "CHAR") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "CHAR") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readAnimations(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "CHWP") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "CHWP") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readAnimationState(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "CAUX") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "CAUX") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readAnimationFlags(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "HTSP") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "HTSP") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readHotspots(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "SNDS") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "SNDS") == 0) {
                 result = readSounds(file);
-                if (!result)
-                    break;
+                if (!result) break;
                 UpdateAllViews(NULL, 0x18F);
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
-            }
-            else if (strcmp(chunkTag, "PUZ2") == 0)
-            {
+            } else if (strcmp(chunkTag, "PUZ2") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readPuzzles(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ACTN") == 0)
-            {
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ACTN") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readActions(file);
-                if (!result)
-                    break;
-            }
-            else if (strcmp(chunkTag, "ENDF") == 0)
+                if (!result) break;
+            } else if (strcmp(chunkTag, "ENDF") == 0)
                 done++;
-            else
-            {
+            else {
                 long offset = chunkSize;
                 file->Seek(offset, CFile::current);
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
@@ -357,8 +270,7 @@ int CDeskcppDoc::loadGameData()
     }
 
     delete file;
-    if (!result)
-    {
+    if (!result) {
         AfxGetApp()->DoWaitCursor(-1);
         waitDlg->Close();
         delete waitDlg;
@@ -373,8 +285,7 @@ int CDeskcppDoc::loadGameData()
     long seed = this->randomPackedValue();
     PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
     int worldCreated = 0;
-    while (!worldCreated)
-    {
+    while (!worldCreated) {
         int worldResult = this->generateWorld(seed);
         if (worldResult)
             worldCreated++;
@@ -423,15 +334,10 @@ int CDeskcppDoc::readPuzzles(CFile *file)
     int done;
 
     done = 0;
-    while (!done)
-    {
+    while (!done) {
         file->Read(&puzzleId, sizeof(puzzleId));
-        if (puzzleId >= 0)
-        {
-            TRY
-            {
-                puzzle = new Puzzle;
-            }
+        if (puzzleId >= 0) {
+            TRY { puzzle = new Puzzle; }
             CATCH_ALL(e)
             {
                 THROW_LAST();
@@ -439,12 +345,10 @@ int CDeskcppDoc::readPuzzles(CFile *file)
                 AfxAbort();
             }
             END_CATCH_ALL
-            if (puzzle == NULL)
-                return 0;
+            if (puzzle == NULL) return 0;
             puzzles.Add(puzzle);
             puzzle->read(file);
-        }
-        else
+        } else
             done++;
     }
     return 1;
@@ -459,12 +363,10 @@ int CDeskcppDoc::readZoneEntitiesAndItems(CFile *file)
     int zoneCount = zones.GetSize();
     unsigned char groupHeader[8];
 
-    for (int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
-    {
+    for (int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex) {
         file->Read(groupHeader, sizeof groupHeader);
         zone = (Zone *)zones.GetAt(zoneIndex);
-        if (zone == 0)
-            return 0;
+        if (zone == 0) return 0;
         zone->readEntitiesAndItems(file);
     }
     return 1;
@@ -482,8 +384,7 @@ int CDeskcppDoc::readZoneTriggerItems(CFile *file)
     for (zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex) {
         file->Read(groupHeader, sizeof(groupHeader));
         zone = (Zone *)zones.GetAt(zoneIndex);
-        if (!zone)
-            return 0;
+        if (!zone) return 0;
         zone->readTriggerItems(file);
     }
 
@@ -502,8 +403,7 @@ int CDeskcppDoc::readZoneRewardItems(CFile *file)
     for (zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex) {
         file->Read(groupHeader, sizeof(groupHeader));
         zone = (Zone *)zones.GetAt(zoneIndex);
-        if (!zone)
-            return 0;
+        if (!zone) return 0;
         zone->readRewardItems(file);
     }
 
@@ -522,8 +422,7 @@ int CDeskcppDoc::readAnimationFlags(CFile *file)
         file->Read(&animationIndex, sizeof(animationIndex));
         if (animationIndex >= 0) {
             loadedAnimation = (ActorAnimation *)animations[animationIndex];
-            if (loadedAnimation == 0)
-                return 0;
+            if (loadedAnimation == 0) return 0;
             file->Read(&loadedAnimation->damage, sizeof(loadedAnimation->damage));
         } else {
             ++done;
@@ -545,8 +444,7 @@ int CDeskcppDoc::readAnimationState(CFile *file)
         file->Read(&animationIndex, sizeof(animationIndex));
         if (animationIndex >= 0) {
             loadedAnimation = (ActorAnimation *)animations[animationIndex];
-            if (loadedAnimation == 0)
-                return 0;
+            if (loadedAnimation == 0) return 0;
 
             file->Read(&loadedAnimation->nEffect, sizeof(loadedAnimation->nEffect));
             file->Read(&loadedAnimation->nHealth, sizeof(loadedAnimation->nHealth));
@@ -639,23 +537,17 @@ int CDeskcppDoc::readActions(CFile *file)
     ZoneAction *action;
     MSG msg;
 
-    do
-    {
+    do {
         PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
         file->Read(&zoneId, sizeof(zoneId));
         if (zoneId == -1)
             done++;
-        else
-        {
+        else {
             zone = (Zone *)zones[zoneId];
             file->Read(&actionCount, sizeof(actionCount));
             zone->actions.SetSize(actionCount);
-            for (actionIndex = 0; actionIndex < actionCount; actionIndex++)
-            {
-                TRY
-                {
-                    action = new ZoneAction;
-                }
+            for (actionIndex = 0; actionIndex < actionCount; actionIndex++) {
+                TRY { action = new ZoneAction; }
                 CATCH_ALL(e)
                 {
                     THROW_LAST();
@@ -663,8 +555,7 @@ int CDeskcppDoc::readActions(CFile *file)
                     AfxAbort();
                 }
                 END_CATCH_ALL
-                if (action == NULL)
-                    return 0;
+                if (action == NULL) return 0;
                 zone->actions[actionIndex] = action;
                 action->read(file);
             }
@@ -694,23 +585,17 @@ int CDeskcppDoc::readHotspots(CFile *file)
     ZoneHotspot *object;
     MSG msg;
 
-    do
-    {
+    do {
         PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
         file->Read(&zoneId, sizeof(zoneId));
         if (zoneId < 0)
             done++;
-        else
-        {
+        else {
             file->Read(&objectCount, sizeof(objectCount));
             zone = (Zone *)zones[zoneId];
             zone->objects.SetSize(objectCount);
-            for (objectIndex = 0; objectIndex < objectCount; objectIndex++)
-            {
-                TRY
-                {
-                    object = new ZoneHotspot;
-                }
+            for (objectIndex = 0; objectIndex < objectCount; objectIndex++) {
+                TRY { object = new ZoneHotspot; }
                 CATCH_ALL(e)
                 {
                     THROW_LAST();
@@ -718,8 +603,7 @@ int CDeskcppDoc::readHotspots(CFile *file)
                     AfxAbort();
                 }
                 END_CATCH_ALL
-                if (object == NULL)
-                    return 0;
+                if (object == NULL) return 0;
                 object->readTypedRecord(file);
                 zone->objects[objectIndex] = object;
             }
@@ -740,16 +624,14 @@ int CDeskcppDoc::readHotspots(CFile *file)
 
 // MFC document loading handles the STUP startup bitmap.
 // Saved worlds use the separate OnFileSave/OnLoadGame WLD stream.
-void CDeskcppDoc::Serialize(CArchive& archive)
+void CDeskcppDoc::Serialize(CArchive &archive)
 {
-    if (archive.IsLoading())
-    {
+    if (archive.IsLoading()) {
         CFile *file = archive.GetFile();
         int done = 0;
         char chunkTag[6];
         long chunkSize;
-        while (!done)
-        {
+        while (!done) {
             TRY
             {
                 file->Read(chunkTag, 4);
@@ -763,22 +645,16 @@ void CDeskcppDoc::Serialize(CArchive& archive)
             }
             END_CATCH
 
-            if (!done)
-            {
-                if (strcmp(chunkTag, "VERS") == 0)
-                {
-                    if (chunkSize != 0x200L)
-                    {
+            if (!done) {
+                if (strcmp(chunkTag, "VERS") == 0) {
+                    if (chunkSize != 0x200L) {
                         AfxMessageBox(IDS_MSG_DATA_FILE_OPEN_ERROR);
                         done++;
                     }
-                }
-                else if (strcmp(chunkTag, "STUP") == 0)
-                {
+                } else if (strcmp(chunkTag, "STUP") == 0) {
                     if (loadCount)
                         done++;
-                    else
-                    {
+                    else {
                         readBitmapRows(file);
                         zoneIdx = 0;
                         hideHero = 1;
@@ -788,11 +664,9 @@ void CDeskcppDoc::Serialize(CArchive& archive)
                         transition = 1;
                         done++;
                     }
-                }
-                else if (strcmp(chunkTag, "ENDF") == 0)
+                } else if (strcmp(chunkTag, "ENDF") == 0)
                     done++;
-                else
-                {
+                else {
                     long offset = chunkSize;
                     file->Seek(offset, CFile::current);
                 }

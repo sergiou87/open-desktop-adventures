@@ -26,7 +26,7 @@
 #ifndef MFXPLAT_H
 #define MFXPLAT_H
 
-#include <microfx.h>   // MFXDIB (the 8bpp frame view) + MFXIMG (decoded cursor image)
+#include <microfx.h> // MFXDIB (the 8bpp frame view) + MFXIMG (decoded cursor image)
 
 extern "C" {
 
@@ -38,35 +38,35 @@ extern "C" {
 // port chooses it (SDL keyboard here, button/touch mapping on a handheld).
 enum {
     MFXPLAT_EV_NONE = 0,
-    MFXPLAT_EV_QUIT,        // window close / OS quit request
-    MFXPLAT_EV_KEYDOWN,     // nVk
-    MFXPLAT_EV_KEYUP,       // nVk
-    MFXPLAT_EV_CHAR,        // nChar (ASCII < 0x80 — the cheat-code buffer path)
-    MFXPLAT_EV_MOUSEMOVE,   // x, y
-    MFXPLAT_EV_LDOWN,       // x, y
-    MFXPLAT_EV_LUP,         // x, y
-    MFXPLAT_EV_RDOWN,       // x, y
-    MFXPLAT_EV_RUP,         // x, y (tracked for button state; the game only handles RDOWN)
-    MFXPLAT_EV_EXPOSED,     // window needs a repaint
-    MFXPLAT_EV_FOCUS,       // window activated
-    MFXPLAT_EV_UNFOCUS      // window deactivated
+    MFXPLAT_EV_QUIT,      // window close / OS quit request
+    MFXPLAT_EV_KEYDOWN,   // nVk
+    MFXPLAT_EV_KEYUP,     // nVk
+    MFXPLAT_EV_CHAR,      // nChar (ASCII < 0x80 — the cheat-code buffer path)
+    MFXPLAT_EV_MOUSEMOVE, // x, y
+    MFXPLAT_EV_LDOWN,     // x, y
+    MFXPLAT_EV_LUP,       // x, y
+    MFXPLAT_EV_RDOWN,     // x, y
+    MFXPLAT_EV_RUP,       // x, y (tracked for button state; the game only handles RDOWN)
+    MFXPLAT_EV_EXPOSED,   // window needs a repaint
+    MFXPLAT_EV_FOCUS,     // window activated
+    MFXPLAT_EV_UNFOCUS    // window deactivated
 };
 
 typedef struct MFXPLATEVENT {
-    int nType;              // MFXPLAT_EV_*
-    int nVk;                // KEYDOWN/KEYUP
-    int nChar;              // CHAR
-    int x, y;               // mouse events, game pixels
+    int nType; // MFXPLAT_EV_*
+    int nVk;   // KEYDOWN/KEYUP
+    int nChar; // CHAR
+    int x, y;  // mouse events, game pixels
 } MFXPLATEVENT;
 
 // Bring up the display. Returns 1 = up, 0 = no display by design (null backend — the pump
 // returns immediately and modal GetMessage loops auto-bail, the headless contract), -1 = a
 // real error (the backend logs it). nW/nH are game pixels; nScale the integer window scale.
-int  MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale);
+int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale);
 void MfxPlatShutdown(void);
 
 // Fetch the next pending input event; 0 = none left this poll. Called until it returns 0.
-int  MfxPlatPollEvent(MFXPLATEVENT *pEv);
+int MfxPlatPollEvent(MFXPLATEVENT *pEv);
 
 // Show the frame. pDib is the live screen DIB (8bpp + palette); (xCur, yCur) is the current
 // mouse position in game pixels for compositing the backend's active soft cursor (set via
@@ -99,28 +99,28 @@ void MfxPlatMinimize(void);
 // Returns 1 = a path was chosen, 0 = user cancelled, -1 = NO native picker on this backend
 // (the caller then falls back to microfx's own in-window row-list picker). A handheld/null
 // backend returns -1 so the portable custom picker is always available.
-int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *pszExt,
-                          const char *pszDef, char *pszOut, int nOutSize);
+int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *pszExt, const char *pszDef,
+                          char *pszOut, int nOutSize);
 
 // ── audio ────────────────────────────────────────────────────────────────────────────────────
 
 // The neutral WaveMix/MCI contract layer (mfxsnd.cpp) owns handles, channel policy (LRU
 // stealing), packed-params parsing, and MCI command parsing; a backend just decodes and plays.
-enum { MFXSND_CHANNELS = 16 };   // the game plays "channel 0" + LRU mixing; 16 = free headroom
+enum { MFXSND_CHANNELS = 16 }; // the game plays "channel 0" + LRU mixing; 16 = free headroom
 
-int   MfxSndPlatOpen(void);      // open the output device; 1 = ok, 0 = unavailable (no retry)
-void  MfxSndPlatClose(void);
+int MfxSndPlatOpen(void); // open the output device; 1 = ok, 0 = unavailable (no retry)
+void MfxSndPlatClose(void);
 
-void *MfxSndPlatLoadWave(const char *pszPath);      // decoded wave, or 0 (caller retries paths)
-void  MfxSndPlatFreeWave(void *pWave);              // must first halt any channel playing it
-int   MfxSndPlatPlay(void *pWave, int nChannel);    // nChannel -1 = any free; returns the
-                                                    // channel used, or -1 (all busy/error)
-void  MfxSndPlatHalt(int nChannel);                 // -1 = all channels
+void *MfxSndPlatLoadWave(const char *pszPath); // decoded wave, or 0 (caller retries paths)
+void MfxSndPlatFreeWave(void *pWave);          // must first halt any channel playing it
+int MfxSndPlatPlay(void *pWave, int nChannel); // nChannel -1 = any free; returns the
+                                               // channel used, or -1 (all busy/error)
+void MfxSndPlatHalt(int nChannel);             // -1 = all channels
 
-void *MfxSndPlatMusicLoad(const char *pszPath);     // music/MIDI file, or 0
-void  MfxSndPlatMusicFree(void *pMusic);
-int   MfxSndPlatMusicPlay(void *pMusic);            // one stream: halts current first; 0 = ok
-void  MfxSndPlatMusicHalt(void);
+void *MfxSndPlatMusicLoad(const char *pszPath); // music/MIDI file, or 0
+void MfxSndPlatMusicFree(void *pMusic);
+int MfxSndPlatMusicPlay(void *pMusic); // one stream: halts current first; 0 = ok
+void MfxSndPlatMusicHalt(void);
 
 } // extern "C"
 

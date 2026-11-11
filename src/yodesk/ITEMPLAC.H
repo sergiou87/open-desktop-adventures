@@ -5,8 +5,9 @@
 #include <afx.h>
 
 // Shared by pending placement requests and the assigned-item ledger.
-class ItemPlacement : public CObject {
-public:
+class ItemPlacement : public CObject
+{
+  public:
     short tileId;
     short maxRingDepth;
 

@@ -21,7 +21,13 @@
 #include <string.h>
 
 static bool s_bLog;
-#define SNDLOG(args) do { if (s_bLog) { fprintf args; fflush(stderr); } } while (0)
+#define SNDLOG(args)                                                                               \
+    do {                                                                                           \
+        if (s_bLog) {                                                                              \
+            fprintf args;                                                                          \
+            fflush(stderr);                                                                        \
+        }                                                                                          \
+    } while (0)
 
 typedef struct MFXWAVE {
     SDL_AudioSpec spec;
@@ -35,24 +41,23 @@ static SDL_AudioStream *s_apStreams[MFXSND_CHANNELS];
 extern "C" int MfxSndPlatOpen(void)
 {
     s_bLog = (getenv("YODA_SNDLOG") != NULL);
-    if (!SDL_Init(SDL_INIT_AUDIO))
-    {
+    if (!SDL_Init(SDL_INIT_AUDIO)) {
         fprintf(stderr, "microfx audio: SDL_Init(AUDIO): %s\n", SDL_GetError());
         return 0;
     }
     s_nDev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
-    if (s_nDev == 0)
-    {
+    if (s_nDev == 0) {
         fprintf(stderr, "microfx audio: SDL_OpenAudioDevice: %s\n", SDL_GetError());
         return 0;
     }
     // per-channel streams; input format is retargeted per wave at play time and SDL converts
-    SDL_AudioSpec spec; spec.format = SDL_AUDIO_S16; spec.channels = 1; spec.freq = 22050;
-    for (int i = 0; i < MFXSND_CHANNELS; i++)
-    {
+    SDL_AudioSpec spec;
+    spec.format = SDL_AUDIO_S16;
+    spec.channels = 1;
+    spec.freq = 22050;
+    for (int i = 0; i < MFXSND_CHANNELS; i++) {
         s_apStreams[i] = SDL_CreateAudioStream(&spec, NULL);
-        if (!s_apStreams[i] || !SDL_BindAudioStream(s_nDev, s_apStreams[i]))
-        {
+        if (!s_apStreams[i] || !SDL_BindAudioStream(s_nDev, s_apStreams[i])) {
             fprintf(stderr, "microfx audio: channel %d initialization: %s\n", i, SDL_GetError());
             MfxSndPlatClose();
             return 0;
@@ -64,19 +69,22 @@ extern "C" int MfxSndPlatOpen(void)
 extern "C" void MfxSndPlatClose(void)
 {
     for (int i = 0; i < MFXSND_CHANNELS; i++)
-        if (s_apStreams[i]) { SDL_DestroyAudioStream(s_apStreams[i]); s_apStreams[i] = 0; }
-    if (s_nDev) { SDL_CloseAudioDevice(s_nDev); s_nDev = 0; }
+        if (s_apStreams[i]) {
+            SDL_DestroyAudioStream(s_apStreams[i]);
+            s_apStreams[i] = 0;
+        }
+    if (s_nDev) {
+        SDL_CloseAudioDevice(s_nDev);
+        s_nDev = 0;
+    }
 }
 
 extern "C" void *MfxSndPlatLoadWave(const char *pszPath)
 {
-    if (s_nDev == 0)
-        return 0;
+    if (s_nDev == 0) return 0;
     MFXWAVE *pWave = (MFXWAVE *)malloc(sizeof(MFXWAVE));
-    if (pWave == NULL)
-        return 0;
-    if (!SDL_LoadWAV(pszPath, &pWave->spec, &pWave->pData, &pWave->nLen))
-    {
+    if (pWave == NULL) return 0;
+    if (!SDL_LoadWAV(pszPath, &pWave->spec, &pWave->pData, &pWave->nLen)) {
         SNDLOG((stderr, "[snd] SDL_LoadWAV \"%s\": %s\n", pszPath, SDL_GetError()));
         free(pWave);
         return 0;
@@ -87,8 +95,7 @@ extern "C" void *MfxSndPlatLoadWave(const char *pszPath)
 extern "C" void MfxSndPlatFreeWave(void *pWave)
 {
     MFXWAVE *pW = (MFXWAVE *)pWave;
-    if (pW == NULL)
-        return;
+    if (pW == NULL) return;
     // Put copies the samples into the stream, so playback never references pData — no halt
     // sweep needed before freeing.
     SDL_free(pW->pData);
@@ -98,8 +105,7 @@ extern "C" void MfxSndPlatFreeWave(void *pWave)
 // a channel is free when its stream has drained: nothing queued in, nothing converted waiting
 static int SndChannelBusy(int ch)
 {
-    if (s_apStreams[ch] == NULL)
-        return 1;
+    if (s_apStreams[ch] == NULL) return 1;
     return SDL_GetAudioStreamQueued(s_apStreams[ch]) > 0 ||
            SDL_GetAudioStreamAvailable(s_apStreams[ch]) > 0;
 }
@@ -107,32 +113,29 @@ static int SndChannelBusy(int ch)
 extern "C" int MfxSndPlatPlay(void *pWave, int nChannel)
 {
     MFXWAVE *pW = (MFXWAVE *)pWave;
-    if (s_nDev == 0 || pW == NULL)
-        return -1;
-    if (nChannel < 0)                                // -1 = any free channel
+    if (s_nDev == 0 || pW == NULL) return -1;
+    if (nChannel < 0) // -1 = any free channel
     {
         for (int ch = 0; ch < MFXSND_CHANNELS; ch++)
-            if (!SndChannelBusy(ch)) { nChannel = ch; break; }
-        if (nChannel < 0)
-            return -1;                               // all busy — the neutral LRU steals one
+            if (!SndChannelBusy(ch)) {
+                nChannel = ch;
+                break;
+            }
+        if (nChannel < 0) return -1; // all busy — the neutral LRU steals one
     }
-    if (nChannel >= MFXSND_CHANNELS || s_apStreams[nChannel] == NULL)
-        return -1;
+    if (nChannel >= MFXSND_CHANNELS || s_apStreams[nChannel] == NULL) return -1;
     SDL_AudioStream *pStream = s_apStreams[nChannel];
-    SDL_ClearAudioStream(pStream);                   // channel steal = replace outright
+    SDL_ClearAudioStream(pStream); // channel steal = replace outright
     SDL_SetAudioStreamFormat(pStream, &pW->spec, NULL);
-    if (!SDL_PutAudioStreamData(pStream, pW->pData, (int)pW->nLen))
-        return -1;
-    SDL_FlushAudioStream(pStream);                   // no more data coming: let it drain fully
+    if (!SDL_PutAudioStreamData(pStream, pW->pData, (int)pW->nLen)) return -1;
+    SDL_FlushAudioStream(pStream); // no more data coming: let it drain fully
     return nChannel;
 }
 
 extern "C" void MfxSndPlatHalt(int nChannel)
 {
-    if (s_nDev == 0)
-        return;
-    if (nChannel < 0)
-    {
+    if (s_nDev == 0) return;
+    if (nChannel < 0) {
         for (int ch = 0; ch < MFXSND_CHANNELS; ch++)
             if (s_apStreams[ch]) SDL_ClearAudioStream(s_apStreams[ch]);
         return;
@@ -145,10 +148,10 @@ extern "C" void MfxSndPlatHalt(int nChannel)
 
 extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
 {
-    SNDLOG((stderr, "[snd] no MIDI synth in the sdl3stream backend (\"%s\" not loaded)\n",
-            pszPath));
+    SNDLOG(
+        (stderr, "[snd] no MIDI synth in the sdl3stream backend (\"%s\" not loaded)\n", pszPath));
     return 0;
 }
 extern "C" void MfxSndPlatMusicFree(void *) {}
-extern "C" int  MfxSndPlatMusicPlay(void *) { return 1; }
+extern "C" int MfxSndPlatMusicPlay(void *) { return 1; }
 extern "C" void MfxSndPlatMusicHalt(void) {}

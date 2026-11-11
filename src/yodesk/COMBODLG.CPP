@@ -9,7 +9,7 @@ class CComboSelectionDlg : public CDialog
     unsigned char unrecovered_005C[12];
     int m_selectedChoice;
 
-public:
+  public:
     afx_msg void OnSelectionChange();
     afx_msg void OnEditChange();
     DECLARE_MESSAGE_MAP()
@@ -22,10 +22,10 @@ END_MESSAGE_MAP()
 
 void CComboSelectionDlg::OnSelectionChange()
 {
-    m_selectedChoice = ((CComboBox*)GetDlgItem(158))->GetCurSel() + 1;
+    m_selectedChoice = ((CComboBox *)GetDlgItem(158))->GetCurSel() + 1;
 }
 
 void CComboSelectionDlg::OnEditChange()
 {
-    m_selectedChoice = ((CComboBox*)GetDlgItem(158))->GetCurSel() + 1;
+    m_selectedChoice = ((CComboBox *)GetDlgItem(158))->GetCurSel() + 1;
 }
