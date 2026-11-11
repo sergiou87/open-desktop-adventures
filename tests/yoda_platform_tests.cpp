@@ -18,6 +18,12 @@
 
 namespace
 {
+using oda::yoda::CDeskcppApp;
+using oda::yoda::CDeskcppDoc;
+using oda::yoda::GameBitmapSurface;
+using oda::yoda::Tile;
+using oda::yoda::ZoneEntityPair;
+
 void check(bool value, const char *message)
 {
     if (!value) throw std::runtime_error(message);

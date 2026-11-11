@@ -53,6 +53,8 @@
 #define IDI_MAP_UP_PRESENT 203U
 
 // Shared quarter-turn offsets; original index25 access remains out of bounds.
+namespace oda::yoda
+{
 static int quarterOffsets[25] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 10, 11,
                                  11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 16, 16};
 
@@ -501,8 +503,11 @@ void CDeskcppView::drawStatus(CDC *dc)
     }
 }
 
+} // namespace oda::yoda
 #include "ZACTION.H"
 #include "BITMAP.H"
+namespace oda::yoda
+{
 
 void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
 {
@@ -847,7 +852,10 @@ void CDeskcppView::drawWeapon(CDC *dc)
 
 // The shared include consumes one existing slot; the rest split around its body.
 #if _SPANISH
+} // namespace oda::yoda
 #include "CHECKER.INL"
+namespace oda::yoda
+{
 #endif
 
 void CDeskcppView::drawWeaponCharge(CDC *dc)
@@ -903,7 +911,10 @@ void CDeskcppView::drawWeaponCharge(CDC *dc)
 
 // The shared include consumes one existing English checkerboard slot.
 #if !_SPANISH
+} // namespace oda::yoda
 #include "CHECKER.INL"
+namespace oda::yoda
+{
 #endif
 
 BOOL CDeskcppView::PreCreateWindow(CREATESTRUCT &cs)
@@ -1002,3 +1013,4 @@ void CDeskcppView::removeInventoryItem(Tile *tileResource)
 }
 
 // Layout checks.
+} // namespace oda::yoda

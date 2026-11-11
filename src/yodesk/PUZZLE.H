@@ -5,6 +5,8 @@
 #include <afxwin.h>
 #include "GAMESIZE.H"
 
+namespace oda::yoda
+{
 class Puzzle : public CObject
 {
   public:
@@ -48,4 +50,5 @@ class Puzzle : public CObject
 #define PUZZLE_INDEX_DESTROY_BATTLE_STATION 134
 #define PUZZLE_INDEX_RECOVER_EWOK_LANTERN 198
 
+} // namespace oda::yoda
 #endif

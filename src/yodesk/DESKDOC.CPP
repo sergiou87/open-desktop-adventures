@@ -59,6 +59,8 @@
 // The authorized factory uses real lifetimes; marked field reservations
 // remain unresolved and zero-credit. The constructor itself stays private.
 
+namespace oda::yoda
+{
 IMPLEMENT_DYNCREATE(CDeskcppDoc, CDocument)
 
 BEGIN_MESSAGE_MAP(CDeskcppDoc, CDocument)
@@ -4257,7 +4259,7 @@ int cells[WORLD_GRID_SIZE][WORLD_GRID_SIZE] = {
     {5, 4, 3, 2, 2, 2, 2, 3, 4, 5}, {5, 4, 3, 3, 3, 3, 3, 3, 4, 5}, {5, 4, 4, 4, 4, 4, 4, 4, 4, 5},
     {5, 5, 5, 5, 5, 5, 5, 5, 5, 5}};
 
-int CDeskcppDoc::cell(int column, int row) { return ::cells[row][column]; }
+int CDeskcppDoc::cell(int column, int row) { return ::oda::yoda::cells[row][column]; }
 // ---- 0x41cf20 DESKDOC.CPP
 
 int CDeskcppDoc::readAnimations(CFile *file)
@@ -6283,3 +6285,4 @@ Zone *CDeskcppDoc::readZone(CFile *file, int zoneIndex)
 #if _SPANISH
 inline BOOL isTileGenTag(const char *tag) { return strcmp(tag, "TGEN") == 0; }
 #endif
+} // namespace oda::yoda

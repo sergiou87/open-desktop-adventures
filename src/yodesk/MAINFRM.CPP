@@ -16,6 +16,8 @@
 #define FRAME_CLIENT_WIDTH 525
 #define FRAME_CLIENT_HEIGHT 310
 
+namespace oda::yoda
+{
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 
 BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
@@ -228,3 +230,4 @@ BOOL CMainFrame::OnQueryEndSession()
     if (view->m_pState->mode != GAME_MODE_FATAL_ERROR) view->confirmQuit();
     return FALSE;
 }
+} // namespace oda::yoda

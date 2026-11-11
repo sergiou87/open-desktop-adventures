@@ -6,6 +6,8 @@
 
 // Method-only receiver view; no storage or instance is supplied.
 class CWordArray;
+namespace oda::yoda
+{
 class Zone;
 
 class WorldGenerator
@@ -40,4 +42,5 @@ class WorldGenerator
     WorldGenerator();
 };
 
+} // namespace oda::yoda
 #endif

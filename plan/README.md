@@ -37,8 +37,9 @@ gameplay adaptations in the project from which microfx was borrowed.
    English Yoda now starts in-process through its real engine/SDL runtime. Indy and full
    replay-backed equivalence remain open. The
    [single-executable migration](native-engines.md#single-executable-target)
-   has removed Yoda's worker and scoped application startup; engine-symbol and
-   runtime-class isolation remain prerequisites for linking Indy.
+   has removed Yoda's worker, scoped application startup, and isolated its
+   symbols/runtime-class records. Native Indy ABI/MFC/WinG integration and scoped
+   startup remain next.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.
 4. [Assets and distribution](assets-and-distribution.md): complete resource

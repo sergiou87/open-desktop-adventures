@@ -2,6 +2,8 @@
 #include "BITMAP.H"
 #include "GAMESIZE.H"
 
+namespace oda::yoda
+{
 GameBitmapSurface::GameBitmapSurface(int width, int height)
 {
     info.biSize = sizeof info;
@@ -31,3 +33,4 @@ GameBitmapSurface::GameBitmapSurface(int width, int height)
         }
     }
 }
+} // namespace oda::yoda

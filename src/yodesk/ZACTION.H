@@ -7,6 +7,8 @@
 #include "GAMESIZE.H"
 
 // Disk opcodes and operands are signed words; runtime values are Win32 ints.
+namespace oda::yoda
+{
 class ActionCommand : public CObject
 {
   public:
@@ -121,4 +123,5 @@ class ActionCondition : public CObject
 #define ZCMD_SET_RANDOM 36
 #define ZCMD_ADJUST_HEALTH 37
 
+} // namespace oda::yoda
 #endif

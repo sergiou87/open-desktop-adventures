@@ -1,4 +1,6 @@
 // Shared body; releases retain different native definition boundaries.
+namespace oda::yoda
+{
 void ConversationController::LayoutControls()
 {
     int halfWidth = m_nWidth / 2;
@@ -73,3 +75,4 @@ void ConversationController::LayoutControls()
     }
     drawBubble(x, y, 0);
 }
+} // namespace oda::yoda

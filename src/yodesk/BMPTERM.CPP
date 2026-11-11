@@ -1,6 +1,8 @@
 // Origin: fn_00401340
 #include "BMPLIFE.H"
 
+namespace oda::yoda
+{
 GameBitmapSurface::~GameBitmapSurface()
 {
     if (dc && previous) {
@@ -22,3 +24,4 @@ GameBitmapSurface::~GameBitmapSurface()
 
     if (palette) DeleteObject(palette);
 }
+} // namespace oda::yoda

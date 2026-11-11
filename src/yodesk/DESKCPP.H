@@ -5,6 +5,8 @@
 #include <afxwin.h>
 
 // Complete200-byte storage/lifetimes; startup uses the real MFC factories.
+namespace oda::yoda
+{
 class CDeskcppApp : public CWinApp
 {
   public:
@@ -21,4 +23,5 @@ class CDeskcppApp : public CWinApp
 extern CString g_strOpenWld;
 extern BOOL g_bOpenWld;
 
+} // namespace oda::yoda
 #endif

@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include "GAMESIZE.H"
 
+namespace oda::yoda
+{
 enum {
     AnimationTileCount = ANIMATION_TILE_COUNT,
     AnimationDirectionCount = ANIMATION_DIRECTION_COUNT
@@ -38,4 +40,5 @@ class ActorAnimation : public CObject
     Tile *selectFrame(int mode, int dy, int dx, int frame, CObArray *resources);
 };
 
+} // namespace oda::yoda
 #endif

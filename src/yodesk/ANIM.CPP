@@ -5,6 +5,8 @@
 #include "TILE.H"
 #endif
 
+namespace oda::yoda
+{
 ActorAnimation::ActorAnimation()
 {
     runtimeWord = 0;
@@ -179,3 +181,4 @@ Tile *ActorAnimation::selectFrame(int mode, int dy, int dx, int frame, CObArray 
     }
     return NULL;
 }
+} // namespace oda::yoda

@@ -4,6 +4,8 @@
 
 #include <afx.h>
 
+namespace oda::yoda
+{
 class Tile;
 
 class InventoryEntry : public CObject
@@ -17,4 +19,5 @@ class InventoryEntry : public CObject
     ~InventoryEntry();
 };
 
+} // namespace oda::yoda
 #endif

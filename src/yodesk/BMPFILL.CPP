@@ -2,6 +2,8 @@
 #include "BITMAP.H"
 #include <string.h>
 
+namespace oda::yoda
+{
 void GameBitmapSurface::clear()
 {
     unsigned char color = 0;
@@ -22,3 +24,4 @@ void GameBitmapSurface::clear(unsigned char color)
     for (int row = 0; row < height; ++row)
         memset(pixelBase + (long)width * row, color, (UINT)width);
 }
+} // namespace oda::yoda

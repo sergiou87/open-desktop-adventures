@@ -2,6 +2,8 @@
 #ifndef SPEEDDLG_H
 #define SPEEDDLG_H
 
+namespace oda::yoda
+{
 class CSpeedDlg : public CDialog
 {
   public:
@@ -16,4 +18,5 @@ class CSpeedDlg : public CDialog
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

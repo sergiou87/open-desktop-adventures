@@ -6,6 +6,8 @@
 // caller's automatic storage and observed fields occupy200 bytes.
 // The real caller constructs it automatically; CString owns its text,
 // while the copied wave-session handle remains borrowed.
+namespace oda::yoda
+{
 class ConversationController
 {
     ConversationController(CDeskcppView *view);
@@ -47,4 +49,5 @@ class ConversationController
     void OnTimer(UINT timerId);
 };
 
+} // namespace oda::yoda
 #endif

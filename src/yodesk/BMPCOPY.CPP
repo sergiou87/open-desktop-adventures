@@ -4,6 +4,8 @@
 
 #include <cstring>
 
+namespace oda::yoda
+{
 void GameBitmapSurface::copyPixels(const unsigned char *source, int, short height,
                                    short sourceStride, short x, short y)
 {
@@ -36,3 +38,4 @@ void GameBitmapSurface::copyTransparent(const unsigned char *source, short sourc
         destination += static_cast<WORD>(bitmapWidth);
     } while (--rows);
 }
+} // namespace oda::yoda

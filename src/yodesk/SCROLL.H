@@ -4,6 +4,8 @@
 
 #include <afxwin.h>
 
+namespace oda::yoda
+{
 class CDeskScrollBar : public CScrollBar
 {
   public:
@@ -18,4 +20,5 @@ class CDeskScrollBar : public CScrollBar
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

@@ -6,6 +6,8 @@
 
 class CDC;
 
+namespace oda::yoda
+{
 class GameBitmapSurface
 {
   public:
@@ -32,4 +34,5 @@ class GameBitmapSurface
                          short y, unsigned char transparentKey);
 };
 
+} // namespace oda::yoda
 #endif

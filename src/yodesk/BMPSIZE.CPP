@@ -1,6 +1,8 @@
 // Origin: fn_004013f0
 #include "BMPDECL.H"
 
+namespace oda::yoda
+{
 void GameBitmapSurface::extent(short *pWidth, short *pHeight)
 {
     if (bitmap) {
@@ -8,3 +10,4 @@ void GameBitmapSurface::extent(short *pWidth, short *pHeight)
         *pHeight = -(short)info.biHeight;
     }
 }
+} // namespace oda::yoda

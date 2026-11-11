@@ -9,6 +9,8 @@
 #include "DESKCPP.H"
 #include "GAMESIZE.H"
 
+namespace oda::yoda
+{
 class Zone;
 class GameBitmapSurface;
 class Tile;
@@ -336,4 +338,5 @@ extern CDeskcppDoc *g_pDoc;
 // Original initialization/fallback covers only slots 0 through 15.
 #define MAP_ICON_BASE_COUNT 16
 
+} // namespace oda::yoda
 #endif

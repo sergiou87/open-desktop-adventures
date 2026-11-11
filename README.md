@@ -189,7 +189,10 @@ the real SDL3 display/input/WAV backend and its original MFC application lifecyc
 The shipping target is **one executable containing both engines**. Yoda is now
 linked into the launcher; its worker executable and process handoff are removed.
 Help and verification do not activate a game application. Indy still needs
-engine-symbol/runtime-class isolation and native integration. See the
+native integration and scoped application startup. Yoda-owned classes, functions,
+and globals now live in `oda::yoda`, keeping them separate from Indy's original
+names. Shared MFC/SDK APIs remain outside that namespace; game headers stay
+private to engine translation units. See the
 [single-executable migration plan](plan/native-engines.md#single-executable-target).
 Yoda's tile-copy routines are portable C++; assembly and CPU/MMX probes are removed.
 

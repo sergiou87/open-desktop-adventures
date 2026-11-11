@@ -17,6 +17,8 @@
 #define IDC_GAME_SPEED 143
 #define IDC_WORLD_SIZE 144
 
+namespace oda::yoda
+{
 CDifficultyDlg::CDifficultyDlg(CWnd *pParent /*=NULL*/) : CDialog(CDifficultyDlg::IDD, pParent) {}
 
 void CDifficultyDlg::DoDataExchange(CDataExchange *pDX) { CDialog::DoDataExchange(pDX); }
@@ -269,3 +271,4 @@ void CWorldSizeDlg::OnHScroll(UINT scrollCode, UINT thumbPosition, CScrollBar *p
         m_nWorldSize = worldSize;
     }
 }
+} // namespace oda::yoda

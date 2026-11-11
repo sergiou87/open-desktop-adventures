@@ -4,6 +4,8 @@
 
 #include <afxwin.h>
 
+namespace oda::yoda
+{
 class MapCell : public CObject
 {
   public:
@@ -27,4 +29,5 @@ class MapCell : public CObject
     short questSource;
 };
 
+} // namespace oda::yoda
 #endif

@@ -24,6 +24,8 @@
 // Pickup or zone change keeps the mode selected by the command.
 #define ACTION_RESULT_MODE_CHANGE_MASK 0x0808
 
+namespace oda::yoda
+{
 class CDeskcppDoc;
 class CDeskcppView;
 
@@ -140,4 +142,5 @@ class Zone : public CObject
 #define ZOBJ_XWING_FROM_DAGOBAH 14
 #define ZOBJ_XWING_TO_DAGOBAH 15
 
+} // namespace oda::yoda
 #endif

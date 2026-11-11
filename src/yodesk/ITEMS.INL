@@ -11,6 +11,8 @@
 // fn_004274a0, fn_004277a0, fn_00427a40, fn_00427a70, fn_00427aa0, fn_00427ae0, fn_00427c80
 // ---- 0x424f90 ITEMS.CPP
 
+namespace oda::yoda
+{
 MapCell::MapCell()
 {
     visited = objectiveComplete = rewardComplete = 0;
@@ -265,7 +267,10 @@ void CDeskcppDoc::readGoalHistory()
 enum { RecentWorldHistory = 3 };
 // ---- 0x425d50 ITEMS.CPP
 
+} // namespace oda::yoda
 #include "RESOURCE.H"
+namespace oda::yoda
+{
 
 void CDeskcppDoc::readAlaskaGoalHistory()
 {
@@ -1409,3 +1414,4 @@ int CDeskcppDoc::adjustGrid(short *grid, short *placementIds)
     }
     return placementCount;
 }
+} // namespace oda::yoda

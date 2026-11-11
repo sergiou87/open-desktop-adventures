@@ -54,6 +54,8 @@
 // Drawn beneath every cell; not an overview cache slot.
 #define TILE_ID_MAP_BACKGROUND 836
 
+namespace oda::yoda
+{
 class Tile : public CObject
 {
   public:
@@ -123,4 +125,5 @@ class Tile : public CObject
 #define TILE_MASK_ITEM_OR_LOCATOR 0x00100080UL
 #define TILE_FLAGS_LOCATOR_ITEM 0x00100081L
 
+} // namespace oda::yoda
 #endif

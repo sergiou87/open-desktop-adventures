@@ -56,6 +56,8 @@
 #define TILE_ID_LEGACY_HINT_TREE_BRANCH 1087
 #define TILE_ID_LEGACY_HINT_PADDLE 1075
 
+namespace oda::yoda
+{
 const char *informationFontFace = "MS Sans Serif";
 BOOL g_bWavePumpShutdown = FALSE;
 // Indy names this ctor-cleared leftover viewTicks; Yoda's .bss order puts it
@@ -453,9 +455,12 @@ void CDeskcppView::redrawSquare()
             redrawCell(x, y);
 }
 
+} // namespace oda::yoda
 #include "CONVERSE.H"
 #include "BITMAP.H"
 #include "BMPLIFE.H"
+namespace oda::yoda
+{
 
 int CDeskcppView::runSequence(short first, short second)
 {
@@ -764,8 +769,11 @@ void CDeskcppView::drawTile(short y, short x, int layer, Tile *tile)
 }
 
 // ---- DRAWCELL: shared bitmap and tile drawing helpers.
+} // namespace oda::yoda
 #include "BITMAP.H"
 #include "TILE.H"
+namespace oda::yoda
+{
 
 // Zone cell layers and tile drawing constants.
 enum ZoneLayer { LAYER_FLOOR, LAYER_OBJECT, LAYER_ROOF, LAYER_COUNT };
@@ -1342,7 +1350,10 @@ void CDeskcppView::performActorAction(int mode)
 
 // Entity tile initialization sub-file (Indy's DESKCVW marks INITENTS here,
 // opening with BITMAP.H).
+} // namespace oda::yoda
 #include "BITMAP.H"
+namespace oda::yoda
+{
 
 void CDeskcppView::initializeEntityTiles()
 {
@@ -1363,8 +1374,11 @@ void CDeskcppView::initializeEntityTiles()
 
 // Entity lookup sub-file (Indy's DESKCVW marks ENTITYXY here with
 // <afxcoll.h> and BMPDECL.H, both already included).
+} // namespace oda::yoda
 #include <afxcoll.h>
 #include "BMPDECL.H"
+namespace oda::yoda
+{
 
 // Return the animation-table index of the first entity occupying this cell.
 short CDeskcppView::findEntityId(int x, int y)
@@ -1387,8 +1401,11 @@ short CDeskcppView::findEntityId(int x, int y)
 
 // Entity update sub-file (Indy's VENTITY.INL opens with BITMAP.H and
 // <stdlib.h>, both already included).
+} // namespace oda::yoda
 #include "BITMAP.H"
 #include <stdlib.h>
+namespace oda::yoda
+{
 
 void CDeskcppView::updateEntities()
 {
@@ -2377,11 +2394,14 @@ void CDeskcppView::updateEntities()
 // Timer-driven game modes (Indy's DESKCVW opens this group with
 // <afxwin.h>, <stdio.h>, <string.h>, SCROLL.H and DESKVIEW.H, all
 // already included).
+} // namespace oda::yoda
 #include <afxwin.h>
 #include <stdio.h>
 #include <string.h>
 #include "SCROLL.H"
 #include "DESKVIEW.H"
+namespace oda::yoda
+{
 
 void CDeskcppView::OnTimer(UINT id)
 {
@@ -2783,7 +2803,10 @@ void CDeskcppView::drawExplosionFrame()
 
 // ---- OBJAT: Indy's DESKCVW opens this group with WORLD.H (already
 // included).
+} // namespace oda::yoda
 #include "WORLD.H"
+namespace oda::yoda
+{
 
 // Source-form hypothesis (round te-objat-1): Indy's leftover helper
 // (reference/indydesk/src/DESKVIEW.CPP:1658, between OnTimer and useExit),
@@ -2825,7 +2848,10 @@ int CDeskcppView::objectAt(int dx, int dy, int x, int y)
 
 // ---- USEEXIT: Indy's DESKCVW opens this group with WORLD.H (already
 // included).
+} // namespace oda::yoda
 #include "WORLD.H"
+namespace oda::yoda
+{
 
 int CDeskcppView::useExit(ZoneHotspot *object)
 {
@@ -4222,7 +4248,10 @@ void CDeskcppView::initializeAudio()
         m_pWaveThread = NULL;
 }
 
+} // namespace oda::yoda
 #include "ZONETYPE.H"
+namespace oda::yoda
+{
 #define LB_CELL (m_pState->worldCells[row][column])
 void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
 {
@@ -4677,10 +4706,10 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                                         }
                                         animation->runtimeWord = value;
 #else
-                                            animation->runtimeWord =
-                                                m_pState->blasterCharge > 0
-                                                    ? m_pState->blasterCharge
-                                                    : (m_pState->blasterCharge = 30);
+                                        animation->runtimeWord =
+                                            m_pState->blasterCharge > 0
+                                                ? m_pState->blasterCharge
+                                                : (m_pState->blasterCharge = 30);
 #endif
                                         playSound(SOUND_ID_WEAPON_READY);
                                         break;
@@ -4695,10 +4724,10 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                                         }
                                         animation->runtimeWord = value;
 #else
-                                            animation->runtimeWord =
-                                                m_pState->blasterRifleCharge > 0
-                                                    ? m_pState->blasterRifleCharge
-                                                    : (m_pState->blasterRifleCharge = 10);
+                                        animation->runtimeWord =
+                                            m_pState->blasterRifleCharge > 0
+                                                ? m_pState->blasterRifleCharge
+                                                : (m_pState->blasterRifleCharge = 10);
 #endif
                                         playSound(SOUND_ID_WEAPON_READY);
                                         break;
@@ -4713,10 +4742,10 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                                         }
                                         animation->runtimeWord = value;
 #else
-                                            animation->runtimeWord =
-                                                m_pState->legacyWeaponCharge1 > 0
-                                                    ? m_pState->legacyWeaponCharge1
-                                                    : (m_pState->legacyWeaponCharge1 = 15);
+                                        animation->runtimeWord =
+                                            m_pState->legacyWeaponCharge1 > 0
+                                                ? m_pState->legacyWeaponCharge1
+                                                : (m_pState->legacyWeaponCharge1 = 15);
 #endif
                                         break;
                                     }
@@ -4730,10 +4759,10 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                                         }
                                         animation->runtimeWord = value;
 #else
-                                            animation->runtimeWord =
-                                                m_pState->legacyWeaponCharge2 > 0
-                                                    ? m_pState->legacyWeaponCharge2
-                                                    : (m_pState->legacyWeaponCharge2 = 15);
+                                        animation->runtimeWord =
+                                            m_pState->legacyWeaponCharge2 > 0
+                                                ? m_pState->legacyWeaponCharge2
+                                                : (m_pState->legacyWeaponCharge2 = 15);
 #endif
                                         break;
                                     }
@@ -6076,9 +6105,9 @@ void CDeskcppView::cyclePalette()
 #if _SPANISH
     m_pState->palette->AnimatePalette(160, 86, &m_pState->palEntries[160]);
 #else
-        // English source-form hypothesis: reuse the borrowed range pointer.
-        entries = &m_pState->palEntries[160];
-        m_pState->palette->AnimatePalette(160, 86, entries);
+    // English source-form hypothesis: reuse the borrowed range pointer.
+    entries = &m_pState->palEntries[160];
+    m_pState->palette->AnimatePalette(160, 86, entries);
 #endif
     dc->RealizePalette();
     dc->SelectPalette(previousPalette, FALSE);
@@ -6338,3 +6367,4 @@ BOOL CStatisticsDlg::OnInitDialog()
 }
 
 // Layout checks.
+} // namespace oda::yoda

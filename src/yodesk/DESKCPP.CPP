@@ -12,6 +12,8 @@
 #include "DESKVIEW.H"
 #include "MAINFRM.H"
 
+namespace oda::yoda
+{
 class CAboutDlg : public CDialog
 {
   public:
@@ -48,7 +50,10 @@ CDeskcppApp::CDeskcppApp() {}
 CDeskcppDoc *g_pDoc = NULL;
 #endif
 
+} // namespace oda::yoda
 #include "RESOURCE.H"
+namespace oda::yoda
+{
 
 BOOL CDeskcppApp::InitInstance()
 {
@@ -146,3 +151,4 @@ BOOL CAboutDlg::OnInitDialog()
     CenterWindow();
     return TRUE;
 }
+} // namespace oda::yoda

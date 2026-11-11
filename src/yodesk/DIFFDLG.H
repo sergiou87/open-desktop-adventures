@@ -2,6 +2,8 @@
 #ifndef DIFFDLG_H
 #define DIFFDLG_H
 
+namespace oda::yoda
+{
 class CDifficultyDlg : public CDialog
 {
   public:
@@ -16,4 +18,5 @@ class CDifficultyDlg : public CDialog
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

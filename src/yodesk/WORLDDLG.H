@@ -2,6 +2,8 @@
 #ifndef WORLDDLG_H
 #define WORLDDLG_H
 
+namespace oda::yoda
+{
 class CWorldSizeDlg : public CDialog
 {
   public:
@@ -16,4 +18,5 @@ class CWorldSizeDlg : public CDialog
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

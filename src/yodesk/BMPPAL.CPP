@@ -1,6 +1,8 @@
 // Origin: fn_00401410
 #include "BITMAP.H"
 
+namespace oda::yoda
+{
 BOOL GameBitmapSurface::initializePalette()
 {
     palette = CreateHalftonePalette(GetDC(GetActiveWindow()));
@@ -16,3 +18,4 @@ BOOL GameBitmapSurface::initializePalette()
     }
     return FALSE;
 }
+} // namespace oda::yoda

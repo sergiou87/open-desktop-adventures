@@ -7,6 +7,8 @@
 // Incomplete frame storage; the original runtime record specifies 216 bytes.
 // Unread reservations remain zero-credit, even with the recovered methods.
 // Construction is protected; runtime creation uses the real MFC macro.
+namespace oda::yoda
+{
 class CMainFrame : public CFrameWnd
 {
     // Unrecovered frame storage [188,204); zero lifetime/data credit.
@@ -42,4 +44,5 @@ class CMainFrame : public CFrameWnd
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

@@ -34,16 +34,16 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
         MfxRuntimeScope files(installation.directory, state, "YODESK.EXE");
         MfxResourceScope resources(std::move(installation.resources));
         MfxInitializeFonts();
-        CDeskcppApp app;
+        yoda::CDeskcppApp app;
         ApplicationLifetime application{app};
         if (!app.InitInstance()) {
             throw std::runtime_error("Yoda application initialization failed");
         }
 #ifdef ODA_HEADLESS
         app.m_pMainWnd->UpdateWindow();
-        auto *document = static_cast<CDeskcppDoc *>(app.m_pDocTemplate->m_pDoc);
+        auto *document = static_cast<yoda::CDeskcppDoc *>(app.m_pDocTemplate->m_pDoc);
         auto *frame = static_cast<CFrameWnd *>(app.m_pMainWnd);
-        auto *view = static_cast<CDeskcppView *>(frame->GetActiveView());
+        auto *view = static_cast<yoda::CDeskcppView *>(frame->GetActiveView());
         if (!document || !view || document->loadCount != 1 || document->resources.GetSize() == 0 ||
             document->zones.GetSize() == 0 || !document->bitmap)
             throw std::runtime_error("Original Yoda startup/data loading did not complete");

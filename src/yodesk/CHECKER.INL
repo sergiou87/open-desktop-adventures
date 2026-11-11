@@ -1,5 +1,7 @@
 // Shared body; releases retain different native definition boundaries.
 // The ownDC tail preserves the original DC reload and release sequence.
+namespace oda::yoda
+{
 void CDeskcppView::drawCheckerboard()
 {
 #if !_SPANISH
@@ -37,3 +39,4 @@ void CDeskcppView::drawCheckerboard()
         ::ReleaseDC(m_hWnd, dc->m_hDC);
     }
 }
+} // namespace oda::yoda

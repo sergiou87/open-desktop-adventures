@@ -2,6 +2,8 @@
 #include "PUZZLE.H"
 #include <string.h>
 
+namespace oda::yoda
+{
 Puzzle::Puzzle()
 {
     type = flags = recordData = value = 0;
@@ -67,3 +69,4 @@ void Puzzle::read(CFile *pFile)
         pFile->Read(&secondId, sizeof secondId);
     }
 }
+} // namespace oda::yoda

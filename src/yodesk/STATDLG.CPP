@@ -7,6 +7,8 @@
 #define IDC_STATUS_TILE_Y 0x79
 #define IDC_STATUS_ZONE 0x75
 
+namespace oda::yoda
+{
 CStatusDlg::CStatusDlg(CWnd *pParent /*=NULL*/) : CDialog(CStatusDlg::IDD, pParent)
 {
     //{{AFX_DATA_INIT(CStatusDlg)
@@ -70,3 +72,4 @@ BOOL CStatusDlg::OnInitDialog()
     CenterWindow();
     return TRUE;
 }
+} // namespace oda::yoda

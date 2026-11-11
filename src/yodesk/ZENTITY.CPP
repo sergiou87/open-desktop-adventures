@@ -35,6 +35,8 @@
 #include <ctype.h>
 #include "ZONETYPE.H"
 
+namespace oda::yoda
+{
 enum { ZoneTileLayers = ZONE_LAYER_COUNT };
 enum {
     RegionInside = 0,
@@ -1616,5 +1618,9 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
 }
 // English retains the separate Indy-style item/world translation unit.
 #if _SPANISH
+} // namespace oda::yoda
 #include "ITEMS.INL"
+namespace oda::yoda
+{
 #endif
+} // namespace oda::yoda

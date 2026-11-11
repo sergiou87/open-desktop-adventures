@@ -4,6 +4,8 @@
 
 #include <afxwin.h>
 
+namespace oda::yoda
+{
 class CDeskcppDoc;
 
 class CStatisticsDlg : public CDialog
@@ -25,4 +27,5 @@ class CStatisticsDlg : public CDialog
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

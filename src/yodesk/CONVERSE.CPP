@@ -25,6 +25,8 @@
 #include "ITEMPLAC.H"
 #include "RESOURCE.H"
 
+namespace oda::yoda
+{
 const char *conversationFontFace = "MS Sans Serif";
 #if _SPANISH
 CDeskcppDoc *g_pDoc = NULL;
@@ -45,7 +47,10 @@ ConversationController::ConversationController(CDeskcppView *view)
 }
 
 #if _SPANISH
+} // namespace oda::yoda
 #include "CONVLAY.INL"
+namespace oda::yoda
+{
 #endif
 
 // Preserve the original font/DC ownership quirks and message filtering.
@@ -227,7 +232,10 @@ BOOL ConversationController::RunModal()
 }
 
 #if !_SPANISH
+} // namespace oda::yoda
 #include "CONVLAY.INL"
+namespace oda::yoda
+{
 #endif
 
 // The original primary excludes trailing compiler-generated switch data.
@@ -439,3 +447,4 @@ void ConversationController::OnTimer(UINT timerId)
 }
 
 // Layout checks.
+} // namespace oda::yoda

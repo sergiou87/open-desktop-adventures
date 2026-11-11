@@ -28,6 +28,8 @@
 #define CURSOR_PICKUP 10
 #define CURSOR_COUNT 11
 
+namespace oda::yoda
+{
 class ConversationController;
 class Tile;
 
@@ -231,6 +233,7 @@ inline CDeskcppDoc *CDeskcppView::GetDocument() { return (CDeskcppDoc *)m_pDocum
 #define MUSIC_ID_DEFEAT 62
 #define MUSIC_ID_VICTORY 63
 
+} // namespace oda::yoda
 #include "GAMESIZE.H"
 
 #endif

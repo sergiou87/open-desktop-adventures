@@ -2,6 +2,8 @@
 #ifndef STATDLG_H
 #define STATDLG_H
 
+namespace oda::yoda
+{
 class CStatusDlg : public CDialog
 {
   public:
@@ -23,4 +25,5 @@ class CStatusDlg : public CDialog
     DECLARE_MESSAGE_MAP()
 };
 
+} // namespace oda::yoda
 #endif

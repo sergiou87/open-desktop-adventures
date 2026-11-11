@@ -92,6 +92,16 @@ runtime parameters and require no runtime files or FreeType.
   rather than calling global `SDL_Quit`. Launcher-owned SDL survives backend
   shutdown. Failure paths also release only backend-owned references; the
   launcher owns final SDL cleanup.
+- Yoda-owned declarations/definitions use `oda::yoda`; shared MFC, standard
+  library, and WaveMix SDK declarations remain global. Implementation fragments
+  close/reopen the namespace at include boundaries so no shared header is
+  accidentally nested and no language branch is removed. Original runtime-class
+  display names stay unchanged. Engine headers remain private to their own
+  translation units; only the runtime entry crosses into the launcher.
+- A synthetic second engine deliberately reuses `CDeskcppApp`, `CDeskcppDoc`,
+  `CMainFrame`, document/world-file globals, and `WavePumpThread`. Its document
+  factory/runtime-class checks and sound-command routing remain separate from
+  Yoda's despite identical original class/handler names.
 
 The provided English revision loads 2,123 tiles, 658 zone slots, and 205 puzzles.
 Its visible game client is 525x310. Real macOS and SDL dummy startup/exit paths
@@ -110,8 +120,9 @@ recorded adventure replay or Windows/Linux conformance claim.
    startup. Preserve MFC member-pointer ABI and legacy safe-handle null checks
    under optimized compilers.
 3. Finish the single-executable architecture below. Yoda's worker handoff is
-   removed and application startup is scoped. Before linking Indy, isolate its
-   overlapping classes/globals and runtime-class registration; do not restore
+   removed, application startup is scoped, and its symbols are namespaced.
+   Bring Indy in through its own private implementation/runtime entry, keeping
+   runtime-class records and application activation separate; do not restore
    permanent separate executables. Preserve exit/error reporting.
 4. When wiring each actual engine, bind its already validated archive before
    `InitInstance` and keep the `MfxResourceScope` alive until all game consumers
@@ -133,16 +144,19 @@ separate test binaries, but per-game worker executables must not ship.
 **Completed for Yoda:** direct in-process dispatch, selected-only application
 construction, reuse of the verified EXE snapshot, scoped resources/storage,
 balanced SDL subsystem ownership, and removal of worker spawning/install rules.
-The headless diagnostic still invokes the same runtime entry without a display.
+Yoda symbols now live in `oda::yoda`, with independent MFC runtime-class records
+and message maps proven against same-named foreign classes. The headless
+diagnostic still invokes the same runtime entry without a display.
 
-**Remaining before combined Indy/Yoda packaging:** engine symbol/runtime-class
-isolation and native Indy integration. Only one engine runs per invocation;
-returning to the selector and live game switching are not currently supported.
+**Remaining before combined Indy/Yoda packaging:** native Indy ABI/MFC/WinG
+integration, its scoped application startup, and real dual-engine selection
+checks. Only one engine runs per invocation; returning to the selector and live
+game switching are not currently supported.
 
-1. Isolate engine-owned classes, functions, and globals behind separate
-   namespaces and small startup entry points. Keep shared microfx/SDL outside
-   those namespaces and leave game algorithms and serialized representations
-   unchanged.
+1. Keep Yoda-owned classes, functions, and globals in `oda::yoda` and engine
+   headers private. Give Indy its own startup entry; namespace its implementation
+   as needed without putting shared microfx/SDL/SDK declarations inside an engine
+   namespace. Leave game algorithms and serialized representations unchanged.
 2. Audit runtime-class registration and application globals as well as linker
    names when bringing in Indy. Keep Yoda's selected-only application lifecycle;
    replace Indy's global `theApp` too. Verification/help must not activate either

@@ -2,6 +2,8 @@
 #include <afxwin.h>
 
 // Inferred name and minimum prefix only; original name and full lifetime unknown.
+namespace oda::yoda
+{
 class CComboSelectionDlg : public CDialog
 {
     CComboSelectionDlg();
@@ -29,3 +31,4 @@ void CComboSelectionDlg::OnEditChange()
 {
     m_selectedChoice = ((CComboBox *)GetDlgItem(158))->GetCurSel() + 1;
 }
+} // namespace oda::yoda

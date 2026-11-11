@@ -5,6 +5,8 @@
 #include <afx.h>
 
 // Shared by pending placement requests and the assigned-item ledger.
+namespace oda::yoda
+{
 class ItemPlacement : public CObject
 {
   public:
@@ -16,4 +18,5 @@ class ItemPlacement : public CObject
     ~ItemPlacement();
 };
 
+} // namespace oda::yoda
 #endif
