@@ -35,7 +35,7 @@ endif()
 
 if(BUILD_TESTING)
     add_executable(yoda_random_probe tests/random_probe.cpp)
-    target_include_directories(yoda_random_probe PRIVATE src/common/microfx/include src/yodesk)
+    target_include_directories(yoda_random_probe PRIVATE src/common/microfx/include src/common/microfx/src/app src/yodesk)
     target_compile_definitions(yoda_random_probe PRIVATE ODA_PORTABLE _SPANISH=0)
     target_link_libraries(yoda_random_probe PRIVATE oda_yoda_engine oda_microfx_null)
     add_test(NAME yoda_random_probe_protocol COMMAND yoda_random_probe --self-test)

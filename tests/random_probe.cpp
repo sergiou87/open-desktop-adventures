@@ -13,6 +13,7 @@
 #include <mfxruntime.h>
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
+#include "mfxwnd.h"
 
 #ifndef ODA_RANDOM_INDY
 using oda::yoda::CDeskcppApp;
@@ -31,6 +32,9 @@ struct PrefixComplete {
 };
 std::vector<Event> events;
 bool stop_after_prefix = false;
+time_t seconds_input;
+clock_t milliseconds_input;
+std::string time_order;
 
 void check(bool value, const char *message)
 {
@@ -47,6 +51,44 @@ struct Observation {
     Observation() { MfxSetRandomHook(observe); }
     ~Observation() { MfxSetRandomHook(nullptr); }
 };
+
+time_t read_seconds()
+{
+    time_order += 'T';
+    return seconds_input;
+}
+clock_t read_milliseconds()
+{
+    time_order += 'C';
+    return milliseconds_input;
+}
+struct ClockInputs {
+    POINT previous_cursor = g_mfxCursorPos;
+    explicit ClockInputs(POINT cursor)
+    {
+        g_mfxCursorPos = cursor;
+        MfxSetTimeSources(read_seconds, read_milliseconds);
+    }
+    ~ClockInputs()
+    {
+        MfxSetTimeSources(nullptr, nullptr);
+        g_mfxCursorPos = previous_cursor;
+    }
+};
+
+std::uint32_t read_bits(std::istream &input)
+{
+    std::uint64_t value;
+    check(bool(input >> value) && value <= 0xffffffffu, "invalid 32-bit RNG input");
+    return static_cast<std::uint32_t>(value);
+}
+
+std::int32_t signed_bits(std::uint32_t bits)
+{
+    std::int32_t value;
+    std::memcpy(&value, &bits, sizeof value);
+    return value;
+}
 
 struct Storage {
     std::filesystem::path root;
@@ -80,20 +122,28 @@ void write_events(std::ostream &output)
 void run(std::istream &input, std::ostream &output)
 {
     unsigned operation, count, draws;
-    check(bool(input >> operation >> count >> draws) && operation <= 1 && count > 0 &&
+    check(bool(input >> operation >> count >> draws) && operation <= 2 && count > 0 &&
               count <= 128 && draws > 0 && draws <= 4096,
           "invalid RNG request header");
-    std::vector<std::uint32_t> seeds(count);
-    for (auto &seed : seeds) {
-        std::uint64_t value;
-        check(bool(input >> value) && value <= 0xffffffffu, "invalid 32-bit RNG seed");
-        seed = static_cast<std::uint32_t>(value);
+    struct Inputs {
+        std::uint32_t seed;
+        std::uint32_t milliseconds = 0, cursor_x = 0, cursor_y = 0;
+    };
+    std::vector<Inputs> cases(count);
+    for (auto &item : cases) {
+        item.seed = read_bits(input);
+        if (operation == 2) {
+            item.milliseconds = read_bits(input);
+            item.cursor_x = read_bits(input);
+            item.cursor_y = read_bits(input);
+        }
     }
     input >> std::ws;
     check(input.eof(), "trailing RNG request data");
     output << "ODA-RNG-1 " << count << '\n';
     if (operation == 0) {
-        for (auto seed : seeds) {
+        for (const auto &item : cases) {
+            auto seed = item.seed;
             events.clear();
             stop_after_prefix = false;
             Observation observation;
@@ -123,13 +173,28 @@ void run(std::istream &input, std::ostream &output)
     view->pScrn = nullptr;
     view->pIcon = nullptr;
     document->AddView(view.get());
-    for (auto seed : seeds) {
+    for (const auto &item : cases) {
         events.clear();
-        stop_after_prefix = true;
+        stop_after_prefix = operation == 1;
         Observation observation;
+        if (operation == 2) {
+            seconds_input = static_cast<time_t>(signed_bits(item.seed));
+            milliseconds_input = static_cast<clock_t>(signed_bits(item.milliseconds));
+            time_order.clear();
+            ULONG packed;
+            {
+                ClockInputs clocks({signed_bits(item.cursor_x), signed_bits(item.cursor_y)});
+                packed = document->randomPackedValue();
+            }
+            check(events.size() == 6 && events[0].seeded && time_order == "TC",
+                  "packed seed must read time then clock and consume exactly five draws");
+            write_events(output);
+            output << packed << ' ' << time_order << '\n';
+            continue;
+        }
         bool stopped = false;
         try {
-            document->generateWorld(static_cast<LONG>(seed));
+            document->generateWorld(signed_bits(item.seed));
         } catch (const PrefixComplete &) {
             stopped = true;
         }
@@ -164,7 +229,33 @@ void self_test()
 #endif
     for (std::size_t i = 1; i < events.size(); ++i)
         check(!events[i].seeded, "generation prefix must not reseed between initial draws");
-    for (const char *request : {"0 1 1", "0 1 1 4294967296", "0 1 1 1 extra"}) {
+    std::istringstream packed("2 2 5 0 0 0 0 0 0 4294967295 1234");
+    std::ostringstream selection;
+    run(packed, selection);
+    std::istringstream samples(selection.str());
+    std::string signature, order;
+    unsigned sample_count;
+    samples >> signature >> sample_count;
+    check(samples && signature == "ODA-RNG-1" && sample_count == 2,
+          "packed-seed response must contain both cursor fixtures");
+    std::string previous_sample;
+    for (unsigned sample = 0; sample < sample_count; ++sample) {
+        unsigned event_count;
+        samples >> event_count;
+        check(samples && event_count == 6, "packed-seed response must contain one seed/five draws");
+        for (unsigned i = 0; i < event_count; ++i) {
+            DWORD state;
+            int seeded, value;
+            samples >> seeded >> state >> value;
+        }
+        ULONG value;
+        samples >> value >> order;
+        const auto current = std::to_string(value) + order;
+        check(samples && order == "TC" && (sample == 0 || current == previous_sample),
+              "cursor position must not alter packed seed");
+        previous_sample = current;
+    }
+    for (const char *request : {"0 1 1", "0 1 1 4294967296", "0 1 1 1 extra", "2 1 5 0 0"}) {
         bool rejected = false;
         try {
             std::istringstream malformed(request);

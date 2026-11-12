@@ -610,12 +610,26 @@ DWORD GetTickCount(void) { return (DWORD)mfx_monotonic_ms(); }
 // the game's own busy-wait loops, so screen writes deferred during a frame's draws still show
 // mid-handler (ScrollZoneTransition, IACT CMD_WaitTicks). Unregistered (headless) = zero cost.
 static void (*g_pfnMfxClockHook)(void) = 0;
+static time_t (*g_mfxSecondsSource)(void) = nullptr;
+static clock_t (*g_mfxMillisecondsSource)(void) = nullptr;
 extern "C" void MfxSetClockHook(void (*pfn)(void)) { g_pfnMfxClockHook = pfn; }
+extern "C" void MfxSetTimeSources(time_t (*seconds)(void), clock_t (*milliseconds)(void))
+{
+    g_mfxSecondsSource = seconds;
+    g_mfxMillisecondsSource = milliseconds;
+}
+
+time_t mfx_time(time_t *output)
+{
+    const time_t value = g_mfxSecondsSource ? g_mfxSecondsSource() : time(nullptr);
+    if (output) *output = value;
+    return value;
+}
 
 clock_t mfx_clock(void)
 {
     if (g_pfnMfxClockHook) g_pfnMfxClockHook();
-    return (clock_t)mfx_monotonic_ms();
+    return g_mfxMillisecondsSource ? g_mfxMillisecondsSource() : (clock_t)mfx_monotonic_ms();
 }
 
 void Sleep(DWORD ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }

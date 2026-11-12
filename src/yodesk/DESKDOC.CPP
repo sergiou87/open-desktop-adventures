@@ -5181,7 +5181,7 @@ ULONG CDeskcppDoc::randomPackedValue()
 
     result.value = 0;
     GetCursorPos(&cursorPosition);
-    time_t currentTime = time(NULL);
+    time_t currentTime = mfx_time(NULL);
     clock_t currentClock = clock();
     srand((unsigned int)(currentClock + currentTime));
 

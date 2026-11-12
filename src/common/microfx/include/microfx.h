@@ -5,6 +5,7 @@
 #define MICROFX_H
 
 #include <windows.h>
+#include <time.h>
 
 extern "C" {
 
@@ -48,6 +49,8 @@ void MfxSetScreenWriteHook(HDC hdcScreen, void (*pfn)(void));
 // right after each frame's draws, so a deferred present still reaches the window mid-handler.
 // Pass 0 to unregister.
 void MfxSetClockHook(void (*pfn)(void));
+// Optional time inputs for scoped diagnostics; null restores each host source.
+void MfxSetTimeSources(time_t (*seconds)(void), clock_t (*milliseconds)(void));
 
 // Observe the full MSVC RNG state without advancing it.
 DWORD MfxGetRandomState(void);

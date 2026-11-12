@@ -45,7 +45,7 @@ endif()
 
 if(BUILD_TESTING)
     add_executable(indy_random_probe tests/random_probe.cpp)
-    target_include_directories(indy_random_probe PRIVATE src/common/microfx/include src/indydesk)
+    target_include_directories(indy_random_probe PRIVATE src/common/microfx/include src/common/microfx/src/app src/indydesk)
     target_compile_definitions(indy_random_probe PRIVATE ODA_PORTABLE ODA_RANDOM_INDY _SPANISH=0)
     target_link_libraries(indy_random_probe PRIVATE oda_indy_engine oda_microfx_null)
     add_test(NAME indy_random_probe_protocol COMMAND indy_random_probe --self-test)

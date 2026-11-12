@@ -38,10 +38,12 @@ or proprietary font bytes. These checks cover compatibility contracts, not game
 object layouts or proof against an original game replay.
 
 Optional local [original-code RNG checks](fidelity.md#original-code-rng-and-seed-oracles)
-now compare both CRT streams and initial generation seed/draw prefixes. Yoda's
+now compare both CRT streams, initial generation seed/draw prefixes, and complete
+packed seed selection with controlled time inputs. Yoda's
 minimum-signed seed magnitude uses defined unsigned arithmetic to retain the
-original x86 wrap; Indy retains its Win16 narrowing. Full generation, clock-based
-seed selection and adventure replay equivalence remain separate gates.
+original x86 wrap; Indy retains its Win16 narrowing and original seconds/clock
+read order. Full generation, real OS clock conversion/cadence and adventure
+replay equivalence remain separate gates.
 
 The runtime resource bridge is also complete: `MfxResourceScope` owns one
 `ExecutableResources` archive and its decoded handles, with explicit language

@@ -229,9 +229,41 @@ the boundary remains in synthetic and original-code checks.
 
 The generation prefixes deliberately start after document/view setup and stop
 before map construction. They do not prove complete world/quest/RNG draw-order
-equivalence, CRT/TLS startup, original clock-based seed selection, or a full
-adventure. Next target: original `randomPackedValue` selection with controlled
-clock/time inputs, before extending to complete world generation.
+equivalence, CRT/TLS startup, or a full adventure. The packed-seed coverage below
+is a separate complete-method comparison, not an extension through map creation.
+
+### Packed seed selection with controlled time inputs
+
+The same RNG gates now execute the complete original `randomPackedValue`
+methods: Indy `3:c10e` through `3:c25a`, and Yoda `0x426c40` through `0x426d0c`.
+Thirty-eight inputs per engine cover all three observed packing branches, low-word
+aliases, seconds/millisecond sums crossing signed and unsigned boundaries, and
+different unused cursor positions. Packed return bits, time-read order, all five
+RNG draws and final full RNG state must match. Existing original CRT arithmetic
+and multiplication helpers still execute unchanged.
+
+Original `time` and `clock` return values are supplied at their CRT boundaries
+(Indy `2:59b6` / `2:5d86`, Yoda `0x42ac90` / `0x42af10`); original cursor queries
+receive synthetic POINT values. These are external inputs, not replacements of
+the seed/RNG/packing algorithm. Indy resolves eight additional selector fixups
+and its USER cursor import normally in the private image. The original routines
+must return with their original ABI, preserve callee state, query cursor once,
+then seconds and clock in that order, and consume one seed plus five draws.
+
+Native methods obtain seconds through `mfx_time`, a platform seam that defaults
+to host `time`, and retain the existing millisecond `mfx_clock`. Optional scoped
+source providers are disabled by default; their removal restores both clocks
+and leaves the presentation hook intact. Only seed-selection seconds use this
+new seam: unrelated save/scoring wall-time calls are unchanged. Indy now uses
+locals to guarantee its binary's observed seconds-before-clock order instead of
+depending on modern compilers' operand evaluation order. No draw or packing
+expression is changed; in particular, the first unmasked draw can still overlap
+the next byte. Native cursor/time fixtures restore their caller's state.
+
+This proves packing and selection for supplied CRT inputs, not Windows clock
+conversion, timezone/TLS startup, actual input/presentation cadence, or full
+world generation. Next target: original-versus-port map-topology helpers and
+their RNG checkpoints, before complete generated-world comparisons.
 
 ## Platform contract evidence
 

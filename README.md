@@ -414,6 +414,10 @@ The same options also enable `indy_original_random_oracle` and
 `yoda_original_random_oracle`. They compare original CRT RNG code and each game's
 actual generation seed prefix against native methods: 20 boundary seeds, 256 CRT
 draws per seed, and the first five generation draws, including the discarded one.
+They also execute each complete original `randomPackedValue` method with 38
+controlled time/clock/cursor inputs, comparing packed return bits and RNG state
+through all three packing branches. The unmasked first draw and Win16 versus
+Win32 seed widths remain unchanged.
 The native probes use synthetic document/view graphs; no game data is needed for
 their default CI checks.
 
@@ -423,8 +427,8 @@ ctest --test-dir build -R '^(indy|yoda)_original_random_oracle$' --output-on-fai
 ```
 
 Indy retains Win16 seed truncation; Yoda retains full 32-bit magnitude, including
-the original wrap at `INT32_MIN`. These are scoped RNG/seed checks, not complete
-world-generation or clock-based seed-selection comparisons.
+the original wrap at `INT32_MIN`. These are scoped RNG/seed checks, not complete world-generation comparisons or
+proof that host clocks reproduce the original OS's time conversion and cadence.
 
 For manual bring-up, run either game, observe its title/intro and File/Options
 menus, then exit through the original confirmation. To exercise the same native

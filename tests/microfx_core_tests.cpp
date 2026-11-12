@@ -101,6 +101,13 @@ void random_sequence()
 
 int clock_calls = 0;
 void clock_hook() { ++clock_calls; }
+time_t fixed_seconds() { return 123456789; }
+clock_t fixed_milliseconds() { return 4567; }
+
+struct TimeSources {
+    TimeSources() { MfxSetTimeSources(fixed_seconds, fixed_milliseconds); }
+    ~TimeSources() { MfxSetTimeSources(nullptr, nullptr); }
+};
 
 void timing()
 {
@@ -116,6 +123,22 @@ void timing()
     check(elapsed >= 10 && elapsed <= ticks + 100,
           "clock uses wall-clock milliseconds, not CPU ticks");
     check(clock_calls == 1, "unregistered clock hook must not fire");
+    {
+        TimeSources sources;
+        time_t seconds = 0;
+        check(mfx_time(&seconds) == 123456789 && seconds == 123456789 &&
+                  mfx_time(nullptr) == 123456789,
+              "injected wall time must preserve the CRT output-pointer contract");
+        MfxSetClockHook(clock_hook);
+        const auto sampled = mfx_clock();
+        MfxSetClockHook(nullptr);
+        check(sampled == 4567 && clock_calls == 2,
+              "injected milliseconds must retain the presentation hook");
+    }
+    const auto host_before = std::time(nullptr);
+    const auto seconds = mfx_time(nullptr);
+    check(seconds >= host_before && seconds <= std::time(nullptr) && mfx_clock() >= hooked,
+          "unregistered time sources must restore host clocks");
 }
 } // namespace
 

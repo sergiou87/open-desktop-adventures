@@ -219,7 +219,9 @@ ULONG CDeskcppDoc::randomPackedValue()
 
     result.value = 0;
     GetCursorPos(&cursorPosition);
-    srand(static_cast<WORD>(time(NULL) + clock()));
+    time_t currentTime = mfx_time(NULL);
+    clock_t currentClock = clock();
+    srand(static_cast<WORD>(currentTime + currentClock));
 
     firstDraw = rand();
     secondDraw = rand();

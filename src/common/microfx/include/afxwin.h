@@ -1583,6 +1583,7 @@ extern "C" void mfx_srand(unsigned int nSeed);
 // re-include is guarded away and can't be rewritten into a conflicting mfx_clock declaration).
 #include <time.h>
 extern "C" clock_t mfx_clock(void);
+extern "C" time_t mfx_time(time_t *output);
 #define clock mfx_clock
 
 #endif // MICROFX_AFXWIN_H
