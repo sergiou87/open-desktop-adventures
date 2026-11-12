@@ -412,21 +412,24 @@ void MfxMenuPopup::MfxCtlPaint()
     MfxTouchRelease(hdc);
 }
 
-LRESULT MfxMenuPopup::MfxCtlProc(UINT message, WPARAM, LPARAM)
+LRESULT MfxMenuPopup::MfxCtlProc(UINT message, WPARAM, LPARAM position)
 {
     if (!MfxIsWnd(m_hWnd)) return 0;
     switch (message) {
     case WM_PAINT: MfxCtlPaint(); return 0;
-    case WM_MOUSEMOVE: {
-        int nRow = MfxMenuHitRow(this, g_mfxCursorPos);
+    case WM_MOUSEMOVE:
+    case WM_LBUTTONDOWN: {
+        const POINT point{(short)LOWORD(position), (short)HIWORD(position)};
+        int nRow = MfxMenuHitRow(this, point);
         if (nRow != m_nHot) {
             m_nHot = nRow;
             MfxCtlPaint();
         }
         return 0;
     }
-    case WM_LBUTTONDOWN: {
-        int nRow = MfxMenuHitRow(this, g_mfxCursorPos);
+    case WM_LBUTTONUP: {
+        const POINT point{(short)LOWORD(position), (short)HIWORD(position)};
+        int nRow = MfxMenuHitRow(this, point);
         UINT nCmd = 0;
         if (nRow >= 0) {
             MfxMenuTop &top = g_aTop[m_nTop];

@@ -273,6 +273,16 @@ Next: exercise full Indy intro/input and actual effects, complete cross-platform
 and verify original-executable save compatibility and original-versus-port replays.
 Full edit caret/selection behavior and exact font/UI/cursor fidelity also remain open.
 
+Pointer delivery now interleaves each backend event with queued-message dispatch,
+in both the main loop and modal waits. Previously a whole event batch advanced
+global cursor/button state before handlers ran, so later movement invalidated
+button hit tests and capture began after the matching release had been routed.
+Menus retain capture through button-up, and modal dialogs block menu activation.
+Focused backend-event cases cover menu selection, nested modal close buttons,
+cancelled drags and release over menu chrome. The original Indy speech fixture
+now scrolls and accepts via real pointer/notification routing, not direct calls
+to its handlers. No original game handlers or rules change.
+
 ## Native file-picker contracts
 
 SDL documents that its [file-dialog callback](https://wiki.libsdl.org/SDL3/SDL_DialogFileCallback)

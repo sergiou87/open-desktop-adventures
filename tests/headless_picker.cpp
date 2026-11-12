@@ -2,8 +2,10 @@
 
 #include <cstring>
 #include <stdexcept>
+#include <deque>
 
 #include <mfxplat.h>
+#include "mfxwnd.h"
 
 namespace oda::test
 {
@@ -12,12 +14,42 @@ bool pickerOpen = false;
 int pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
 int pickerCalls = 0;
 const char *pickerExtension = "WLD";
+bool interactivePlatform = false;
+static int platformPolls = 0;
+static std::deque<MFXPLATEVENT> platformEvents;
+
+void queue_platform_event(const MFXPLATEVENT &event) { platformEvents.push_back(event); }
+
+void dispatch_platform_events()
+{
+    for (int i = 0; i < 2048; ++i) {
+        MSG message{};
+        if (MfxGetPostedMsg(&message))
+            DispatchMessageA(&message);
+        else if (!MfxPumpPlatformEvent())
+            return;
+    }
+    throw std::runtime_error("test platform input did not drain");
+}
 } // namespace oda::test
 
 extern "C" {
-int MfxPlatInit(const char *, int, int, int) { return 0; }
+int MfxPlatInit(const char *, int, int, int)
+{
+    oda::test::platformPolls = 0;
+    return oda::test::interactivePlatform ? 1 : 0;
+}
 void MfxPlatShutdown() {}
-int MfxPlatPollEvent(MFXPLATEVENT *) { return 0; }
+int MfxPlatPollEvent(MFXPLATEVENT *event)
+{
+    auto &events = oda::test::platformEvents;
+    if (oda::test::interactivePlatform && ++oda::test::platformPolls > 4096)
+        throw std::runtime_error("scripted modal platform input stalled");
+    if (events.empty()) return 0;
+    *event = events.front();
+    events.pop_front();
+    return 1;
+}
 void MfxPlatPresent(const MFXDIB *, int, int) {}
 void MfxPlatSetCursor(int, const MFXIMG *, const void *, int, int) {}
 void MfxPlatDelay(unsigned) {}

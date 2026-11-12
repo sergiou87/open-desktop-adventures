@@ -439,6 +439,12 @@ runtimes with isolated diagnostic settings instead of your normal preferences:
 ./build/native_engine_tests yodesk "/games/Yoda Stories" "/tmp/oda-yoda-check"
 ```
 
+For Indy pointer controls, open an Options submenu, select a setting, and close
+its dialog with the mouse. In a long speech bubble, use Down to reach the final
+line before clicking OK; the original game intentionally disables OK until then.
+Releasing a dragged button outside it cancels the click. Menus cannot take
+capture while a modal speech/settings dialog is open.
+
 This diagnostic requires `BUILD_TESTING=ON`, is not installed, and opens a real
 SDL window, using the SDL version selected for that build. The SDL2-only
 `./build-sdl2/sdl2_audio_tests --play` diagnostic additionally plays a synthetic half-second

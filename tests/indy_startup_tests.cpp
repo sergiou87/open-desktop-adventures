@@ -64,6 +64,25 @@ Bytes read_save(const std::filesystem::path &path)
     return Bytes(std::istreambuf_iterator<char>(input), {});
 }
 
+void click_control(CWnd &control)
+{
+    RECT bounds{};
+    control.GetWindowRect(&bounds);
+    for (int type : {MFXPLAT_EV_MOUSEMOVE, MFXPLAT_EV_LDOWN, MFXPLAT_EV_LUP}) {
+        MFXPLATEVENT event{};
+        event.nType = type;
+        event.x = (bounds.left + bounds.right) / 2;
+        event.y = (bounds.top + bounds.bottom) / 2 + MFX_MENUBAR_H;
+        oda::test::queue_platform_event(event);
+    }
+    MFXPLATEVENT later{};
+    later.nType = MFXPLAT_EV_MOUSEMOVE;
+    later.x = 480;
+    later.y = 300 + MFX_MENUBAR_H;
+    oda::test::queue_platform_event(later);
+    oda::test::dispatch_platform_events();
+}
+
 unsigned read_word(const Bytes &bytes, std::size_t offset)
 {
     return bytes.at(offset) | (unsigned(bytes.at(offset + 1)) << 8);
@@ -345,9 +364,9 @@ int main(int argc, char **argv)
                           speech.GetDlgItem(0x72) == &speech.m_btnDown &&
                           speech.GetDlgItem(0x73) == &speech.m_btnUp,
                       "original speech requires typed edits and real bitmap-button subclasses");
-                speech.OnDown();
+                click_control(speech.m_btnDown);
                 check(edit->m_mfxFirstLine == 1, "original speech scroll-down handler failed");
-                speech.OnUp();
+                click_control(speech.m_btnUp);
                 check(edit->m_mfxFirstLine == 0, "original speech scroll-up handler failed");
                 RECT bounds{};
                 speech.GetWindowRect(&bounds);
@@ -361,7 +380,12 @@ int main(int argc, char **argv)
                 check(MfxWriteDibBMP(::GetDC(view->m_hWnd),
                                      (state / "speech.bmp").u8string().c_str()),
                       "cannot capture original speech dialog");
-                speech.OnAccept();
+                for (int line = 0; line < speech.m_nLines && speech.m_btnDown.IsWindowEnabled();
+                     ++line)
+                    click_control(speech.m_btnDown);
+                check(speech.m_btnOK.IsWindowEnabled(),
+                      "scrolling to the bottom must enable speech OK");
+                click_control(speech.m_btnOK);
                 check(speech.m_nModalResult == IDOK, "original speech accept handler failed");
                 check(speech.DestroyWindow(), "original speech dialog teardown failed");
             }

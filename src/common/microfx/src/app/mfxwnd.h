@@ -42,6 +42,7 @@ LRESULT MfxDispatchMsg(CWnd *pWnd, UINT message, WPARAM wParam, LPARAM lParam);
 LRESULT MfxSendMsg(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 int MfxGetPostedMsg(MSG *pMsg); // pop one PostMessage'd MSG; 1 = got one
+int MfxPumpPlatformEvent();     // backend input; dispatch queued messages before polling again
 int MfxNextDueTimer(MSG *pMsg); // one due timer as a WM_TIMER MSG; 1 = got one
 void MfxPumpTimers();           // fire due timers (WM_TIMER via MfxSendMsg)
 void MfxSetDirty();             // request a WM_PAINT on the next MfxPaintIfDirty

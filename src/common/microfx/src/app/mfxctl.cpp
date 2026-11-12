@@ -372,7 +372,7 @@ void CButton::MfxCtlPaint()
     MfxTouchRelease(dc);
 }
 
-LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM)
+LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM position)
 {
     switch (message) {
     case WM_SETFONT: m_mfxFont = (HFONT)wParam; return 0;
@@ -403,7 +403,7 @@ LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM)
             // a modal GetMessage loop sees it (the close button's view handler sets
             // bDialogCloseClicked)
             if (MfxIsWnd(m_hWnd)) {
-                POINT pt = g_mfxCursorPos;
+                const POINT pt{(short)LOWORD(position), (short)HIWORD(position)};
                 if (pt.x >= m_hWnd->rc.left && pt.x < m_hWnd->rc.right && pt.y >= m_hWnd->rc.top &&
                     pt.y < m_hWnd->rc.bottom)
                     ::PostMessageA(m_hWnd->hParent, WM_COMMAND, MAKELONG(m_hWnd->nId, BN_CLICKED),

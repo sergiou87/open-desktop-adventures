@@ -167,11 +167,15 @@ void window_lifecycle()
     PostMessageA(popup, WM_LBUTTONUP, 0, MAKELPARAM(20, 10));
     check(MfxGetPostedMsg(&message) && message.hwnd == popup, "menu click delivery");
     DispatchMessageA(&message);
+    check(MfxIsWnd(popup) && MfxMenuActive(), "menu must keep capture until selection release");
+    check(MfxGetPostedMsg(&message) && message.hwnd == popup && message.message == WM_LBUTTONUP,
+          "menu selection release delivery");
+    DispatchMessageA(&message);
     check(!MfxIsWnd(popup) && !MfxMenuActive(), "menu click destroys its popup");
     check(DispatchMessageA(&message) == 0, "dispatch must reject already destroyed windows");
     check(MfxGetPostedMsg(&message) && message.hwnd == frame.m_hWnd &&
               message.message == WM_COMMAND && message.wParam == 0x9001,
-          "popup teardown must remove queued mouse-up without dropping the selected command");
+          "popup release must post the selected command after closing");
     DispatchMessageA(&message);
     check(frame.commands == 3 && !MfxGetPostedMsg(&message),
           "menu command dispatch and queue drain");

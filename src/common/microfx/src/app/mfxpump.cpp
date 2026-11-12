@@ -181,8 +181,9 @@ static void MfxQueueInput(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     PostMessageA(hWnd, message, wParam, lParam); // stamps time + pt (screen == client)
 }
 
-static void MfxPumpPlatEvents(void)
+int MfxPumpPlatformEvent()
 {
+    // Capture, focus and cursor state must reflect handlers from the previous event.
     CFrameWnd *pFrame = MfxRootWnd() ? (CFrameWnd *)MfxRootWnd()->pWnd : 0;
     CView *pView = pFrame ? pFrame->GetActiveView() : 0;
     HWND hFrame = pFrame ? pFrame->m_hWnd : 0;
@@ -190,135 +191,133 @@ static void MfxPumpPlatEvents(void)
     HWND hFocus = g_mfxFocus ? g_mfxFocus : hView;
 
     MFXPLATEVENT ev;
-    while (MfxPlatPollEvent(&ev) && !g_mfxQuit) {
-        // menu bar (mfxmenu.cpp): its chrome strip is composited ABOVE the game's screen DC
-        // (MfxPresentFrame), so backend mouse coords arrive in WHOLE-WINDOW space here — events
-        // landing in the top MFX_MENUBAR_H rows belong to the bar/popup subsystem, never the
-        // game (real Win32 doesn't deliver client WM_MOUSEMOVE for menu-bar hits either); every
-        // other mouse event gets ev.y shifted back into game-DC space, unmodified from here on.
-        if (ev.nType == MFXPLAT_EV_MOUSEMOVE || ev.nType == MFXPLAT_EV_LDOWN ||
-            ev.nType == MFXPLAT_EV_LUP || ev.nType == MFXPLAT_EV_RDOWN ||
-            ev.nType == MFXPLAT_EV_RUP) {
-            // A drag that began in the game area (a button is down and no menu popup is up) owns
-            // the pointer the Win32 way — a captured window receives every move and the final
-            // button-up regardless of position. So its events must reach the game even when the
-            // pointer wanders up into, or the release lands in, the menu-bar band. Divert to the
-            // bar ONLY when no such drag is in flight; otherwise a vertical drag up into the strip
-            // strands the button down forever — the up matches neither sub-case below and is eaten
-            // by the `continue`. Platform-neutral (native has the same latent swallow).
-            int bGameDrag = (g_nMouseBtns & (MK_LBUTTON | MK_RBUTTON)) && !MfxMenuActive();
-            if (ev.y < MFX_MENUBAR_H && !bGameDrag) {
-                if (ev.nType == MFXPLAT_EV_MOUSEMOVE) {
-                    g_bMenuBarHover = 1; // over the bar → MfxApplyCursor shows the OS arrow
-                    MfxMenuHandleMouse(WM_MOUSEMOVE, ev.x, ev.y);
-                } else if (ev.nType == MFXPLAT_EV_LDOWN)
-                    MfxMenuHandleMouse(WM_LBUTTONDOWN, ev.x, ev.y);
-                continue;
-            }
-            if (ev.nType == MFXPLAT_EV_MOUSEMOVE) g_bMenuBarHover = 0; // back in the game area
-            ev.y -= MFX_MENUBAR_H;
+    if (g_mfxQuit || !MfxPlatPollEvent(&ev)) return 0;
+    // menu bar (mfxmenu.cpp): its chrome strip is composited ABOVE the game's screen DC
+    // (MfxPresentFrame), so backend mouse coords arrive in WHOLE-WINDOW space here — events
+    // landing in the top MFX_MENUBAR_H rows belong to the bar/popup subsystem, never the
+    // game (real Win32 doesn't deliver client WM_MOUSEMOVE for menu-bar hits either); every
+    // other mouse event gets ev.y shifted back into game-DC space, unmodified from here on.
+    if (ev.nType == MFXPLAT_EV_MOUSEMOVE || ev.nType == MFXPLAT_EV_LDOWN ||
+        ev.nType == MFXPLAT_EV_LUP || ev.nType == MFXPLAT_EV_RDOWN || ev.nType == MFXPLAT_EV_RUP) {
+        // A drag that began in the game area (a button is down and no menu popup is up) owns
+        // the pointer the Win32 way — a captured window receives every move and the final
+        // button-up regardless of position. So its events must reach the game even when the
+        // pointer wanders up into, or the release lands in, the menu-bar band. Divert to the
+        // bar ONLY when no such drag is in flight; otherwise a vertical drag up into the strip
+        // strands the button down forever — the up matches neither sub-case below and is eaten
+        // by chrome routing.
+        int bGameDrag = (g_nMouseBtns & (MK_LBUTTON | MK_RBUTTON)) && !MfxMenuActive();
+        if (ev.y < MFX_MENUBAR_H && !bGameDrag) {
+            if (ev.nType == MFXPLAT_EV_MOUSEMOVE) {
+                g_bMenuBarHover = 1; // over the bar → MfxApplyCursor shows the OS arrow
+                if (!g_mfxModalDepth) MfxMenuHandleMouse(WM_MOUSEMOVE, ev.x, ev.y);
+            } else if (ev.nType == MFXPLAT_EV_LDOWN && !g_mfxModalDepth)
+                MfxMenuHandleMouse(WM_LBUTTONDOWN, ev.x, ev.y);
+            return 1;
         }
-        switch (ev.nType) {
-        case MFXPLAT_EV_QUIT:
-            // window close → WM_SYSCOMMAND SC_CLOSE: the game intercepts and runs its
-            // exit confirmation (auto-Yes headless). Second request = hard quit.
-            if (++g_nMfxQuitRequests >= 2)
-                g_mfxQuit = 1;
-            else
-                MfxSendMsg(hFrame, WM_SYSCOMMAND, SC_CLOSE, 0);
-            break;
-        case MFXPLAT_EV_EXPOSED: MfxSetDirty(); break;
-        case MFXPLAT_EV_FOCUS: MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_ACTIVE, 0), 0); break;
-        case MFXPLAT_EV_UNFOCUS:
-            // A drag that leaves the window and releases outside never delivers its button-up
-            // (most visible under wasm: the browser stops sending events past the canvas edge),
-            // so the game would stay stuck in its walk/inventory-drag capture. Synthesize the
-            // release for any button still down before deactivating, at the last known position.
-            if (g_nMouseBtns & (MK_LBUTTON | MK_RBUTTON)) {
-                HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
-                if (!hTarget) hTarget = hView;
-                LPARAM lPos = MAKELPARAM(g_mfxCursorPos.x, g_mfxCursorPos.y);
-                if (g_nMouseBtns & MK_LBUTTON) {
-                    g_nMouseBtns &= ~(UINT)MK_LBUTTON;
-                    MfxQueueInput(hTarget, WM_LBUTTONUP, MfxMouseFlags(), lPos);
-                }
-                if (g_nMouseBtns & MK_RBUTTON)
-                    g_nMouseBtns &= ~(UINT)MK_RBUTTON; // no WM_RBUTTONUP handler; just clear state
-            }
-            MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_INACTIVE, 0), 0);
-            break;
-        case MFXPLAT_EV_KEYDOWN:
-            if (ev.nVk == VK_ESCAPE && MfxMenuActive()) {
-                MfxMenuEscape();
-                break;
-            }
-            g_mfxKeyState[ev.nVk & 0xff] |= 0x80;
-            MfxQueueInput(hFocus, WM_KEYDOWN, (WPARAM)ev.nVk, 1);
-            // Ctrl+D → the F8 debug-info dialog. The game opens it on Ctrl+F8
-            // (CDeskcppView::OnKeyDown's VK_F8 case, gated on GetAsyncKeyState(VK_CONTROL)),
-            // but macOS reserves the Ctrl+F8 CHORD as a system shortcut ("move focus to status
-            // menus") and eats it before SDL sees it (user-confirmed 2026-07-11: plain F8 DOES
-            // reach the app — only the Ctrl+F8 combo is grabbed). Ctrl+D ('D' for debug —
-            // unused by the game, not a macOS shortcut) is a Mac-safe alias: real Ctrl is held,
-            // so injecting a synthetic VK_F8 WM_KEYDOWN makes the game's own handler run
-            // unchanged with no key-state faking. Harmless on Windows (Ctrl+F8 still native).
-            if ((ev.nVk == 'D') && (g_mfxKeyState[VK_CONTROL] & 0x80))
-                MfxQueueInput(hFocus, WM_KEYDOWN, (WPARAM)VK_F8, 1);
-            break;
-        case MFXPLAT_EV_KEYUP:
-            g_mfxKeyState[ev.nVk & 0xff] &= (BYTE)~0x80;
-            MfxQueueInput(hFocus, WM_KEYUP, (WPARAM)ev.nVk, 1);
-            break;
-        case MFXPLAT_EV_CHAR: MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1); break;
-        case MFXPLAT_EV_MOUSEMOVE: {
-            g_mfxCursorPos.x = ev.x;
-            g_mfxCursorPos.y = ev.y;
-            // Win32 sends WM_SETCURSOR ahead of the move — CDeskcppView::OnSetCursor picks the
-            // directional/interaction cursor (SetCursor → g_mfxCursor). Only do this while the game
-            // actually owns the pointer: during a modal dialog or an open menu the game must NOT
-            // process WM_SETCURSOR — it would re-show its image cursor and, worse, repaint the game
-            // area right over the dialog (the game doesn't tick during a modal, so this synchronous
-            // send is the only thing that would). MfxApplyCursor shows the OS arrow in those
-            // states.
-            if (g_mfxModalDepth == 0 && !MfxMenuActive())
-                MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
-            HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
-            MfxQueueInput(hTarget ? hTarget : hView, WM_MOUSEMOVE, MfxMouseFlags(),
-                          MAKELPARAM(ev.x, ev.y));
-            break;
-        }
-        case MFXPLAT_EV_LDOWN:
-        case MFXPLAT_EV_LUP:
-        case MFXPLAT_EV_RDOWN:
-        case MFXPLAT_EV_RUP: {
-            g_mfxCursorPos.x = ev.x;
-            g_mfxCursorPos.y = ev.y;
-            // update button state FIRST: Win32 down-messages carry their own MK_ bit,
-            // up-messages already exclude it
-            if (ev.nType == MFXPLAT_EV_LDOWN)
-                g_nMouseBtns |= MK_LBUTTON;
-            else if (ev.nType == MFXPLAT_EV_LUP)
-                g_nMouseBtns &= ~(UINT)MK_LBUTTON;
-            else if (ev.nType == MFXPLAT_EV_RDOWN)
-                g_nMouseBtns |= MK_RBUTTON;
-            else
-                g_nMouseBtns &= ~(UINT)MK_RBUTTON;
-            UINT nMsg = 0;
-            if (ev.nType == MFXPLAT_EV_LDOWN)
-                nMsg = WM_LBUTTONDOWN;
-            else if (ev.nType == MFXPLAT_EV_LUP)
-                nMsg = WM_LBUTTONUP;
-            else if (ev.nType == MFXPLAT_EV_RDOWN)
-                nMsg = WM_RBUTTONDOWN;
-            if (nMsg) {
-                HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
-                MfxQueueInput(hTarget ? hTarget : hView, nMsg, MfxMouseFlags(),
-                              MAKELPARAM(ev.x, ev.y));
-            }
-            break;
-        }
-        }
+        if (ev.nType == MFXPLAT_EV_MOUSEMOVE) g_bMenuBarHover = 0; // back in the game area
+        ev.y -= MFX_MENUBAR_H;
     }
+    switch (ev.nType) {
+    case MFXPLAT_EV_QUIT:
+        // window close → WM_SYSCOMMAND SC_CLOSE: the game intercepts and runs its
+        // exit confirmation (auto-Yes headless). Second request = hard quit.
+        if (++g_nMfxQuitRequests >= 2)
+            g_mfxQuit = 1;
+        else
+            MfxSendMsg(hFrame, WM_SYSCOMMAND, SC_CLOSE, 0);
+        break;
+    case MFXPLAT_EV_EXPOSED: MfxSetDirty(); break;
+    case MFXPLAT_EV_FOCUS: MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_ACTIVE, 0), 0); break;
+    case MFXPLAT_EV_UNFOCUS:
+        // A drag that leaves the window and releases outside never delivers its button-up
+        // (most visible under wasm: the browser stops sending events past the canvas edge),
+        // so the game would stay stuck in its walk/inventory-drag capture. Synthesize the
+        // release for any button still down before deactivating, at the last known position.
+        if (g_nMouseBtns & (MK_LBUTTON | MK_RBUTTON)) {
+            HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
+            if (!hTarget) hTarget = hView;
+            LPARAM lPos = MAKELPARAM(g_mfxCursorPos.x, g_mfxCursorPos.y);
+            if (g_nMouseBtns & MK_LBUTTON) {
+                g_nMouseBtns &= ~(UINT)MK_LBUTTON;
+                MfxQueueInput(hTarget, WM_LBUTTONUP, MfxMouseFlags(), lPos);
+            }
+            if (g_nMouseBtns & MK_RBUTTON)
+                g_nMouseBtns &= ~(UINT)MK_RBUTTON; // no WM_RBUTTONUP handler; just clear state
+        }
+        MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_INACTIVE, 0), 0);
+        break;
+    case MFXPLAT_EV_KEYDOWN:
+        if (ev.nVk == VK_ESCAPE && MfxMenuActive()) {
+            MfxMenuEscape();
+            break;
+        }
+        g_mfxKeyState[ev.nVk & 0xff] |= 0x80;
+        MfxQueueInput(hFocus, WM_KEYDOWN, (WPARAM)ev.nVk, 1);
+        // Ctrl+D → the F8 debug-info dialog. The game opens it on Ctrl+F8
+        // (CDeskcppView::OnKeyDown's VK_F8 case, gated on GetAsyncKeyState(VK_CONTROL)),
+        // but macOS reserves the Ctrl+F8 CHORD as a system shortcut ("move focus to status
+        // menus") and eats it before SDL sees it (user-confirmed 2026-07-11: plain F8 DOES
+        // reach the app — only the Ctrl+F8 combo is grabbed). Ctrl+D ('D' for debug —
+        // unused by the game, not a macOS shortcut) is a Mac-safe alias: real Ctrl is held,
+        // so injecting a synthetic VK_F8 WM_KEYDOWN makes the game's own handler run
+        // unchanged with no key-state faking. Harmless on Windows (Ctrl+F8 still native).
+        if ((ev.nVk == 'D') && (g_mfxKeyState[VK_CONTROL] & 0x80))
+            MfxQueueInput(hFocus, WM_KEYDOWN, (WPARAM)VK_F8, 1);
+        break;
+    case MFXPLAT_EV_KEYUP:
+        g_mfxKeyState[ev.nVk & 0xff] &= (BYTE)~0x80;
+        MfxQueueInput(hFocus, WM_KEYUP, (WPARAM)ev.nVk, 1);
+        break;
+    case MFXPLAT_EV_CHAR: MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1); break;
+    case MFXPLAT_EV_MOUSEMOVE: {
+        g_mfxCursorPos.x = ev.x;
+        g_mfxCursorPos.y = ev.y;
+        // Win32 sends WM_SETCURSOR ahead of the move — CDeskcppView::OnSetCursor picks the
+        // directional/interaction cursor (SetCursor → g_mfxCursor). Only do this while the game
+        // actually owns the pointer: during a modal dialog or an open menu the game must NOT
+        // process WM_SETCURSOR — it would re-show its image cursor and, worse, repaint the game
+        // area right over the dialog (the game doesn't tick during a modal, so this synchronous
+        // send is the only thing that would). MfxApplyCursor shows the OS arrow in those
+        // states.
+        if (g_mfxModalDepth == 0 && !MfxMenuActive())
+            MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+        HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
+        MfxQueueInput(hTarget ? hTarget : hView, WM_MOUSEMOVE, MfxMouseFlags(),
+                      MAKELPARAM(ev.x, ev.y));
+        break;
+    }
+    case MFXPLAT_EV_LDOWN:
+    case MFXPLAT_EV_LUP:
+    case MFXPLAT_EV_RDOWN:
+    case MFXPLAT_EV_RUP: {
+        g_mfxCursorPos.x = ev.x;
+        g_mfxCursorPos.y = ev.y;
+        // update button state FIRST: Win32 down-messages carry their own MK_ bit,
+        // up-messages already exclude it
+        if (ev.nType == MFXPLAT_EV_LDOWN)
+            g_nMouseBtns |= MK_LBUTTON;
+        else if (ev.nType == MFXPLAT_EV_LUP)
+            g_nMouseBtns &= ~(UINT)MK_LBUTTON;
+        else if (ev.nType == MFXPLAT_EV_RDOWN)
+            g_nMouseBtns |= MK_RBUTTON;
+        else
+            g_nMouseBtns &= ~(UINT)MK_RBUTTON;
+        UINT nMsg = 0;
+        if (ev.nType == MFXPLAT_EV_LDOWN)
+            nMsg = WM_LBUTTONDOWN;
+        else if (ev.nType == MFXPLAT_EV_LUP)
+            nMsg = WM_LBUTTONUP;
+        else if (ev.nType == MFXPLAT_EV_RDOWN)
+            nMsg = WM_RBUTTONDOWN;
+        if (nMsg) {
+            HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
+            MfxQueueInput(hTarget ? hTarget : hView, nMsg, MfxMouseFlags(), MAKELPARAM(ev.x, ev.y));
+        }
+        break;
+    }
+    }
+    return 1;
 }
 
 // idle housekeeping shared by Run and modal GetMessage waits
@@ -342,9 +341,9 @@ BOOL WaitMessage(void)
     if (!g_bMfxPlatUp) return FALSE;
     for (;;) {
         if (g_mfxQuit) return FALSE;
-        MfxPumpPlatEvents();
         MSG message;
         if (PeekMessageA(&message, nullptr, 0, 0, PM_NOREMOVE)) return TRUE;
+        if (MfxPumpPlatformEvent()) continue;
         if (MfxNextDueTimer(&message)) {
             return PostMessageA(message.hwnd, message.message, message.wParam, message.lParam);
         }
@@ -359,7 +358,8 @@ BOOL GetMessageA(LPMSG pMsg, HWND, UINT, UINT)
     if (!g_bMfxPlatUp) return 0;
     for (;;) {
         if (g_mfxQuit) return 0; // WM_QUIT → caller's <1 bail path
-        MfxPumpPlatEvents();
+        if (MfxGetPostedMsg(pMsg)) return TRUE;
+        if (MfxPumpPlatformEvent()) continue;
         MfxDebugOracles();
         if (MfxGetPostedMsg(pMsg)) return TRUE;
         if (MfxNextDueTimer(pMsg)) return TRUE;
@@ -482,11 +482,13 @@ int CWinThread::Run()
         CView *pViewNow = MfxRootWnd() ? ((CFrameWnd *)MfxRootWnd()->pWnd)->GetActiveView() : 0;
         HWND hView = pViewNow ? pViewNow->m_hWnd : 0;
 
-        MfxPumpPlatEvents();
-
         MSG msg;
-        HWND hFrameNow = MfxRootWnd() ? MfxRootWnd()->pWnd->m_hWnd : 0;
-        while (!g_mfxQuit && MfxGetPostedMsg(&msg)) {
+        while (!g_mfxQuit) {
+            if (!MfxGetPostedMsg(&msg)) {
+                if (MfxPumpPlatformEvent()) continue;
+                break;
+            }
+            HWND hFrameNow = MfxRootWnd() ? MfxRootWnd()->pWnd->m_hWnd : 0;
             if (MfxTranslateAccel(&msg, hFrameNow)) continue; // Ctrl-chord → WM_COMMAND
             TranslateMessage(&msg);
             DispatchMessageA(&msg);
