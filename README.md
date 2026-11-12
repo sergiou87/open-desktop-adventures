@@ -30,7 +30,8 @@ with explicit null video/audio backends for headless compatibility checks.
 
 Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+ by default, OpenSSL's Crypto library,
 and FreeType for the build-time font compiler. FreeType is not a game runtime dependency.
-SDL, OpenSSL, and FreeType must be installed locally; games are never downloaded.
+SDL, OpenSSL, and FreeType come from local packages or the optional vcpkg manifest;
+games are never downloaded.
 SDL audio builds also need a C compiler. Configuration fetches pinned
 SDL_native_midi source for SDL3 on enabled hosts, or minimal SDL2_mixer source for SDL2.
 The first graphics build fetches pinned font inputs and compiles
@@ -65,6 +66,9 @@ installed launcher. Linux's manifest enables X11 and ALSA; Wayland conformance
 remains separate. Windows uses MSVC with `x64-windows-static` and
 `-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` for the Release build.
 These gates do not download games or prove original-game/device fidelity.
+Linux vcpkg builds also need Autotools (including `autoconf-archive`), the X11
+development headers, and standard compiler/build tools; CI lists its packages
+explicitly in `.github/workflows/build.yml`.
 
 ### SDL2 and native MIDI
 

@@ -34,6 +34,14 @@ because they compile or show a title screen.
    original. Record scoped results and remaining uncertainty, not blanket
    accuracy claims.
 
+   The native CI matrix builds both engines and the launcher with SDL2/SDL3 on
+   macOS, Linux, and MSVC Windows using a pinned vcpkg baseline. It runs only
+   asset-free contracts and an installed-launcher `--help` smoke check. Display/audio
+   contracts use dummy drivers; hosts without an OS MIDI device report a skipped
+   native-MIDI check rather than pretending playback was verified. No originals,
+   captures, or saves are downloaded or uploaded by CI. Passing these gates does not
+   establish real-device, native-panel, or original-game equivalence.
+
 Current synthetic checks cover resource containers/consumers, selected template
 normalization, bitmap text/image composition, and headless frame/view/input/
 timer lifecycle. They are not an original-game oracle for rendering, gameplay,
