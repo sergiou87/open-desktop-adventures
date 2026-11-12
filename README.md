@@ -8,17 +8,16 @@ and [yodesk-decomp](https://github.com/sergiou87/yodesk-decomp).
 Portable sources omit decompilation-only symbol-phase reservations and volume
 fillers; the linked repositories remain the byte-matching references.
 
-**Current milestone: English Yoda native bring-up.** The launcher verifies
-original installations, offers game selection, and runs Yoda's real engine inside
-the same executable. Original data loading, title rendering, world generation,
-the first scene/briefing, WAV playback, and normal exit are wired. This is not yet
-a claim of full gameplay/UI equivalence. Indy engine integration remains pending.
-Indy's full engine now builds natively. Its original MFC application lifecycle,
-title rendering, data loading, and world generation run in an opt-in headless
-check; interactive launcher integration is still gated, not enabled gameplay.
+**Current milestone: both English engines in one executable.** The launcher verifies
+original installations, offers game selection, and runs the selected original
+engine in-process. Original application startup, title rendering, data loading,
+world generation, SDL display/input, WAV support, and normal exit are wired.
+Indy's typed speech/dialog controls and bitmap buttons now use native C++
+ownership and window-client drawing coordinates. This is native bring-up, not
+proof of full gameplay/UI equivalence. Indy MIDI music remains unavailable.
 
-Game mechanics are unchanged; Yoda source edits are platform/ABI adaptations
-(Win32 field widths, legacy C++ scope, raw sentinels, and equivalent grid
+Game mechanics are unchanged; game source edits are platform/ABI adaptations
+(Win16/Win32 field widths, native object lifetimes, legacy C++ scope, raw sentinels, and equivalent grid
 addressing). `_SPANISH` branches are retained but Spanish gameplay is not enabled. The
 microfx core now builds independently, with Windows scalar/DIB layout assertions
 and raw binary I/O, MSVC RNG, and millisecond clock contract checks. Its MFC
@@ -90,15 +89,14 @@ repository, embedded in binaries, or executed. At least one folder is required:
 ```
 
 Two English installations show a native selection dialog. A single installation
-skips selection. Yoda runs directly in `desktop-adventures`; no sibling game
-executable is needed. Its application is constructed only after selection and
-receives the already verified EXE resource snapshot. Indy still shows an explicit
-**engine integration pending** message. `ODA_BUILD_YODA=OFF` disables Yoda bring-up.
-`ODA_BUILD_INDY=OFF` disables the Indy engine/core libraries and checks; it does
-not control a playable Indy launcher option yet.
+skips selection. Both engines run directly in `desktop-adventures`; no sibling
+game executable is needed. Only the selected application's instance is constructed,
+using the already verified EXE resource snapshot.
+`ODA_BUILD_YODA=OFF` or `ODA_BUILD_INDY=OFF` disables that engine and its checks;
+attempting to launch a disabled engine reports an error.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
-(`OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
+(`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
 start there. Asset filenames are resolved case-insensitively without changing
 the process working directory; writes to original files are refused.
 
@@ -122,8 +120,8 @@ Filename matching is case-insensitive on all hosts; original files remain
 read-only, and the launcher does not change the working directory.
 
 Exit codes: `0` for normal game exit, successful verification/help, or selection cancellation,
-`1` for invalid input, verification, resource, or display errors, and `3` for
-the pending Indy engine. Yoda's in-process runtime returns its exit status directly.
+`1` for invalid input, verification, resource, display, or disabled-engine errors.
+Both in-process runtimes return their exit status directly.
 
 | Game | Files checked per edition |
 | --- | --- |
@@ -135,8 +133,9 @@ Only runtime dependencies are checked, not installers, Windows DLLs, help files,
 wallpaper, saves, or unused audio. The inventory follows data-file `SNDS`
 references plus Indy's explicit audio filenames, including its legacy
 `THEMW3.MID` fallback. Audio is required for verification even though this
-headless verification does not play it. The Yoda runtime uses SDL3 core WAV
-streams; no original WaveMix DLL is required.
+headless verification does not play it. Both runtimes use SDL3 core WAV
+streams; no original WaveMix DLL is required. The backend has no MIDI synthesizer:
+Indy's music is not played, and a diagnostic reports this explicitly.
 
 To reproduce an edition's manifest rows locally:
 
@@ -188,13 +187,12 @@ resource-blob dependency has been removed. `MfxResourceScope` owns the selected
 EXE archive and decoded shared handles for one runtime; ending its lifetime
 clears the game resource cache. The extracted Microsoft font byte arrays have
 been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, GDI,
-and portable window/control/pump libraries build separately. English Yoda links
-the real SDL3 display/input/WAV backend and its original MFC application lifecycle.
+and portable window/control/pump libraries build separately. Both English engines
+link the shared SDL3 display/input/WAV backend and their original MFC lifecycles.
 
-The shipping target is **one executable containing both engines**. Yoda is now
-linked into the launcher; its worker executable and process handoff are removed.
-Help and verification do not activate a game application. Indy still needs
-interactive integration. Yoda-owned classes, functions,
+The shipping target is **one executable containing both engines**. Both are now
+linked into the launcher, without worker executables or process handoffs.
+Help and verification do not activate a game application. Yoda-owned classes, functions,
 and globals now live in `oda::yoda`, keeping them separate from Indy's original
 names. Shared MFC/SDK APIs remain outside that namespace; game headers stay
 private to engine translation units. See the
@@ -241,14 +239,24 @@ collections, and exercises original world generation/reset. Captures/settings go
 under `build/test-state/indy-startup/`; originals stay read-only. Its
 `oda-indydesk-check` executable is test-only and is not installed.
 
-Interactive Indy controls/dialogs, intro/input, WAV/MIDI sequencing, save
-compatibility, and original-versus-port replays remain gates before launcher
-integration or any claim of gameplay equivalence.
+That check also creates the original speech dialog, exercises typed edits and
+bitmap-button subclassing, scrolls and accepts text, and checks client-relative
+pixels and resource teardown.
 
-For manual bring-up, run `--yodesk`, observe the title/intro and File/Options
-menus, then exit through the original confirmation. Full adventure replays,
+For manual bring-up, run either game, observe its title/intro and File/Options
+menus, then exit through the original confirmation. To exercise the same native
+runtimes with isolated diagnostic settings instead of your normal preferences:
+
+```sh
+./build/native_engine_tests indydesk "/games/Indiana Jones" "/tmp/oda-indy-check"
+./build/native_engine_tests yodesk "/games/Yoda Stories" "/tmp/oda-yoda-check"
+```
+
+This diagnostic requires `BUILD_TESTING=ON`, is not installed, and opens a real
+SDL window. Synthetic control checks require no original assets. Full adventure replays,
 save compatibility, dialog fidelity, cursor compositing, and original timing/audio
-comparisons remain gates before declaring the port accurate.
+comparisons remain gates before declaring the port accurate. Indy MIDI playback
+still requires a synthesizer implementation.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and

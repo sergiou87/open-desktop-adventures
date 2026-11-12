@@ -2,17 +2,17 @@
 
 ## First audit
 
-The current build links the English Yoda engine into `desktop-adventures` and
-dispatches it directly using SDL3 display/input and core WAV streams.
-Original data loading/title rendering, world generation, the first scene/briefing,
-and exit work.
+The current build links both English engines into `desktop-adventures` and
+dispatches the selected engine directly using SDL3 display/input and core WAV streams.
+Original application startup, data loading/title rendering, world generation,
+and exit are wired. Yoda's first scene/briefing and WAV playback also work.
 Headless checks use explicit null backends and separate state directories.
-Indy integration and full original-game equivalence remain pending. There is no
-installed Yoda worker executable; only the headless diagnostic remains separate.
+Full original-game equivalence remains pending. There are no installed
+per-game worker executables; diagnostics remain separate test-only binaries.
 Indy's complete engine now builds as `oda_indy_engine`, retaining its independently
 testable `oda_indy_core`. Its real MFC lifecycle renders the title, loads original
-data, and generates worlds in a headless check. It is not yet a playable launcher
-option, and the diagnostic executable is not installed as a worker.
+data, and generates worlds in a headless check. Its scoped native runtime now
+runs through the launcher as well. Indy MIDI music remains unsupported.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
@@ -21,7 +21,7 @@ game logic. Relevant observations from the current sources:
 | --- | --- | --- |
 | Indy ABI | `GAME.H`, `PUZZLE.H`, `TILE.H`, `DESKDOC.H`, `ZENTITY.H`, `ZACTION.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Record/document/map/entity/script words and transfers now use `SHORT`; long scalars use `LONG`/`ULONG`/`DWORD`. RNG seeds retain Win16 truncation, and native objects are not packed. Replay/save/arithmetic equivalence still needs proof; compilation is not that proof. |
 | Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP` | Original Win32 `long` is 32 bits; macOS/Linux LP64 `long` is 64 bits. Fix field widths and arithmetic without changing algorithms. |
-| Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Real entries now use native maps/factories with original IDs/handlers; segmented metadata/packing is removed. SDI opening, modeless loading dialogs, message peeking and validation are wired. Typed interactive dialog/control and lifetime behavior still need native playthrough checks. |
+| Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Real entries now use native maps/factories with original IDs/handlers; segmented metadata/packing is removed. SDI opening, loading dialogs, typed edits/scrollbars/buttons, bitmap-button subclassing, client DCs, and native lifetimes are wired. Full playthrough/UI parity remains unproven. |
 | Yoda drawing | `BMPCOPY.CPP` | Portable C++ now replaces the original x86/MMX loops. CPU probing, assembly files, and MMX-only declarations are removed. Preserve original clipping and fixed-width row behavior; full pixel/replay comparison remains a fidelity gate. |
 | WinG | `indydesk/WINGAPI.H`, `microfx/include/mfxwing.h` | The game's top-down 8-bit RGB calls now use portable GDI objects directly. No original DLL is needed. Broader format/query support and exact halftone palette parity remain open. |
 | Source composition | `yodesk/SPEECH.CPP`, `ZENTITY.CPP` | Some `.CPP`/`.INL` files are included by another translation unit. Use explicit source lists, not a glob that introduces duplicate definitions. |
@@ -123,11 +123,10 @@ recorded adventure replay or Windows/Linux conformance claim.
    build is complete; audit each additional contract reached by actual engine
    startup. Preserve MFC member-pointer ABI and legacy safe-handle null checks
    under optimized compilers.
-3. Finish the single-executable architecture below. Yoda's worker handoff is
-   removed, application startup is scoped, and its symbols are namespaced.
-   Bring Indy in through its own private implementation/runtime entry, keeping
-   runtime-class records and application activation separate; do not restore
-   permanent separate executables. Preserve exit/error reporting.
+3. Keep the single-executable architecture below. Both runtimes are scoped and
+   private to their engines; Yoda symbols are namespaced. Runtime-class records
+   and application activation stay separate. Do not restore permanent separate
+   executables; preserve exit/error reporting.
 4. When wiring each actual engine, bind its already validated archive before
    `InitInstance` and keep the `MfxResourceScope` alive until all game consumers
    and windows are destroyed. Do not reopen an unverified EXE or generate
@@ -165,7 +164,8 @@ recorded adventure replay or Windows/Linux conformance claim.
   destructor to delete again.
 - Portable WaveMix declarations are shared with Yoda; filenames are const
   input. This binds the native SDK packet contract, not original Win16 pointer
-  offsets. Indy audio/MIDI sequencing is not yet integrated.
+  offsets. WAV support is shared with Yoda; Indy MIDI music has no synthesizer
+  and reports its absence explicitly.
 
 The opt-in English data check reads 1,144 tiles, 27 animations, and 157 puzzles
 through core record types/readers while preserving chunk boundaries. It does
@@ -202,10 +202,41 @@ The application check additionally:
   it again: the initialized guard is **2**, not a count of loader invocations.
   Do not call `loadGameData` again merely to inspect startup.
 
-Next: verify typed interactive dialog/control and native lifetime behavior,
-intro/input, WAV/MIDI sequencing and save round-trips before adding the Indy
-entry to the launcher. Keep those checks separate from recorded original-versus-
-port fidelity comparisons; the headless result is not a claim of full gameplay.
+## Indy interactive integration
+
+- `run_indy` receives the verified installation snapshot, scopes paths/resources
+  and the original application, then calls `InitInstance`/`Run`/`ExitInstance`.
+  The launcher dispatches it directly, with a separate Indy preference directory.
+  Shared SDL backend construction now also works when only Indy is enabled.
+- Resource edits, scrollbars, and buttons have their real MFC types. Text exchange
+  reads actual HWND text instead of casting unrelated generic controls. Horizontal
+  scrollbars notify their original handlers on the correct axis.
+- Bitmap buttons subclass the resource HWND, load caption-suffixed U/D/F/X faces,
+  and use the real bitmap dimensions. Indy button bases are constructed/destructed
+  once by normal C++; original handlers and resource IDs are unchanged.
+- Client DCs alias screen pixels at the window's client origin while retaining
+  root row pitch and the live palette. Window/client conversions and child movement
+  honor client insets. Borderless speech dialogs retain their original style.
+- Parent teardown destroys rebound child HWNDs before dialog-owned fonts and old
+  control objects. Destroyed windows are checked against the live registry; queued
+  input is removed before freeing a popup/dialog, including a menu mouse-up that
+  previously reached a freed popup during sanitizer checks.
+- Modeless loading-dialog creation/teardown paints overlays without invalidating
+  the entire game view. A forced view paint during New World's zone reload was
+  reading the old, freed loading zone before the original entry timer replaced it.
+  Modal dialogs still explicitly repaint on entry/exit. No zone logic was changed.
+- Synthetic checks cover typing/DDX, caption visibility, scrollbar notifications,
+  subclass transfer, bitmap dimensions, geometry, palette sharing, and teardown.
+  The original speech-dialog check scrolls and accepts long text.
+- Native Cocoa startup/normal exit and an SDL dummy difficulty-slider/OK/menu-exit
+  path, New World confirmation/reload, and the original view heartbeat/first entry
+  step have been exercised under address/undefined-behavior sanitizers. Native Yoda
+  intro, briefing dismissal, WAV submission, and normal exit were rerun after these
+  shared changes. These are bring-up checks, not original-versus-port replay proof.
+
+Next: exercise full Indy intro/input and actual effects, implement MIDI synthesis,
+and verify save/load round-trips and original-versus-port replays. Full edit caret/
+selection behavior and exact font/UI/cursor fidelity also remain open.
 
 ## Single-executable target
 
@@ -214,16 +245,16 @@ both engines, dispatching only the selected game. Static engine libraries are
 build artifacts, not separate installed applications. Headless checks may remain
 separate test binaries, but per-game worker executables must not ship.
 
-**Completed for Yoda:** direct in-process dispatch, selected-only application
+**Completed for both engines:** direct in-process dispatch, selected-only application
 construction, reuse of the verified EXE snapshot, scoped resources/storage,
 balanced SDL subsystem ownership, and removal of worker spawning/install rules.
 Yoda symbols now live in `oda::yoda`, with independent MFC runtime-class records
 and message maps proven against same-named foreign classes. The headless
 diagnostic still invokes the same runtime entry without a display.
 
-**Remaining before combined Indy/Yoda packaging:** interactive Indy runtime
-integration, dialog/input/audio/save verification, and real dual-engine selection
-checks. Indy now has scoped headless startup. Only one engine runs per invocation;
+**Remaining before release packaging:** complete dialog/input/audio/save
+verification, real dual-engine selection checks, and replay-backed fidelity.
+Only one engine runs per invocation;
 returning to the selector and live game switching are not currently supported.
 
 1. Keep Yoda-owned classes, functions, and globals in `oda::yoda` and engine

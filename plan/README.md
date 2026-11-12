@@ -14,8 +14,8 @@ gameplay adaptations in the project from which microfx was borrowed.
   behavior and prove equivalence before replacing an ABI-dependent operation.
 - All engine source must be portable C++; replace assembly without changing its
   observed behavior. Keep the upstream decompilations as original references.
-- Ship one executable containing both engines. Yoda's temporary worker has been
-  removed; Indy must join the same executable after symbol/startup isolation.
+- Ship one executable containing both engines. Both now link into the launcher;
+  no per-game worker executable is installed.
 - Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
   and hashing a Spanish edition does not mean its gameplay is supported.
 - Original EXEs, data, audio, extracted resources, and Windows DLLs must not be
@@ -26,22 +26,24 @@ gameplay adaptations in the project from which microfx was borrowed.
 
 1. **Foundation (current scope):** native launcher, one/both-folder CLI,
    strict runtime-file fingerprints, selection screen, in-memory NE/PE resources,
-   synthetic tests. No gameplay execution or claim of behavioral equivalence.
+   synthetic tests. These foundations alone do not prove behavioral equivalence.
    The asset-free microfx core and runtime resource bridge now build as well;
    the launcher's verification mode exercises actual MFC resource consumers.
    GDI and the headless window layer now build with compile-time embedded
-   [MS W98 UI bitmap conversion](fonts.md). English Yoda startup is wired;
-   Indy and replay-backed gameplay equivalence remain pending.
+   [MS W98 UI bitmap conversion](fonts.md). Both English engines are wired;
+   replay-backed gameplay equivalence remains pending.
 2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
    platform paths, scoped engine state, drawing, sound, and writable user data.
-   English Yoda now starts in-process through its real engine/SDL runtime. Indy and full
-   replay-backed equivalence remain open. The
+   Both English engines now start in-process through their real engine/SDL runtimes.
+   Full replay-backed equivalence remains open. The
    [single-executable migration](native-engines.md#single-executable-target)
    has removed Yoda's worker, scoped application startup, and isolated its
    symbols/runtime-class records. Indy now builds its complete engine with
    Win16 data widths, portable maps/factories, scoped headless startup, original
-   title/data loading, and world generation. Interactive controls/input,
-   WAV/MIDI sequencing, saves, and launcher integration remain gated.
+   title/data loading, and world generation. Typed controls, speech bitmap-button
+   lifetimes, window-client drawing, and interactive launcher integration are wired.
+   MIDI synthesis, full input/UI conformance, save round-trips, and replay comparisons
+   remain open.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.
 4. [Assets and distribution](assets-and-distribution.md): complete resource

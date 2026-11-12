@@ -28,8 +28,8 @@ Remaining work:
 
 - The archive is now connected to `microfx/src/res/mfxres.cpp`; carry the
   `MfxResourceScope` binding into actual engine startup/teardown. Use each game's
-  own resources and IDs, never Yoda substitutes for Indy. English Yoda now binds
-  its archive for the full native engine lifetime; Indy wiring remains pending.
+  own resources and IDs, never Yoda substitutes for Indy. Both English engines now
+  bind their archives for the full native engine lifetime.
 - String consumers convert UTF-16 to Windows-1252, including punctuation in the
   0x80..0x9f range. Indexed 1/4/8-bit DIBs, RGBTRIPLE core bitmaps, RLE4/RLE8,
   cursor hotspots, and separate XOR/AND planes have synthetic checks. All
@@ -75,9 +75,9 @@ code have identical licensing.
 
 - Package one executable containing launcher and both engines for
   macOS/Linux/Windows, with no copyrighted game data, original Windows DLLs, or
-  per-game worker executables. Yoda now runs inside the launcher, and its headless
-  check is not installed. Complete the remaining
-  [Indy migration](native-engines.md#single-executable-target) before release
+  per-game worker executables. Both engines now run inside the launcher; diagnostic
+  binaries are not installed. Complete the remaining
+  [fidelity gates](native-engines.md#single-executable-target) before release
   packaging. Verify clean-machine dependency loading and installation.
 - Keep release CI synthetic and asset-free; local integration stays opt-in.
 - Add Spanish gameplay only after English fidelity gates pass. Existing
