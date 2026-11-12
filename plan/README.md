@@ -17,7 +17,7 @@ gameplay adaptations in the project from which microfx was borrowed.
 - Ship one executable containing both engines. Both now link into the launcher;
   no per-game worker executable is installed.
 - Support SDL2 and SDL3 through a version-matched backend per build. SDL1.x remains
-  exploratory. SDL2 native MIDI starts without an application-supplied SoundFont;
+  exploratory. Native MIDI starts without an application-supplied SoundFont;
   SDK-specific support and instrument sounds must not be presented as universal.
 - Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
   and hashing a Spanish edition does not mean its gameplay is supported.
@@ -45,7 +45,7 @@ gameplay adaptations in the project from which microfx was borrowed.
    Win16 data widths, portable maps/factories, scoped headless startup, original
    title/data loading, and world generation. Typed controls, speech bitmap-button
    lifetimes, window-client drawing, and interactive launcher integration are wired.
-   MIDI synthesis, full input/UI conformance, save round-trips, and replay comparisons
+   Cross-platform MIDI conformance, full input/UI conformance, original save compatibility, and replay comparisons
    remain open.
 3. [Fidelity verification](fidelity.md): deterministic comparisons against
    original English builds before declaring gameplay accurate.

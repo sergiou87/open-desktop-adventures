@@ -4,11 +4,8 @@
 // SDL mixes bound streams itself, so the contract's channel model maps 1:1. SDL_LoadWAV lives
 // in SDL3 core, and SDL_PutAudioStreamData COPIES, so waves have no cross-thread lifetime.
 //
-// MUSIC (MIDI) is NOT implemented here: no synth without SDL_mixer's fluidsynth. Yoda ships no
-// .mid at all (its audio is the 66 sfx/*.wav), so this backend is full audio for Yoda; an
-// Indy-wasm build would need a soft-synth (e.g. TinySoundFont + a GM .sf2 in the preload FS)
-// before its themes are audible — MusicLoad returns 0 and the neutral MCI layer treats it as
-// "sequencer unavailable", same class as a soundfont-less fluidsynth.
+// MIDI uses the separate official SDL_native_midi library on enabled hosts. It routes through
+// OS instruments, outside the WAV streams, without an application-supplied SoundFont.
 //
 // Browser autoplay note: SDL3's emscripten audio driver resumes the suspended AudioContext on
 // the first user gesture — the game starts from a click anyway, so SFX just work from then on.
@@ -16,6 +13,9 @@
 #include <mfxplat.h>
 
 #include <SDL3/SDL.h>
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+#include <SDL3_native_midi/SDL_native_midi.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,9 +38,12 @@ typedef struct MFXWAVE {
 static SDL_AudioDeviceID s_nDev = 0;
 static bool s_bAudioInitialized = false;
 static SDL_AudioStream *s_apStreams[MFXSND_CHANNELS];
+static bool s_midiTried = false;
+static bool s_midiReady = false;
 
 extern "C" int MfxSndPlatOpen(void)
 {
+    if (s_nDev) return 1;
     s_bLog = (getenv("YODA_SNDLOG") != NULL);
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         fprintf(stderr, "microfx audio: SDL_Init(AUDIO): %s\n", SDL_GetError());
@@ -71,6 +74,13 @@ extern "C" int MfxSndPlatOpen(void)
 
 extern "C" void MfxSndPlatClose(void)
 {
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+    if (s_midiReady) {
+        NativeMidi_Stop();
+        NativeMidi_Quit();
+    }
+#endif
+    s_midiTried = s_midiReady = false;
     for (int i = 0; i < MFXSND_CHANNELS; i++)
         if (s_apStreams[i]) {
             SDL_DestroyAudioStream(s_apStreams[i]);
@@ -151,21 +161,75 @@ extern "C" void MfxSndPlatHalt(int nChannel)
         SDL_ClearAudioStream(s_apStreams[nChannel]);
 }
 
-// ── music (MIDI): unavailable without a synth — see the header note ─────────────────────────
+// ── music (MIDI): native OS instruments, independent of WAV mixing ─────────────────────────
 
 extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
 {
-    static bool reported = false;
-    if (!reported) {
-        fprintf(
-            stderr,
-            "microfx audio: MIDI music is unavailable without a synthesizer; WAV effects remain supported\n");
-        reported = true;
+    if (!s_nDev) {
+        fprintf(stderr, "microfx audio: native MIDI load requires an open audio backend\n");
+        return nullptr;
     }
-    SNDLOG(
-        (stderr, "[snd] no MIDI synth in the sdl3stream backend (\"%s\" not loaded)\n", pszPath));
-    return 0;
+    if (!s_midiTried) {
+        s_midiTried = true;
+        SDL_ClearError();
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+        s_midiReady = NativeMidi_Init();
+#endif
+        if (!s_midiReady)
+            fprintf(stderr,
+                    "microfx audio: native MIDI unavailable; WAV effects remain supported%s%s\n",
+                    *SDL_GetError() ? ": " : "", SDL_GetError());
+    }
+    if (!s_nDev || !s_midiReady) return nullptr;
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+    auto *input = SDL_IOFromFile(pszPath, "rb");
+    if (!input) {
+        fprintf(stderr, "microfx audio: native MIDI file open: %s\n", SDL_GetError());
+        return nullptr;
+    }
+    SDL_ClearError();
+    auto *song = NativeMidi_LoadSong_IO(input, false);
+    if (!song)
+        fprintf(stderr, "microfx audio: native MIDI load: %s\n",
+                *SDL_GetError() ? SDL_GetError() : "native decoder rejected MIDI");
+    if (!SDL_CloseIO(input)) {
+        fprintf(stderr, "microfx audio: native MIDI file close: %s\n", SDL_GetError());
+        if (song) NativeMidi_DestroySong(song);
+        return nullptr;
+    }
+    return song;
+#else
+    return nullptr;
+#endif
 }
-extern "C" void MfxSndPlatMusicFree(void *) {}
-extern "C" int MfxSndPlatMusicPlay(void *) { return 1; }
-extern "C" void MfxSndPlatMusicHalt(void) {}
+
+extern "C" void MfxSndPlatMusicFree(void *music)
+{
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+    if (music) NativeMidi_DestroySong(static_cast<NativeMidi_Song *>(music));
+#endif
+}
+
+extern "C" int MfxSndPlatMusicPlay(void *music)
+{
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+    if (s_midiReady && music) {
+        SDL_ClearError();
+        NativeMidi_Start(static_cast<NativeMidi_Song *>(music), 0);
+        if (!*SDL_GetError() && NativeMidi_Active()) return 0;
+        fprintf(stderr, "microfx audio: native MIDI playback: %s\n",
+                *SDL_GetError() ? SDL_GetError() : "native sequencer did not start");
+        NativeMidi_Stop();
+        return 1;
+    }
+#endif
+    fprintf(stderr, "microfx audio: native MIDI playback requires an available decoder and song\n");
+    return 1;
+}
+
+extern "C" void MfxSndPlatMusicHalt(void)
+{
+#ifdef ODA_HAS_SDL3_NATIVE_MIDI
+    if (s_midiReady) NativeMidi_Stop();
+#endif
+}

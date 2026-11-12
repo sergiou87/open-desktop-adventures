@@ -14,8 +14,8 @@ engine in-process. Original application startup, title rendering, data loading,
 world generation, SDL display/input, WAV support, and normal exit are wired.
 Indy's typed speech/dialog controls and bitmap buttons now use native C++
 ownership and window-client drawing coordinates. This is native bring-up, not
-proof of full gameplay/UI equivalence. SDL2 builds now support native MIDI without
-a bundled SoundFont, verified on macOS. SDL3 MIDI remains unavailable.
+proof of full gameplay/UI equivalence. SDL2 and SDL3 builds support native MIDI
+without a bundled SoundFont, verified on macOS.
 
 Game mechanics are unchanged; game source edits are platform/ABI adaptations
 (Win16/Win32 field widths, native object lifetimes, legacy C++ scope, raw sentinels, and equivalent grid
@@ -31,7 +31,8 @@ with explicit null video/audio backends for headless compatibility checks.
 Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+ by default, OpenSSL's Crypto library,
 and FreeType for the build-time font compiler. FreeType is not a game runtime dependency.
 SDL, OpenSSL, and FreeType must be installed locally; games are never downloaded.
-The optional SDL2 configuration fetches pinned SDL2_mixer source as described below.
+SDL audio builds also need a C compiler. Configuration fetches pinned
+SDL_native_midi source for SDL3 on enabled hosts, or minimal SDL2_mixer source for SDL2.
 The first graphics build fetches pinned font inputs and compiles
 embedded bitmaps; subsequent builds reuse verified cached inputs. On macOS with Homebrew:
 
@@ -73,6 +74,28 @@ local macOS checks used Homebrew's SDL2-compat implementation.
 Both engines remain in one executable. Never directly combine SDL2 and SDL3 APIs
 or their mixer libraries; SDL2-compat may itself use SDL3 internally. SDL1.x stays
 exploratory, not an available build choice.
+
+### SDL3 native MIDI
+
+The default SDL3 build keeps SDL core WAV streams and uses the official
+[SDL_native_midi](https://github.com/libsdl-org/SDL_native_midi) library for MIDI.
+SDL3_mixer's migration guide identifies this as the separate replacement for its
+removed native-MIDI backend; SDL3_mixer itself is not needed for this combination.
+No SoundFont, patch set, or portable sample synth is bundled.
+
+The source archive is pinned to commit
+`64236646bc50ba7a196c2cc05dad86f0bde3f55f` and SHA-256 verified. It is compiled
+statically; its license notice is installed with the launcher. Native MIDI is
+initially enabled for macOS and Windows. Linux/ALSA, Haiku, and other-host native
+MIDI integration remain deferred; WAV effects remain available with an explicit
+MIDI-unavailable diagnostic. Upstream describes the library as lightly tested:
+its platform list is not proof of this port's conformance.
+
+`./build/sdl3_native_midi_tests --play` auditions a synthetic half-second MIDI and
+checks stop/restart, single playback, and inactive-song ownership. An optional MIDI
+path auditions that file briefly. Default CTest runs do not play audible music.
+Local macOS testing includes Indy's original theme without an application bank;
+Windows and original-device waveform equivalence remain unverified.
 
 The resource reader and core microfx tests also build without SDL3, OpenSSL, or FreeType:
 
@@ -170,9 +193,10 @@ Only runtime dependencies are checked, not installers, Windows DLLs, help files,
 wallpaper, saves, or unused audio. The inventory follows data-file `SNDS`
 references plus Indy's explicit audio filenames, including its legacy
 `THEMW3.MID` fallback. Audio is required for verification even though this
-headless verification does not play it. SDL3 builds use core WAV streams; SDL2
-builds use SDL2_mixer. No original WaveMix DLL is required. SDL3 currently lacks a
-MIDI synth and reports that explicitly; SDL2's native MIDI needs no application bank.
+headless verification does not play it. SDL3 builds use core WAV streams plus
+SDL_native_midi; SDL2 builds use SDL2_mixer. No original WaveMix DLL or application
+SoundFont is required. Native MIDI availability and instrument sound depend on
+the OS/device; unavailable native MIDI is reported explicitly.
 
 To reproduce an edition's manifest rows locally:
 
@@ -323,7 +347,7 @@ explicit `--play` requests fail clearly rather than pretending to play.
 Synthetic control checks require no original assets. Full adventure
 replays, original-executable save compatibility, dialog fidelity, cursor
 comparisons, and original timing/audio comparisons remain gates before declaring
-the port accurate. SDL3 MIDI remains deferred.
+the port accurate.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and

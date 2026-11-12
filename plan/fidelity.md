@@ -79,3 +79,13 @@ been exercised locally on macOS with SDL2-compat. Native SDL2, Windows MIDI, and
 other-host conformance remain unproven; no cross-device waveform equivalence is
 claimed. Shared MCI fixtures separately check scoped paths, alias identity,
 backend error propagation, and sequencer cleanup before device teardown.
+
+The SDL3 native-MIDI path now uses the official SDL_native_midi library rather
+than treating native MIDI's removal from SDL3_mixer as lack of an SDL3 solution.
+Its isolated checks cover invalid/missing inputs, song load/free and SDL ownership
+across repeated backend sessions. Optional playback checks exercise start, stop,
+restart, single playback, and inactive-song destruction without interrupting an
+active song. Default checks do not produce audible MIDI. The initial adapter is
+enabled on macOS/Windows, with macOS playback of the original Indy theme exercised
+locally. Linux/ALSA, Haiku, Windows runtime, and original-device audio fidelity
+remain separate gates.

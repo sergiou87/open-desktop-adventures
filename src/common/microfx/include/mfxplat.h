@@ -21,7 +21,7 @@
 // (mfxpump.cpp / mfxsnd.cpp) and must not be duplicated per backend.
 //
 // Selection is compile-time: ODA_SDL_VERSION chooses the matched video/audio backend.
-// SDL2 uses the native-MIDI mixer; SDL3 currently uses the core WAV-stream backend.
+// SDL2 uses the native-MIDI mixer; SDL3 uses core WAV streams plus SDL_native_midi where enabled.
 // Game TUs never include this header.
 #ifndef MFXPLAT_H
 #define MFXPLAT_H
