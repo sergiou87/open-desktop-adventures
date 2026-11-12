@@ -11,9 +11,7 @@
 #include <microfx/include/mfxfonts.h>
 #endif
 
-#define SDL_MAIN_HANDLED
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
+#include "sdl_host.h"
 
 #include <iostream>
 #include <memory>
@@ -41,7 +39,7 @@ int select_game()
         buttons,
         nullptr};
     int choice = -1;
-    if (!SDL_ShowMessageBox(&dialog, &choice))
+    if (!oda::sdl::show_message_box(&dialog, &choice))
         throw std::runtime_error(std::string("Cannot show game selection: ") + SDL_GetError());
     return choice;
 }
@@ -104,7 +102,7 @@ int run_launcher(int argc, char **argv)
                 throw std::runtime_error(
                     "Spanish edition recognized, but Spanish gameplay support is deferred. "
                     "Use --verify to check its files; select English installations for this preview.");
-        if (!SDL_Init(SDL_INIT_VIDEO))
+        if (!oda::sdl::initialize_video())
             throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
         SdlLifetime sdl;
         int selected = installations.size() == 1 ? 0 : select_game();
@@ -129,4 +127,4 @@ int run_launcher(int argc, char **argv)
 }
 } // namespace
 
-int main(int argc, char **argv) { return SDL_RunApp(argc, argv, run_launcher, nullptr); }
+int main(int argc, char **argv) { return oda::sdl::run_app(argc, argv, run_launcher); }

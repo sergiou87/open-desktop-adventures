@@ -1,9 +1,9 @@
-// microfx platform/ — the SDL2 video/input backend (desktop default). Implements the
+// microfx platform/ — the SDL2 video/input backend. Implements the
 // mfxplat.h contract: window + present (window-surface blit, or YODA_ACCEL=1 renderer +
 // streaming texture), SDL events → MFXPLATEVENT (SDL keycodes → Win32 VKs), cursor display
 // (software composite at present time by default, YODA_HWCURSOR=1 for SDL color cursors).
 // ALL policy lives in the neutral pump (mfxpump.cpp) — this TU only moves pixels and events.
-// Selected by cmake/PortableSDL.cmake when SDL2 is found; a port replaces this ONE file.
+// Selected by ODA_SDL_VERSION=2.
 
 #include <mfxplat.h>
 
@@ -13,6 +13,9 @@
 #include <stdlib.h>
 
 static SDL_Window *s_pWin = 0;
+static bool s_videoInitialized = false;
+static SDL_Cursor *s_previousCursor = nullptr;
+static int s_previousVisibility = SDL_ENABLE;
 static int s_nScale = 2;
 
 // YODA_ACCEL=1 (opt-in): SDL_Renderer + streaming texture present path. The default path
@@ -26,8 +29,15 @@ static SDL_Renderer *s_pRen = 0;
 static SDL_Texture *s_pFrameTex = 0;
 
 // soft-cursor state (MfxPlatSetCursor decides; MfxPlatPresent composites)
-static SDL_Surface *s_pCursorSurf = 0;
+static MFXIMG s_softCursor{};
+static bool s_softCursorActive = false;
 static int s_xHot = 0, s_yHot = 0;
+static struct {
+    const void *pKey;
+    SDL_Surface *pSurf;
+    SDL_Cursor *pHw;
+} aCache[24]{};
+static int nCache = 0;
 
 // ── init / teardown ──────────────────────────────────────────────────────────────────────────
 
@@ -35,15 +45,18 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
     s_nScale = (nScale >= 1) ? nScale : 1;
     SDL_SetMainReady();
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+    if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "microfx: SDL_Init: %s\n", SDL_GetError());
         return -1;
     }
+    s_videoInitialized = true;
+    s_previousCursor = SDL_GetCursor();
+    s_previousVisibility = SDL_ShowCursor(SDL_QUERY);
     s_pWin = SDL_CreateWindow(pszTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                               nW * s_nScale, nH * s_nScale, 0);
     if (!s_pWin) {
         fprintf(stderr, "microfx: SDL_CreateWindow: %s\n", SDL_GetError());
-        SDL_Quit();
+        MfxPlatShutdown();
         return -1;
     }
     SDL_StartTextInput(); // MFXPLAT_EV_CHAR synthesis (cheat-code buffer)
@@ -78,6 +91,18 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 
 extern "C" void MfxPlatShutdown(void)
 {
+    s_softCursorActive = false;
+    s_softCursor = {};
+    if (s_videoInitialized) {
+        SDL_SetCursor(s_previousCursor);
+        SDL_ShowCursor(s_previousVisibility);
+    }
+    for (int i = 0; i < nCache; ++i) {
+        if (aCache[i].pHw) SDL_FreeCursor(aCache[i].pHw);
+        if (aCache[i].pSurf) SDL_FreeSurface(aCache[i].pSurf);
+    }
+    nCache = 0;
+    s_previousCursor = nullptr;
     if (s_pFrameTex) {
         SDL_DestroyTexture(s_pFrameTex);
         s_pFrameTex = 0;
@@ -90,7 +115,8 @@ extern "C" void MfxPlatShutdown(void)
         SDL_DestroyWindow(s_pWin);
         s_pWin = 0;
     }
-    SDL_Quit();
+    if (s_videoInitialized) SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    s_videoInitialized = false;
 }
 
 extern "C" void MfxPlatMinimize(void)
@@ -247,31 +273,17 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
             for (int x = 0; x < pDib->nWidth; x++)
                 pDstRow[x] = aArgb[pSrcRow[x]];
         }
+        if (s_softCursorActive)
+            MfxCompositeImageArgb(&s_softCursor, pPix, pDib->nWidth, pDib->nHeight, nPitch,
+                                  xCur - s_xHot, yCur - s_yHot);
         SDL_UnlockTexture(s_pFrameTex);
+    } else {
+        fprintf(stderr, "microfx: cannot lock frame texture: %s\n", SDL_GetError());
+        return;
     }
     SDL_RenderClear(s_pRen);
     SDL_RenderCopy(s_pRen, s_pFrameTex, 0, 0);
 
-    // software cursor: s_pCursorSurf is pre-scaled by s_nScale (MfxMakeCursorSurface) —
-    // same rcDst math as the legacy path, just drawn via a cached texture + RenderCopy.
-    if (s_pCursorSurf) {
-        static SDL_Surface *pLastSurf = 0;
-        static SDL_Texture *pLastTex = 0;
-        if (pLastSurf != s_pCursorSurf) {
-            if (pLastTex) SDL_DestroyTexture(pLastTex);
-            pLastTex = SDL_CreateTextureFromSurface(s_pRen, s_pCursorSurf);
-            if (pLastTex) SDL_SetTextureBlendMode(pLastTex, SDL_BLENDMODE_BLEND);
-            pLastSurf = s_pCursorSurf;
-        }
-        if (pLastTex) {
-            SDL_Rect rcDst;
-            rcDst.x = (xCur - s_xHot) * s_nScale;
-            rcDst.y = (yCur - s_yHot) * s_nScale;
-            rcDst.w = s_pCursorSurf->w;
-            rcDst.h = s_pCursorSurf->h;
-            SDL_RenderCopy(s_pRen, pLastTex, 0, &rcDst);
-        }
-    }
     SDL_RenderPresent(s_pRen);
 }
 
@@ -294,24 +306,23 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
         aColors[i].a = 255;
     }
     SDL_SetPaletteColors(pSrc->format->palette, aColors, 0, 256);
+    if (s_softCursorActive) {
+        auto *colorFrame = SDL_ConvertSurfaceFormat(pSrc, SDL_PIXELFORMAT_ARGB8888, 0);
+        SDL_FreeSurface(pSrc);
+        if (!colorFrame) {
+            fprintf(stderr, "microfx: cursor frame conversion: %s\n", SDL_GetError());
+            return;
+        }
+        MfxCompositeImageArgb(&s_softCursor, colorFrame->pixels, colorFrame->w, colorFrame->h,
+                              colorFrame->pitch, xCur - s_xHot, yCur - s_yHot);
+        pSrc = colorFrame;
+    }
     SDL_Surface *pWinSurf = SDL_GetWindowSurface(s_pWin);
     if (pWinSurf) {
-        int nScale = 1;
         if (pWinSurf->w == pSrc->w && pWinSurf->h == pSrc->h)
             SDL_BlitSurface(pSrc, 0, pWinSurf, 0);
         else {
             SDL_BlitScaled(pSrc, 0, pWinSurf, 0); // integer window scale (YODA_SCALE)
-            nScale = pSrc->w ? pWinSurf->w / pSrc->w : 1;
-            if (nScale < 1) nScale = 1;
-        }
-        // software cursor: composite over the scaled frame (hardware path leaves this 0)
-        if (s_pCursorSurf) {
-            SDL_Rect rcDst;
-            rcDst.x = (xCur - s_xHot) * nScale;
-            rcDst.y = (yCur - s_yHot) * nScale;
-            rcDst.w = s_pCursorSurf->w;
-            rcDst.h = s_pCursorSurf->h;
-            SDL_BlitSurface(s_pCursorSurf, 0, pWinSurf, &rcDst);
         }
         SDL_UpdateWindowSurface(s_pWin);
     }
@@ -334,9 +345,9 @@ static SDL_Surface *MfxMakeCursorSurface(const MFXIMG *pImg, int nScale)
             size_t n = (size_t)(y / nScale) * pImg->nWidth + (x / nScale);
             Uint32 v = 0;
             if (!pImg->pMask || !pImg->pMask[n]) {
-                const RGBQUAD *pQ = &pImg->pPal[pImg->pIdx[n]];
-                v = 0xff000000u | ((Uint32)pQ->rgbRed << 16) | ((Uint32)pQ->rgbGreen << 8) |
-                    pQ->rgbBlue;
+                const auto color = MfxCompositeImagePixel(pImg, n, 0);
+                v = 0xff000000u | (GetRValue(color) << 16) | (GetGValue(color) << 8) |
+                    GetBValue(color);
             }
             pPix[(size_t)y * (pSurf->pitch / 4) + x] = v;
         }
@@ -346,22 +357,30 @@ static SDL_Surface *MfxMakeCursorSurface(const MFXIMG *pImg, int nScale)
 extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey, int xHot,
                                  int yHot)
 {
-    static struct {
-        const void *pKey;
-        SDL_Surface *pSurf;
-        SDL_Cursor *pHw;
-    } aCache[24];
-    static int nCache = 0;
-    static int nHwMode = -1;
-    if (nHwMode < 0) nHwMode = getenv("YODA_HWCURSOR") ? 1 : 0;
+    s_softCursorActive = false;
 
     if (nMode == MFXPLAT_CURSOR_SYSTEM) {
-        s_pCursorSurf = 0;
+        SDL_SetCursor(SDL_GetDefaultCursor());
         SDL_ShowCursor(SDL_ENABLE);
         return;
     }
     if (nMode == MFXPLAT_CURSOR_HIDDEN || !pImg) {
-        s_pCursorSurf = 0;
+        SDL_ShowCursor(SDL_DISABLE);
+        return;
+    }
+    bool needsBackground = false;
+    if (pImg->pMask)
+        for (size_t i = 0; i < (size_t)pImg->nWidth * pImg->nHeight; ++i)
+            if (pImg->pMask[i] && MfxCompositeImagePixel(pImg, i, 0)) {
+                needsBackground = true;
+                break;
+            }
+    const bool nHwMode = getenv("YODA_HWCURSOR") && !needsBackground;
+    if (!nHwMode) {
+        s_softCursor = *pImg;
+        s_softCursorActive = true;
+        s_xHot = xHot;
+        s_yHot = yHot;
         SDL_ShowCursor(SDL_DISABLE);
         return;
     }
@@ -381,17 +400,12 @@ extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey
                 : 0;
         nCache++;
     }
-    if (nHit < 0) {
-        s_pCursorSurf = 0;
-        SDL_ShowCursor(SDL_ENABLE);
-        return;
-    }
-    if (nHwMode && aCache[nHit].pHw) {
-        s_pCursorSurf = 0;
+    if (nHit >= 0 && aCache[nHit].pHw) {
         SDL_SetCursor(aCache[nHit].pHw);
         SDL_ShowCursor(SDL_ENABLE);
     } else {
-        s_pCursorSurf = aCache[nHit].pSurf;
+        s_softCursor = *pImg;
+        s_softCursorActive = true;
         s_xHot = xHot;
         s_yHot = yHot;
         SDL_ShowCursor(SDL_DISABLE); // we draw it ourselves

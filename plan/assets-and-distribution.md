@@ -45,9 +45,10 @@ Remaining work:
   `YODA_HWCURSOR=1`; background-independent images may still use hardware cursors.
   Synthetic readbacks cover exact pixels, hotspots, clipping, pitch, scaling, and
   host cursor restoration on SDL dummy and native macOS Cocoa paths. Game DIBs
-  and palettes remain untouched. The unused borrowed SDL2 backend is not part of
-  this change. Original-game pixel comparisons remain required before claiming
-  complete icon/cursor fidelity.
+  and palettes remain untouched. SDL2 now uses the same RGB composition contract,
+  with a scaled inversion readback check in its native audio/lifetime diagnostic.
+  Original-game pixel comparisons remain required before claiming complete
+  icon/cursor fidelity.
 - Icon/cursor group lookup still uses the first member, matching the borrowed
   implementation. Audit size/depth selection if supporting multi-image groups;
   current original-game verification does not prove general Win32 selection.

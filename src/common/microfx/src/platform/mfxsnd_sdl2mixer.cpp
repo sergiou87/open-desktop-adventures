@@ -1,8 +1,8 @@
-// microfx platform/ — the SDL2_mixer audio backend (desktop default). Implements the
+// microfx platform/ — the SDL2_mixer audio backend. Implements the
 // MfxSndPlat* contract (mfxplat.h): wave chunks on mixing channels + one music stream
-// (MIDI via fluidsynth — needs a GM SoundFont, see SndEnsureSoundFont). ALL WaveMix/MCI
+// (MIDI via the OS-native decoder, without a bundled bank). ALL WaveMix/MCI
 // semantics live in the neutral layer (snd/mfxsnd.cpp) — this TU only decodes and plays.
-// Selected by cmake/PortableSDL.cmake when SDL2_mixer is found; a port replaces this ONE file.
+// Selected by ODA_SDL_VERSION=2 with the pinned native-MIDI mixer build.
 
 #include <mfxplat.h>
 
@@ -12,6 +12,9 @@
 #include <stdlib.h>
 
 static bool s_bLog;
+static bool s_audioInitialized = false;
+static bool s_mixerInitialized = false;
+static bool s_deviceOpen = false;
 #define SNDLOG(args)                                                                               \
     do {                                                                                           \
         if (s_bLog) {                                                                              \
@@ -22,20 +25,40 @@ static bool s_bLog;
 
 extern "C" int MfxSndPlatOpen(void)
 {
+    if (s_deviceOpen) return 1;
     s_bLog = (getenv("YODA_SNDLOG") != NULL);
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
-        SNDLOG((stderr, "[snd] SDL audio init failed: %s\n", SDL_GetError()));
+        fprintf(stderr, "microfx audio: SDL audio initialization: %s\n", SDL_GetError());
         return 0;
     }
+    s_audioInitialized = true;
+    Mix_Init(MIX_INIT_MID);
+    s_mixerInitialized = true;
     if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 1024) != 0) {
-        SNDLOG((stderr, "[snd] Mix_OpenAudio failed: %s\n", Mix_GetError()));
+        fprintf(stderr, "microfx audio: Mix_OpenAudio: %s\n", Mix_GetError());
+        MfxSndPlatClose();
         return 0;
     }
-    Mix_AllocateChannels(MFXSND_CHANNELS);
+    s_deviceOpen = true;
+    if (Mix_AllocateChannels(MFXSND_CHANNELS) < MFXSND_CHANNELS) {
+        fprintf(stderr, "microfx audio: cannot allocate WaveMix channels: %s\n", Mix_GetError());
+        MfxSndPlatClose();
+        return 0;
+    }
+    if (!Mix_HasMusicDecoder("NATIVEMIDI"))
+        fprintf(stderr, "microfx audio: native MIDI unavailable; WAV effects remain supported\n");
     return 1;
 }
 
-extern "C" void MfxSndPlatClose(void) { Mix_CloseAudio(); }
+extern "C" void MfxSndPlatClose(void)
+{
+    if (s_deviceOpen) Mix_CloseAudio();
+    s_deviceOpen = false;
+    if (s_mixerInitialized) Mix_Quit();
+    s_mixerInitialized = false;
+    if (s_audioInitialized) SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    s_audioInitialized = false;
+}
 
 extern "C" void *MfxSndPlatLoadWave(const char *pszPath)
 {
@@ -61,57 +84,14 @@ extern "C" void MfxSndPlatHalt(int nChannel) { Mix_HaltChannel(nChannel); }
 
 // ── music (MIDI) ─────────────────────────────────────────────────────────────────────────────
 
-// SDL2_mixer's fluidsynth MIDI backend is silent without a GM SoundFont. Resolution order:
-// YODA_SOUNDFONT env > whatever Mix already has (SDL_SOUNDFONTS / built-in default) > a
-// probe list ending in brew fluid-synth's bundled demo font (audible but not GM-faithful —
-// point YODA_SOUNDFONT at a real GM .sf2 for proper Indy music).
-static void SndEnsureSoundFont(void)
-{
-    const char *pszEnv = getenv("YODA_SOUNDFONT");
-    if (pszEnv != NULL) {
-        Mix_SetSoundFonts(pszEnv);
-        return;
-    }
-    if (Mix_GetSoundFonts() != NULL) return;
-    static const char *aszProbe[] = {
-        "/opt/homebrew/share/soundfonts/default.sf2",
-        "/usr/local/share/soundfonts/default.sf2",
-        "/usr/share/sounds/sf2/FluidR3_GM.sf2",
-        "/usr/share/sounds/sf2/default-GM.sf2",
-    };
-    for (size_t i = 0; i < sizeof aszProbe / sizeof aszProbe[0]; i++) {
-        FILE *f = fopen(aszProbe[i], "rb");
-        if (f != NULL) {
-            fclose(f);
-            Mix_SetSoundFonts(aszProbe[i]);
-            SNDLOG((stderr, "[snd] soundfont: %s\n", aszProbe[i]));
-            return;
-        }
-    }
-    // brew fluid-synth cellar (versioned dir — resolve via the stable opt/ symlink)
-    static const char *aszCellar[] = {
-        "/opt/homebrew/opt/fluid-synth/share/fluid-synth/sf2/VintageDreamsWaves-v2.sf2",
-        "/usr/local/opt/fluid-synth/share/fluid-synth/sf2/VintageDreamsWaves-v2.sf2",
-    };
-    for (size_t i = 0; i < sizeof aszCellar / sizeof aszCellar[0]; i++) {
-        FILE *f = fopen(aszCellar[i], "rb");
-        if (f != NULL) {
-            fclose(f);
-            Mix_SetSoundFonts(aszCellar[i]);
-            SNDLOG(
-                (stderr, "[snd] soundfont (demo, set YODA_SOUNDFONT for GM): %s\n", aszCellar[i]));
-            return;
-        }
-    }
-    SNDLOG((stderr, "[snd] no soundfont found — MIDI will fail to open "
-                    "(set YODA_SOUNDFONT=<path to a GM .sf2>)\n"));
-}
-
 extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
 {
-    SndEnsureSoundFont();
+    if (!s_deviceOpen || !Mix_HasMusicDecoder("NATIVEMIDI")) {
+        fprintf(stderr, "microfx audio: no OS-native MIDI decoder is available\n");
+        return nullptr;
+    }
     Mix_Music *pMusic = Mix_LoadMUS(pszPath);
-    if (pMusic == NULL) SNDLOG((stderr, "[snd] Mix_LoadMUS \"%s\": %s\n", pszPath, Mix_GetError()));
+    if (!pMusic) fprintf(stderr, "microfx audio: native MIDI load: %s\n", Mix_GetError());
     return pMusic;
 }
 
@@ -119,9 +99,15 @@ extern "C" void MfxSndPlatMusicFree(void *pMusic) { Mix_FreeMusic((Mix_Music *)p
 
 extern "C" int MfxSndPlatMusicPlay(void *pMusic)
 {
-    Mix_HaltMusic(); // one stream: a new play replaces the current theme
-    Mix_PlayMusic((Mix_Music *)pMusic, 1);
+    if (!s_deviceOpen || !pMusic) return 1;
+    if (Mix_PlayMusic((Mix_Music *)pMusic, 0) < 0) {
+        fprintf(stderr, "microfx audio: native MIDI playback: %s\n", Mix_GetError());
+        return 1;
+    }
     return 0;
 }
 
-extern "C" void MfxSndPlatMusicHalt(void) { Mix_HaltMusic(); }
+extern "C" void MfxSndPlatMusicHalt(void)
+{
+    if (s_deviceOpen) Mix_HaltMusic();
+}

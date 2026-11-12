@@ -16,6 +16,9 @@ gameplay adaptations in the project from which microfx was borrowed.
   observed behavior. Keep the upstream decompilations as original references.
 - Ship one executable containing both engines. Both now link into the launcher;
   no per-game worker executable is installed.
+- Support SDL2 and SDL3 through a version-matched backend per build. SDL1.x remains
+  exploratory. SDL2 native MIDI starts without an application-supplied SoundFont;
+  SDK-specific support and instrument sounds must not be presented as universal.
 - Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
   and hashing a Spanish edition does not mean its gameplay is supported.
 - Original EXEs, data, audio, extracted resources, and Windows DLLs must not be

@@ -2,9 +2,7 @@
 #include "indy_runtime.h"
 #include "yoda_runtime.h"
 
-#define SDL_MAIN_HANDLED
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
+#include "sdl_host.h"
 
 #include <iostream>
 #include <stdexcept>
@@ -30,7 +28,7 @@ int run_test(int argc, char **argv)
             throw std::runtime_error("Unknown native test engine");
         if (AfxGetApp() || MfxRootWnd())
             throw std::runtime_error("Engine activated before selection");
-        if (!SDL_Init(SDL_INIT_VIDEO)) throw std::runtime_error(SDL_GetError());
+        if (!oda::sdl::initialize_video()) throw std::runtime_error(SDL_GetError());
         SdlLifetime sdl;
         const auto game = name == "indydesk" ? oda::Game::indydesk : oda::Game::yodesk;
         auto installation = oda::verify_installation(game, std::filesystem::u8path(argv[2]));
@@ -59,4 +57,4 @@ int run_test(int argc, char **argv)
 }
 } // namespace
 
-int main(int argc, char **argv) { return SDL_RunApp(argc, argv, run_test, nullptr); }
+int main(int argc, char **argv) { return oda::sdl::run_app(argc, argv, run_test); }

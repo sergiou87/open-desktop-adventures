@@ -12,7 +12,7 @@ per-game worker executables; diagnostics remain separate test-only binaries.
 Indy's complete engine now builds as `oda_indy_engine`, retaining its independently
 testable `oda_indy_core`. Its real MFC lifecycle renders the title, loads original
 data, and generates worlds in a headless check. Its scoped native runtime now
-runs through the launcher as well. Indy MIDI music remains unsupported.
+runs through the launcher as well. SDL2 builds now use native MIDI; SDL3 MIDI remains deferred.
 
 Before integration, inventory every platform dependency and distinguish it from
 game logic. Relevant observations from the current sources:
@@ -164,8 +164,8 @@ recorded adventure replay or Windows/Linux conformance claim.
   destructor to delete again.
 - Portable WaveMix declarations are shared with Yoda; filenames are const
   input. This binds the native SDK packet contract, not original Win16 pointer
-  offsets. WAV support is shared with Yoda; Indy MIDI music has no synthesizer
-  and reports its absence explicitly.
+  offsets. WAV support is shared with Yoda; SDL2 native MIDI uses OS instruments,
+  while SDL3 reports its missing MIDI synth explicitly.
 
 The opt-in English data check reads 1,144 tiles, 27 animations, and 157 puzzles
 through core record types/readers while preserving chunk boundaries. It does
@@ -245,7 +245,7 @@ re-save comparisons preserve the original elapsed-time sign behavior and lossy
 difficulty-history averaging. Native picker UI and cross-loading with the original
 Windows executable remain unproven.
 
-Next: exercise full Indy intro/input and actual effects, implement MIDI synthesis,
+Next: exercise full Indy intro/input and actual effects, complete cross-platform MIDI support,
 and verify original-executable save compatibility and original-versus-port replays.
 Full edit caret/selection behavior and exact font/UI/cursor fidelity also remain open.
 
@@ -285,7 +285,32 @@ System mode explicitly selects SDL's default cursor instead of keeping the last
 hardware image. Synthetic surface/renderer readbacks and macOS Cocoa checks cover
 the mask truth table, color XOR, hotspot/clipping/scale, hidden/system modes, and
 hardware fallback. Original-game comparisons and other-host conformance remain
-separate gates. The unbuilt borrowed SDL2 backend is unchanged.
+separate gates. SDL2 now uses the same RGB composition contract and includes a
+scaled inversion readback check.
+
+## SDL2 native MIDI bring-up
+
+`ODA_SDL_VERSION=2` selects the existing SDL2 platform boundary for launcher and both
+engines, while the default remains SDL3. A pinned, minimal SDL2_mixer 2.8.2 build
+enables native MIDI on supported OS targets and disables bank-based MIDI decoders.
+No application SoundFont or external patch set is supplied. Missing native MIDI
+is explicit rather than silent; WAV playback remains available.
+
+Launcher initialization/message-box return conventions and entry points are
+adapted per SDL API. SDL2 backends balance their own video/audio references rather
+than shutting down host SDL. Client cursor composition uses the same RGB AND/XOR
+contract before scaling, without retaining obsolete software textures.
+
+The shared MCI adapter resolves music through the scoped asset root, propagates
+playback errors, keeps alias identity when stopping/closing, and frees sequencers
+before backend teardown. Original game handlers and music requests are unchanged.
+Native music plays once and can be stopped/restarted through the original contract.
+Synthetic checks cover those contracts and OS-native load/playback without a
+supplied bank; no audible playback is required during default CTest runs.
+
+Local macOS testing uses SDL2-compat. Native SDL2, Windows MIDI, and other-host
+behavior remain separate conformance gates. This is OS-dependent MIDI, not a
+claim of identical instruments across platforms. SDL1.x support remains tentative.
 
 ## Single-executable target
 
@@ -337,8 +362,9 @@ or "improve" game scheduling.
 
 Keep the video/input and sound backend contracts separate. Yoda now uses SDL3
 core video/input/WAV streams. Do not link SDL2 and
-SDL3 into the same process. Indy needs WAV plus MIDI and may need a user-supplied
-or freely redistributable soundfont; Yoda uses WAV files in `SFX`. Match WaveMix
+SDL3 APIs into the same application; a compatibility implementation may use SDL3
+internally. SDL2 native MIDI uses OS instruments without a bundled SoundFont;
+SDL3 still needs a separate MIDI solution. Yoda uses WAV files in `SFX`. Match WaveMix
 channel/LRU/loop semantics and MCI sequencing rather than changing game calls.
 
 Next exit gate: both English games start through the real original application

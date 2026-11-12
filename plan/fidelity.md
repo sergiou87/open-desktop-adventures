@@ -68,3 +68,14 @@ state. The same cases have been exercised through native macOS Cocoa paths.
 Renderer readbacks use an off-screen target so they do not depend on undefined
 back-buffer contents after a swap. These are platform-contract checks, not a
 recorded original-game cursor comparison.
+
+SDL2 native-MIDI checks use a synthetic half-second SMF without an application
+SoundFont and reject bank-based decoder selection. Default runs load and free
+music without audible playback; `sdl2_audio_tests --play` additionally exercises
+start/stop/restart and single playback through OS instruments. The backend preserves
+host SDL references and reads back scaled cursor inversion without altering game
+pixels. Original Indy theme playback and both engines' normal SDL2 exit paths have
+been exercised locally on macOS with SDL2-compat. Native SDL2, Windows MIDI, and
+other-host conformance remain unproven; no cross-device waveform equivalence is
+claimed. Shared MCI fixtures separately check scoped paths, alias identity,
+backend error propagation, and sequencer cleanup before device teardown.

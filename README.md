@@ -14,7 +14,8 @@ engine in-process. Original application startup, title rendering, data loading,
 world generation, SDL display/input, WAV support, and normal exit are wired.
 Indy's typed speech/dialog controls and bitmap buttons now use native C++
 ownership and window-client drawing coordinates. This is native bring-up, not
-proof of full gameplay/UI equivalence. Indy MIDI music remains unavailable.
+proof of full gameplay/UI equivalence. SDL2 builds now support native MIDI without
+a bundled SoundFont, verified on macOS. SDL3 MIDI remains unavailable.
 
 Game mechanics are unchanged; game source edits are platform/ABI adaptations
 (Win16/Win32 field widths, native object lifetimes, legacy C++ scope, raw sentinels, and equivalent grid
@@ -27,10 +28,11 @@ with explicit null video/audio backends for headless compatibility checks.
 
 ## Build
 
-Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+, OpenSSL's Crypto library,
+Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+ by default, OpenSSL's Crypto library,
 and FreeType for the build-time font compiler. FreeType is not a game runtime dependency.
-Dependencies must be installed locally; configuration never downloads games or
-libraries. The first graphics build fetches pinned font inputs and compiles
+SDL, OpenSSL, and FreeType must be installed locally; games are never downloaded.
+The optional SDL2 configuration fetches pinned SDL2_mixer source as described below.
+The first graphics build fetches pinned font inputs and compiles
 embedded bitmaps; subsequent builds reuse verified cached inputs. On macOS with Homebrew:
 
 ```sh
@@ -44,6 +46,33 @@ If dependency discovery needs help, pass `-DCMAKE_PREFIX_PATH=<dependency-prefix
 and/or `-DOPENSSL_ROOT_DIR=<openssl-prefix>`. With multi-configuration generators
 such as Visual Studio, add `--config Debug` to the build and `-C Debug` to CTest;
 the executable is then under `build/Debug/`.
+
+### SDL2 and native MIDI
+
+Select one SDL API per build; the default remains SDL3:
+
+```sh
+cmake -S . -B build-sdl2 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DODA_SDL_VERSION=2
+cmake --build build-sdl2
+ctest --test-dir build-sdl2 --output-on-failure
+./build-sdl2/desktop-adventures --indydesk "/games/Indiana Jones"
+```
+
+This needs SDL2 2.0.18+ and a C compiler in addition to the common dependencies.
+CMake fetches and fingerprints SDL2_mixer 2.8.2, building a minimal static mixer
+with WAV and native MIDI support rather than trusting a system mixer's decoder
+configuration. No SoundFont, TiMidity patches, or FluidSynth are bundled or
+required by this build. Its license notice is installed with the launcher.
+
+On macOS, MIDI uses the OS instrument synth; Windows uses its native MIDI device.
+Other hosts currently retain WAV effects and explicitly report unavailable MIDI.
+Instrument sound depends on the OS/device, not a standardized bank supplied by
+this port. Windows/native SDL2 and other-host conformance still need verification;
+local macOS checks used Homebrew's SDL2-compat implementation.
+
+Both engines remain in one executable. Never directly combine SDL2 and SDL3 APIs
+or their mixer libraries; SDL2-compat may itself use SDL3 internally. SDL1.x stays
+exploratory, not an available build choice.
 
 The resource reader and core microfx tests also build without SDL3, OpenSSL, or FreeType:
 
@@ -141,9 +170,9 @@ Only runtime dependencies are checked, not installers, Windows DLLs, help files,
 wallpaper, saves, or unused audio. The inventory follows data-file `SNDS`
 references plus Indy's explicit audio filenames, including its legacy
 `THEMW3.MID` fallback. Audio is required for verification even though this
-headless verification does not play it. Both runtimes use SDL3 core WAV
-streams; no original WaveMix DLL is required. The backend has no MIDI synthesizer:
-Indy's music is not played, and a diagnostic reports this explicitly.
+headless verification does not play it. SDL3 builds use core WAV streams; SDL2
+builds use SDL2_mixer. No original WaveMix DLL is required. SDL3 currently lacks a
+MIDI synth and reports that explicitly; SDL2's native MIDI needs no application bank.
 
 To reproduce an edition's manifest rows locally:
 
@@ -196,7 +225,7 @@ EXE archive and decoded shared handles for one runtime; ending its lifetime
 clears the game resource cache. The extracted Microsoft font byte arrays have
 been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, GDI,
 and portable window/control/pump libraries build separately. Both English engines
-link the shared SDL3 display/input/WAV backend and their original MFC lifecycles.
+link the selected SDL display/input/WAV backend and their original MFC lifecycles.
 
 SDL3 software cursors apply the original AND/XOR mask against the converted RGB
 frame before scaling, including inversion and colored XOR. Game pixels and
@@ -284,10 +313,17 @@ runtimes with isolated diagnostic settings instead of your normal preferences:
 ```
 
 This diagnostic requires `BUILD_TESTING=ON`, is not installed, and opens a real
-SDL window. Synthetic control checks require no original assets. Full adventure
+SDL window, using the SDL version selected for that build. The SDL2-only
+`./build-sdl2/sdl2_audio_tests --play` diagnostic additionally plays a synthetic half-second
+MIDI, verifies stop/restart and single playback, and checks backend ownership.
+Passing a MIDI path after `--play` auditions that file briefly; do not commit
+captures or original assets. Normal CTest checks load MIDI without audible playback.
+Hosts without an available native MIDI device skip that device-dependent check;
+explicit `--play` requests fail clearly rather than pretending to play.
+Synthetic control checks require no original assets. Full adventure
 replays, original-executable save compatibility, dialog fidelity, cursor
 comparisons, and original timing/audio comparisons remain gates before declaring
-the port accurate. Indy MIDI playback still requires a synthesizer implementation.
+the port accurate. SDL3 MIDI remains deferred.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and
