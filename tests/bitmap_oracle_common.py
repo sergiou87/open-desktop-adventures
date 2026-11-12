@@ -8,6 +8,37 @@ from dataclasses import dataclass
 GUARD = 64
 UNICORN_VERSION = "2.1.4"
 
+def descriptor16(base, access):
+    """Protected 16-bit segment with a byte-granular 64 KiB limit."""
+    return struct.pack(
+        "<Q", 0xFFFF | ((base & 0xFFFFFF) << 16) | (access << 40) | ((base >> 24) << 56),
+    )
+
+
+def pe_image(data):
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    optional = pe + 24
+    if data[:2] != b"MZ" or data[pe:pe + 4] != b"PE\0\0":
+        raise ValueError("Expected the verified PE executable")
+    machine, count = struct.unpack_from("<HH", data, pe + 4)
+    optional_size = struct.unpack_from("<H", data, pe + 20)[0]
+    if machine != 0x14C or struct.unpack_from("<H", data, optional)[0] != 0x10B:
+        raise ValueError("Expected the original 32-bit x86 image")
+    base = struct.unpack_from("<I", data, optional + 28)[0]
+    size = struct.unpack_from("<I", data, optional + 56)[0]
+    headers = struct.unpack_from("<I", data, optional + 60)[0]
+    if base != 0x400000 or not 0 < size <= 16 * 1024 * 1024:
+        raise ValueError("Unexpected English image layout")
+    parts = [(0, data[:headers])]
+    for index in range(count):
+        section = optional + optional_size + index*40
+        rva, length, offset = struct.unpack_from("<III", data, section + 12)
+        if offset + length > len(data) or rva + length > size:
+            raise ValueError("Original section lies outside the verified image")
+        if length:
+            parts.append((rva, data[offset:offset + length]))
+    return base, size, parts
+
 
 @dataclass(frozen=True)
 class Case:

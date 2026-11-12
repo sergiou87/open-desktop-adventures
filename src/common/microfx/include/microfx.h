@@ -51,6 +51,8 @@ void MfxSetClockHook(void (*pfn)(void));
 
 // Observe the full MSVC RNG state without advancing it.
 DWORD MfxGetRandomState(void);
+// Optional diagnostics after seeding/drawing. Null disables observation.
+void MfxSetRandomHook(void (*hook)(int seeded, DWORD state, int value));
 
 // 1 once MfxPlatInit has succeeded (the pump is live; modal GetMessageA waits can complete).
 int MfxPumpIsUp(void);

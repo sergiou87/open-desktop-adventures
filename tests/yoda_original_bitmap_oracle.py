@@ -20,7 +20,7 @@ from unicorn.x86_const import (
 )
 
 from bitmap_oracle_common import (
-    Case, GUARD, UNICORN_VERSION, original_snapshot, portable_results,
+    Case, GUARD, UNICORN_VERSION, original_snapshot, pe_image, portable_results,
 )
 
 # English layout, not the shared source's Origin address labels.
@@ -37,27 +37,7 @@ RETURN = 0x13000000
 
 class OriginalBlitter:
     def __init__(self, data):
-        pe = struct.unpack_from("<I", data, 0x3C)[0]
-        optional = pe + 24
-        if data[:2] != b"MZ" or data[pe:pe + 4] != b"PE\0\0":
-            raise ValueError("Expected the verified PE executable")
-        machine, count = struct.unpack_from("<HH", data, pe + 4)
-        optional_size = struct.unpack_from("<H", data, pe + 20)[0]
-        if machine != 0x14C or struct.unpack_from("<H", data, optional)[0] != 0x10B:
-            raise ValueError("Expected the original 32-bit x86 image")
-        self.base = struct.unpack_from("<I", data, optional + 28)[0]
-        self.size = struct.unpack_from("<I", data, optional + 56)[0]
-        headers = struct.unpack_from("<I", data, optional + 60)[0]
-        if self.base != 0x400000 or not 0 < self.size <= 16 * 1024 * 1024:
-            raise ValueError("Unexpected English image layout")
-        self.parts = [(0, data[:headers])]
-        for index in range(count):
-            section = optional + optional_size + index * 40
-            rva, size, offset = struct.unpack_from("<III", data, section + 12)
-            if offset + size > len(data) or rva + size > self.size:
-                raise ValueError("Original section lies outside the verified image")
-            if size:
-                self.parts.append((rva, data[offset:offset + size]))
+        self.base, self.size, self.parts = pe_image(data)
 
     def run(self, case, mmx):
         vm = Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)

@@ -640,12 +640,20 @@ void AfxAbort()
 
 // ── MSVC-4.2 CRT rand()/srand() (afxwin.h redirects the game TUs here) ───────────────────────
 static DWORD g_mfxHoldrand = 1; // MSVC CRT state wraps at 32 bits on every host.
+static void (*g_mfxRandomHook)(int, DWORD, int) = nullptr;
+extern "C" void MfxSetRandomHook(void (*hook)(int, DWORD, int)) { g_mfxRandomHook = hook; }
 extern "C" DWORD MfxGetRandomState(void) { return g_mfxHoldrand; }
-extern "C" void mfx_srand(unsigned int nSeed) { g_mfxHoldrand = nSeed; }
+extern "C" void mfx_srand(unsigned int nSeed)
+{
+    g_mfxHoldrand = nSeed;
+    if (g_mfxRandomHook) g_mfxRandomHook(1, g_mfxHoldrand, 0);
+}
 extern "C" int mfx_rand(void)
 {
     g_mfxHoldrand = g_mfxHoldrand * 214013u + 2531011u;
-    return (int)((g_mfxHoldrand >> 16) & 0x7fff);
+    const int value = (int)((g_mfxHoldrand >> 16) & 0x7fff);
+    if (g_mfxRandomHook) g_mfxRandomHook(0, g_mfxHoldrand, value);
+    return value;
 }
 
 // ── CCmdTarget root message map ──────────────────────────────────────────────────────────────

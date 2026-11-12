@@ -16,7 +16,7 @@ from unicorn.x86_const import (
 )
 
 from bitmap_oracle_common import (
-    Case, GUARD, UNICORN_VERSION, original_snapshot, portable_results,
+    Case, GUARD, UNICORN_VERSION, descriptor16, original_snapshot, portable_results,
 )
 
 ENGLISH_SHA256 = "973e706492bd628aa005c39e485b8af3d4b9513e8da3e924a6d7c1dedc3faba0"
@@ -50,13 +50,6 @@ class IndyCase(Case):
 def measured(offset, size=1):
     return any(start <= offset and offset + size <= end
                for start, end in (EXTENT, COPY, TRANSPARENT))
-
-
-def descriptor(base, access):
-    # D/B and granularity stay clear: 16-bit code/stack, byte-granular 64 KiB limits.
-    return struct.pack(
-        "<Q", 0xFFFF | ((base & 0xFFFFFF) << 16) | (access << 40) | ((base >> 24) << 56),
-    )
 
 
 class OriginalBlitter:
@@ -150,7 +143,7 @@ class OriginalBlitter:
             entries[9 + index] = (DESTINATION + index*65536, 0x93)
         gdt = bytearray((max(entries) + 1)*8)
         for index, (base, access) in entries.items():
-            gdt[index*8:(index+1)*8] = descriptor(base, access)
+            gdt[index*8:(index+1)*8] = descriptor16(base, access)
         vm.mem_map(0x1000, 4096)
         vm.mem_write(0x1000, bytes(gdt))
         vm.mem_protect(0x1000, 4096, unicorn.UC_PROT_READ)
