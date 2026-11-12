@@ -26,6 +26,8 @@ static inline int MfxDIBPitch(const MFXDIB *dib) { return dib->nPitch ? dib->nPi
 
 // Fill *pOut from hdc's selected DIB. Returns 1 on success, 0 if hdc has no DIB selected.
 int MfxGetDCDib(HDC hdc, MFXDIB *pOut);
+// Window-client view of the same pixels/palette. Deleting its DC releases only view metadata.
+HDC MfxCreateWindowDC(HDC screen, int x, int y, int width, int height);
 
 // Write hdc's selected DIB as an 8-bit indexed .bmp (palette included). 1 on success.
 int MfxWriteDibBMP(HDC hdc, const char *pszPath);

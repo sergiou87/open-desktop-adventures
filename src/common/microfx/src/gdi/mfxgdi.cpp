@@ -43,6 +43,8 @@ struct HBITMAP__ { // an 8bpp DIB section
     int nPitch;
     unsigned char *pBits;
     RGBQUAD aPal[256];
+    RGBQUAD *sharedPal;
+    int borrowedPixels;
 };
 
 struct HPALETTE__ { // a logical palette (M2: the game's screen palette + cycling)
@@ -85,8 +87,13 @@ struct HDC__ { // a memory DC: one DIB selection slot + full draw state
     COLORREF crText;  // default black
     COLORREF crBk;    // default white
     int nBkMode;      // default OPAQUE
+    HBITMAP windowView;
 };
 
+static RGBQUAD *MfxDibPalette(HBITMAP bitmap)
+{
+    return bitmap->sharedPal ? bitmap->sharedPal : bitmap->aPal;
+}
 static int MfxIsDib(void *h) { return h && ((HBITMAP__ *)h)->nTag == MFX_TAG_DIB; }
 static int MfxIsDc(HDC h) { return h && h->nTag == MFX_TAG_DC; }
 static int MfxIsPal(void *h) { return h && ((HPALETTE__ *)h)->nTag == MFX_TAG_PAL; }
@@ -129,8 +136,37 @@ HDC CreateCompatibleDC(HDC)
 BOOL DeleteDC(HDC hdc)
 {
     if (!MfxIsDc(hdc)) return FALSE;
+    free(hdc->windowView);
     free(hdc); // selected DIB is NOT owned (Win32 semantics: caller deletes)
     return TRUE;
+}
+
+extern "C" HDC MfxCreateWindowDC(HDC screen, int x, int y, int width, int height)
+{
+    if (!MfxIsDc(screen) || !screen->hDib || width <= 0 || height <= 0 || x < 0 || y < 0 ||
+        x >= screen->hDib->nWidth || y >= screen->hDib->nHeight) {
+        fprintf(stderr,
+                "microfx: window DC requires a visible client origin and valid dimensions\n");
+        return nullptr;
+    }
+    HDC dc = CreateCompatibleDC(screen);
+    auto *view = static_cast<HBITMAP>(calloc(1, sizeof(HBITMAP__)));
+    if (!dc || !view) {
+        free(view);
+        if (dc) DeleteDC(dc);
+        fprintf(stderr, "microfx: cannot allocate window DC metadata\n");
+        return nullptr;
+    }
+    view->nTag = MFX_TAG_DIB;
+    view->nWidth = width < screen->hDib->nWidth - x ? width : screen->hDib->nWidth - x;
+    view->nHeight = height < screen->hDib->nHeight - y ? height : screen->hDib->nHeight - y;
+    view->nPitch = screen->hDib->nPitch;
+    view->pBits = screen->hDib->pBits + static_cast<size_t>(y) * view->nPitch + x;
+    view->sharedPal = MfxDibPalette(screen->hDib);
+    view->borrowedPixels = 1;
+    dc->hDib = dc->windowView = view;
+    dc->hPal = screen->hPal;
+    return dc;
 }
 
 // ── DIB sections ─────────────────────────────────────────────────────────────────────────────
@@ -165,7 +201,7 @@ HBITMAP CreateDIBSection(HDC, const BITMAPINFO *pbmi, UINT /*DIB_RGB_COLORS*/, v
     DWORD nClr = pbmi->bmiHeader.biClrUsed;
     if (!nClr) nClr = 256;
     if (nClr > 256) nClr = 256;
-    memcpy(hDib->aPal, pbmi->bmiColors, nClr * sizeof(RGBQUAD));
+    memcpy(MfxDibPalette(hDib), pbmi->bmiColors, nClr * sizeof(RGBQUAD));
     if (ppvBits) *ppvBits = hDib->pBits;
     return hDib;
 }
@@ -218,7 +254,7 @@ HBITMAP PASCAL WinGCreateBitmap(HDC dc, BITMAPINFO *info, void **bits)
 
 void *PASCAL WinGGetDIBPointer(HBITMAP bitmap, BITMAPINFO *info)
 {
-    if (!MfxIsDib(bitmap) || info) {
+    if (!MfxIsDib(bitmap) || bitmap->borrowedPixels || info) {
         fprintf(stderr, "microfx WinG: direct access requires a bitmap and null format query\n");
         return nullptr;
     }
@@ -274,6 +310,10 @@ HBITMAP CreateBitmap(int nWidth, int nHeight, UINT nPlanes, UINT nBitCount, cons
 LONG SetBitmapBits(HBITMAP hbm, DWORD cb, const void *pvBits)
 {
     if (!MfxIsDib(hbm) || !pvBits) return 0;
+    if (hbm->borrowedPixels) {
+        fprintf(stderr, "microfx: raw bitmap writes require an owned bitmap, not a window view\n");
+        return 0;
+    }
     size_t nMax = (size_t)hbm->nPitch * (size_t)hbm->nHeight;
     if (cb > nMax) cb = (DWORD)nMax;
     memcpy(hbm->pBits, pvBits, cb);
@@ -283,6 +323,10 @@ LONG SetBitmapBits(HBITMAP hbm, DWORD cb, const void *pvBits)
 LONG GetBitmapBits(HBITMAP hbm, LONG cb, LPVOID pvBits)
 {
     if (!MfxIsDib(hbm) || !pvBits || cb < 0) return 0;
+    if (hbm->borrowedPixels) {
+        fprintf(stderr, "microfx: raw bitmap reads require an owned bitmap, not a window view\n");
+        return 0;
+    }
     size_t nMax = (size_t)hbm->nPitch * (size_t)hbm->nHeight;
     if ((size_t)cb > nMax) cb = (LONG)nMax;
     memcpy(pvBits, hbm->pBits, (size_t)cb);
@@ -293,6 +337,10 @@ BOOL DeleteObject(HGDIOBJ h)
 {
     if (MfxIsDib(h)) {
         HBITMAP hDib = (HBITMAP)h;
+        if (hDib->borrowedPixels) {
+            fprintf(stderr, "microfx: window bitmap views are owned by their DC\n");
+            return FALSE;
+        }
         free(hDib->pBits);
         free(hDib);
     } else if (MfxIsPal(h)) {
@@ -349,7 +397,7 @@ UINT SetDIBColorTable(HDC hdc, UINT iStart, UINT cEntries, const RGBQUAD *prgbq)
 {
     if (!MfxIsDc(hdc) || !hdc->hDib || iStart >= 256) return 0;
     if (iStart + cEntries > 256) cEntries = 256 - iStart;
-    memcpy(hdc->hDib->aPal + iStart, prgbq, cEntries * sizeof(RGBQUAD));
+    memcpy(MfxDibPalette(hdc->hDib) + iStart, prgbq, cEntries * sizeof(RGBQUAD));
     return cEntries;
 }
 
@@ -357,7 +405,7 @@ UINT GetDIBColorTable(HDC hdc, UINT iStart, UINT cEntries, RGBQUAD *prgbq)
 {
     if (!MfxIsDc(hdc) || !hdc->hDib || iStart >= 256) return 0;
     if (iStart + cEntries > 256) cEntries = 256 - iStart;
-    memcpy(prgbq, hdc->hDib->aPal + iStart, cEntries * sizeof(RGBQUAD));
+    memcpy(prgbq, MfxDibPalette(hdc->hDib) + iStart, cEntries * sizeof(RGBQUAD));
     return cEntries;
 }
 
@@ -487,9 +535,9 @@ static BYTE MfxMapColor(HDC hdc, COLORREF cr)
             pg = hPal->aPal[i].peGreen;
             pb = hPal->aPal[i].peBlue;
         } else {
-            pr = hdc->hDib->aPal[i].rgbRed;
-            pg = hdc->hDib->aPal[i].rgbGreen;
-            pb = hdc->hDib->aPal[i].rgbBlue;
+            pr = MfxDibPalette(hdc->hDib)[i].rgbRed;
+            pg = MfxDibPalette(hdc->hDib)[i].rgbGreen;
+            pb = MfxDibPalette(hdc->hDib)[i].rgbBlue;
         }
         long dr = r - pr, dg = g - pg, db = b - pb;
         long d = dr * dr + dg * dg + db * db;
@@ -562,7 +610,8 @@ DWORD GetSysColor(int nIndex)
     case 15: return RGB(192, 192, 192); // COLOR_3DFACE   → sysPalette[1] (HUD gray)
     case 16: return RGB(128, 128, 128); // COLOR_3DSHADOW → sysPalette[2]
     case 20: return RGB(255, 255, 255); // COLOR_3DHILIGHT→ sysPalette[3]
-    case 8: return RGB(0, 0, 0);        // COLOR_WINDOWTEXT
+    case COLOR_WINDOWTEXT:
+    case COLOR_BTNTEXT: return RGB(0, 0, 0);
     case 5: return RGB(255, 255, 255);  // COLOR_WINDOW
     case 13: return RGB(0, 0, 128);     // COLOR_HIGHLIGHT (menu selection bar)
     case 14: return RGB(255, 255, 255); // COLOR_HIGHLIGHTTEXT
@@ -715,7 +764,7 @@ COLORREF GetPixel(HDC hdc, int x, int y)
     if (!MfxIsDc(hdc) || !hdc->hDib) return (COLORREF)-1;
     HBITMAP__ *pDib = hdc->hDib;
     if (x < 0 || y < 0 || x >= pDib->nWidth || y >= pDib->nHeight) return (COLORREF)-1;
-    RGBQUAD *pQ = &pDib->aPal[pDib->pBits[(size_t)y * pDib->nPitch + x]];
+    RGBQUAD *pQ = &MfxDibPalette(pDib)[pDib->pBits[(size_t)y * pDib->nPitch + x]];
     return RGB(pQ->rgbRed, pQ->rgbGreen, pQ->rgbBlue);
 }
 
@@ -852,7 +901,7 @@ void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg)
             size_t n = (size_t)row * pImg->nWidth + col;
             if (pImg->pMask && pImg->pMask[n] && MfxCompositeImagePixel(pImg, n, 0) == 0) continue;
             size_t destination = (size_t)dest_y * pDib->nPitch + dest_x;
-            const auto &background = pDib->aPal[pDib->pBits[destination]];
+            const auto &background = MfxDibPalette(pDib)[pDib->pBits[destination]];
             auto color = MfxCompositeImagePixel(
                 pImg, n, RGB(background.rgbRed, background.rgbGreen, background.rgbBlue));
             MfxPutPixel(pDib, dest_x, dest_y, MfxMapColor(hdc, color));
@@ -1044,7 +1093,7 @@ static void MfxPalToDib(HPALETTE hPal, HDC hdc, UINT iStart, UINT nCount)
     if (!MfxIsDc(hdc) || !hdc->hDib) return;
     if (iStart >= 256) return;
     if (iStart + nCount > 256) nCount = 256 - iStart;
-    RGBQUAD *pDst = hdc->hDib->aPal + iStart;
+    RGBQUAD *pDst = MfxDibPalette(hdc->hDib) + iStart;
     const PALETTEENTRY *pSrc = hPal->aPal + iStart;
     for (UINT i = 0; i < nCount; i++) {
         pDst[i].rgbRed = pSrc[i].peRed;
@@ -1179,7 +1228,7 @@ extern "C" int MfxGetDCDib(HDC hdc, MFXDIB *pOut)
     pOut->nWidth = hdc->hDib->nWidth;
     pOut->nHeight = hdc->hDib->nHeight;
     pOut->pBits = hdc->hDib->pBits;
-    pOut->pPal = hdc->hDib->aPal;
+    pOut->pPal = MfxDibPalette(hdc->hDib);
     pOut->nPitch = hdc->hDib->nPitch;
     return 1;
 }

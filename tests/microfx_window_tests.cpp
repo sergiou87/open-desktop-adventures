@@ -159,15 +159,35 @@ void window_lifecycle()
     check(MfxMenuGetChromeDib(&chrome) && chrome.nWidth == screen.nWidth &&
               MfxDIBPitch(&chrome) == 528,
           "menu chrome must retain logical width so composition cannot silently omit it");
+    MfxMenuHandleMouse(WM_LBUTTONDOWN, 10, 8);
+    g_mfxCursorPos = {20, 10};
+    const auto popup = MfxWndFromPoint(g_mfxCursorPos);
+    check(popup && MfxMenuActive(), "menu popup creation");
+    PostMessageA(popup, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(20, 10));
+    PostMessageA(popup, WM_LBUTTONUP, 0, MAKELPARAM(20, 10));
+    check(MfxGetPostedMsg(&message) && message.hwnd == popup, "menu click delivery");
+    DispatchMessageA(&message);
+    check(!MfxIsWnd(popup) && !MfxMenuActive(), "menu click destroys its popup");
+    check(DispatchMessageA(&message) == 0, "dispatch must reject already destroyed windows");
+    check(MfxGetPostedMsg(&message) && message.hwnd == frame.m_hWnd &&
+              message.message == WM_COMMAND && message.wParam == 0x9001,
+          "popup teardown must remove queued mouse-up without dropping the selected command");
+    DispatchMessageA(&message);
+    check(frame.commands == 3 && !MfxGetPostedMsg(&message),
+          "menu command dispatch and queue drain");
+    MfxPaintIfDirty();
     {
         const auto paints = view.paints;
         CDialog progress(111, &view);
         check(progress.Create(111, &view) && progress.GetDlgItem(128),
               "modeless dialogs must construct real resource controls");
         progress.GetDlgItem(128)->SetWindowText("Loaded");
+        MfxPaintIfDirty();
         check(view.paints == paints, "modeless creation must not re-enter game drawing");
         check(progress.DestroyWindow() && !progress.m_hWnd && !progress.m_mfxDialogState,
               "modeless destruction must release child objects and fonts");
+        MfxPaintIfDirty();
+        check(view.paints == paints, "modeless teardown must not force an unrelated view paint");
         check(progress.Create(111, &view), "destroyed modeless dialog can be recreated");
     }
     {

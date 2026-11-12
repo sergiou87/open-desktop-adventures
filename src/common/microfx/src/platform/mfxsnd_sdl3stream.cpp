@@ -155,6 +155,13 @@ extern "C" void MfxSndPlatHalt(int nChannel)
 
 extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
 {
+    static bool reported = false;
+    if (!reported) {
+        fprintf(
+            stderr,
+            "microfx audio: MIDI music is unavailable without a synthesizer; WAV effects remain supported\n");
+        reported = true;
+    }
     SNDLOG(
         (stderr, "[snd] no MIDI synth in the sdl3stream backend (\"%s\" not loaded)\n", pszPath));
     return 0;

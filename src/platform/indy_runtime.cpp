@@ -1,0 +1,44 @@
+#include "indy_runtime.h"
+#include "installations.h"
+
+#include <iostream>
+#include <stdexcept>
+
+#include <afxwin.h>
+#include <mfxfonts.h>
+#include <mfxresources.h>
+#include <mfxruntime.h>
+#include "DESKDOC.H"
+
+namespace
+{
+struct ApplicationLifetime {
+    CWinApp &app;
+    ~ApplicationLifetime() { app.ExitInstance(); }
+};
+} // namespace
+
+int oda::run_indy(Installation installation, const std::filesystem::path &state)
+{
+    try {
+        if (installation.game != Game::indydesk || installation.language != "en")
+            throw std::runtime_error("Indy runtime requires a verified English Indy installation");
+        if (AfxGetApp())
+            throw std::runtime_error("Cannot start Indy while another application is active");
+        MfxRuntimeScope files(installation.directory, state, "DESKADV.EXE");
+        MfxResourceScope resources(std::move(installation.resources));
+        MfxInitializeFonts();
+        CDeskcppApp app;
+        ApplicationLifetime lifetime{app};
+        if (!app.InitInstance()) throw std::runtime_error("Indy application initialization failed");
+        return app.Run();
+    } catch (CException *error) {
+        error->ReportError();
+        delete error;
+        std::cerr << "desktop-adventures: Indy MFC file/memory failure during engine execution\n";
+        return 1;
+    } catch (const std::exception &error) {
+        std::cerr << "desktop-adventures: " << error.what() << '\n';
+        return 1;
+    }
+}

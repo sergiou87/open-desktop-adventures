@@ -54,20 +54,13 @@ END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
 // Speech dialog buttons
-// Original lifetime bug: a discarded base temporary in each constructor,
-// and an explicit base destructor in addition to automatic base destruction.
-
-CSpeechUpBt::CSpeechUpBt() { CBitmapButton(); }
-
-CSpeechUpBt::~CSpeechUpBt() { CBitmapButton::~CBitmapButton(); }
-
-CSpeechOkBt::CSpeechOkBt() { CBitmapButton(); }
-
-CSpeechOkBt::~CSpeechOkBt() { CBitmapButton::~CBitmapButton(); }
-
-CSpeechDnBt::CSpeechDnBt() { CBitmapButton(); }
-
-CSpeechDnBt::~CSpeechDnBt() { CBitmapButton::~CBitmapButton(); }
+// Native C++ owns each MFC base exactly once; button handlers remain unchanged.
+CSpeechUpBt::CSpeechUpBt() = default;
+CSpeechUpBt::~CSpeechUpBt() = default;
+CSpeechOkBt::CSpeechOkBt() = default;
+CSpeechOkBt::~CSpeechOkBt() = default;
+CSpeechDnBt::CSpeechDnBt() = default;
+CSpeechDnBt::~CSpeechDnBt() = default;
 
 void CSpeechUpBt::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 {

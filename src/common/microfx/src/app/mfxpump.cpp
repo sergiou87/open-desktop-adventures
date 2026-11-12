@@ -597,17 +597,17 @@ static void MfxDebugOracles(void)
         }
     }
 
-    // debug oracle: YODA_AUTOCLICK=<ms>:<x>:<y>[,<ms>:<x>:<y>...] (up to 4) synthesizes a
+    // debug oracle: YODA_AUTOCLICK=<ms>:<x>:<y>[,<ms>:<x>:<y>...] (up to 16) synthesizes a
     // click at a WINDOW coordinate — the mouse half of the menu-bar oracle (headless
     // click-testing without a live pointer). y < MFX_MENUBAR_H hits the bar itself;
     // y >= MFX_MENUBAR_H rides the normal capture-aware routing (popup rows, game controls).
     if (const char *pszClick = getenv("YODA_AUTOCLICK")) {
         static int nPhase = 0, nCount = -1;
-        static int nStarts[4], nXs[4], nYs[4];
+        static int nStarts[16], nXs[16], nYs[16];
         if (nCount < 0) {
             nCount = 0;
             const char *p = pszClick;
-            while (*p && nCount < 4) {
+            while (*p && nCount < 16) {
                 int nAdv = 0;
                 if (sscanf(p, "%d:%d:%d%n", &nStarts[nCount], &nXs[nCount], &nYs[nCount], &nAdv) !=
                     3)

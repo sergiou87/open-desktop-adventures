@@ -25,7 +25,10 @@
 // HWND__ is app-private (mfxwnd.h) — reach the visible/enabled flags via helpers there.
 extern int MfxWndVisible(HWND h);
 extern int MfxWndEnabled(HWND h);
-CWnd::~CWnd() {}
+CWnd::~CWnd()
+{
+    if (m_hWnd) DestroyWindow();
+}
 HWND CWnd::GetSafeHwnd() const { return this ? m_hWnd : 0; }
 BOOL CWnd::IsWindowVisible() const { return MfxWndVisible(m_hWnd); }
 BOOL CWnd::IsWindowEnabled() const { return MfxWndEnabled(m_hWnd); }
@@ -39,12 +42,14 @@ BOOL CWnd::SetWindowPos(const CWnd *pAfter, int x, int y, int cx, int cy, UINT n
 {
     return ::SetWindowPos(m_hWnd, pAfter ? pAfter->m_hWnd : 0, x, y, cx, cy, nFlags);
 }
-int CWnd::GetWindowText(LPSTR lpsz, int nMax) const
+int CWnd::GetWindowText(LPSTR lpsz, int nMax) const { return ::GetWindowTextA(m_hWnd, lpsz, nMax); }
+void CWnd::GetWindowText(CString &text) const
 {
-    if (nMax > 0) lpsz[0] = 0;
-    return 0;
+    const auto length = ::GetWindowTextLengthA(m_hWnd);
+    auto *buffer = text.GetBuffer(length + 1);
+    const auto copied = ::GetWindowTextA(m_hWnd, buffer, length + 1);
+    text.ReleaseBuffer(copied);
 }
-void CWnd::GetWindowText(CString &rString) const { rString.Empty(); }
 // CWnd::CenterWindow / CWnd::GetDlgItem are REAL as of M5 (app/mfxwnd.cpp).
 void CWnd::ScreenToClient(LPRECT lpRect) const
 {
@@ -97,12 +102,6 @@ END_MESSAGE_MAP()
 // ── controls — REAL as of M4 in app/mfxctl.cpp (CEdit/CButton/CBitmapButton/CScrollBar) ─────
 void CButton::SetCheck(int) {}
 int CButton::GetCheck() const { return 0; }
-BOOL CBitmapButton::AutoLoad(UINT, CWnd *)
-{
-    MFX_STUB();
-    return TRUE;
-}
-void CBitmapButton::SizeToContent() {}
 BOOL CProgressCtrl::Create(DWORD, const RECT &, CWnd *, UINT) { return TRUE; }
 int CProgressCtrl::StepIt()
 {
@@ -700,8 +699,6 @@ HWND GetLastActivePopup(HWND h) { return h; }
 // GetActiveWindow / GetDC / ReleaseDC / ShowWindow / DestroyWindow / SetFocus / SetCapture /
 // ReleaseCapture / GetClientRect / GetWindowRect are REAL as of M2 (mfxwnd.cpp);
 // EnableWindow / MoveWindow / SetWindowPos / SetWindowTextA are REAL as of M4 (mfxwnd.cpp).
-BOOL ScreenToClient(HWND, LPPOINT) { return TRUE; } // window client == screen (one window)
-BOOL ClientToScreen(HWND, LPPOINT) { return TRUE; }
 // Get/SetScrollPos/Range + ShowScrollBar are REAL as of M4e (mfxwnd.cpp, SB_CTL state).
 // DrawIcon is REAL as of M4 — gdi/mfxgdi.cpp (res/ image draw w/ palette mapping).
 // InvalidateRect / UpdateWindow / RedrawWindow are REAL as of M2 (mfxwnd.cpp dirty flag).

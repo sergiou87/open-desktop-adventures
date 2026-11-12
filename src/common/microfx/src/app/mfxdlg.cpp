@@ -477,27 +477,27 @@ static CString MfxWideToCString(const WORD *pw) // ASCII subset (the game's dial
 void AFXAPI DDX_Text(CDataExchange *pDX, int nIDC, CString &value)
 {
     if (!pDX || !pDX->m_pDlgWnd) return;
-    MfxDlgItem *p = (MfxDlgItem *)pDX->m_pDlgWnd->GetDlgItem(nIDC);
+    CWnd *p = pDX->m_pDlgWnd->GetDlgItem(nIDC);
     if (!p) return;
     if (pDX->m_bSaveAndValidate)
-        value = p->m_text;
+        p->GetWindowText(value);
     else {
-        p->m_text = value;
-        if (MfxIsWnd(p->m_hWnd) && p->m_hWnd->bVisible) p->MfxCtlPaint();
+        p->SetWindowText(value);
     }
 }
 void AFXAPI DDX_Text(CDataExchange *pDX, int nIDC, int &value)
 {
     if (!pDX || !pDX->m_pDlgWnd) return;
-    MfxDlgItem *p = (MfxDlgItem *)pDX->m_pDlgWnd->GetDlgItem(nIDC);
+    CWnd *p = pDX->m_pDlgWnd->GetDlgItem(nIDC);
     if (!p) return;
-    if (pDX->m_bSaveAndValidate)
-        value = atoi((const char *)p->m_text);
-    else {
+    if (pDX->m_bSaveAndValidate) {
+        CString text;
+        p->GetWindowText(text);
+        value = atoi(text);
+    } else {
         char buf[32];
         sprintf(buf, "%d", value);
-        p->m_text = buf;
-        if (MfxIsWnd(p->m_hWnd) && p->m_hWnd->bVisible) p->MfxCtlPaint();
+        p->SetWindowText(buf);
     }
 }
 void AFXAPI DDX_Control(CDataExchange *, int, CWnd &) {}
@@ -525,7 +525,7 @@ static int MfxIsDlgOwned(HWND h, HWND hDlg)
 
 // ── DoModal ─────────────────────────────────────────────────────────────────────────────────────
 struct MfxDialogState {
-    MfxDlgItem *items[40]{};
+    CWnd *items[40]{};
     int count = 0;
     HFONT font = nullptr, boldFont = nullptr;
 };
@@ -614,9 +614,10 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
 #define DLU_Y(v) ((int)(((long)(v) * baseY + 4) / 8))
 
     int nCap = (hdr.style & WS_CAPTION) == WS_CAPTION ? DLG_CAPTION : 0;
+    const int border = hdr.style & (WS_BORDER | WS_DLGFRAME | 0x80) ? DLG_BORDER : 0;
     int clientW = DLU_X(hdr.cx), clientH = DLU_Y(hdr.cy);
-    int outerW = clientW + 2 * DLG_BORDER;
-    int outerH = clientH + 2 * DLG_BORDER + nCap;
+    int outerW = clientW + 2 * border;
+    int outerH = clientH + 2 * border + nCap;
     HWND hRoot = MfxRootWnd();
     int rootW = hRoot ? hRoot->rc.right - hRoot->rc.left : 525;
     int rootH = hRoot ? hRoot->rc.bottom - hRoot->rc.top : 310;
@@ -624,20 +625,21 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
     if (winX < 0) winX = 0;
     int winY = (rootH - outerH) / 2;
     if (winY < 0) winY = 0;
-    int cliX = winX + DLG_BORDER, cliY = winY + DLG_BORDER + nCap;
+    int cliX = winX + border, cliY = winY + border + nCap;
 
     CWnd *pParent = m_pParentWnd ? m_pParentWnd : AfxGetMainWnd();
     RECT rcDlg = {winX, winY, winX + outerW, winY + outerH};
-    if (!CWnd::Create(0, 0, WS_VISIBLE, rcDlg, pParent, 0)) {
+    if (!CWnd::Create(0, 0, hdr.style | WS_VISIBLE, rcDlg, pParent, 0)) {
         fprintf(stderr, "microfx: cannot create dialog window\n");
         DestroyWindow();
         return FALSE;
     } // the dialog window (this)
+    m_hWnd->clientInsets = {border, border + nCap, border, border};
 
     // frame item first (drawn under the controls)
     auto &aItems = m_mfxDialogState->items;
     auto &nItems = m_mfxDialogState->count;
-    {
+    if (border || nCap) {
         MfxDlgItem *pFrame = new MfxDlgItem;
         pFrame->m_kind = CK_DLGFRAME;
         pFrame->m_style = hdr.style;
@@ -681,6 +683,25 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
         p += 2 + nExtra; // creation data
 
         UINT atom = bClsOrd ? clsOrd : 0;
+        RECT rcC = {cliX + DLU_X(ix), cliY + DLU_Y(iy), cliX + DLU_X(ix) + DLU_X(icx),
+                    cliY + DLU_Y(iy) + DLU_Y(icy)};
+        if (atom == ATOM_EDIT || atom == ATOM_SCROLLBAR ||
+            (atom == ATOM_BUTTON && (cst & BS_TYPEMASK) != BS_GROUPBOX)) {
+            CWnd *control = atom == ATOM_EDIT        ? static_cast<CWnd *>(new CEdit)
+                            : atom == ATOM_SCROLLBAR ? static_cast<CWnd *>(new CScrollBar)
+                                                     : static_cast<CWnd *>(new CButton);
+            aItems[nItems++] = control;
+            const auto caption = bTxtOrd ? CString("") : MfxWideToCString(pTxtSz);
+            if (!control->Create(nullptr, caption, cst & ~WS_VISIBLE, rcC, this, iid)) {
+                fprintf(stderr, "microfx: cannot create dialog control %u\n", iid);
+                DestroyWindow();
+                return FALSE;
+            }
+            control->SendMessage(WM_SETFONT, (WPARAM)hFont, FALSE);
+            control->SetWindowText(caption);
+            if (cst & WS_VISIBLE) control->ShowWindow(SW_SHOW);
+            continue;
+        }
         MfxDlgItem *pC = new MfxDlgItem;
         pC->m_style = cst;
         pC->m_hFont = hFont;
@@ -718,9 +739,7 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
             if (!bTxtOrd) pC->m_text = MfxWideToCString(pTxtSz);
         }
 
-        RECT rcC = {cliX + DLU_X(ix), cliY + DLU_Y(iy), cliX + DLU_X(ix) + DLU_X(icx),
-                    cliY + DLU_Y(iy) + DLU_Y(icy)};
-        pC->Create(0, 0, bVisible ? WS_VISIBLE : 0, rcC, this, iid);
+        pC->Create(0, pC->m_text, bVisible ? WS_VISIBLE : 0, rcC, this, iid);
         aItems[nItems++] = pC;
     }
 
@@ -729,7 +748,7 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
 
     // OnInitDialog done → present the dialog immediately (before the possibly-blocking wait).
     // YODA_DLGSHOT=<path> dumps the composited screen DIB once (YODA_SHOT stalls in modal loops).
-    MfxSetDirty();
+    // Modeless overlays must not schedule a full view paint during a data reload.
     MfxPaintChildren();
     if (const char *pszShot = getenv("YODA_DLGSHOT")) MfxWriteDibBMP(MfxScreenDC(), pszShot);
 
@@ -739,6 +758,7 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
 int CDialog::DoModal()
 {
     if (!Create(m_nIDTemplate, m_pParentWnd)) return IDCANCEL;
+    MfxSetDirty();
     MfxPaintIfDirty();
     // modal loop over the shared queue (Win32-shaped; headless GetMessageA returns 0 → auto-cancel)
     m_nModalResult = -1;
@@ -757,6 +777,8 @@ int CDialog::DoModal()
             OnCancel();
             continue;
         }
+        if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_CHAR)
+            msg.hwnd = MfxIsDlgOwned(g_mfxFocus, m_hWnd) ? g_mfxFocus : m_hWnd;
         // modal: swallow input aimed at windows outside the dialog subtree
         if ((msg.message == WM_LBUTTONDOWN || msg.message == WM_LBUTTONUP ||
              msg.message == WM_RBUTTONDOWN || msg.message == WM_MOUSEMOVE ||
@@ -768,6 +790,7 @@ int CDialog::DoModal()
     g_mfxModalDepth--;
 
     DestroyWindow();
+    MfxSetDirty();
     MfxPaintIfDirty();
     return m_nModalResult;
 }
@@ -776,6 +799,7 @@ BOOL CDialog::DestroyWindow()
 {
     auto *state = m_mfxDialogState;
     m_mfxDialogState = nullptr;
+    const BOOL destroyed = m_hWnd ? CWnd::DestroyWindow() : FALSE;
     if (state) {
         for (int i = state->count - 1; i >= 0; --i) {
             if (MfxIsWnd(state->items[i]->m_hWnd)) ::DestroyWindow(state->items[i]->m_hWnd);
@@ -785,8 +809,6 @@ BOOL CDialog::DestroyWindow()
         ::DeleteObject(state->boldFont);
         delete state;
     }
-    const BOOL destroyed = m_hWnd ? CWnd::DestroyWindow() : FALSE;
-    MfxSetDirty();
     return destroyed;
 }
 

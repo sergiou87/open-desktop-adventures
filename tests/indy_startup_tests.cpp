@@ -10,6 +10,7 @@
 #include <mfxruntime.h>
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
+#include "SPEECH.H"
 #include "mfxwnd.h"
 
 namespace
@@ -49,6 +50,13 @@ int main(int argc, char **argv)
             MFXDIB screen{};
             check(view && MfxGetDCDib(::GetDC(view->m_hWnd), &screen),
                   "original Indy title did not render");
+            check(view->m_nInitialUpdateCount == 1,
+                  "original Indy view must receive its initial update");
+            Sleep(200);
+            MSG heartbeat{};
+            check(MfxNextDueTimer(&heartbeat) && heartbeat.hwnd == view->m_hWnd &&
+                      heartbeat.wParam == view->m_nTimer,
+                  "original Indy view must have a live game timer");
             std::cout << "Indy title framebuffer: " << screen.nWidth << 'x' << screen.nHeight
                       << ".\n";
             check(MfxWriteDibBMP(::GetDC(view->m_hWnd), (state / "startup.bmp").u8string().c_str()),
@@ -61,7 +69,44 @@ int main(int argc, char **argv)
                   "original Indy document collections do not match verified data");
             check(document->loadCount == 2,
                   "original OnDraw/loadGameData guard transitions changed");
+            {
+                CSpeechDlg speech(view);
+                speech.m_strText =
+                    "One line of speech.\nTwo lines of speech.\nThree lines of speech.\n"
+                    "Four lines of speech.\nFive lines of speech.\nSix lines of speech.\n"
+                    "Seven lines of speech.\nEight lines of speech.";
+                speech.m_nAnchorX = speech.m_nAnchorY = 140;
+                check(speech.Create(CSpeechDlg::IDD, view),
+                      "original speech dialog creation failed");
+                auto *edit = dynamic_cast<CEdit *>(speech.GetDlgItem(0x70));
+                check(edit && edit->GetLineCount() > 5 &&
+                          speech.GetDlgItem(0x71) == &speech.m_btnOK &&
+                          speech.GetDlgItem(0x72) == &speech.m_btnDown &&
+                          speech.GetDlgItem(0x73) == &speech.m_btnUp,
+                      "original speech requires typed edits and real bitmap-button subclasses");
+                speech.OnDown();
+                check(edit->m_mfxFirstLine == 1, "original speech scroll-down handler failed");
+                speech.OnUp();
+                check(edit->m_mfxFirstLine == 0, "original speech scroll-up handler failed");
+                RECT bounds{};
+                speech.GetWindowRect(&bounds);
+                MFXDIB dialog{};
+                check(MfxGetDCDib(::GetDC(speech.m_hWnd), &dialog) &&
+                          dialog.pBits ==
+                              screen.pBits + bounds.top * MfxDIBPitch(&screen) + bounds.left &&
+                          dialog.pPal == screen.pPal,
+                      "speech painting must use its client origin and live screen palette");
+                speech.UpdateWindow();
+                check(MfxWriteDibBMP(::GetDC(view->m_hWnd),
+                                     (state / "speech.bmp").u8string().c_str()),
+                      "cannot capture original speech dialog");
+                speech.OnAccept();
+                check(speech.m_nModalResult == IDOK, "original speech accept handler failed");
+                check(speech.DestroyWindow(), "original speech dialog teardown failed");
+            }
             check(document->resetWorld(0x1234, 0), "original Indy world generation failed");
+            view->SendMessage(WM_TIMER, view->m_nTimer);
+            check(view->nStep == 1, "original Indy world-entry timer must advance the sequence");
             std::cout << "Indy original world generation completed.\n";
         }
         check(!AfxGetApp() && !MfxRootWnd() && MfxModulePath().empty(),

@@ -584,6 +584,9 @@ BOOL DestroyWindow(HWND hWnd);
 BOOL MoveWindow(HWND hWnd, int x, int y, int w, int h, BOOL bRepaint);
 BOOL SetWindowPos(HWND hWnd, HWND hWndAfter, int x, int y, int cx, int cy, UINT uFlags);
 BOOL SetWindowTextA(HWND hWnd, LPCSTR lpsz);
+int GetWindowTextA(HWND window, LPSTR text, int capacity);
+int GetWindowTextLengthA(HWND window);
+#define WM_GETFONT 0x0031
 #define SetWindowText SetWindowTextA
 HWND SetFocus(HWND hWnd);
 HWND SetCapture(HWND hWnd);

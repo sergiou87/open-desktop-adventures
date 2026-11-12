@@ -32,14 +32,19 @@ static HWND g_hRoot = 0;
 static HDC g_hScreenDC = 0;
 static int g_bDirty = 0;
 
-int MfxIsWnd(HWND h) { return h && h->nTag == MFX_TAG_WND; }
-HWND MfxRootWnd() { return g_hRoot; }
-int MfxWndVisible(HWND h) { return MfxIsWnd(h) ? h->bVisible : 0; }
-int MfxWndEnabled(HWND h) { return MfxIsWnd(h) ? h->bEnabled : 0; }
-
 // window registry (M4): mouse hit-testing and child painting need to enumerate windows
 static HWND g_aWnds[64];
 static int g_nWnds = 0;
+
+int MfxIsWnd(HWND h)
+{
+    for (int i = 0; i < g_nWnds; ++i)
+        if (g_aWnds[i] == h) return TRUE;
+    return FALSE;
+}
+HWND MfxRootWnd() { return g_hRoot; }
+int MfxWndVisible(HWND h) { return MfxIsWnd(h) ? h->bVisible : 0; }
+int MfxWndEnabled(HWND h) { return MfxIsWnd(h) ? h->bEnabled : 0; }
 
 HWND MfxWndFromPoint(POINT pt)
 {
@@ -62,7 +67,7 @@ void MfxPaintChildren()
     for (int i = 0; i < g_nWnds; i++) {
         HWND h = g_aWnds[i];
         if (MfxIsWnd(h) && h->bVisible && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd)
-            h->pWnd->MfxCtlPaint();
+            MfxDispatchMsg(h->pWnd, WM_PAINT, 0, 0);
     }
     MfxTouchRelease(MfxScreenDC());
 }
@@ -301,6 +306,13 @@ LRESULT MfxSendMsg(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 static MSG g_aPosted[64];
 static int g_nPostedHead = 0, g_nPostedCount = 0;
 
+static void MfxRemovePostedMsg(int index)
+{
+    for (int j = index; j + 1 < g_nPostedCount; ++j)
+        g_aPosted[(g_nPostedHead + j) % 64] = g_aPosted[(g_nPostedHead + j + 1) % 64];
+    --g_nPostedCount;
+}
+
 extern "C" BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maximum, UINT flags)
 {
     if (!message) {
@@ -314,7 +326,8 @@ extern "C" BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maxi
             if (window == reinterpret_cast<HWND>(-1)) {
                 matchesWindow = !candidate.hwnd;
             } else {
-                for (HWND owner = candidate.hwnd; owner && !matchesWindow; owner = owner->hParent)
+                for (HWND owner = candidate.hwnd; MfxIsWnd(owner) && !matchesWindow;
+                     owner = owner->hParent)
                     matchesWindow = owner == window;
             }
             if (!matchesWindow || ((minimum || maximum) &&
@@ -322,11 +335,7 @@ extern "C" BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maxi
                 continue;
         }
         *message = candidate;
-        if (flags & PM_REMOVE) {
-            for (int j = i; j + 1 < g_nPostedCount; ++j)
-                g_aPosted[(g_nPostedHead + j) % 64] = g_aPosted[(g_nPostedHead + j + 1) % 64];
-            --g_nPostedCount;
-        }
+        if (flags & PM_REMOVE) MfxRemovePostedMsg(i);
         return TRUE;
     }
     return FALSE;
@@ -408,19 +417,63 @@ void MfxPaintIfDirty()
 // ── USER C API (real implementations; the M0 stubs for these are gone) ───────────────────────
 extern "C" {
 
-HDC GetDC(HWND) { return MfxScreenDC(); } // one screen DC for everyone, incl. GetDC(NULL)
-int ReleaseDC(HWND, HDC) { return 1; }    // cached — never freed
+HDC GetDC(HWND window)
+{
+    HDC screen = MfxScreenDC();
+    if (!MfxIsWnd(window)) return screen;
+    RECT client = {window->rc.left + window->clientInsets.left,
+                   window->rc.top + window->clientInsets.top,
+                   window->rc.right - window->clientInsets.right,
+                   window->rc.bottom - window->clientInsets.bottom};
+    MFXDIB dib{};
+    if (client.left == 0 && client.top == 0 && MfxGetDCDib(screen, &dib) &&
+        client.right == dib.nWidth && client.bottom == dib.nHeight)
+        return screen;
+    if (!window->clientDC || memcmp(&client, &window->clientDCRect, sizeof client)) {
+        if (window->clientDC) DeleteDC(window->clientDC);
+        window->clientDC =
+            MfxCreateWindowDC(screen, client.left, client.top, client.right - client.left,
+                              client.bottom - client.top);
+        window->clientDCRect = client;
+    }
+    return window->clientDC;
+}
+int ReleaseDC(HWND, HDC) { return 1; } // cached — never freed
 
 BOOL GetClientRect(HWND hWnd, LPRECT r)
 {
     if (!r) return FALSE;
     if (MfxIsWnd(hWnd))
-        SetRect(r, 0, 0, hWnd->rc.right - hWnd->rc.left, hWnd->rc.bottom - hWnd->rc.top);
+        SetRect(r, 0, 0,
+                hWnd->rc.right - hWnd->rc.left - hWnd->clientInsets.left - hWnd->clientInsets.right,
+                hWnd->rc.bottom - hWnd->rc.top - hWnd->clientInsets.top -
+                    hWnd->clientInsets.bottom);
     else
         SetRect(r, 0, 0, 0, 0);
     return TRUE;
 }
-BOOL GetWindowRect(HWND hWnd, LPRECT r) { return GetClientRect(hWnd, r); } // window at (0,0)
+BOOL GetWindowRect(HWND window, LPRECT rectangle)
+{
+    if (!MfxIsWnd(window) || !rectangle) return FALSE;
+    *rectangle = window->rc;
+    return TRUE;
+}
+
+BOOL ScreenToClient(HWND window, LPPOINT point)
+{
+    if (!MfxIsWnd(window) || !point) return FALSE;
+    point->x -= window->rc.left + window->clientInsets.left;
+    point->y -= window->rc.top + window->clientInsets.top;
+    return TRUE;
+}
+
+BOOL ClientToScreen(HWND window, LPPOINT point)
+{
+    if (!MfxIsWnd(window) || !point) return FALSE;
+    point->x += window->rc.left + window->clientInsets.left;
+    point->y += window->rc.top + window->clientInsets.top;
+    return TRUE;
+}
 
 UINT SetTimer(HWND hWnd, UINT nId, UINT nElapse, void *)
 {
@@ -553,7 +606,7 @@ BOOL EnableWindow(HWND hWnd, BOOL bEnable)
 BOOL MoveWindow(HWND hWnd, int x, int y, int cx, int cy, BOOL bRepaint)
 {
     if (!MfxIsWnd(hWnd)) return FALSE;
-    SetRect(&hWnd->rc, x, y, x + cx, y + cy);
+    if (!SetWindowPos(hWnd, nullptr, x, y, cx, cy, SWP_NOZORDER)) return FALSE;
     if (bRepaint && hWnd->bVisible && hWnd->pWnd && hWnd->pWnd->m_mfxRedraw)
         hWnd->pWnd->MfxCtlPaint();
     return TRUE;
@@ -566,6 +619,24 @@ BOOL SetWindowPos(HWND hWnd, HWND, int x, int y, int cx, int cy, UINT nFlags)
     int h = (nFlags & SWP_NOSIZE) ? hWnd->rc.bottom - hWnd->rc.top : cy;
     int nx = (nFlags & SWP_NOMOVE) ? hWnd->rc.left : x;
     int ny = (nFlags & SWP_NOMOVE) ? hWnd->rc.top : y;
+    if (!(nFlags & SWP_NOMOVE) && (hWnd->style & WS_CHILD) && MfxIsWnd(hWnd->hParent)) {
+        nx += hWnd->hParent->rc.left + hWnd->hParent->clientInsets.left;
+        ny += hWnd->hParent->rc.top + hWnd->hParent->clientInsets.top;
+    }
+    const int dx = nx - hWnd->rc.left, dy = ny - hWnd->rc.top;
+    for (int i = 0; i < g_nWnds; ++i) {
+        HWND child = g_aWnds[i];
+        if (child == hWnd) continue;
+        for (HWND parent = child->hParent; parent; parent = parent->hParent) {
+            if (parent == hWnd) {
+                child->rc.left += dx;
+                child->rc.right += dx;
+                child->rc.top += dy;
+                child->rc.bottom += dy;
+                break;
+            }
+        }
+    }
     SetRect(&hWnd->rc, nx, ny, nx + w, ny + h);
     return TRUE;
 }
@@ -573,8 +644,35 @@ BOOL SetWindowPos(HWND hWnd, HWND, int x, int y, int cx, int cy, UINT nFlags)
 BOOL SetWindowTextA(HWND hWnd, LPCSTR psz)
 {
     if (!MfxIsWnd(hWnd)) return FALSE;
-    MfxSendMsg(hWnd, WM_SETTEXT, 0, (LPARAM)psz);
+    const auto length = psz ? strlen(psz) : 0;
+    auto *text = static_cast<char *>(malloc(length + 1));
+    if (!text) {
+        fprintf(stderr, "microfx: cannot allocate window text\n");
+        return FALSE;
+    }
+    if (length) memcpy(text, psz, length);
+    text[length] = 0;
+    free(hWnd->text);
+    hWnd->text = text;
+    MfxSendMsg(hWnd, WM_SETTEXT, 0, (LPARAM)text);
     return TRUE;
+}
+
+int GetWindowTextA(HWND window, LPSTR text, int capacity)
+{
+    if (!text || capacity <= 0) return 0;
+    text[0] = 0;
+    if (!MfxIsWnd(window) || !window->text) return 0;
+    const auto length = strlen(window->text);
+    const auto copied = length < static_cast<size_t>(capacity - 1) ? length : capacity - 1;
+    memcpy(text, window->text, copied);
+    text[copied] = 0;
+    return static_cast<int>(copied);
+}
+
+int GetWindowTextLengthA(HWND window)
+{
+    return MfxIsWnd(window) && window->text ? static_cast<int>(strlen(window->text)) : 0;
 }
 
 // SB_CTL scroll state (M4e — the inventory scrollbar; nBar is always SB_CTL in this app)
@@ -652,12 +750,16 @@ BOOL DestroyWindow(HWND hWnd)
         g_hRoot = 0;
         g_mfxQuit = 1;
     } // main window gone → leave the pump
+    for (int i = g_nPostedCount - 1; i >= 0; --i)
+        if (g_aPosted[(g_nPostedHead + i) % 64].hwnd == hWnd) MfxRemovePostedMsg(i);
     for (int i = 0; i < g_nWnds; i++)
         if (g_aWnds[i] == hWnd) {
             g_aWnds[i] = g_aWnds[--g_nWnds];
             break;
         }
     hWnd->nTag = 0;
+    if (hWnd->clientDC) DeleteDC(hWnd->clientDC);
+    free(hWnd->text);
     free(hWnd);
     return TRUE;
 }
@@ -675,20 +777,31 @@ CWnd *CWnd::FromHandle(HWND hWnd)
     return &wrap;
 }
 
-BOOL CWnd::Create(LPCSTR, LPCSTR, DWORD dwStyle, const RECT &rect, CWnd *pParentWnd, UINT nID,
-                  CCreateContext *pContext)
+BOOL CWnd::Create(LPCSTR, LPCSTR caption, DWORD dwStyle, const RECT &rect, CWnd *pParentWnd,
+                  UINT nID, CCreateContext *pContext)
 {
+    if (g_nWnds == 64) {
+        fprintf(stderr, "microfx: window registry is full\n");
+        return FALSE;
+    }
     HWND h = (HWND)calloc(1, sizeof(HWND__));
     if (!h) return FALSE;
     h->nTag = MFX_TAG_WND;
     h->pWnd = this;
     h->hParent = pParentWnd ? pParentWnd->m_hWnd : 0;
     h->nId = nID;
+    h->style = dwStyle;
     h->rc = rect;
     h->bVisible = (dwStyle & WS_VISIBLE) ? 1 : 0;
-    h->bEnabled = 1;
+    h->bEnabled = !(dwStyle & WS_DISABLED);
     m_hWnd = h;
-    if (g_nWnds < 64) g_aWnds[g_nWnds++] = h;
+    g_aWnds[g_nWnds++] = h;
+    if (caption && !::SetWindowTextA(h, caption)) {
+        --g_nWnds;
+        free(h);
+        m_hWnd = nullptr;
+        return FALSE;
+    }
     if (!h->hParent && !g_hRoot) {
         g_hRoot = h;
         MfxCreateScreenDib(rect.right - rect.left, rect.bottom - rect.top);
@@ -739,6 +852,21 @@ CWnd *CWnd::GetDlgItem(int nID) const
         if (MfxIsWnd(h) && h->hParent == m_hWnd && h->nId == (UINT)nID) return h->pWnd;
     }
     return 0;
+}
+
+BOOL CWnd::SubclassDlgItem(UINT id, CWnd *parent)
+{
+    CWnd *old = parent ? parent->GetDlgItem(id) : nullptr;
+    if (m_hWnd || !old || old == this || !MfxIsWnd(old->m_hWnd)) {
+        fprintf(stderr, "microfx: cannot subclass dialog item %u\n", id);
+        return FALSE;
+    }
+    const auto font = old->SendMessage(WM_GETFONT);
+    m_hWnd = old->m_hWnd;
+    old->m_hWnd = nullptr;
+    m_hWnd->pWnd = this;
+    SendMessage(WM_SETFONT, font, FALSE);
+    return TRUE;
 }
 
 // CenterWindow (M5): center this window in the root client area, shifting every direct child

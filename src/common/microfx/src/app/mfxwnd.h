@@ -23,6 +23,11 @@ struct HWND__ { // a window: an MFC object + a rect in root-client coords
     int nScrollMin; // SB_CTL scroll state (the inventory scrollbar)
     int nScrollMax;
     int nScrollPos;
+    DWORD style;
+    char *text;
+    RECT clientInsets;
+    HDC clientDC;
+    RECT clientDCRect;
 };
 
 int MfxIsWnd(HWND h);

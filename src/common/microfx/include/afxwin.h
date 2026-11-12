@@ -1078,6 +1078,7 @@ class CWnd : public CCmdTarget
 
     HWND GetSafeHwnd() const;
     static CWnd *FromHandle(HWND hWnd);
+    BOOL SubclassDlgItem(UINT id, CWnd *parent);
     static CWnd *FindWindow(LPCSTR className, LPCSTR title)
     {
         return FromHandle(::FindWindowA(className, title));
@@ -1264,13 +1265,15 @@ class CScrollBar : public CWnd
 class CButton : public CWnd
 {
   public:
-    CButton() : m_mfxPushed(0) {}
+    CButton() : m_mfxPushed(0), m_mfxFont(0) {}
     BOOL Create(LPCSTR lpszCaption, DWORD dwStyle, const RECT &rect, CWnd *pParentWnd, UINT nID);
     void SetCheck(int nCheck);
     int GetCheck() const;
     UINT GetState() const { return (UINT)::SendMessageA(m_hWnd, BM_GETSTATE, 0, 0); }
     virtual LRESULT MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam);
     int m_mfxPushed; // BM_GETSTATE bit 2 (BST_PUSHED) — dialog auto-repeat
+    HFONT m_mfxFont;
+    virtual void MfxCtlPaint();
 };
 
 class CBitmapButton : public CButton

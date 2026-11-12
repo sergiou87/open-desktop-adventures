@@ -1,5 +1,8 @@
 #include "installations.h"
 #include "options.h"
+#ifdef ODA_HAS_INDY_ENGINE
+#include "indy_runtime.h"
+#endif
 #ifdef ODA_HAS_YODA_ENGINE
 #include "yoda_runtime.h"
 #endif
@@ -29,8 +32,8 @@ int select_game()
         SDL_MESSAGEBOX_INFORMATION,
         nullptr,
         "Open Desktop Adventures",
-#ifdef ODA_HAS_YODA_ENGINE
-        "Choose a game.\n\nYoda: native engine bring-up.\nIndy: engine integration pending.",
+#if defined(ODA_HAS_YODA_ENGINE) || defined(ODA_HAS_INDY_ENGINE)
+        "Choose a game.\n\nNative engine bring-up; gameplay fidelity is still under verification.",
 #else
         "Choose a game.\n\nNative game engines are disabled in this build.",
 #endif
@@ -46,6 +49,17 @@ int select_game()
 struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
+
+std::filesystem::path game_state(oda::Game game)
+{
+    std::unique_ptr<char, decltype(&SDL_free)> preference(
+        SDL_GetPrefPath("OpenDesktopAdventures",
+                        game == oda::Game::indydesk ? "indydesk" : "yodesk"),
+        SDL_free);
+    if (!preference)
+        throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
+    return std::filesystem::u8path(preference.get());
+}
 
 int run_launcher(int argc, char **argv)
 {
@@ -98,24 +112,16 @@ int run_launcher(int argc, char **argv)
         auto &installation = installations.at(static_cast<std::size_t>(selected));
         if (installation.game == oda::Game::yodesk) {
 #ifdef ODA_HAS_YODA_ENGINE
-            std::unique_ptr<char, decltype(&SDL_free)> preference(
-                SDL_GetPrefPath("OpenDesktopAdventures", "yodesk"), SDL_free);
-            if (!preference)
-                throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
-            const auto state = std::filesystem::u8path(preference.get());
-            return oda::run_yoda(std::move(installation), state);
+            return oda::run_yoda(std::move(installation), game_state(oda::Game::yodesk));
 #else
             throw std::runtime_error("Yoda engine was disabled at build time");
 #endif
         }
-        if (!SDL_ShowSimpleMessageBox(
-                SDL_MESSAGEBOX_INFORMATION, oda::game_title(installation.game),
-                "Original files verified; executable resources loaded into memory.\n\n"
-                "Game engine integration is not implemented yet. This is a foundation preview, not a playable port.\n\n"
-                "No files were written to the original installation.",
-                nullptr))
-            throw std::runtime_error(std::string("Cannot show preview status: ") + SDL_GetError());
-        return 3;
+#ifdef ODA_HAS_INDY_ENGINE
+        return oda::run_indy(std::move(installation), game_state(oda::Game::indydesk));
+#else
+        throw std::runtime_error("Indy engine was disabled at build time");
+#endif
     } catch (const std::exception &error) {
         std::cerr << "desktop-adventures: " << error.what() << '\n';
         return 1;

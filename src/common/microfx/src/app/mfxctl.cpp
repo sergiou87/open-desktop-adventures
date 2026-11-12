@@ -134,6 +134,20 @@ LRESULT CEdit::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
         MfxRecalcLines();
         if (lParam && m_mfxRedraw) MfxCtlPaint();
         return 0;
+    case WM_GETFONT: return (LRESULT)m_mfxFont;
+    case WM_CHAR:
+        if (MfxIsWnd(m_hWnd) && !(m_hWnd->style & ES_READONLY)) {
+            CString text = m_mfxText;
+            if (wParam == VK_BACK && !text.IsEmpty())
+                text = text.Left(text.GetLength() - 1);
+            else if (wParam >= 32 && wParam <= 255)
+                text += static_cast<char>(wParam);
+            SetWindowText(text);
+        }
+        return 0;
+    case WM_LBUTTONDOWN:
+        if (MfxIsWnd(m_hWnd) && m_hWnd->bEnabled) SetFocus();
+        return 0;
     case WM_SETREDRAW:
         m_mfxRedraw = (int)wParam;
         if (m_mfxRedraw) MfxCtlPaint();
@@ -165,12 +179,12 @@ BOOL CScrollBar::Create(DWORD dwStyle, const RECT &rect, CWnd *pParentWnd, UINT 
     return CWnd::Create(0, 0, dwStyle, rect, pParentWnd, nID);
 }
 
-static void MfxSbBevelRect(HDC hdc, RECT rc)
+static void MfxSbBevelRect(HDC hdc, RECT rc, bool sunken = false)
 {
     CBrush brFace(GetSysColor(15)); // COLOR_3DFACE
     ::FillRect(hdc, &rc, (HBRUSH)brFace.m_hObject);
-    HPEN hPenHi = ::CreatePen(PS_SOLID, 1, GetSysColor(20)); // 3DHILIGHT top/left
-    HPEN hPenLo = ::CreatePen(PS_SOLID, 1, GetSysColor(16)); // 3DSHADOW bottom/right
+    HPEN hPenHi = ::CreatePen(PS_SOLID, 1, GetSysColor(sunken ? 16 : 20));
+    HPEN hPenLo = ::CreatePen(PS_SOLID, 1, GetSysColor(sunken ? 20 : 16));
     HGDIOBJ hOld = ::SelectObject(hdc, (HGDIOBJ)hPenHi);
     ::MoveToEx(hdc, rc.left, rc.bottom - 1, 0);
     ::LineTo(hdc, rc.left, rc.top);
@@ -183,21 +197,22 @@ static void MfxSbBevelRect(HDC hdc, RECT rc)
     ::DeleteObject((HGDIOBJ)hPenLo);
 }
 
-static void MfxSbArrow(HDC hdc, RECT rc, int bDown)
+static void MfxSbArrow(HDC hdc, RECT rc, int bDown, bool vertical)
 {
+    if (!vertical) rc = {rc.top, rc.left, rc.bottom, rc.right};
     int cx = (rc.left + rc.right) / 2;
     int cy = (rc.top + rc.bottom) / 2 + (bDown ? 2 : -2);
     for (int i = 0; i < 4; i++) {
         int y = bDown ? cy - i : cy + i;
         for (int x = cx - i; x <= cx + i; x++)
-            ::SetPixel(hdc, x, y, RGB(0, 0, 0));
+            ::SetPixel(hdc, vertical ? x : y, vertical ? y : x, RGB(0, 0, 0));
     }
 }
 
 // thumb geometry: the thumb top y (control-relative) or -1 when there is no range
 static int MfxSbThumbTop(HWND h)
 {
-    int nH = h->rc.bottom - h->rc.top;
+    int nH = h->style & SBS_VERT ? h->rc.bottom - h->rc.top : h->rc.right - h->rc.left;
     int nTravel = nH - 3 * MFX_SB_BTN; // track minus the 16px thumb
     int nRange = h->nScrollMax - h->nScrollMin;
     if (nRange <= 0 || nTravel <= 0) return -1;
@@ -210,20 +225,30 @@ void CScrollBar::MfxCtlPaint()
     HDC hdc = MfxScreenDC();
     MfxTouchHold();
     RECT rc = m_hWnd->rc;
+    const bool vertical = m_hWnd->style & SBS_VERT;
     // track: the Win95 50% checker of white / 3D-face
     COLORREF crFace = GetSysColor(15);
     for (int y = rc.top; y < rc.bottom; y++)
         for (int x = rc.left; x < rc.right; x++)
             ::SetPixel(hdc, x, y, ((x ^ y) & 1) ? RGB(255, 255, 255) : crFace);
-    RECT rcUp = {rc.left, rc.top, rc.right, rc.top + MFX_SB_BTN};
-    RECT rcDn = {rc.left, rc.bottom - MFX_SB_BTN, rc.right, rc.bottom};
+    RECT rcUp = rc, rcDn = rc;
+    if (vertical) {
+        rcUp.bottom = rc.top + MFX_SB_BTN;
+        rcDn.top = rc.bottom - MFX_SB_BTN;
+    } else {
+        rcUp.right = rc.left + MFX_SB_BTN;
+        rcDn.left = rc.right - MFX_SB_BTN;
+    }
     MfxSbBevelRect(hdc, rcUp);
-    MfxSbArrow(hdc, rcUp, 0);
+    MfxSbArrow(hdc, rcUp, 0, vertical);
     MfxSbBevelRect(hdc, rcDn);
-    MfxSbArrow(hdc, rcDn, 1);
+    MfxSbArrow(hdc, rcDn, 1, vertical);
     int nThumbTop = MfxSbThumbTop(m_hWnd);
     if (nThumbTop >= 0) {
-        RECT rcThumb = {rc.left, rc.top + nThumbTop, rc.right, rc.top + nThumbTop + MFX_SB_BTN};
+        RECT rcThumb =
+            vertical
+                ? RECT{rc.left, rc.top + nThumbTop, rc.right, rc.top + nThumbTop + MFX_SB_BTN}
+                : RECT{rc.left + nThumbTop, rc.top, rc.left + nThumbTop + MFX_SB_BTN, rc.bottom};
         MfxSbBevelRect(hdc, rcThumb);
     }
     MfxTouchRelease(hdc);
@@ -234,10 +259,17 @@ LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM, LPARAM lParam)
     if (!MfxIsWnd(m_hWnd)) return 0;
     HWND hParent = m_hWnd->hParent;
     RECT rc = m_hWnd->rc;
+    const bool vertical = m_hWnd->style & SBS_VERT;
+    const int length = vertical ? rc.bottom - rc.top : rc.right - rc.left;
+    const int coordinate =
+        vertical ? (int)(short)HIWORD(lParam) - rc.top : (int)(short)LOWORD(lParam) - rc.left;
+    const auto notification = vertical ? WM_VSCROLL : WM_HSCROLL;
     switch (message) {
     case WM_LBUTTONDOWN: {
-        int y = (int)(short)HIWORD(lParam) - rc.top; // client → control-relative
-        int nH = rc.bottom - rc.top;
+        if (!m_hWnd->bEnabled) return 0;
+        SetFocus();
+        int y = coordinate;
+        int nH = length;
         int nThumbTop = MfxSbThumbTop(m_hWnd);
         UINT nCode = (UINT)-1;
         if (y < MFX_SB_BTN)
@@ -258,22 +290,22 @@ LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM, LPARAM lParam)
             // collapses that to a single present, like MfxCtlPaint already does for our own
             // drawing above.
             MfxTouchHold();
-            MfxSendMsg(hParent, WM_VSCROLL, MAKELONG(nCode, 0), (LPARAM)m_hWnd);
+            MfxSendMsg(hParent, notification, MAKELONG(nCode, 0), (LPARAM)m_hWnd);
             MfxTouchRelease(MfxScreenDC());
         }
         return 0;
     }
     case WM_MOUSEMOVE:
         if (m_mfxDragging) {
-            int y = (int)(short)HIWORD(lParam) - rc.top - m_mfxDragOffset - MFX_SB_BTN;
-            int nTravel = (rc.bottom - rc.top) - 3 * MFX_SB_BTN;
+            int y = coordinate - m_mfxDragOffset - MFX_SB_BTN;
+            int nTravel = length - 3 * MFX_SB_BTN;
             int nRange = m_hWnd->nScrollMax - m_hWnd->nScrollMin;
             if (nTravel > 0 && nRange > 0) {
                 int nPos = m_hWnd->nScrollMin + (y * nRange + nTravel / 2) / nTravel;
                 if (nPos < m_hWnd->nScrollMin) nPos = m_hWnd->nScrollMin;
                 if (nPos > m_hWnd->nScrollMax) nPos = m_hWnd->nScrollMax;
                 MfxTouchHold();
-                MfxSendMsg(hParent, WM_VSCROLL, MAKELONG(SB_THUMBTRACK, nPos), (LPARAM)m_hWnd);
+                MfxSendMsg(hParent, notification, MAKELONG(SB_THUMBTRACK, nPos), (LPARAM)m_hWnd);
                 MfxTouchRelease(MfxScreenDC());
             }
         }
@@ -283,7 +315,7 @@ LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM, LPARAM lParam)
             m_mfxDragging = 0;
             ::ReleaseCapture();
             MfxTouchHold();
-            MfxSendMsg(hParent, WM_VSCROLL, MAKELONG(SB_THUMBPOSITION, m_hWnd->nScrollPos),
+            MfxSendMsg(hParent, notification, MAKELONG(SB_THUMBPOSITION, m_hWnd->nScrollPos),
                        (LPARAM)m_hWnd);
             MfxTouchRelease(MfxScreenDC());
         }
@@ -295,14 +327,57 @@ LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM, LPARAM lParam)
 
 // ── CButton / CBitmapButton ──────────────────────────────────────────────────────────────────
 
-BOOL CButton::Create(LPCSTR, DWORD dwStyle, const RECT &rect, CWnd *pParentWnd, UINT nID)
+BOOL CButton::Create(LPCSTR caption, DWORD dwStyle, const RECT &rect, CWnd *pParentWnd, UINT nID)
 {
-    return CWnd::Create(0, 0, dwStyle, rect, pParentWnd, nID);
+    return CWnd::Create(0, caption, dwStyle, rect, pParentWnd, nID);
+}
+
+void CButton::MfxCtlPaint()
+{
+    if (!MfxIsWnd(m_hWnd) || !m_hWnd->bVisible || !m_mfxRedraw) return;
+    HDC dc = MfxScreenDC();
+    RECT bounds = m_hWnd->rc;
+    MfxTouchHold();
+    if ((m_hWnd->style & BS_TYPEMASK) == BS_DEFPUSHBUTTON) {
+        const auto pen = ::CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+        const auto oldPen = ::SelectObject(dc, pen);
+        const auto oldBrush = ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+        ::Rectangle(dc, bounds.left, bounds.top, bounds.right, bounds.bottom);
+        ::SelectObject(dc, oldBrush);
+        ::SelectObject(dc, oldPen);
+        ::DeleteObject(pen);
+        ++bounds.left;
+        ++bounds.top;
+        --bounds.right;
+        --bounds.bottom;
+    }
+    CBrush face(GetSysColor(COLOR_BTNFACE));
+    ::FillRect(dc, &bounds, (HBRUSH)face.m_hObject);
+    MfxSbBevelRect(dc, bounds, m_mfxPushed);
+    const auto font = m_mfxFont ? ::SelectObject(dc, m_mfxFont) : nullptr;
+    CString caption;
+    GetWindowText(caption);
+    SIZE size{};
+    TEXTMETRIC metrics{};
+    ::GetTextExtentPoint32A(dc, caption, caption.GetLength(), &size);
+    ::GetTextMetricsA(dc, &metrics);
+    const auto mode = ::SetBkMode(dc, TRANSPARENT);
+    const auto color = ::SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
+    ::TextOutA(dc, bounds.left + (bounds.right - bounds.left - size.cx) / 2 + m_mfxPushed,
+               bounds.top + (bounds.bottom - bounds.top - metrics.tmHeight) / 2 + m_mfxPushed,
+               caption, caption.GetLength());
+    ::SetTextColor(dc, color);
+    ::SetBkMode(dc, mode);
+    if (font) ::SelectObject(dc, font);
+    MfxTouchRelease(dc);
 }
 
 LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM)
 {
     switch (message) {
+    case WM_SETFONT: m_mfxFont = (HFONT)wParam; return 0;
+    case WM_GETFONT: return (LRESULT)m_mfxFont;
+    case WM_SETTEXT: MfxCtlPaint(); return TRUE;
     case BM_GETSTATE: return m_mfxPushed ? BST_PUSHED : 0;
     case BM_SETSTATE:
         m_mfxPushed = wParam ? 1 : 0;
@@ -339,6 +414,30 @@ LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM)
     case WM_PAINT: MfxCtlPaint(); return 0;
     }
     return 0;
+}
+
+BOOL CBitmapButton::AutoLoad(UINT id, CWnd *parent)
+{
+    if (!SubclassDlgItem(id, parent)) return FALSE;
+    CString name;
+    GetWindowText(name);
+    if (name.IsEmpty() || !LoadBitmaps(name + "U", name + "D", name + "F", name + "X")) {
+        fprintf(stderr, "microfx: cannot load bitmap-button faces for control %u (%s)\n", id,
+                (LPCSTR)name);
+        return FALSE;
+    }
+    SizeToContent();
+    return TRUE;
+}
+
+void CBitmapButton::SizeToContent()
+{
+    MFXIMG image{};
+    if (!MfxGetImage(m_bitmap.m_hObject, &image) || !m_hWnd) {
+        fprintf(stderr, "microfx: bitmap-button sizing requires a loaded bitmap and window\n");
+        return;
+    }
+    SetWindowPos(nullptr, 0, 0, image.nWidth, image.nHeight, SWP_NOMOVE | SWP_NOZORDER);
 }
 
 BOOL CBitmapButton::LoadBitmaps(LPCSTR pszUp, LPCSTR pszDown, LPCSTR pszFocus, LPCSTR pszDisabled)

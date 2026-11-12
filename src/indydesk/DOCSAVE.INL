@@ -43,7 +43,7 @@ void CDeskcppDoc::OnFileSave()
 
     if (fileDlg->DoModal() == IDOK) {
         {
-            CString path = fileDlg->m_ofn.lpstrFile;
+            CString path = fileDlg->GetPathName();
             char *pathBuffer = path.GetBuffer(200);
             fileName = pathBuffer;
         }
