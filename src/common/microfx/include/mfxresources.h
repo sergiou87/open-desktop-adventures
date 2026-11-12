@@ -29,3 +29,6 @@ struct MfxResourceSummary {
 // Exercise MFC string/image consumers for every effective resource in the bound
 // language. Throws on malformed or unsupported data; does not draw or open UI.
 MfxResourceSummary MfxCheckResources();
+
+// Normalizing NE templates does not change their original coordinate grid.
+bool MfxUsesWin16Resources();

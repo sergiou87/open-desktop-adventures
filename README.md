@@ -443,11 +443,15 @@ For Indy pointer controls, open an Options submenu, select a setting, and close
 its dialog with the mouse. In a long speech bubble, use Down to reach the final
 line before clicking OK; the original game intentionally disables OK until then.
 Releasing a dragged button outside it cancels the click. Menus cannot take
-capture while a modal speech/settings dialog is open.
+capture while a modal speech/settings dialog is open. Modal entry releases any
+capture left by mouse navigation, so approaching a conversation by mouse does
+not make its buttons unclickable.
 
 Speech bubbles retain the original bitmap button sizes and layout. Stock system
 font metrics are separate from the dialog text font, keeping scroll/OK buttons
-from overlapping. Controls appear only after layout completes, text is clipped
+from overlapping. Indy's Win16 resource layout uses its bitmap UI grid rather
+than replacement-font glyph widths, preserving padding on both sides of the
+bubble. Controls appear only after layout completes, text is clipped
 to its edit window, and hidden children do not leave stray labels/buttons.
 Initial button focus supports arrow-key scrolling; focused, pressed and disabled
 bitmap faces are rendered separately.

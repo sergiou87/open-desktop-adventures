@@ -8,13 +8,14 @@
 // game's one DLGTEMPLATEEX resource; the old "corrupt in the .res" note was this format,
 // which DoModal now parses alongside the classic shape). Missing/short template → IDCANCEL.
 //
-// Geometry: DLGTEMPLATE units are dialog-units; base units come from the dialog font (the
-// classic MS Sans Serif 8 → 13px strike), px = MulDiv(dlu, baseUnit, 4|8). Controls carry
+// Geometry: normalized Win16 templates retain the 8x16 bitmap UI grid; Win32 templates
+// use the dialog font's base units. px = MulDiv(dlu, baseUnit, 4|8). Controls carry
 // ABSOLUTE root-client rects (view at 0,0 → screen == client), so they compose into the one
 // shared screen DIB exactly like the M4 bubble controls; the dialog paints its frame as a
 // first child (KIND_DLGFRAME), the real controls on top (MfxPaintChildren z-order).
 
 #include <mfxruntime.h>
+#include <mfxresources.h>
 #include <afxwin.h>
 #include <microfx.h>
 #include <mfxplat.h>
@@ -603,6 +604,12 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
     if (baseX < 1) baseX = 6;
     int baseY = tm.tmHeight;
     if (baseY < 1) baseY = 13;
+    if (MfxUsesWin16Resources()) {
+        // The replacement GUI font paints text; its narrower glyphs must not shrink
+        // the Win16 resource layout around fixed-size bitmaps.
+        baseX = 8;
+        baseY = 16;
+    }
 #define DLU_X(v) ((int)(((long)(v) * baseX + 2) / 4))
 #define DLU_Y(v) ((int)(((long)(v) * baseY + 4) / 8))
 
@@ -755,6 +762,8 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
 
 int CDialog::DoModal()
 {
+    // Entering a modal dialog ends an owner's mouse drag, not just its input delivery.
+    ::ReleaseCapture();
     if (!Create(m_nIDTemplate, m_pParentWnd)) return IDCANCEL;
     MfxSetDirty();
     MfxPaintIfDirty();

@@ -299,6 +299,22 @@ one through five and eight lines, left/center/right anchors, both tail direction
 keyboard scrolling, held-button repeat, and closing through original handlers.
 Generated captures stay in ignored test-state storage, not packaged game assets.
 
+Normalized Indy NE dialogs keep the bitmap UI's 8-by-16 logical layout grid,
+separate from the 13-pixel font used to paint GUI text. Measuring the replacement
+font to scale the resource instead produced a 6-pixel horizontal base unit:
+the unchanged speech layout then put its 16-pixel buttons against the bubble's
+right edge. The Win16 grid restores 10-pixel left/right padding and the original
+text/button gap without moving individual buttons or changing `SPEECH.CPP`.
+Yoda's PE dialog sizing and independently drawn speech layout are unchanged.
+
+Modal entry also releases the owner's existing mouse capture before creating
+the dialog. Indy can reach a conversation while mouse navigation owns capture;
+previously every speech click went back to that view and the modal filter
+discarded it. A real-SDL fixture now opens original one-, five-, and eight-line
+modal speech, with and without incoming view capture, then clicks Up, Down, and
+OK through the original handlers. The asset-free modal fixture covers the same
+capture transition.
+
 ## Native file-picker contracts
 
 SDL documents that its [file-dialog callback](https://wiki.libsdl.org/SDL3/SDL_DialogFileCallback)

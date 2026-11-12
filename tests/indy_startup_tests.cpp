@@ -115,12 +115,17 @@ void speech_layouts(CDeskcppView &view, const std::filesystem::path &state)
                 "original speech layout must use system-font spacing and correct tail/control states");
             check(g_mfxFocus == (scrolling ? speech.m_btnDown.m_hWnd : speech.m_btnOK.m_hWnd),
                   "dialog creation must focus the first visible enabled tab-stop button");
-            RECT up{}, down{}, ok{};
+            RECT up{}, down{}, ok{}, bounds{}, text{};
             speech.m_btnUp.GetWindowRect(&up);
             speech.m_btnDown.GetWindowRect(&down);
             speech.m_btnOK.GetWindowRect(&ok);
+            speech.GetWindowRect(&bounds);
+            edit->GetWindowRect(&text);
             check(ok.right - ok.left == 16 && ok.bottom - ok.top == 16,
                   "original speech bitmaps must retain their 16-pixel dimensions");
+            check(bounds.right - 10 - ok.right == 10 && text.left - (bounds.left + 10) == 10 &&
+                      text.right + 16 == ok.left,
+                  "Win16 dialog units must preserve Indy text/button gaps and both bubble margins");
             if (scrolling)
                 check(up.bottom <= down.top && down.bottom <= ok.top,
                       "speech scroll/accept button rectangles must not overlap");

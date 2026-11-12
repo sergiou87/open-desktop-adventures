@@ -88,10 +88,11 @@ class ModalFrame : public CFrameWnd
   public:
     void OnAction()
     {
+        ::SetCapture(GetActiveView()->m_hWnd);
         ModalDialog dialog(GetActiveView());
         modalAccepted = dialog.DoModal() == IDOK;
         check(modalAccepted && !MfxMenuActive() && !g_mfxCapture,
-              "modal close button must receive clicks without menu capture stealing input");
+              "modal entry must release owner capture and deliver close-button clicks");
         PostQuitMessage(0);
     }
     DECLARE_MESSAGE_MAP()
