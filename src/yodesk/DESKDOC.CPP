@@ -3192,7 +3192,8 @@ int CDeskcppDoc::generateWorld(LONG seed)
     useQuestList = 1;
     DOC_THIS->scale = 0;
     DOC_THIS->seed = seed;
-    srand((unsigned)abs(seed));
+    const ULONG seedMagnitude = seed < 0 ? 0u - static_cast<ULONG>(seed) : static_cast<ULONG>(seed);
+    srand(seedMagnitude);
 
     extraLimit = rand() % 3;
     limitB = rand() % 4;

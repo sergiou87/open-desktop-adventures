@@ -376,7 +376,7 @@ extracted pixels or game data. These are scripted fixture checkpoints, including
 controlled save-state mutations, not a general input-file replayer or an
 original-game oracle. See [`plan/fidelity.md`](plan/fidelity.md) for boundaries.
 
-### Optional original-code bitmap oracles
+### Optional original-code oracles
 
 The local Yoda oracle executes the verified English EXE's actual x86 bitmap-copy
 routines in Unicorn, not a second C++ model. It compares 168 synthetic cases with
@@ -409,6 +409,22 @@ ctest --test-dir build -R '^(indy|yoda)_original_bitmap_oracle$' --output-on-fai
 Use the environment's `Scripts/python.exe` on Windows. Oracles are off by
 default; native-build CI remains asset-free and runs only synthetic probe
 protocol checks. The installed launcher has no Python/Unicorn dependency.
+
+The same options also enable `indy_original_random_oracle` and
+`yoda_original_random_oracle`. They compare original CRT RNG code and each game's
+actual generation seed prefix against native methods: 20 boundary seeds, 256 CRT
+draws per seed, and the first five generation draws, including the discarded one.
+The native probes use synthetic document/view graphs; no game data is needed for
+their default CI checks.
+
+```sh
+cmake --build build --target indy_random_probe yoda_random_probe
+ctest --test-dir build -R '^(indy|yoda)_original_random_oracle$' --output-on-failure
+```
+
+Indy retains Win16 seed truncation; Yoda retains full 32-bit magnitude, including
+the original wrap at `INT32_MIN`. These are scoped RNG/seed checks, not complete
+world-generation or clock-based seed-selection comparisons.
 
 For manual bring-up, run either game, observe its title/intro and File/Options
 menus, then exit through the original confirmation. To exercise the same native

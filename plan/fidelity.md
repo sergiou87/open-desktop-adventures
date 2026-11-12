@@ -181,7 +181,57 @@ about far-source wrap, overflowing/invalid dimensions, other releases, WinG
 allocation/palette equivalence, or a full original adventure. Native probes and
 fingerprint/transport helpers are shared with Yoda; optional Python/Unicorn
 remains local test tooling, never a product dependency or an original-data CI
-upload. Next original-code target: both engines' RNG and seed handling.
+upload.
+
+## Original-code RNG and seed oracles
+
+The local RNG oracles use the same verified executable snapshots and optional
+Unicorn version as the bitmap checks. They compare 20 boundary seed patterns per
+engine, 256 consecutive CRT draws per seed, and the first five draws of actual
+generation seed prefixes. All full-state/value events are compared, including
+the discarded third generation draw: 5,120 CRT draws and 5,260 total events per
+engine. Cases cover zero, word boundaries, positive/negative 32-bit extremes,
+high-bit patterns and aliases created by Win16 narrowing.
+
+| Original region | English entry/range |
+| --- | --- |
+| Indy `srand` / `rand` | `2:6344` / `2:635c` |
+| Indy original long multiply helper | `2:6986` |
+| Indy generation seed/draw prefix | `3:859d` through `3:8608` |
+| Indy RNG state | DGROUP `0xcc8` |
+| Yoda `srand` / `rand` | `0x42aed0` / `0x42aee0` |
+| Yoda original CRT thread-data accessor | `0x42d820` |
+| Yoda generation seed/draw prefix | `0x422264` through `0x4222d0` |
+| Yoda RNG state | thread-data block `+0x14` |
+
+Indy's original multiply routine executes, using seven normal selector
+relocations and protected 16-bit code/stack defaults. Yoda's original thread-data
+accessor executes against a supplied initialized TLS block; only the OS
+`GetLastError`, `TlsGetValue`, and `SetLastError` services are modeled. Original
+instructions and RNG arithmetic are not patched or replaced. Both emulators bound
+execution, validate calling conventions and limit writes to fixture stack,
+document and RNG storage.
+
+The native probe calls the real CRT facade and `generateWorld` methods, not a
+second seed-normalization formula. An optional RNG observer records seed/state/
+value events; the generation fixture stops by a scoped exception at its fifth
+draw, before world-data access. Synthetic view-owned rendering pointers are
+specified because the fixture deliberately skips normal window initialization.
+Temporary isolated profile folders are cleaned up. The observer is disabled by
+default and does not add or skip RNG draws.
+
+Original code proves Indy seeds with the low 16 bits of the magnitude, while
+Yoda keeps its 32 bits. The `0x80000000` replay exposed undefined signed `abs` in
+portable Yoda under UBSan: original x86 retains that bit pattern. Yoda now uses
+the same unsigned magnitude arithmetic already used by Indy, preserving the
+original wrap without C++ overflow. Before/after sanitizer evidence stays local;
+the boundary remains in synthetic and original-code checks.
+
+The generation prefixes deliberately start after document/view setup and stop
+before map construction. They do not prove complete world/quest/RNG draw-order
+equivalence, CRT/TLS startup, original clock-based seed selection, or a full
+adventure. Next target: original `randomPackedValue` selection with controlled
+clock/time inputs, before extending to complete world generation.
 
 ## Platform contract evidence
 
