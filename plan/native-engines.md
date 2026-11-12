@@ -346,13 +346,12 @@ without moving the pointer, then verifies idle gameplay survives subsequent
 ticks without another conversation. Asset-free cases cover post-modal hover
 delivery and input posted by one timer running before the next overdue timer.
 
-Yoda inventory labels retain the monochrome grid-fitted larger Regular font.
-Indy's original `-14` MS Sans Serif request instead uses the 16-pixel Regular
-bitmap strike restored from the initial microfx dataset. Its 13-pixel ascent,
+Both engines' original `-14` MS Sans Serif inventory requests use the 16-pixel
+Regular bitmap strike restored from the initial microfx dataset. Its 13-pixel ascent,
 original character widths and glyph shapes match the native Windows reference;
-scaling/hinting the smaller conversion was not enough. Only that Win16 inventory
-request selects the legacy strike: speech, menus, other generated fonts, Yoda
-rendering and original game drawing code remain unchanged.
+scaling/hinting the smaller conversion was not enough. Only that inventory font
+request selects the legacy strike, for both NE and PE games: speech, menus,
+other generated fonts and original game drawing code remain unchanged.
 
 ## Native file-picker contracts
 

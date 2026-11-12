@@ -67,31 +67,38 @@ void legacy_font_selection()
     SelectObject(canvas.dc, canvas.font);
     SetBkMode(canvas.dc, TRANSPARENT);
     SetTextColor(canvas.dc, RGB(255, 255, 255));
-    {
+    for (auto format :
+         {oda::ExecutableResources::Format::ne, oda::ExecutableResources::Format::pe}) {
         MfxResourceScope resources(oda::ExecutableResources::parse(
-            resource_fixture::ne(10, {0})));
+            format == oda::ExecutableResources::Format::ne ? resource_fixture::ne(10, {0})
+                                                           : resource_fixture::pe()));
         TEXTMETRIC metrics{};
         SIZE extent{};
         check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmHeight == 16 &&
                   metrics.tmAscent == 13 && metrics.tmInternalLeading == 3 &&
                   GetTextExtentPoint32A(canvas.dc, "Map", 3, &extent) && extent.cx == 27,
-              "Win16 inventory must use original bitmap font metrics and spacing");
+              "both inventory formats must use original bitmap font metrics and spacing");
         std::fill_n(canvas.view.pBits, 128, 0);
         check(TextOutA(canvas.dc, 0, 0, "M", 1), "legacy inventory glyph rendering");
         const auto &glyph = MfxGetLegacyFontGlyph('M');
         for (int y = 0; y < 16; ++y)
             for (int x = 0; x < 8; ++x)
                 check(canvas.view.pBits[y * 8 + x] == (glyph.mask[y * glyph.width + x] ? 255 : 0),
-                      "Win16 bitmap glyphs must render at their native baseline with clipping");
+                      "inventory bitmap glyphs must render at their native baseline with clipping");
     }
     {
-        MfxResourceScope resources(oda::ExecutableResources::parse(resource_fixture::pe()));
+        const auto guiFont =
+            CreateFontA(-8, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        check(guiFont, "ordinary GUI font request");
+        const auto oldFont = SelectObject(canvas.dc, guiFont);
         SIZE extent{};
         int expected = 0;
         for (unsigned char character : {'M', 'a', 'p'})
-            expected += MfxGetFontGlyph(16, false, character).advance;
+            expected += MfxGetFontGlyph(13, false, character).advance;
         check(GetTextExtentPoint32A(canvas.dc, "Map", 3, &extent) && extent.cx == expected,
-              "PE inventory must retain the existing generated font");
+              "non-inventory GUI text must retain the existing generated font");
+        SelectObject(canvas.dc, oldFont);
+        DeleteObject(guiFont);
     }
 }
 

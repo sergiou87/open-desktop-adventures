@@ -5,8 +5,8 @@
 The user selected [MARTYR-X-LTD/ms-w98-ui](https://github.com/MARTYR-X-LTD/ms-w98-ui),
 Regular and Bold, and explicitly requires fonts to be converted **at compile
 time and included with the game**, not supplied as runtime parameters.
-For Indy inventory labels, the user subsequently requested restoration of the
-original bitmap-font data already present in the repository's first commit.
+For both games' inventory labels, the user subsequently requested restoration
+of the original bitmap-font data already present in the repository's first commit.
 
 The normal CMake build handles the entire pipeline automatically. There is no
 font-loading command-line option, font installation step, or runtime dependency
@@ -30,8 +30,8 @@ redistribution terms before publishing release packages.
 Source TTFs and generated C++ data are build artifacts, not checked-in font
 binaries. `mfxfont_data.c` is restored from initial commit `82b7fac`, retaining
 its original extraction/provenance comment and Microsoft copyright notice.
-Only its 16-pixel Regular strike is used, for Indy's original `-14` MS Sans
-Serif inventory request; its 13-pixel data is not used by current text rendering.
+Only its 16-pixel Regular strike is used, for both games' original `-14` MS Sans
+Serif inventory requests; its 13-pixel data is not used by current text rendering.
 No `.FON` file from the user's Windows installation is added. Retaining an
 existing dataset or its notice is not a new redistribution-license grant;
 release-package licensing review must cover both font sources.
@@ -62,9 +62,9 @@ A round-trip check compares every embedded glyph and its metrics with the
 build-time rasterizer's output, covering all 1024 slots.
 Focused larger-Regular cases reject duplicated top strokes in `R` and `O`.
 Both original inventory routines keep their existing `CreateFont(-14, ...)`
-request and positions. Yoda retains the generated, grid-fitted Regular strike.
-Indy uses the restored native 10-point bitmap strike: 16-pixel height,
-13-pixel ascent, and 3-pixel internal leading, with original character widths.
+request and positions. Both games use the restored native 10-point bitmap
+strike: 16-pixel height, 13-pixel ascent, and 3-pixel internal leading, with
+original character widths.
 The original Windows installation was used only as a read-only reference;
 every printable ASCII glyph in the first-commit strike matches it exactly.
 The native `M` diagonals, three-row `p` descender, baseline and spacing cannot

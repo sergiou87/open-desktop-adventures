@@ -19,7 +19,6 @@
 #include <windows.h>
 #include <microfx.h>
 #include <mfxfonts.h>
-#include <mfxresources.h>
 #include <mfxwing.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -944,7 +943,7 @@ static bool MfxUseLegacyInventoryFont(HDC hdc)
 {
     const auto *font = hdc->pFont;
     return font && font->nHeight == -14 && font->nWeight < 600 &&
-           strcmp(font->szFace, "MS Sans Serif") == 0 && MfxUsesWin16Resources();
+           strcmp(font->szFace, "MS Sans Serif") == 0;
 }
 
 BOOL GetTextMetricsA(HDC hdc, LPTEXTMETRIC tm)
