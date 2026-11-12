@@ -290,6 +290,17 @@ that application/window/path state is released after shutdown. The
 `oda-yodesk-check` binary is test-only and is not installed. Never commit those
 generated captures, saves, or original files.
 
+The same check follows a seeded opening through the original timer and keyboard
+handlers, then exercises Save/Load with and without an equipped blaster. It uses
+the original X-Wing exit to cover both city/backup and adventure-world storage.
+A shared test-only picker checks selection, cancellation, and failure without OS
+panels. Independent byte checks cover the mixed Win32/short format, inventory IDs,
+weapon charges, and quest fields; visited-zone state and tiles survive reload.
+Re-saves match except for the original elapsed-time sign reversal, and history
+retains the original averaging. Generated `checked-*.wld` files stay in test-state
+storage. These are port round-trip checks, not original-executable compatibility
+or recorded original-game replay proof.
+
 Indy's core and application-lifecycle checks are also opt-in:
 
 ```sh

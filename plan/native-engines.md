@@ -20,7 +20,7 @@ game logic. Relevant observations from the current sources:
 | Area | Evidence | Required work |
 | --- | --- | --- |
 | Indy ABI | `GAME.H`, `PUZZLE.H`, `TILE.H`, `DESKDOC.H`, `ZENTITY.H`, `ZACTION.H`, `DOCDATA.INL`, `DOCSAVE.INL` | Record/document/map/entity/script words and transfers now use `SHORT`; long scalars use `LONG`/`ULONG`/`DWORD`. RNG seeds retain Win16 truncation, and native objects are not packed. Replay/save/arithmetic equivalence still needs proof; compilation is not that proof. |
-| Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP` | Original Win32 `long` is 32 bits; macOS/Linux LP64 `long` is 64 bits. Fix field widths and arithmetic without changing algorithms. |
+| Yoda ABI | `TILE.H`, `ZENTITY.H`, `DESKDOC.CPP`, `ITEMS.INL` | `LONG`/`ULONG` retain original Win32 widths on LP64 hosts. Save/Load checks cover mixed short/Win32 records and both world-storage modes. Original-executable interoperability and replay/arithmetic equivalence remain unproven. |
 | Indy MFC | `DESKDOC.CPP`, `DESKVIEW.CPP`, `SPEECH.CPP` | Real entries now use native maps/factories with original IDs/handlers; segmented metadata/packing is removed. SDI opening, loading dialogs, typed edits/scrollbars/buttons, bitmap-button subclassing, client DCs, and native lifetimes are wired. Full playthrough/UI parity remains unproven. |
 | Yoda drawing | `BMPCOPY.CPP` | Portable C++ now replaces the original x86/MMX loops. CPU probing, assembly files, and MMX-only declarations are removed. Preserve original clipping and fixed-width row behavior; full pixel/replay comparison remains a fidelity gate. |
 | WinG | `indydesk/WINGAPI.H`, `microfx/include/mfxwing.h` | The game's top-down 8-bit RGB calls now use portable GDI objects directly. No original DLL is needed. Broader format/query support and exact halftone palette parity remain open. |
@@ -112,6 +112,15 @@ Its visible game client is 525x310. Real macOS and SDL dummy startup/exit paths
 have been exercised, including the first briefing's close button and original
 exit confirmation under address/undefined-behavior sanitizers. This is not a
 recorded adventure replay or Windows/Linux conformance claim.
+
+The opt-in application check now also drives the seeded opening and keyboard
+movement, then Save/Load round trips in both city/backup and adventure-world
+storage. The original X-Wing exit performs the storage switch. Armed/unarmed
+fixtures check stream widths, restored inventory/quests/charges/zone state, picker
+cancellation/errors, and re-entry through the original timers. Elapsed-time sign
+reversal and history averaging are retained, not repaired. See
+[fidelity.md](fidelity.md) for proof boundaries; original-EXE cross-loading and
+full adventure replays are still required.
 
 1. Add width/layout assertions for serialized records and focused binary I/O
    tests. Keep host pointers native; do not assume original object offsets remain

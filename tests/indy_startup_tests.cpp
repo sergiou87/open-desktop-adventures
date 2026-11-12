@@ -1,4 +1,5 @@
 #include "installations.h"
+#include "headless_picker.h"
 
 #include <iostream>
 #include <algorithm>
@@ -36,10 +37,10 @@ struct ApplicationLifetime {
     ~ApplicationLifetime() { app.ExitInstance(); }
 };
 
-std::filesystem::path pickerPath;
-bool pickerOpen = false;
-int pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
-int pickerCalls = 0;
+using oda::test::pickerCalls;
+using oda::test::pickerOpen;
+using oda::test::pickerPath;
+using oda::test::pickerStatus;
 
 class FileDialogProbe : public CFileDialog
 {
@@ -266,31 +267,6 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     std::cout << "Indy original save/load round-trip: " << saved.size() << " bytes.\n";
 }
 } // namespace
-
-extern "C" {
-int MfxPlatInit(const char *, int, int, int) { return 0; }
-void MfxPlatShutdown() {}
-int MfxPlatPollEvent(MFXPLATEVENT *) { return 0; }
-void MfxPlatPresent(const MFXDIB *, int, int) {}
-void MfxPlatSetCursor(int, const MFXIMG *, const void *, int, int) {}
-void MfxPlatDelay(unsigned) {}
-void MfxPlatMinimize() {}
-int MfxPlatShowFileDialog(int open, const char *directory, const char *extension, const char *,
-                          char *output, int capacity)
-{
-    check(!pickerPath.empty() && bool(open) == pickerOpen &&
-              std::filesystem::u8path(directory) == pickerPath.parent_path() &&
-              !std::strcmp(extension, "WLD"),
-          "file picker must receive the original request in isolated user storage");
-    ++pickerCalls;
-    if (pickerStatus != MFXPLAT_FILE_DIALOG_SELECTED) return pickerStatus;
-    const auto path = pickerPath.u8string();
-    check(path.size() < static_cast<std::size_t>(capacity),
-          "selected test path exceeds picker buffer");
-    std::memcpy(output, path.c_str(), path.size() + 1);
-    return 1;
-}
-}
 
 int main(int argc, char **argv)
 {

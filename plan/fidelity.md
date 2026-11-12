@@ -50,6 +50,19 @@ All generated saves remain in ignored test-state storage. This establishes local
 port self-consistency, not an original-executable save/replay oracle or native
 file-picker conformance.
 
+The Yoda application check now follows a seeded opening, idle player frame, and
+one-tile keyboard move. The selected opening takes 17 timer ticks; loaded worlds
+retain their original eleven-tick entry. Four Save/Load fixtures cover armed and
+unarmed tails in both city/backup and adventure-world storage, with the original
+X-Wing exit switching between them. Independent stream checks cover 42-byte map
+cells, mixed short/Win32 fields, quest lists, inventory IDs, and weapon charges.
+Changed live state, duplicate inventory, visited-zone words and tiles are restored;
+cancellation and picker errors leave gameplay/files intact. Re-saves exclude only
+the original elapsed-time sign reversal, and history averaging is preserved.
+These checks use verified local originals and isolated state, not an original EXE
+save/replay oracle. Both application checks share a test-only picker; no synthetic
+picker is linked into the installed launcher.
+
 Native picker contract checks distinguish SDL errors from cancellation and missing
 backend support, reject truncated/empty output, and publish UTF-8 callback results
 safely across threads. They also verify initial-location construction beyond the
