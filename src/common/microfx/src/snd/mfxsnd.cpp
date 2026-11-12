@@ -64,6 +64,7 @@ static bool s_bSessionOpen;
 
 enum { kMaxWaves = 256 };          // 64 SNDS slots + hardcoded extras; handle = index+1
 static void *s_apWaves[kMaxWaves]; // backend wave objects, owned via MfxSndPlat*
+static void MciCloseAll();
 
 // "sfx\\ARMED.WAV" → "sfx/ARMED.WAV" (same normalization CFile::Open applies to game paths)
 static void SndNormalizePath(char *pszDst, size_t nDst, const char *pszSrc)
@@ -222,6 +223,7 @@ UINT WaveMixCloseSession(HANDLE /*session*/)
             s_apWaves[i] = NULL;
         }
     }
+    MciCloseAll();
     MfxSndPlatClose();
     s_bSessionOpen = false;
     SNDLOG((stderr, "[snd] session closed\n"));
@@ -240,6 +242,17 @@ struct MciSequencer {
 };
 enum { kMaxSequencers = 64 }; // one per possible sound id
 static MciSequencer s_aSeq[kMaxSequencers];
+static MciSequencer *s_playingSequence = nullptr;
+
+static void MciCloseAll()
+{
+    MfxSndPlatMusicHalt();
+    for (auto &sequence : s_aSeq) {
+        if (sequence.pMusic) MfxSndPlatMusicFree(sequence.pMusic);
+        sequence = {};
+    }
+    s_playingSequence = nullptr;
+}
 
 static MciSequencer *MciFindAlias(const char *pszAlias)
 {
@@ -277,13 +290,15 @@ extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/,
         p = MciToken(p, szKw, sizeof szKw); // "alias"
         MciToken(p, szAlias, sizeof szAlias);
         if (strcasecmp(szKw, "alias") != 0 || szAlias[0] == 0) return 1;
+        if (MciFindAlias(szAlias)) return 1;
         const char *pszFile = strchr(szArg, '!');
         pszFile = (pszFile != NULL) ? pszFile + 1 : szArg;
         char szPath[512];
         SndNormalizePath(szPath, sizeof szPath, pszFile);
         if (!SndEnsureSession()) // MIDI opens the device even when
             return 1;            // WaveMix failed/was skipped
-        void *pMusic = MfxSndPlatMusicLoad(szPath);
+        const auto resolved = MfxResolvePath(szPath, false).u8string();
+        void *pMusic = resolved.empty() ? nullptr : MfxSndPlatMusicLoad(resolved.c_str());
         if (pMusic == NULL) {
             SNDLOG((stderr, "[snd] mci open FAILED \"%s\"\n", szPath));
             return 1;
@@ -305,15 +320,23 @@ extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/,
         MciToken(p, szAlias, sizeof szAlias); // trailing "from 1" ignored (= from start)
         MciSequencer *pSeq = MciFindAlias(szAlias);
         if (pSeq == NULL) return 1;
-        MfxSndPlatMusicPlay(pSeq->pMusic); // halts the current stream first
+        if (MfxSndPlatMusicPlay(pSeq->pMusic) != 0) {
+            fprintf(stderr, "microfx sound: MIDI playback failed for alias %s\n", szAlias);
+            return 1;
+        }
+        s_playingSequence = pSeq;
         SNDLOG((stderr, "[snd] mci play %s\n", szAlias));
         return 0;
     }
 
     if (strcasecmp(szVerb, "stop") == 0) {
         MciToken(p, szAlias, sizeof szAlias);
-        if (MciFindAlias(szAlias) == NULL) return 1;
-        MfxSndPlatMusicHalt(); // one music stream — stop is global
+        auto *sequence = MciFindAlias(szAlias);
+        if (!sequence) return 1;
+        if (sequence == s_playingSequence) {
+            MfxSndPlatMusicHalt();
+            s_playingSequence = nullptr;
+        }
         return 0;
     }
 
@@ -321,7 +344,10 @@ extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/,
         MciToken(p, szAlias, sizeof szAlias);
         MciSequencer *pSeq = MciFindAlias(szAlias);
         if (pSeq == NULL) return 1;
-        MfxSndPlatMusicHalt();
+        if (pSeq == s_playingSequence) {
+            MfxSndPlatMusicHalt();
+            s_playingSequence = nullptr;
+        }
         MfxSndPlatMusicFree(pSeq->pMusic);
         pSeq->pMusic = NULL;
         pSeq->szAlias[0] = 0;

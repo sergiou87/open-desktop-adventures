@@ -8,13 +8,18 @@
 #include <mfxplat.h>
 #include <mfxruntime.h>
 #include <mfxwave.h>
+#include <mmsystem.h>
 
 namespace
 {
 int wave;
+int music;
 int channel = -99, halted = -99, frees = 0, closed = 0;
+int music_frees = 0, music_halts = 0;
 bool fail_play = false;
+bool fail_music = false;
 std::string loaded_path;
+std::string music_path;
 void check(bool value, const char *message)
 {
     if (!value) throw std::runtime_error(message);
@@ -23,7 +28,11 @@ void check(bool value, const char *message)
 
 extern "C" {
 int MfxSndPlatOpen() { return 1; }
-void MfxSndPlatClose() { ++closed; }
+void MfxSndPlatClose()
+{
+    check(music_frees == 2, "sequencers must be released before backend shutdown");
+    ++closed;
+}
 void *MfxSndPlatLoadWave(const char *path)
 {
     loaded_path = path;
@@ -41,10 +50,22 @@ int MfxSndPlatPlay(void *value, int requested)
     return fail_play ? -1 : requested == -1 ? 4 : requested;
 }
 void MfxSndPlatHalt(int value) { halted = value; }
-void *MfxSndPlatMusicLoad(const char *) { return nullptr; }
-void MfxSndPlatMusicFree(void *) {}
-int MfxSndPlatMusicPlay(void *) { return -1; }
-void MfxSndPlatMusicHalt() {}
+void *MfxSndPlatMusicLoad(const char *path)
+{
+    music_path = path;
+    return &music;
+}
+void MfxSndPlatMusicFree(void *value)
+{
+    check(value == &music, "music handle identity");
+    ++music_frees;
+}
+int MfxSndPlatMusicPlay(void *value)
+{
+    check(value == &music, "music playback handle identity");
+    return fail_music ? 1 : 0;
+}
+void MfxSndPlatMusicHalt() { ++music_halts; }
 }
 
 int main()
@@ -56,12 +77,34 @@ int main()
     try {
         fs::create_directories(root / "assets" / "SFX");
         std::ofstream(root / "assets" / "SFX" / "SOUND.WAV") << "synthetic";
+        std::ofstream(root / "assets" / "THEME.MID") << "synthetic MIDI";
         {
             MfxRuntimeScope runtime(root / "assets", root / "state", "YODESK.EXE");
             auto session = WaveMixInit();
             char filename[] = "sfx\\sound.wav";
             auto handle = WaveMixOpenWave(session, filename, nullptr, WMIX_FILE);
             check(session && handle, "native pointer-sized session/wave handles");
+            check(mciSendStringA("open sequencer!theme.mid alias THEME", nullptr, 0, nullptr) ==
+                          0 &&
+                      fs::u8path(music_path) == fs::canonical(root / "assets" / "THEME.MID"),
+                  "MCI resolves verified asset roots and case-insensitive original names");
+            check(mciSendStringA("open sequencer!theme.mid alias OTHER", nullptr, 0, nullptr) ==
+                          0 &&
+                      mciSendStringA("open sequencer!theme.mid alias THEME", nullptr, 0, nullptr) !=
+                          0,
+                  "MCI aliases must remain unique");
+            check(mciSendStringA("play THEME from 1", nullptr, 0, nullptr) == 0,
+                  "MCI successful playback");
+            const auto prior_halts = music_halts;
+            check(mciSendStringA("stop OTHER", nullptr, 0, nullptr) == 0 &&
+                      music_halts == prior_halts,
+                  "stopping an inactive alias must not silence another sequencer");
+            fail_music = true;
+            check(mciSendStringA("play OTHER from 0", nullptr, 0, nullptr) != 0,
+                  "MCI must propagate backend playback failures");
+            fail_music = false;
+            check(mciSendStringA("close THEME", nullptr, 0, nullptr) == 0 && music_frees == 1,
+                  "closing a sequencer releases its music");
             check(fs::u8path(loaded_path) == fs::canonical(root / "assets" / "SFX" / "SOUND.WAV"),
                   "audio resolves original asset root");
             MIXPLAYPARAMS parameters{};
