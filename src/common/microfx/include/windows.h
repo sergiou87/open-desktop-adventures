@@ -226,8 +226,6 @@ typedef struct tagOPENFILENAME {
 #define GetBValue(rgb) (LOBYTE((rgb) >> 16))
 #define PALETTERGB(r, g, b) (0x02000000 | RGB(r, g, b))
 #define MAKEINTRESOURCE(i) ((LPCSTR)(ULONG_PTR)((WORD)(i)))
-#define max(a, b) (((a) > (b)) ? (a) : (b))
-#define min(a, b) (((a) < (b)) ? (a) : (b))
 
 // ── constants (measured usage; grouped by subsystem) ─────────────────────────────────────────
 // window messages
