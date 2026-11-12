@@ -299,13 +299,28 @@ one through five and eight lines, left/center/right anchors, both tail direction
 keyboard scrolling, held-button repeat, and closing through original handlers.
 Generated captures stay in ignored test-state storage, not packaged game assets.
 
-Normalized Indy NE dialogs keep the bitmap UI's 8-by-16 logical layout grid,
-separate from the 13-pixel font used to paint GUI text. Measuring the replacement
-font to scale the resource instead produced a 6-pixel horizontal base unit:
-the unchanged speech layout then put its 16-pixel buttons against the bubble's
-right edge. The Win16 grid restores 10-pixel left/right padding and the original
-text/button gap without moving individual buttons or changing `SPEECH.CPP`.
-Yoda's PE dialog sizing and independently drawn speech layout are unchanged.
+The supplied Windows 3.1 screenshot replaces the temporary 8-by-16 NE layout
+guess with measured font evidence. Its first visible speech line matches all
+529 ink pixels of the embedded 13-pixel **Bold** strike; the Regular strike was
+the wrong dialog font role. NE dialogs now select that Bold face and derive
+their base units from its alphabet extent and height: 7 by 13. PE dialogs keep
+the existing Regular face. No fixed NE coordinate grid remains.
+
+The original 120-dialog-unit speech template consequently has a 210-pixel
+client width and a 190-pixel white body, with 5 pixels between the 16-pixel
+button's right edge and the body's right edge. The text inset and text/button
+gap are 8 and 14 pixels. Long-speech body height is 71 pixels; button positions
+still use the separate 16-pixel stock DC metrics. These values match the
+reference without changing `SPEECH.CPP`. Yoda's PE dialog sizing and independently
+drawn speech layout are unchanged.
+
+The reference also fits a 148-pixel first-line advance into the 147-pixel edit:
+Win16 wrapping includes its right boundary, while painting remains clipped to
+the actual client rectangle. A focused edge-word case and the five visible
+reference lines cover that distinction. Captures contain a synthetic continuation
+after the visible reference text; neither supplied screenshots nor original
+game/font files are checked in. Matching this line and geometry does not establish
+pixel identity for every glyph or every Windows font configuration.
 
 Modal entry also releases the owner's existing mouse capture before creating
 the dialog. Indy can reach a conversation while mouse navigation owns capture;

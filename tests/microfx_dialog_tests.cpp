@@ -143,6 +143,26 @@ void typed_controls()
         DDX_Text(&read, 128, returned);
         check(returned == value, "dialog data exchange must round-trip actual control text");
         {
+            const auto font = reinterpret_cast<HFONT>(edit->SendMessage(WM_GETFONT));
+            const auto dc = ::GetDC(edit->m_hWnd);
+            const auto oldFont = ::SelectObject(dc, font);
+            SIZE word{};
+            check(::GetTextExtentPoint32A(dc, "Road", 4, &word), "edit boundary word extent");
+            ::SelectObject(dc, oldFont);
+            ::ReleaseDC(edit->m_hWnd, dc);
+            CEdit edge;
+            const RECT bounds{0, 0, word.cx - 1, 26};
+            check(edge.Create(WS_CHILD | ES_MULTILINE | ES_READONLY, bounds, &dialog, 194),
+                  "Win3.1 edit right-boundary fixture");
+            edge.SendMessage(WM_SETFONT, (WPARAM)font, FALSE);
+            edge.SetWindowText("Road next");
+            check(edge.GetLineCount() == 2 && edge.m_mfxLineLen[0] == 4,
+                  "Win3.1 wrapping must keep a word fitting the inclusive right boundary");
+            edge.MoveWindow(0, 0, word.cx - 2, 26, FALSE);
+            check(edge.GetLineCount() > 2 && edge.m_mfxLineLen[0] == 3,
+                  "Win3.1 wrapping must still break a word extending beyond the right boundary");
+        }
+        {
             CEdit clipped;
             const RECT tiny{5, 5, 7, 7};
             check(clipped.Create(WS_CHILD | WS_VISIBLE | ES_READONLY, tiny, &view, 190),

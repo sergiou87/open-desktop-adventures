@@ -309,8 +309,7 @@ MfxResourceScope::~MfxResourceScope()
 
 bool MfxUsesWin16Resources()
 {
-    if (!state().archive) throw std::logic_error("No microfx executable archive bound");
-    return state().archive->format() == oda::ExecutableResources::Format::ne;
+    return state().archive && state().archive->format() == oda::ExecutableResources::Format::ne;
 }
 
 BOOL MfxLoadString(UINT id, CString &text)

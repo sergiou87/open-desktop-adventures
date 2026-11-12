@@ -8,8 +8,8 @@
 // game's one DLGTEMPLATEEX resource; the old "corrupt in the .res" note was this format,
 // which DoModal now parses alongside the classic shape). Missing/short template → IDCANCEL.
 //
-// Geometry: normalized Win16 templates retain the 8x16 bitmap UI grid; Win32 templates
-// use the dialog font's base units. px = MulDiv(dlu, baseUnit, 4|8). Controls carry
+// Geometry: templates use their dialog font's measured base units. NE dialogs use the
+// Win3.1 bold GUI font role; PE dialogs use the regular GUI font. Controls carry
 // ABSOLUTE root-client rects (view at 0,0 → screen == client), so they compose into the one
 // shared screen DIB exactly like the M4 bubble controls; the dialog paints its frame as a
 // first child (KIND_DLGFRAME), the real controls on top (MfxPaintChildren z-order).
@@ -581,10 +581,11 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
         return FALSE;
     }
 
-    // base units from the dialog font (classic MS Sans Serif 8 → 13px strike)
+    // The Win3.1 reference uses the 13-pixel bold GUI strike, not the PE dialog face.
     m_mfxDialogState = new MfxDialogState;
     HDC hdc = MfxScreenDC();
-    HFONT hFont = ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    const int weight = MfxUsesWin16Resources() ? 700 : 400;
+    HFONT hFont = ::CreateFontA(-8, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     HFONT hFontBold = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     m_mfxDialogState->font = hFont;
     m_mfxDialogState->boldFont = hFontBold;
@@ -604,12 +605,6 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
     if (baseX < 1) baseX = 6;
     int baseY = tm.tmHeight;
     if (baseY < 1) baseY = 13;
-    if (MfxUsesWin16Resources()) {
-        // The replacement GUI font paints text; its narrower glyphs must not shrink
-        // the Win16 resource layout around fixed-size bitmaps.
-        baseX = 8;
-        baseY = 16;
-    }
 #define DLU_X(v) ((int)(((long)(v) * baseX + 2) / 4))
 #define DLU_Y(v) ((int)(((long)(v) * baseY + 4) / 8))
 

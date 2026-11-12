@@ -12,6 +12,7 @@
 
 #include <afxwin.h>
 #include <microfx.h>
+#include <mfxresources.h>
 #include "mfxwnd.h"
 #include <string.h>
 
@@ -30,6 +31,8 @@ void CEdit::MfxRecalcLines()
     if (!MfxIsWnd(m_hWnd)) return;
     int nWidth = m_hWnd->rc.right - m_hWnd->rc.left;
     if (nWidth <= 0) nWidth = 130;
+    // Win3.1 edit wrapping includes the right boundary; glyph painting stays clipped.
+    if (MfxUsesWin16Resources()) ++nWidth;
     HDC hdc = MfxScreenDC();
     HGDIOBJ hOldFont = m_mfxFont ? ::SelectObject(hdc, (HGDIOBJ)m_mfxFont) : 0;
 

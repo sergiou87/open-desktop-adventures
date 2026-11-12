@@ -449,10 +449,11 @@ not make its buttons unclickable.
 
 Speech bubbles retain the original bitmap button sizes and layout. Stock system
 font metrics are separate from the dialog text font, keeping scroll/OK buttons
-from overlapping. Indy's Win16 resource layout uses its bitmap UI grid rather
-than replacement-font glyph widths, preserving padding on both sides of the
-bubble. Controls appear only after layout completes, text is clipped
-to its edit window, and hidden children do not leave stray labels/buttons.
+from overlapping. Indy's NE dialogs use the embedded 13-pixel Bold face identified
+in the Windows 3.1 reference and derive layout units from it, rather than forcing
+a fixed grid. Speech width, right padding and wrapping match that reference.
+Controls appear only after layout completes, text is clipped to its edit window,
+and hidden children do not leave stray labels/buttons.
 Initial button focus supports arrow-key scrolling; focused, pressed and disabled
 bitmap faces are rendered separately.
 

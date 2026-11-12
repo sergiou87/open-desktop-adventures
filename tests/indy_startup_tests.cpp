@@ -89,6 +89,39 @@ unsigned read_word(const Bytes &bytes, std::size_t offset)
     return bytes.at(offset) | (unsigned(bytes.at(offset + 1)) << 8);
 }
 
+void speech_reference(CDeskcppView &view, const std::filesystem::path &state)
+{
+    view.RedrawWindow();
+    CSpeechDlg speech(&view);
+    // Visible text from the supplied Win3.1 reference, followed by synthetic continuation.
+    speech.m_strText = "Wondering about the best way to walk around?\n\n"
+                       "Here's what I recommend...\n"
+                       "Further test line.\nNext test line.\nLast test line.";
+    speech.m_nAnchorX = 95;
+    speech.m_nAnchorY = 180;
+    check(speech.Create(CSpeechDlg::IDD, &view), "Windows 3.1 speech reference creation");
+    auto *edit = static_cast<CEdit *>(speech.GetDlgItem(0x70));
+    const std::array<const char *, 5> visible{"Wondering about the best", "way to walk around?", "",
+                                              "Here's what I", "recommend..."};
+    for (std::size_t line = 0; line < visible.size(); ++line) {
+        const CString text((LPCSTR)edit->m_mfxText + edit->m_mfxLineStart[line],
+                           edit->m_mfxLineLen[line]);
+        check(text == visible[line], "speech wrapping must match the Windows 3.1 screenshot");
+    }
+    RECT dialog{}, text{}, button{};
+    speech.GetWindowRect(&dialog);
+    edit->GetWindowRect(&text);
+    speech.m_btnOK.GetWindowRect(&button);
+    check(dialog.right - dialog.left - 20 == 190 && dialog.right - 10 - button.right == 5 &&
+              text.bottom - (dialog.top + 16) == 71,
+          "speech body width/height and right padding must match the Windows 3.1 reference");
+    MfxPaintChildren();
+    check(MfxWriteDibBMP(::GetDC(view.m_hWnd),
+                         (state / "speech-win31-reference.bmp").u8string().c_str()),
+          "cannot capture Windows 3.1 speech reference");
+    check(speech.DestroyWindow(), "Windows 3.1 speech reference teardown");
+}
+
 void speech_layouts(CDeskcppView &view, const std::filesystem::path &state)
 {
     const std::array<CPoint, 6> anchors{CPoint(16, 24),  CPoint(140, 24),  CPoint(272, 24),
@@ -123,9 +156,9 @@ void speech_layouts(CDeskcppView &view, const std::filesystem::path &state)
             edit->GetWindowRect(&text);
             check(ok.right - ok.left == 16 && ok.bottom - ok.top == 16,
                   "original speech bitmaps must retain their 16-pixel dimensions");
-            check(bounds.right - 10 - ok.right == 10 && text.left - (bounds.left + 10) == 10 &&
-                      text.right + 16 == ok.left,
-                  "Win16 dialog units must preserve Indy text/button gaps and both bubble margins");
+            check(bounds.right - bounds.left == 210 && bounds.right - 10 - ok.right == 5 &&
+                      text.left - (bounds.left + 10) == 8 && text.right + 14 == ok.left,
+                  "speech width and text/button margins must match the Windows 3.1 reference");
             if (scrolling)
                 check(up.bottom <= down.top && down.bottom <= ok.top,
                       "speech scroll/accept button rectangles must not overlap");
@@ -500,6 +533,7 @@ int main(int argc, char **argv)
             check(document->actorX == actorX && document->actorY == actorY + TILE_PIXEL_SIZE,
                   "original Indy keyboard/timer input must move the player");
             replay.checkpoint("one-tile-move", ::GetDC(view->m_hWnd));
+            speech_reference(*view, state);
             speech_layouts(*view, state);
             std::cout << "Indy original world entry completed: " << document->inventory.GetSize()
                       << " inventory items, weapon " << (document->animation ? "equipped" : "none")

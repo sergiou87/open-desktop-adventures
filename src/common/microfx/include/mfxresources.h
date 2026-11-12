@@ -30,5 +30,5 @@ struct MfxResourceSummary {
 // language. Throws on malformed or unsupported data; does not draw or open UI.
 MfxResourceSummary MfxCheckResources();
 
-// Normalizing NE templates does not change their original coordinate grid.
+// The bound archive's original format; false when no resource scope is active.
 bool MfxUsesWin16Resources();
