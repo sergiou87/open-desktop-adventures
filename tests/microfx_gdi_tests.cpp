@@ -141,6 +141,10 @@ void fonts_and_text()
 {
     Canvas canvas;
     TEXTMETRIC metrics{};
+    check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmHeight == 16 &&
+              GetStockObject(SYSTEM_FONT) != GetStockObject(DEFAULT_GUI_FONT),
+          "memory/window DCs must start with the 16-pixel system font, not the dialog font");
+    SelectObject(canvas.dc, GetStockObject(DEFAULT_GUI_FONT));
     {
         const auto &glyph = MfxGetFontGlyph(13, false, 'A');
         check(glyph.advance == 4 && glyph.width == 3 && glyph.height == 3 &&

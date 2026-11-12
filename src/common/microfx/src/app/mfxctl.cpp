@@ -96,13 +96,15 @@ void CEdit::MfxRecalcLines()
 
 void CEdit::MfxCtlPaint()
 {
-    if (!MfxIsWnd(m_hWnd) || !m_hWnd->bVisible) return;
-    HDC hdc = MfxScreenDC();
+    if (!IsWindowVisible()) return;
+    HDC hdc = ::GetDC(m_hWnd);
+    if (!hdc) return;
     MfxTouchHold(); // one present for the fill + all visible lines
     HGDIOBJ hOldFont = m_mfxFont ? ::SelectObject(hdc, (HGDIOBJ)m_mfxFont) : 0;
     TEXTMETRIC tm;
     GetTextMetricsA(hdc, &tm);
-    RECT rc = m_hWnd->rc;
+    RECT rc{};
+    ::GetClientRect(m_hWnd, &rc);
     ::FillRect(hdc, &rc, (HBRUSH)::GetStockObject(WHITE_BRUSH)); // bubble interior is white
     int nVisible = tm.tmHeight > 0 ? (rc.bottom - rc.top) / (int)tm.tmHeight : 0;
     if (nVisible < 1) nVisible = 1;
@@ -117,7 +119,8 @@ void CEdit::MfxCtlPaint()
     ::SetTextColor(hdc, crOld);
     ::SetBkMode(hdc, nOldMode);
     if (hOldFont) ::SelectObject(hdc, hOldFont);
-    MfxTouchRelease(hdc);
+    ::ReleaseDC(m_hWnd, hdc);
+    MfxTouchRelease(MfxScreenDC());
 }
 
 LRESULT CEdit::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
@@ -221,7 +224,7 @@ static int MfxSbThumbTop(HWND h)
 
 void CScrollBar::MfxCtlPaint()
 {
-    if (!MfxIsWnd(m_hWnd) || !m_hWnd->bVisible) return;
+    if (!IsWindowVisible()) return;
     HDC hdc = MfxScreenDC();
     MfxTouchHold();
     RECT rc = m_hWnd->rc;
@@ -334,7 +337,7 @@ BOOL CButton::Create(LPCSTR caption, DWORD dwStyle, const RECT &rect, CWnd *pPar
 
 void CButton::MfxCtlPaint()
 {
-    if (!MfxIsWnd(m_hWnd) || !m_hWnd->bVisible || !m_mfxRedraw) return;
+    if (!IsWindowVisible() || !m_mfxRedraw) return;
     HDC dc = MfxScreenDC();
     RECT bounds = m_hWnd->rc;
     MfxTouchHold();
@@ -402,7 +405,7 @@ LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM position)
             // click completed over the button → BN_CLICKED to the parent, via the QUEUE so
             // a modal GetMessage loop sees it (the close button's view handler sets
             // bDialogCloseClicked)
-            if (MfxIsWnd(m_hWnd)) {
+            if (MfxIsWnd(m_hWnd) && m_hWnd->bEnabled) {
                 const POINT pt{(short)LOWORD(position), (short)HIWORD(position)};
                 if (pt.x >= m_hWnd->rc.left && pt.x < m_hWnd->rc.right && pt.y >= m_hWnd->rc.top &&
                     pt.y < m_hWnd->rc.bottom)
@@ -455,12 +458,14 @@ BOOL CBitmapButton::LoadBitmaps(LPCSTR pszUp, LPCSTR pszDown, LPCSTR pszFocus, L
 
 void CBitmapButton::MfxCtlPaint()
 {
-    if (!MfxIsWnd(m_hWnd) || !m_hWnd->bVisible) return;
+    if (!IsWindowVisible()) return;
     HGDIOBJ h = m_bitmap.m_hObject; // U face
     if (!m_hWnd->bEnabled && m_bitmapDisabled.m_hObject)
         h = m_bitmapDisabled.m_hObject; // X
     else if (m_mfxPushed && m_bitmapSel.m_hObject)
         h = m_bitmapSel.m_hObject; // D
+    else if (g_mfxFocus == m_hWnd && m_bitmapFocus.m_hObject)
+        h = m_bitmapFocus.m_hObject; // F
     MFXIMG img;
     if (!MfxGetImage(h, &img)) return;
     MfxDrawImage(MfxScreenDC(), m_hWnd->rc.left, m_hWnd->rc.top, &img);

@@ -31,6 +31,7 @@ struct HWND__ { // a window: an MFC object + a rect in root-client coords
 };
 
 int MfxIsWnd(HWND h);
+HWND MfxFirstTabStop(HWND parent);
 HWND MfxRootWnd();              // the first parentless window created (the main frame), or 0
 HDC MfxScreenDC();              // the shared screen DC (8bpp DIB attached when the root exists)
 HWND MfxWndFromPoint(POINT pt); // deepest visible child under pt (mouse routing), else 0

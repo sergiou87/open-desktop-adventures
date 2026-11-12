@@ -1,7 +1,9 @@
 #include "executable_resources.h"
 #include "resource_fixtures.h"
 
+#include <algorithm>
 #include <iostream>
+#include <vector>
 #include <stdexcept>
 
 #include <afxwin.h>
@@ -72,6 +74,13 @@ class Dialog : public CDialog
   public:
     UINT scrollCode = 0;
     CScrollBar *sender = nullptr;
+    bool relocate = false;
+    BOOL OnInitDialog() override
+    {
+        CDialog::OnInitDialog();
+        if (relocate) SetWindowPos(nullptr, 10, 10, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        return TRUE;
+    }
     void OnHScroll(UINT code, UINT, CScrollBar *scroll)
     {
         scrollCode = code;
@@ -86,12 +95,17 @@ END_MESSAGE_MAP()
 void typed_controls()
 {
     const auto bitmap = button_bitmap();
+    const auto face = [&](BYTE gray) {
+        auto value = bitmap;
+        value[44] = value[45] = value[46] = gray;
+        return value;
+    };
     MfxResourceScope resources(oda::ExecutableResources::parse(ne({
         {5, 111, {}, dialog_template()},
         {2, 0, "TESTU", bitmap},
-        {2, 0, "TESTD", bitmap},
-        {2, 0, "TESTF", bitmap},
-        {2, 0, "TESTX", bitmap},
+        {2, 0, "TESTD", face(120)},
+        {2, 0, "TESTF", face(200)},
+        {2, 0, "TESTX", face(80)},
     })));
     CFrameWnd frame;
     View view;
@@ -128,6 +142,23 @@ void typed_controls()
         CDataExchange read(&dialog, TRUE);
         DDX_Text(&read, 128, returned);
         check(returned == value, "dialog data exchange must round-trip actual control text");
+        {
+            CEdit clipped;
+            const RECT tiny{5, 5, 7, 7};
+            check(clipped.Create(WS_CHILD | WS_VISIBLE | ES_READONLY, tiny, &view, 190),
+                  "tiny read-only text control");
+            clipped.SendMessage(WM_SETFONT, (WPARAM)::GetStockObject(DEFAULT_GUI_FONT), FALSE);
+            MFXDIB pixels{};
+            check(MfxGetDCDib(MfxScreenDC(), &pixels), "text clipping framebuffer");
+            const auto pitch = MfxDIBPitch(&pixels);
+            const std::vector<BYTE> before(pixels.pBits, pixels.pBits + pitch * pixels.nHeight);
+            clipped.SetWindowText("A");
+            for (int y = 0; y < 15; ++y)
+                for (int x = 0; x < 15; ++x)
+                    if (x < tiny.left || x >= tiny.right || y < tiny.top || y >= tiny.bottom)
+                        check(pixels.pBits[y * pitch + x] == before[y * pitch + x],
+                              "edit glyphs must be clipped to the control client rectangle");
+        }
         RECT dialogBounds{};
         dialog.GetWindowRect(&dialogBounds);
         CWnd child;
@@ -186,9 +217,67 @@ void typed_controls()
             replacement.GetWindowRect(&rectangle);
             check(rectangle.right - rectangle.left == 4 && rectangle.bottom - rectangle.top == 6,
                   "bitmap-button dimensions must come from the actual resource");
+            replacement.SetFocus();
+            check(::GetPixel(MfxScreenDC(), rectangle.left, rectangle.top) == RGB(200, 200, 200),
+                  "focused bitmap buttons must use their original focus face");
+            replacement.SendMessage(WM_LBUTTONDOWN, MK_LBUTTON,
+                                    MAKELPARAM(rectangle.left, rectangle.top));
+            check(::GetPixel(MfxScreenDC(), rectangle.left, rectangle.top) == RGB(120, 120, 120),
+                  "pressed bitmap buttons must use the down face");
+            replacement.EnableWindow(FALSE);
+            replacement.SendMessage(WM_LBUTTONUP, 0, MAKELPARAM(rectangle.left, rectangle.top));
+            MSG pending{};
+            check(::GetPixel(MfxScreenDC(), rectangle.left, rectangle.top) == RGB(80, 80, 80) &&
+                      !replacement.m_mfxPushed && !g_mfxCapture &&
+                      !PeekMessageA(&pending, nullptr, WM_COMMAND, WM_COMMAND, PM_NOREMOVE),
+                  "disabling a pressed bitmap button must show its disabled face without clicking");
         }
         check(!dialog.GetDlgItem(130), "user-control destruction must not leave a dangling HWND");
         check(dialog.DestroyWindow(), "typed dialog teardown");
+    }
+    {
+        CWnd discarded;
+        CButton first, top;
+        const RECT overlap{3, 3, 15, 15};
+        check(discarded.Create(nullptr, nullptr, WS_CHILD | WS_VISIBLE, overlap, &view, 191) &&
+                  first.Create("A", WS_CHILD | WS_VISIBLE, overlap, &view, 192) &&
+                  top.Create("B", WS_CHILD | WS_VISIBLE, overlap, &view, 193),
+              "overlapping control paint-order fixture");
+        check(discarded.DestroyWindow() && MfxWndFromPoint({5, 5}) == top.m_hWnd,
+              "destroying another window must preserve surviving control z-order");
+    }
+    {
+        MFXDIB screen{};
+        check(MfxGetDCDib(MfxScreenDC(), &screen), "dialog initialization framebuffer");
+        const RECT clear{0, 0, screen.nWidth, screen.nHeight};
+        ::FillRect(MfxScreenDC(), &clear, (HBRUSH)::GetStockObject(BLACK_BRUSH));
+        const auto size = MfxDIBPitch(&screen) * screen.nHeight;
+        const std::vector<BYTE> before(screen.pBits, screen.pBits + size);
+        Dialog dialog;
+        dialog.relocate = true;
+        check(dialog.Create(111, &view), "relocated dialog initialization");
+        RECT bounds{};
+        dialog.GetWindowRect(&bounds);
+        for (int y = 0; y < screen.nHeight; ++y)
+            for (int x = 0; x < screen.nWidth; ++x)
+                if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom)
+                    check(
+                        screen.pBits[y * MfxDIBPitch(&screen) + x] ==
+                            before[y * MfxDIBPitch(&screen) + x],
+                        "dialog construction must not leave controls painted at temporary positions");
+        auto *button = dialog.GetDlgItem(132);
+        RECT button_bounds{};
+        button->GetWindowRect(&button_bounds);
+        dialog.ShowWindow(SW_HIDE);
+        const std::vector<BYTE> hidden(screen.pBits, screen.pBits + size);
+        button->SetWindowText("Hidden");
+        MfxPaintChildren();
+        check(!button->IsWindowVisible() &&
+                  MfxWndFromPoint({button_bounds.left + 1, button_bounds.top + 1}) !=
+                      button->m_hWnd &&
+                  std::equal(hidden.begin(), hidden.end(), screen.pBits),
+              "hidden dialog descendants must neither paint nor intercept input");
+        check(dialog.DestroyWindow(), "relocated dialog cleanup");
     }
     check(view.DestroyWindow() && frame.DestroyWindow(), "frame teardown");
 }

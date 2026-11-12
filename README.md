@@ -445,6 +445,13 @@ line before clicking OK; the original game intentionally disables OK until then.
 Releasing a dragged button outside it cancels the click. Menus cannot take
 capture while a modal speech/settings dialog is open.
 
+Speech bubbles retain the original bitmap button sizes and layout. Stock system
+font metrics are separate from the dialog text font, keeping scroll/OK buttons
+from overlapping. Controls appear only after layout completes, text is clipped
+to its edit window, and hidden children do not leave stray labels/buttons.
+Initial button focus supports arrow-key scrolling; focused, pressed and disabled
+bitmap faces are rendered separately.
+
 This diagnostic requires `BUILD_TESTING=ON`, is not installed, and opens a real
 SDL window, using the SDL version selected for that build. The SDL2-only
 `./build-sdl2/sdl2_audio_tests --play` diagnostic additionally plays a synthetic half-second

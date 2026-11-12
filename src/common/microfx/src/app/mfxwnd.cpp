@@ -43,16 +43,33 @@ int MfxIsWnd(HWND h)
     return FALSE;
 }
 HWND MfxRootWnd() { return g_hRoot; }
-int MfxWndVisible(HWND h) { return MfxIsWnd(h) ? h->bVisible : 0; }
+int MfxWndVisible(HWND h)
+{
+    if (!MfxIsWnd(h)) return FALSE;
+    for (HWND window = h; window; window = window->hParent)
+        if (!MfxIsWnd(window) || !window->bVisible) return FALSE;
+    return TRUE;
+}
 int MfxWndEnabled(HWND h) { return MfxIsWnd(h) ? h->bEnabled : 0; }
+
+HWND MfxFirstTabStop(HWND parent)
+{
+    for (int i = 0; i < g_nWnds; ++i) {
+        HWND child = g_aWnds[i];
+        if (child->hParent == parent && (child->style & WS_TABSTOP) && MfxWndVisible(child) &&
+            child->bEnabled)
+            return child;
+    }
+    return nullptr;
+}
 
 HWND MfxWndFromPoint(POINT pt)
 {
-    // children are all direct children of the view/frame at fixed rects — last created wins
+    // Registry order is back-to-front; parents precede their children.
     HWND hHit = 0;
     for (int i = 0; i < g_nWnds; i++) {
         HWND h = g_aWnds[i];
-        if (!MfxIsWnd(h) || !h->bVisible || !h->hParent) continue;
+        if (!MfxWndVisible(h) || !h->hParent) continue;
         if (h == g_hRoot) continue;
         if (h->nId == AFX_IDW_PANE_FIRST) continue; // the view: fallback target
         if (pt.x >= h->rc.left && pt.x < h->rc.right && pt.y >= h->rc.top && pt.y < h->rc.bottom)
@@ -66,7 +83,7 @@ void MfxPaintChildren()
     MfxTouchHold(); // one present for the whole child pass
     for (int i = 0; i < g_nWnds; i++) {
         HWND h = g_aWnds[i];
-        if (MfxIsWnd(h) && h->bVisible && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd)
+        if (MfxWndVisible(h) && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd)
             MfxDispatchMsg(h->pWnd, WM_PAINT, 0, 0);
     }
     MfxTouchRelease(MfxScreenDC());
@@ -566,6 +583,10 @@ HWND SetFocus(HWND h)
 {
     HWND hOld = g_mfxFocus;
     g_mfxFocus = h;
+    if (hOld != h) {
+        if (MfxWndVisible(hOld) && hOld->pWnd) hOld->pWnd->MfxCtlPaint();
+        if (MfxWndVisible(h) && h->pWnd) h->pWnd->MfxCtlPaint();
+    }
     return hOld;
 }
 HWND GetActiveWindow(void) { return g_hRoot; }
@@ -753,7 +774,8 @@ BOOL DestroyWindow(HWND hWnd)
         if (g_aPosted[(g_nPostedHead + i) % 64].hwnd == hWnd) MfxRemovePostedMsg(i);
     for (int i = 0; i < g_nWnds; i++)
         if (g_aWnds[i] == hWnd) {
-            g_aWnds[i] = g_aWnds[--g_nWnds];
+            memmove(g_aWnds + i, g_aWnds + i + 1, (g_nWnds - i - 1) * sizeof(HWND));
+            --g_nWnds;
             break;
         }
     hWnd->nTag = 0;

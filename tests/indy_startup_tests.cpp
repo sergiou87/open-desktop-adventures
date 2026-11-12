@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include <afxwin.h>
@@ -86,6 +87,82 @@ void click_control(CWnd &control)
 unsigned read_word(const Bytes &bytes, std::size_t offset)
 {
     return bytes.at(offset) | (unsigned(bytes.at(offset + 1)) << 8);
+}
+
+void speech_layouts(CDeskcppView &view, const std::filesystem::path &state)
+{
+    const std::array<CPoint, 6> anchors{CPoint(16, 24),  CPoint(140, 24),  CPoint(272, 24),
+                                        CPoint(16, 248), CPoint(140, 248), CPoint(272, 248)};
+    for (int lines : {1, 2, 3, 4, 5, 8}) {
+        for (std::size_t index = 0; index < anchors.size(); ++index) {
+            view.RedrawWindow();
+            CSpeechDlg speech(&view);
+            for (int line = 1; line <= lines; ++line) {
+                if (line > 1) speech.m_strText += "\n";
+                speech.m_strText += ("Speech line " + std::to_string(line) + ".").c_str();
+            }
+            speech.m_nAnchorX = anchors[index].x;
+            speech.m_nAnchorY = anchors[index].y;
+            check(speech.Create(CSpeechDlg::IDD, &view), "speech layout fixture creation");
+            auto *edit = static_cast<CEdit *>(speech.GetDlgItem(0x70));
+            const bool scrolling = lines > 5;
+            check(
+                speech.m_nLines == lines && speech.m_nLineHeight == 16 &&
+                    speech.m_btnOK.IsWindowEnabled() == !scrolling &&
+                    speech.m_btnDown.IsWindowVisible() == scrolling &&
+                    speech.m_btnUp.IsWindowVisible() == scrolling &&
+                    speech.m_nSide == (index < 3 ? 2 : 1),
+                "original speech layout must use system-font spacing and correct tail/control states");
+            check(g_mfxFocus == (scrolling ? speech.m_btnDown.m_hWnd : speech.m_btnOK.m_hWnd),
+                  "dialog creation must focus the first visible enabled tab-stop button");
+            RECT up{}, down{}, ok{};
+            speech.m_btnUp.GetWindowRect(&up);
+            speech.m_btnDown.GetWindowRect(&down);
+            speech.m_btnOK.GetWindowRect(&ok);
+            check(ok.right - ok.left == 16 && ok.bottom - ok.top == 16,
+                  "original speech bitmaps must retain their 16-pixel dimensions");
+            if (scrolling)
+                check(up.bottom <= down.top && down.bottom <= ok.top,
+                      "speech scroll/accept button rectangles must not overlap");
+            MfxPaintChildren();
+            const auto shot =
+                state / ("speech-" + std::to_string(lines) + "-" + std::to_string(index) + ".bmp");
+            check(MfxWriteDibBMP(::GetDC(view.m_hWnd), shot.u8string().c_str()),
+                  "cannot capture speech layout fixture");
+            if (scrolling) {
+                MFXPLATEVENT key{};
+                key.nType = MFXPLAT_EV_KEYDOWN;
+                key.nVk = VK_DOWN;
+                oda::test::queue_platform_event(key);
+                key.nType = MFXPLAT_EV_KEYUP;
+                oda::test::queue_platform_event(key);
+                oda::test::dispatch_platform_events();
+                check(edit->m_mfxFirstLine == 1,
+                      "initial speech button focus must allow arrow-key scrolling");
+                click_control(speech.m_btnUp);
+                check(edit->m_mfxFirstLine == 0, "speech scroll-up must return to the first line");
+                MFXPLATEVENT press{};
+                press.nType = MFXPLAT_EV_LDOWN;
+                press.x = (down.left + down.right) / 2;
+                press.y = (down.top + down.bottom) / 2 + MFX_MENUBAR_H;
+                oda::test::queue_platform_event(press);
+                oda::test::dispatch_platform_events();
+                for (int step = 0; step < lines && speech.m_btnDown.IsWindowEnabled(); ++step)
+                    speech.SendMessage(WM_TIMER, 1);
+                check(edit->m_mfxFirstLine == lines - 5 && speech.m_nTopLine == lines - 5 &&
+                          speech.m_btnOK.IsWindowEnabled() && !speech.m_btnDown.IsWindowEnabled(),
+                      "held speech scroll must reach the original last page");
+                press.nType = MFXPLAT_EV_LUP;
+                oda::test::queue_platform_event(press);
+                oda::test::dispatch_platform_events();
+                check(edit->m_mfxFirstLine == speech.m_nTopLine && !g_mfxCapture,
+                      "releasing a disabled repeat button must not scroll an extra line");
+            }
+            click_control(speech.m_btnOK);
+            check(speech.m_nModalResult == IDOK && speech.DestroyWindow(),
+                  "speech layout fixture must close through its original OK handler");
+        }
+    }
 }
 
 std::vector<SHORT> map_words(const CDeskcppDoc &document)
@@ -418,6 +495,7 @@ int main(int argc, char **argv)
             check(document->actorX == actorX && document->actorY == actorY + TILE_PIXEL_SIZE,
                   "original Indy keyboard/timer input must move the player");
             replay.checkpoint("one-tile-move", ::GetDC(view->m_hWnd));
+            speech_layouts(*view, state);
             std::cout << "Indy original world entry completed: " << document->inventory.GetSize()
                       << " inventory items, weapon " << (document->animation ? "equipped" : "none")
                       << ".\n";

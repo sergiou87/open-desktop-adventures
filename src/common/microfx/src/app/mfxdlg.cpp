@@ -133,7 +133,7 @@ static void MfxDrawTextLine(HDC hdc, RECT rc, int y, const char *psz, int nLen, 
 // ── control paint ────────────────────────────────────────────────────────────────────────────
 void MfxDlgItem::MfxCtlPaint()
 {
-    if (!MfxIsWnd(m_hWnd) || !m_hWnd->bVisible) return;
+    if (!IsWindowVisible()) return;
     HDC hdc = MfxScreenDC();
     RECT rc = m_hWnd->rc;
     MfxTouchHold();
@@ -622,7 +622,8 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
 
     CWnd *pParent = m_pParentWnd ? m_pParentWnd : AfxGetMainWnd();
     RECT rcDlg = {winX, winY, winX + outerW, winY + outerH};
-    if (!CWnd::Create(0, 0, hdr.style | WS_VISIBLE, rcDlg, pParent, 0)) {
+    // Finish resource control creation, subclassing and layout before painting.
+    if (!CWnd::Create(0, 0, hdr.style & ~WS_VISIBLE, rcDlg, pParent, 0)) {
         fprintf(stderr, "microfx: cannot create dialog window\n");
         DestroyWindow();
         return FALSE;
@@ -737,7 +738,11 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
     }
 
     // OnInitDialog (virtual: base UpdateData(FALSE)→DDX; subclass CenterWindow + SetScrollRange)
-    OnInitDialog();
+    const BOOL chooseFocus = OnInitDialog();
+    ShowWindow(SW_SHOW);
+    if (chooseFocus) {
+        if (const auto focus = MfxFirstTabStop(m_hWnd)) ::SetFocus(focus);
+    }
 
     // OnInitDialog done → present the dialog immediately (before the possibly-blocking wait).
     // YODA_DLGSHOT=<path> dumps the composited screen DIB once (YODA_SHOT stalls in modal loops).

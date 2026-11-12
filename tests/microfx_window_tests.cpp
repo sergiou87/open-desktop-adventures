@@ -38,9 +38,11 @@ class View : public CView
     void OnDraw(CDC *dc)
     {
         ++paints;
+        const auto font = ::SelectObject(dc->m_hDC, ::GetStockObject(DEFAULT_GUI_FONT));
         ::SetTextColor(dc->m_hDC, RGB(255, 255, 255));
         ::SetBkMode(dc->m_hDC, TRANSPARENT);
         check(::TextOutA(dc->m_hDC, 0, 0, "A", 1), "view text paint");
+        ::SelectObject(dc->m_hDC, font);
     }
     void OnKeyDown(UINT value, UINT count, UINT modifiers)
     {

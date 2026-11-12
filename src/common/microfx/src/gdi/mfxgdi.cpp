@@ -114,7 +114,9 @@ static MfxBrush g_brGray = {MFX_TAG_BRU, 0, RGB(128, 128, 128), 1};
 static MfxBrush g_brDkGray = {MFX_TAG_BRU, 0, RGB(64, 64, 64), 1};
 static MfxBrush g_brBlack = {MFX_TAG_BRU, 0, RGB(0, 0, 0), 1};
 static MfxBrush g_brNull = {MFX_TAG_BRU, 1, 0, 1};
-static MfxFont g_fontSystem = {MFX_TAG_FNT, 0, 400, "MS Sans Serif", 1};
+// Classic SYSTEM_FONT metrics differ from the 8-point dialog GUI font.
+static MfxFont g_fontSystem = {MFX_TAG_FNT, 16, 700, "System", 1};
+static MfxFont g_fontDefaultGui = {MFX_TAG_FNT, 13, 400, "MS Sans Serif", 1};
 
 static MfxPen *MfxDcPen(HDC hdc) { return hdc->pPen ? hdc->pPen : &g_penBlack; }
 static MfxBrush *MfxDcBrush(HDC hdc) { return hdc->pBrush ? hdc->pBrush : &g_brWhite; }
@@ -630,8 +632,8 @@ HGDIOBJ GetStockObject(int nIndex)
     case DKGRAY_BRUSH: return (HGDIOBJ)&g_brDkGray;
     case BLACK_BRUSH: return (HGDIOBJ)&g_brBlack;
     case NULL_BRUSH: return (HGDIOBJ)&g_brNull;
-    case SYSTEM_FONT:
-    case DEFAULT_GUI_FONT: return (HGDIOBJ)&g_fontSystem;
+    case SYSTEM_FONT: return (HGDIOBJ)&g_fontSystem;
+    case DEFAULT_GUI_FONT: return (HGDIOBJ)&g_fontDefaultGui;
     default: return 0;
     }
 }

@@ -283,6 +283,22 @@ cancelled drags and release over menu chrome. The original Indy speech fixture
 now scrolls and accepts via real pointer/notification routing, not direct calls
 to its handlers. No original game handlers or rules change.
 
+Indy's speech rendering now uses distinct stock-font contracts: a newly acquired
+DC carries 16-pixel `SYSTEM_FONT` metrics, while the resource's 8-point GUI font
+uses the embedded 13-pixel strike. This restores the original spacing for its
+16-pixel bitmap buttons without changing `SPEECH.CPP` layout arithmetic.
+Resource dialogs stay hidden through `OnInitDialog`, preventing caption/button
+ghosts at temporary positions before subclassing and movement. Hidden ancestors
+suppress descendant painting/hit-testing, edit glyphs use clipped client DCs,
+and registry removal preserves surviving paint order.
+
+The dialog manager sets initial tab-stop focus when requested; bitmap buttons
+paint their original focused/down/disabled faces. A repeat-scroll button disabled
+at the last page no longer emits an extra click on release. Local captures cover
+one through five and eight lines, left/center/right anchors, both tail directions,
+keyboard scrolling, held-button repeat, and closing through original handlers.
+Generated captures stay in ignored test-state storage, not packaged game assets.
+
 ## Native file-picker contracts
 
 SDL documents that its [file-dialog callback](https://wiki.libsdl.org/SDL3/SDL_DialogFileCallback)
