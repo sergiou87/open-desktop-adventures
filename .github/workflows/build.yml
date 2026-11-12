@@ -39,7 +39,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/vcpkg-cache
-          key: native-${{ runner.os }}-${{ runner.arch }}-sdl${{ matrix.sdl }}-${{ hashFiles('vcpkg.json') }}
+          key: native-${{ runner.os }}-${{ runner.arch }}-sdl${{ matrix.sdl }}-${{ hashFiles('vcpkg.json') }}-${{ github.sha }}
+          restore-keys: native-${{ runner.os }}-${{ runner.arch }}-sdl${{ matrix.sdl }}-${{ hashFiles('vcpkg.json') }}
       - name: Install Linux build prerequisites
         if: runner.os == 'Linux'
         run: |
