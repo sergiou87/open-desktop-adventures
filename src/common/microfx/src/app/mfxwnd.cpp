@@ -408,8 +408,9 @@ int MfxNextDueTimer(MSG *pMsg)
 void MfxPumpTimers()
 {
     MSG msg;
-    while (MfxNextDueTimer(&msg))
-        MfxSendMsg(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+    // A handler may run a long modal loop. Its queued input must run before
+    // another now-overdue heartbeat, rather than starving behind repeated ticks.
+    if (MfxNextDueTimer(&msg)) MfxSendMsg(msg.hwnd, msg.message, msg.wParam, msg.lParam);
 }
 
 // ── paint ────────────────────────────────────────────────────────────────────────────────────

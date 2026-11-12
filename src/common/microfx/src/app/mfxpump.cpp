@@ -181,6 +181,19 @@ static void MfxQueueInput(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     PostMessageA(hWnd, message, wParam, lParam); // stamps time + pt (screen == client)
 }
 
+void MfxRefreshPointer()
+{
+    if (!g_bMfxPlatUp || !MfxRootWnd() || g_bMenuBarHover || MfxMenuActive()) return;
+    auto *frame = static_cast<CFrameWnd *>(MfxRootWnd()->pWnd);
+    auto *view = frame->GetActiveView();
+    HWND target = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
+    if (!target && view && MfxIsWnd(view->m_hWnd) && ::PtInRect(&view->m_hWnd->rc, g_mfxCursorPos))
+        target = view->m_hWnd;
+    if (target)
+        MfxQueueInput(target, WM_MOUSEMOVE, MfxMouseFlags(),
+                      MAKELPARAM(g_mfxCursorPos.x, g_mfxCursorPos.y));
+}
+
 int MfxPumpPlatformEvent()
 {
     // Capture, focus and cursor state must reflect handlers from the previous event.

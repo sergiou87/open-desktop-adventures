@@ -794,6 +794,7 @@ int CDialog::DoModal()
     DestroyWindow();
     MfxSetDirty();
     MfxPaintIfDirty();
+    MfxRefreshPointer();
     return m_nModalResult;
 }
 

@@ -33,6 +33,7 @@ class View : public CView
   public:
     int paints = 0, timers = 0;
     int control_focus = 0;
+    bool inputBeforeNextTimer = false;
     UINT key = 0, repeats = 0, flags = 0, timer_id = 0;
     CPoint mouse;
     void OnDraw(CDC *dc)
@@ -55,6 +56,13 @@ class View : public CView
     {
         ++timers;
         timer_id = id;
+        if (id == 10) {
+            KillTimer(id);
+            PostMessage(WM_KEYDOWN, VK_UP, 1);
+        } else if (id == 11) {
+            inputBeforeNextTimer = key == VK_UP;
+            KillTimer(id);
+        }
     }
     UINT OnGetDlgCode() { return DLGC_WANTARROWS; }
     void OnControlFocus() { ++control_focus; }
@@ -238,6 +246,16 @@ void window_lifecycle()
     DispatchMessageA(&message);
     check(view.timers == 1 && view.timer_id == 7, "timer message-map dispatch");
     check(view.KillTimer(7) && !MfxNextDueTimer(&message), "cancelled timer stops delivery");
+    view.key = 0;
+    check(view.SetTimer(10, 10, nullptr) == 10 && view.SetTimer(11, 10, nullptr) == 11,
+          "overdue timer input-priority fixtures");
+    Sleep(20);
+    MfxPumpTimers();
+    while (PeekMessageA(&message, nullptr, 0, 0, PM_REMOVE))
+        DispatchMessageA(&message);
+    MfxPumpTimers();
+    check(view.inputBeforeNextTimer,
+          "input posted by a timer handler must run before another overdue timer");
 
     check(app.Run() == 0 && !MfxPumpIsUp(),
           "explicit null backend does not pretend a display exists");

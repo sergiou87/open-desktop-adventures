@@ -61,6 +61,7 @@ void menu_click()
 }
 
 bool modalAccepted = false;
+bool refreshedView = false;
 
 class ModalDialog : public CDialog
 {
@@ -93,12 +94,18 @@ class ModalFrame : public CFrameWnd
         modalAccepted = dialog.DoModal() == IDOK;
         check(modalAccepted && !MfxMenuActive() && !g_mfxCapture,
               "modal entry must release owner capture and deliver close-button clicks");
+        check(PostMessage(WM_COMMAND, 0x9002), "post-modal pointer checkpoint");
+    }
+    void OnComplete()
+    {
+        check(refreshedView, "closing a modal must refresh the exposed view before further work");
         PostQuitMessage(0);
     }
     DECLARE_MESSAGE_MAP()
 };
 BEGIN_MESSAGE_MAP(ModalFrame, CFrameWnd)
     ON_COMMAND(0x9001, OnAction)
+    ON_COMMAND(0x9002, OnComplete)
 END_MESSAGE_MAP()
 
 class View : public CView
@@ -107,10 +114,17 @@ class View : public CView
     int releases = 0;
     void OnDraw(CDC *) override {}
     void OnLButtonUp(UINT, CPoint) { ++releases; }
+    void OnMouseMove(UINT flags, CPoint point)
+    {
+        if (modalAccepted)
+            refreshedView =
+                !(flags & MK_LBUTTON) && point.x == g_mfxCursorPos.x && point.y == g_mfxCursorPos.y;
+    }
     DECLARE_MESSAGE_MAP()
 };
 BEGIN_MESSAGE_MAP(View, CView)
     ON_WM_LBUTTONUP()
+    ON_WM_MOUSEMOVE()
 END_MESSAGE_MAP()
 
 class Dialog : public CWnd

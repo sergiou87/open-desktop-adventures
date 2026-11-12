@@ -446,6 +446,9 @@ Releasing a dragged button outside it cancels the click. Menus cannot take
 capture while a modal speech/settings dialog is open. Modal entry releases any
 capture left by mouse navigation, so approaching a conversation by mouse does
 not make its buttons unclickable.
+After closing speech, the exposed view receives fresh pointer state before
+another overdue game tick. Approaching an NPC by mouse, then closing speech
+without moving the pointer, must not restart the conversation.
 
 Speech bubbles retain the original bitmap button sizes and layout. Stock system
 font metrics are separate from the dialog text font, keeping scroll/OK buttons

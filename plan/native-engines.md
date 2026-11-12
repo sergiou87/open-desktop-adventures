@@ -330,6 +330,22 @@ modal speech, with and without incoming view capture, then clicks Up, Down, and
 OK through the original handlers. The asset-free modal fixture covers the same
 capture transition.
 
+Closing a modal queues a fresh `WM_MOUSEMOVE` for the newly exposed window,
+using the current pointer location and actual mouse/modifier state. Windows
+rehit-tests the pointer when an overlay disappears even without physical mouse
+motion. Without that refresh, Indy's movement cleanup could retain its old
+NPC navigation target after speech closed. The outer pump now dispatches only
+one due timer before yielding to posted input and backend events; draining all
+overdue timers synchronously could otherwise restart the conversation before
+the refresh was handled. Original mouse handlers clear the navigation state;
+no game-state reset, conversation cooldown, or original-code change is added.
+
+The real-SDL fixture also approaches the seeded town's tutorial NPC, releases
+the navigation click during original scripted speech, scrolls and closes it
+without moving the pointer, then verifies idle gameplay survives subsequent
+ticks without another conversation. Asset-free cases cover post-modal hover
+delivery and input posted by one timer running before the next overdue timer.
+
 ## Native file-picker contracts
 
 SDL documents that its [file-dialog callback](https://wiki.libsdl.org/SDL3/SDL_DialogFileCallback)
