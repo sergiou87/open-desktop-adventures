@@ -67,6 +67,9 @@ runtime parameters and require no runtime files or FreeType.
   C++ implementation now lives directly in `BMPCOPY.CPP`; no assembly or MMX
   probing path remains. Architecture-specific optimization is left to the
   compiler without changing copy semantics.
+- The optional local [original-code bitmap oracle](fidelity.md#original-code-bitmap-oracle)
+  now compares the complete English scalar/MMX copy methods on synthetic buffers.
+  This is scoped routine evidence, not full GDI/frame or gameplay equivalence.
 - Legacy flat `worldCells[0][index]` accesses now use the same row/column cell;
   zone-array casts preserve opaque `-1` sentinel bits without invalid C++
   base-pointer adjustments. No extra bounds clamp, RNG draw, or game-rule fix

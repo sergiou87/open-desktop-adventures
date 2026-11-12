@@ -106,6 +106,43 @@ backend's cursor/scaling composition; font and original-device comparisons remai
 separate. No port-generated trace is silently promoted to an original golden.
 Reports and generated fixtures stay in ignored build/test-state storage.
 
+## Original-code bitmap oracle
+
+`yoda_original_bitmap_oracle` is an explicit local opt-in. It verifies the English
+EXE's size/SHA-256 before mapping its original PE sections into a bounded x86
+Unicorn instance. The immutable snapshot's English layout identifies:
+
+| Routine/data | Address/offset |
+| --- | --- |
+| Opaque copy | `0x0040b560` |
+| Transparent copy | `0x0040b690` |
+| Original extent helper | `0x0040b3b0` |
+| Runtime MMX selector | `0x0045ad30` |
+| 32-bit bitmap/pixels/info fields | object offsets `0x4` / `0x438` / `0x10` |
+
+These are not the shared decompilation source's `Origin` labels: English link
+ordering differs. The address map is bound to the exact executable fingerprint.
+The test calls complete original methods and their real extent helper, limits
+instruction count/time and allowed execution ranges, and checks return-stack,
+callee-preserved registers, requested CPU-path execution, and read-only source
+memory. Only the private emulated CPU selector is changed; the file and original
+instructions remain untouched. No Windows APIs or copy algorithms are stubbed.
+
+A separate, uninstalled portable C++ probe receives the same synthetic source and
+guarded destination buffers. All destination bytes must match. Current coverage
+is 48 opaque scalar, 48 opaque MMX, 120 transparent scalar, and 24 transparent
+zero-key MMX executions across 168 inputs. It covers fixed 32-byte rows, widths
+that the original ignores, bottom clipping, offsets, positive unaligned strides,
+all-key/mixed/ramp patterns, and multiple scalar transparency keys.
+
+The original MMX transparency path uses zero as its key regardless of the key
+argument; nonzero-key comparisons therefore target the scalar path preserved by
+the portable implementation. Original game calls use zero. This does not claim
+general MMX nonzero-key equivalence, invalid/zero-row safety, other executable
+editions, full GDI/palette parity, or full adventure equivalence. Optional
+Python/Unicorn stays outside the product and default CI; no original code/data
+is committed or uploaded. Next coverage target: Indy's Win16 bitmap routines.
+
 ## Platform contract evidence
 
 Native picker contract checks distinguish SDL errors from cancellation and missing

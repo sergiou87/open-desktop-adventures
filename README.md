@@ -376,6 +376,32 @@ extracted pixels or game data. These are scripted fixture checkpoints, including
 controlled save-state mutations, not a general input-file replayer or an
 original-game oracle. See [`plan/fidelity.md`](plan/fidelity.md) for boundaries.
 
+### Optional original-code bitmap oracle
+
+The local Yoda oracle executes the verified English EXE's actual x86 bitmap-copy
+routines in Unicorn, not a second C++ model. It compares 168 synthetic cases with
+240 original scalar/MMX executions, including bottom clipping, nonzero offsets,
+unaligned strides, ignored opaque widths, transparency, and destination guards.
+No Windows installation or original DLL is needed; no original bytes are bundled,
+written out, or uploaded. This is scoped blitter evidence, not a game replay.
+
+Python 3.9+ and the pinned optional `tests/requirements-original.txt` are needed
+only for this opt-in check. Use a separate environment if desired:
+
+```sh
+python3 -m venv build-oracle-python
+./build-oracle-python/bin/python -m pip install -r tests/requirements-original.txt
+cmake -S . -B build -DODA_TEST_YODESK_DIR="/games/Yoda Stories" \
+  -DODA_TEST_YODA_X86_ORACLE=ON \
+  -DPython3_EXECUTABLE="$PWD/build-oracle-python/bin/python"
+cmake --build build --target yoda_bitmap_probe
+ctest --test-dir build -R '^yoda_original_bitmap_oracle$' --output-on-failure
+```
+
+Use the environment's `Scripts/python.exe` on Windows. The oracle is off by
+default; native-build CI remains asset-free and runs only the probe's synthetic
+protocol check. The installed launcher has no Python/Unicorn dependency.
+
 For manual bring-up, run either game, observe its title/intro and File/Options
 menus, then exit through the original confirmation. To exercise the same native
 runtimes with isolated diagnostic settings instead of your normal preferences:
