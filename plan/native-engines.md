@@ -249,6 +249,23 @@ Next: exercise full Indy intro/input and actual effects, implement MIDI synthesi
 and verify original-executable save compatibility and original-versus-port replays.
 Full edit caret/selection behavior and exact font/UI/cursor fidelity also remain open.
 
+## SDL3 cursor composition
+
+Software cursors now use the shared AND/XOR pixel contract against an ARGB frame,
+before either surface or renderer scaling. This preserves inversion instead of
+treating every set AND bit as transparency. Conversion does not alter game DIBs,
+their row padding, or palettes. Monochrome values are XOR bits, independent of the
+resource's palette ordering.
+
+`YODA_HWCURSOR=1` remains available for background-independent images; cursors
+requiring destination XOR use software composition. Hardware cursor resources
+are released at backend shutdown, which restores the host's cursor/visibility.
+System mode explicitly selects SDL's default cursor instead of keeping the last
+hardware image. Synthetic surface/renderer readbacks and macOS Cocoa checks cover
+the mask truth table, color XOR, hotspot/clipping/scale, hidden/system modes, and
+hardware fallback. Original-game comparisons and other-host conformance remain
+separate gates. The unbuilt borrowed SDL2 backend is unchanged.
+
 ## Single-executable target
 
 **Required shipping architecture: one `desktop-adventures` executable** containing

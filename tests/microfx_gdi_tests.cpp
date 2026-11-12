@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <climits>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -89,6 +90,17 @@ void image_composition()
     colored.pMask = nullptr;
     check(MfxCompositeImagePixel(&colored, 0, RGB(0x55, 0xaa, 0x0f)) == RGB(0x10, 0x20, 0x30),
           "unmasked bitmaps overwrite destination colors");
+
+    std::array<DWORD, 12> argb{};
+    argb.fill(0x7f123456);
+    MfxCompositeImageArgb(&mono, argb.data(), 4, 2, 6 * sizeof(DWORD), 0, 0);
+    const std::array<DWORD, 12> expectedArgb{0x7f000000, 0x7fffffff, 0x7f123456, 0x7fedcba9,
+                                             0x7f123456, 0x7f123456, 0x7f123456, 0x7f123456,
+                                             0x7f123456, 0x7f123456, 0x7f123456, 0x7f123456};
+    check(argb == expectedArgb, "ARGB composition must preserve alpha, row pitch, and padding");
+    const auto untouched = argb;
+    MfxCompositeImageArgb(&mono, argb.data(), 4, 2, 6 * sizeof(DWORD), INT_MAX, INT_MIN);
+    check(argb == untouched, "fully off-screen cursor coordinates must clip without overflow");
 }
 
 void unaligned_dib_rows()

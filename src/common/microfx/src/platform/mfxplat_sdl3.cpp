@@ -2,10 +2,11 @@
 // was added WITHOUT touching the neutral pump). Same shape as mfxplat_sdl2.cpp, ported to the
 // SDL3 API: window + present (window-surface blit, or YODA_ACCEL=1 renderer + streaming
 // texture), SDL3 events → MFXPLATEVENT (SDL keycodes → Win32 VKs), cursor display (software
-// composite at present time by default, YODA_HWCURSOR=1 for SDL color cursors).
+// AND/XOR composite at present time, YODA_HWCURSOR=1 for compatible SDL color cursors).
 // Selected by cmake/PortableSDL.cmake when SDL3 is found (preferred over SDL2).
 
 #include <mfxplat.h>
+#include <cstddef>
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -35,6 +36,8 @@
 static SDL_Window *s_pWin = 0;
 static bool s_bVideoInitialized = false;
 static bool s_bGamepadInitialized = false;
+static SDL_Cursor *s_previousCursor = nullptr;
+static bool s_previousCursorVisible = true;
 static int s_nScale = 2;
 static int s_nW = 0, s_nH = 0;               // game-pixel present size passed to MfxPlatInit
 static int s_nLogicalW = 0, s_nLogicalH = 0; // current renderer logical size (letterbox target)
@@ -45,9 +48,7 @@ static int s_nTexW = 0, s_nTexH = 0;         // current streaming-texture size
 // on the next touch. Default 1 (touch is the assumed input on a phone at launch).
 static int s_bTouchActive = 1;
 
-// Soft-cursor composite scale. Desktop composites in window pixels (×s_nScale); Android composites
-// in the renderer's game-pixel LOGICAL space (letterbox path), so the cursor is 1:1 there — using
-// s_nScale on Android double-scaled it (the reported "2× position and size").
+// Hardware cursor scale; software cursors are composed before scaling the game frame.
 static int MfxCursorScale(void)
 {
 #ifdef __ANDROID__
@@ -63,8 +64,15 @@ static SDL_Renderer *s_pRen = 0;
 static SDL_Texture *s_pFrameTex = 0;
 
 // soft-cursor state (MfxPlatSetCursor decides; MfxPlatPresent composites)
-static SDL_Surface *s_pCursorSurf = 0;
+static MFXIMG s_softCursor{};
+static bool s_bSoftCursor = false;
 static int s_xHot = 0, s_yHot = 0;
+static struct {
+    const void *key;
+    SDL_Cursor *cursor;
+    int xHot, yHot;
+} s_cursorCache[24]{};
+static int s_cursorCount = 0;
 
 // ── Android: data dir + APK-asset extraction ─────────────────────────────────────────────────
 // The game derives its data directory from GetModuleFileNameA (mfxstubs.cpp), which on Android
@@ -173,6 +181,8 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         return -1;
     }
     s_bVideoInitialized = true;
+    s_previousCursor = SDL_GetCursor();
+    s_previousCursorVisible = SDL_CursorVisible();
     s_bGamepadInitialized = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
     if (!s_bGamepadInitialized)
         fprintf(stderr, "microfx: optional gamepad initialization: %s\n", SDL_GetError());
@@ -245,6 +255,19 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 
 extern "C" void MfxPlatShutdown(void)
 {
+    s_bSoftCursor = false;
+    s_softCursor = {};
+    if (s_bVideoInitialized) {
+        SDL_SetCursor(s_previousCursor);
+        if (s_previousCursorVisible)
+            SDL_ShowCursor();
+        else
+            SDL_HideCursor();
+    }
+    for (int i = 0; i < s_cursorCount; ++i)
+        SDL_DestroyCursor(s_cursorCache[i].cursor);
+    s_cursorCount = 0;
+    s_previousCursor = nullptr;
     if (s_pFrameTex) {
         SDL_DestroyTexture(s_pFrameTex);
         s_pFrameTex = 0;
@@ -928,40 +951,23 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
 
     void *pPix;
     int nPitch;
-    if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch)) {
-        for (int y = 0; y < pDib->nHeight; y++) {
-            Uint32 *pDstRow = (Uint32 *)((Uint8 *)pPix + (size_t)y * nPitch);
-            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * MfxDIBPitch(pDib);
-            for (int x = 0; x < pDib->nWidth; x++)
-                pDstRow[x] = aArgb[pSrcRow[x]];
-        }
-        SDL_UnlockTexture(s_pFrameTex);
+    if (!SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch)) {
+        fprintf(stderr, "microfx: cannot lock frame texture: %s\n", SDL_GetError());
+        return;
     }
+    for (int y = 0; y < pDib->nHeight; y++) {
+        Uint32 *pDstRow = (Uint32 *)((Uint8 *)pPix + (size_t)y * nPitch);
+        const unsigned char *pSrcRow = pDib->pBits + (size_t)y * MfxDIBPitch(pDib);
+        for (int x = 0; x < pDib->nWidth; x++)
+            pDstRow[x] = aArgb[pSrcRow[x]];
+    }
+    if (s_bSoftCursor)
+        MfxCompositeImageArgb(&s_softCursor, pPix, pDib->nWidth, pDib->nHeight, nPitch,
+                              xCur - s_xHot, yCur - s_yHot);
+    SDL_UnlockTexture(s_pFrameTex);
     SDL_RenderClear(s_pRen);
     SDL_RenderTexture(s_pRen, s_pFrameTex, 0, 0);
 
-    // software cursor: s_pCursorSurf is pre-scaled by s_nScale (MfxMakeCursorSurface)
-    if (s_pCursorSurf) {
-        static SDL_Surface *pLastSurf = 0;
-        static SDL_Texture *pLastTex = 0;
-        if (pLastSurf != s_pCursorSurf) {
-            if (pLastTex) SDL_DestroyTexture(pLastTex);
-            pLastTex = SDL_CreateTextureFromSurface(s_pRen, s_pCursorSurf);
-            if (pLastTex) {
-                SDL_SetTextureBlendMode(pLastTex, SDL_BLENDMODE_BLEND);
-                SDL_SetTextureScaleMode(pLastTex, SDL_SCALEMODE_NEAREST);
-            }
-            pLastSurf = s_pCursorSurf;
-        }
-        if (pLastTex) {
-            SDL_FRect rcDst;
-            rcDst.x = (float)((xCur - s_xHot) * MfxCursorScale());
-            rcDst.y = (float)((yCur - s_yHot) * MfxCursorScale());
-            rcDst.w = (float)s_pCursorSurf->w;
-            rcDst.h = (float)s_pCursorSurf->h;
-            SDL_RenderTexture(s_pRen, pLastTex, 0, &rcDst);
-        }
-    }
 #ifdef __ANDROID__
     MfxDrawTouchOverlay(); // the multitouch Push/Pull + Attack buttons, over everything
 #endif
@@ -1002,6 +1008,17 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
         }
         SDL_SetPaletteColors(pPal, aColors, 0, 256);
     }
+    if (s_bSoftCursor) {
+        SDL_Surface *colorFrame = SDL_ConvertSurface(pSrc, SDL_PIXELFORMAT_ARGB8888);
+        SDL_DestroySurface(pSrc);
+        if (!colorFrame) {
+            fprintf(stderr, "microfx: cursor frame conversion: %s\n", SDL_GetError());
+            return;
+        }
+        MfxCompositeImageArgb(&s_softCursor, colorFrame->pixels, colorFrame->w, colorFrame->h,
+                              colorFrame->pitch, xCur - s_xHot, yCur - s_yHot);
+        pSrc = colorFrame;
+    }
     SDL_Surface *pWinSurf = SDL_GetWindowSurface(s_pWin);
     if (pWinSurf) {
         if (pWinSurf->w == pSrc->w && pWinSurf->h == pSrc->h)
@@ -1009,27 +1026,6 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
         else
             SDL_BlitSurfaceScaled(pSrc, 0, pWinSurf, 0, // scale to fill the window backing
                                   SDL_SCALEMODE_NEAREST);
-        // software cursor: composite over the scaled frame (hardware path leaves this 0).
-        // Map the game-space hotspot (xCur,yCur) to window-surface PIXELS. The mouse path
-        // converts events → game via s_nScale, so the inverse is xCur*s_nScale (in SDL window
-        // "event" units), then ×pixel-density to reach surface pixels (Retina backings are a
-        // higher resolution than the event/point space). Do NOT use pWinSurf->w/pSrc->w: pSrc is
-        // the 4-byte-row-aligned composed DIB (padded past the true game width, e.g. 525→528) and
-        // an integer divide truncates a ~2× window (1050/528) to 1 — the cursor drifted to ~half
-        // position, worse the further from the origin (the reported "DPI-offset" bug).
-        if (s_pCursorSurf) {
-            int wPt = pWinSurf->w, hPt = pWinSurf->h;
-            SDL_GetWindowSize(s_pWin, &wPt, &hPt); // window size in event/point space
-            double densX = wPt > 0 ? (double)pWinSurf->w / wPt : 1.0;
-            double densY = hPt > 0 ? (double)pWinSurf->h / hPt : 1.0;
-            SDL_Rect rcDst;
-            // hotspot in surface px, minus the hotspot's offset within the (s_nScale-sized) image
-            rcDst.x = (int)(xCur * s_nScale * densX + 0.5) - s_xHot * s_nScale;
-            rcDst.y = (int)(yCur * s_nScale * densY + 0.5) - s_yHot * s_nScale;
-            rcDst.w = s_pCursorSurf->w;
-            rcDst.h = s_pCursorSurf->h;
-            SDL_BlitSurface(s_pCursorSurf, 0, pWinSurf, &rcDst);
-        }
         SDL_UpdateWindowSurface(s_pWin);
     }
     SDL_DestroySurface(pSrc);
@@ -1037,8 +1033,7 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
 }
 
 // ── cursor display ───────────────────────────────────────────────────────────────────────────
-// DEFAULT: a SOFTWARE cursor composited at present time; YODA_HWCURSOR=1 opts into SDL color
-// cursors. SYSTEM/HIDDEN come from the neutral decision layer.
+// Background-dependent XOR pixels must remain software even with YODA_HWCURSOR=1.
 
 static SDL_Surface *MfxMakeCursorSurface(const MFXIMG *pImg, int nScale)
 {
@@ -1051,9 +1046,9 @@ static SDL_Surface *MfxMakeCursorSurface(const MFXIMG *pImg, int nScale)
             size_t n = (size_t)(y / nScale) * pImg->nWidth + (x / nScale);
             Uint32 v = 0;
             if (!pImg->pMask || !pImg->pMask[n]) {
-                const RGBQUAD *pQ = &pImg->pPal[pImg->pIdx[n]];
-                v = 0xff000000u | ((Uint32)pQ->rgbRed << 16) | ((Uint32)pQ->rgbGreen << 8) |
-                    pQ->rgbBlue;
+                const auto color = MfxCompositeImagePixel(pImg, n, 0);
+                v = 0xff000000u | (GetRValue(color) << 16) | (GetGValue(color) << 8) |
+                    GetBValue(color);
             }
             pPix[(size_t)y * (pSurf->pitch / 4) + x] = v;
         }
@@ -1063,56 +1058,59 @@ static SDL_Surface *MfxMakeCursorSurface(const MFXIMG *pImg, int nScale)
 extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey, int xHot,
                                  int yHot)
 {
-    static struct {
-        const void *pKey;
-        SDL_Surface *pSurf;
-        SDL_Cursor *pHw;
-    } aCache[24];
-    static int nCache = 0;
-    static int nHwMode = -1;
-    if (nHwMode < 0) nHwMode = getenv("YODA_HWCURSOR") ? 1 : 0;
-
+    s_bSoftCursor = false;
     if (nMode == MFXPLAT_CURSOR_SYSTEM) {
-        s_pCursorSurf = 0;
+        SDL_SetCursor(SDL_GetDefaultCursor());
         SDL_ShowCursor();
         return;
     }
     if (nMode == MFXPLAT_CURSOR_HIDDEN || !pImg) {
-        s_pCursorSurf = 0;
         SDL_HideCursor();
         return;
     }
-    int nHit = -1;
-    for (int i = 0; i < nCache; i++)
-        if (aCache[i].pKey == pKey) {
-            nHit = i;
-            break;
+    bool needsBackground = false;
+    if (pImg->pMask)
+        for (std::size_t i = 0; i < std::size_t(pImg->nWidth) * pImg->nHeight; ++i)
+            if (pImg->pMask[i] && MfxCompositeImagePixel(pImg, i, 0)) {
+                needsBackground = true;
+                break;
+            }
+    if (getenv("YODA_HWCURSOR") && !needsBackground) {
+        int hit = -1;
+        for (int i = 0; i < s_cursorCount; ++i)
+            if (s_cursorCache[i].key == pKey && s_cursorCache[i].xHot == xHot &&
+                s_cursorCache[i].yHot == yHot) {
+                hit = i;
+                break;
+            }
+        if (hit < 0 && s_cursorCount < 24) {
+            auto *surface = MfxMakeCursorSurface(pImg, MfxCursorScale());
+            auto *cursor = surface ? SDL_CreateColorCursor(surface, xHot * MfxCursorScale(),
+                                                           yHot * MfxCursorScale())
+                                   : nullptr;
+            if (surface) SDL_DestroySurface(surface);
+            if (cursor) {
+                hit = s_cursorCount++;
+                s_cursorCache[hit] = {pKey, cursor, xHot, yHot};
+            } else {
+                fprintf(stderr, "microfx: hardware cursor unavailable, using software: %s\n",
+                        SDL_GetError());
+            }
         }
-    if (nHit < 0 && nCache < 24) {
-        nHit = nCache;
-        aCache[nHit].pKey = pKey;
-        aCache[nHit].pSurf = MfxMakeCursorSurface(pImg, MfxCursorScale());
-        aCache[nHit].pHw = nHwMode && aCache[nHit].pSurf
-                               ? SDL_CreateColorCursor(aCache[nHit].pSurf, xHot * MfxCursorScale(),
-                                                       yHot * MfxCursorScale())
-                               : 0;
-        nCache++;
+        if (hit >= 0) {
+            if (SDL_SetCursor(s_cursorCache[hit].cursor)) {
+                SDL_ShowCursor();
+                return;
+            }
+            fprintf(stderr, "microfx: cannot select hardware cursor, using software: %s\n",
+                    SDL_GetError());
+        }
     }
-    if (nHit < 0) {
-        s_pCursorSurf = 0;
-        SDL_ShowCursor();
-        return;
-    }
-    if (nHwMode && aCache[nHit].pHw) {
-        s_pCursorSurf = 0;
-        SDL_SetCursor(aCache[nHit].pHw);
-        SDL_ShowCursor();
-    } else {
-        s_pCursorSurf = aCache[nHit].pSurf;
-        s_xHot = xHot;
-        s_yHot = yHot;
-        SDL_HideCursor(); // we draw it ourselves
-    }
+    s_softCursor = *pImg;
+    s_bSoftCursor = true;
+    s_xHot = xHot;
+    s_yHot = yHot;
+    SDL_HideCursor();
 }
 
 #ifdef __EMSCRIPTEN__

@@ -190,6 +190,12 @@ been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, 
 and portable window/control/pump libraries build separately. Both English engines
 link the shared SDL3 display/input/WAV backend and their original MFC lifecycles.
 
+SDL3 software cursors apply the original AND/XOR mask against the converted RGB
+frame before scaling, including inversion and colored XOR. Game pixels and
+palettes remain unchanged. `YODA_HWCURSOR=1` permits hardware cursors only when
+their pixels are background-independent; other cursors retain exact software
+composition. Backend shutdown restores the host cursor and its visibility.
+
 The shipping target is **one executable containing both engines**. Both are now
 linked into the launcher, without worker executables or process handoffs.
 Help and verification do not activate a game application. Yoda-owned classes, functions,
@@ -208,6 +214,12 @@ cmake -S . -B build -DODA_TEST_YODESK_DIR="/games/Yoda Stories"
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+For focused, asset-free cursor checks, use
+`ctest --test-dir build -R '^sdl3_cursor_' --output-on-failure`. These read back
+exact synthetic pixels through surface and renderer paths, including hardware
+fallback, hotspots, clipping, pitch, and scaling. They do not prove original-game
+cursor/frame parity.
 
 The opt-in check verifies originals, invokes the actual Yoda application/data
 loaders, generates a world, and records a startup framebuffer under
@@ -266,7 +278,7 @@ runtimes with isolated diagnostic settings instead of your normal preferences:
 This diagnostic requires `BUILD_TESTING=ON`, is not installed, and opens a real
 SDL window. Synthetic control checks require no original assets. Full adventure
 replays, original-executable save compatibility, dialog fidelity, cursor
-compositing, and original timing/audio comparisons remain gates before declaring
+comparisons, and original timing/audio comparisons remain gates before declaring
 the port accurate. Indy MIDI playback still requires a synthesizer implementation.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics

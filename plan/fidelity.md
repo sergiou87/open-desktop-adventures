@@ -49,3 +49,13 @@ commands preserve state/files, and restored worlds complete their entry sequence
 All generated saves remain in ignored test-state storage. This establishes local
 port self-consistency, not an original-executable save/replay oracle or native
 file-picker conformance.
+
+SDL3 cursor checks now read back exact synthetic pixels from both window surfaces
+and persistent renderer targets. They cover all four monochrome AND/XOR cases,
+colored XOR, hotspots, clipped edges, scaling, hidden/system modes, and hardware
+fallback for background-dependent pixels. The source indexed frame, padding, and
+palette must remain unchanged, and engine shutdown must restore host cursor
+state. The same cases have been exercised through native macOS Cocoa paths.
+Renderer readbacks use an off-screen target so they do not depend on undefined
+back-buffer contents after a swap. These are platform-contract checks, not a
+recorded original-game cursor comparison.

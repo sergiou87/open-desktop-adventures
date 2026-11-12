@@ -39,10 +39,15 @@ Remaining work:
 - `MFXIMG::bMonochrome` identifies 1bpp icon/cursor XOR/AND planes. GDI now uses
   their AND/XOR truth table, including inversion, with synthetic pixel checks.
   Pure transparency preserves the original destination palette index, including
-  duplicate-color entries. The borrowed SDL cursor paths still need this
-  compositing model; they currently treat every set AND bit as transparency.
-  Verify GDI/presentation behavior against original pixels before claiming
-  accurate icon/cursor rendering.
+  duplicate-color entries. Shipping SDL3 software cursors now compose against the
+  converted RGB frame before scaling, using the same truth table in surface and
+  renderer paths. Inversion and colored XOR fall back to software even when
+  `YODA_HWCURSOR=1`; background-independent images may still use hardware cursors.
+  Synthetic readbacks cover exact pixels, hotspots, clipping, pitch, scaling, and
+  host cursor restoration on SDL dummy and native macOS Cocoa paths. Game DIBs
+  and palettes remain untouched. The unused borrowed SDL2 backend is not part of
+  this change. Original-game pixel comparisons remain required before claiming
+  complete icon/cursor fidelity.
 - Icon/cursor group lookup still uses the first member, matching the borrowed
   implementation. Audit size/depth selection if supporting multi-image groups;
   current original-game verification does not prove general Win32 selection.

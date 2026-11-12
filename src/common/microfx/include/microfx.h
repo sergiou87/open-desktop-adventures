@@ -89,6 +89,11 @@ int MfxGetImage(const void *hImg, MFXIMG *pOut);
 // nPixel must be in bounds; bitmaps without a mask overwrite the destination.
 COLORREF MfxCompositeImagePixel(const MFXIMG *pImg, size_t nPixel, COLORREF background);
 
+// Composite a validated image into native ARGB8888 words, clipping at the frame edges.
+// Pitch is in bytes; destination alpha and source image storage are preserved.
+void MfxCompositeImageArgb(const MFXIMG *image, void *pixels, int width, int height, int pitch,
+                           int x, int y);
+
 // Draw an image into a DC with per-pixel color mapping into the DC palette (mask honored).
 void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg);
 
