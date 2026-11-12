@@ -1,0 +1,84 @@
+name: Native builds
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / SDL${{ matrix.sdl }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+        sdl: ['2', '3']
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/build/vcpkg-cache
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: 177e8175121536d414f405ed8b3099b325a42638
+          path: build/vcpkg
+      - name: Restore dependency binaries
+        id: dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: build/vcpkg-cache
+          key: native-${{ runner.os }}-${{ runner.arch }}-sdl${{ matrix.sdl }}-${{ hashFiles('vcpkg.json') }}
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends autoconf automake bison flex libtool pkg-config xorg-dev libgl1-mesa-dev libudev-dev
+      - name: Bootstrap vcpkg
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+      - name: Bootstrap vcpkg on Windows
+        if: runner.os == 'Windows'
+        run: |
+          New-Item -ItemType Directory -Force "$env:VCPKG_DEFAULT_BINARY_CACHE"
+          & ./build/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - name: Configure
+        if: runner.os != 'Windows'
+        run: >-
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_FEATURES=sdl${{ matrix.sdl }}
+          -DODA_SDL_VERSION=${{ matrix.sdl }}
+      - name: Configure MSVC
+        if: runner.os == 'Windows'
+        run: >-
+          cmake -S . -B build/native -A x64
+          -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_FEATURES=sdl${{ matrix.sdl }}
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DODA_SDL_VERSION=${{ matrix.sdl }}
+      - name: Cache dependency binaries
+        if: always() && steps.dependencies.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/vcpkg-cache
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+      - name: Build both engines and launcher
+        run: cmake --build build/native --config Release --parallel 3
+      - name: Run asset-free contracts
+        run: ctest --test-dir build/native -C Release --output-on-failure --timeout 60
+      - name: Install launcher
+        run: cmake --install build/native --config Release --prefix build/stage
+      - name: Smoke installed executable
+        run: ./build/stage/bin/desktop-adventures --help

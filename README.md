@@ -48,6 +48,24 @@ and/or `-DOPENSSL_ROOT_DIR=<openssl-prefix>`. With multi-configuration generator
 such as Visual Studio, add `--config Debug` to the build and `-C Debug` to CTest;
 the executable is then under `build/Debug/`.
 
+An optional pinned `vcpkg.json` provides the same dependencies, with `sdl2` and
+`sdl3` manifest features. Pass its toolchain file and select the matching feature:
+
+```sh
+cmake -S . -B build-vcpkg -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake \
+  -DVCPKG_MANIFEST_FEATURES=sdl3 -DODA_SDL_VERSION=3
+cmake --build build-vcpkg --config Release
+ctest --test-dir build-vcpkg -C Release --output-on-failure
+```
+
+The native-build CI matrix covers both SDL APIs on macOS, Linux, and Windows.
+It builds both engines, runs only asset-free contracts, and smoke-tests the
+installed launcher. Linux's manifest enables X11 and ALSA; Wayland conformance
+remains separate. Windows uses MSVC with `x64-windows-static` and
+`-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` for the Release build.
+These gates do not download games or prove original-game/device fidelity.
+
 ### SDL2 and native MIDI
 
 Select one SDL API per build; the default remains SDL3:
