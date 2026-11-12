@@ -131,7 +131,13 @@ void enter_world(CDeskcppDoc &document, CDeskcppView &view, ReplayCheckpoints &r
 void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesystem::path &state,
                     bool armed, ReplayCheckpoints &replay)
 {
-    replay.note(armed ? "save-abi-armed-v1" : "save-abi-unarmed-v1");
+    replay.note(armed ? "save-abi-armed-v2" : "save-abi-unarmed-v2");
+    replay.note("fixture-zone-return-coordinates=0");
+    for (int i = 0; i < document.zones.GetSize(); ++i) {
+        auto *zone = document.zoneAtIndex(static_cast<short>(i));
+        if (zone && reinterpret_cast<std::intptr_t>(zone) != -1)
+            zone->savedState[2] = zone->savedState[3] = 0;
+    }
     replay.setting("world-storage", document.state13240);
     constexpr UINT loadWorldCommand = 0x800a;
     pickerCalls = 0;

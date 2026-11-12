@@ -19,7 +19,7 @@ void append_u32(std::vector<std::uint8_t> &bytes, std::uint32_t value)
 oda::test::ReplayCheckpoints::ReplayCheckpoints(std::ostream &output) : output_(output)
 {
     output_.exceptions(std::ios::badbit | std::ios::failbit);
-    output_ << "ODA-PORT-CHECKPOINTS 1\ncase startup-save-v1\n";
+    output_ << "ODA-PORT-CHECKPOINTS 1\ncase startup-save-v2\n";
 }
 
 void oda::test::ReplayCheckpoints::baseline(const Installation &installation)

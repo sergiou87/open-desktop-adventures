@@ -84,7 +84,13 @@ std::vector<SHORT> map_words(const CDeskcppDoc &document)
 void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesystem::path &state,
                     bool armed, oda::test::ReplayCheckpoints &replay)
 {
-    replay.note(armed ? "save-abi-armed-v1" : "save-abi-unarmed-v1");
+    replay.note(armed ? "save-abi-armed-v2" : "save-abi-unarmed-v2");
+    replay.note("fixture-zone-return-coordinates=0");
+    for (int i = 0; i < document.zones.GetSize(); ++i) {
+        auto *zone = document.zoneAtIndex(static_cast<SHORT>(i));
+        if (zone && reinterpret_cast<std::intptr_t>(zone) != -1)
+            zone->savedState[2] = zone->savedState[3] = 0;
+    }
     constexpr UINT loadWorldCommand = 0x800a;
     pickerCalls = 0;
     pickerOpen = false;

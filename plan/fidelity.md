@@ -83,6 +83,13 @@ in a fresh profile: the tests therefore establish and record empty history-reade
 sentinels before the fixed-seed reset. Yoda's separate startup-lifetime check uses
 its own profile, avoiding unrelated bootstrap history in gameplay cases.
 
+Fixture v2 also establishes room-return coordinate slots (`Zone::savedState[2/3]`)
+before synthetic save cases. Original constructors leave those slots unset until
+room traversal writes them; sanitizer allocator fill therefore exposed extra save
+differences even when frames and RNG matched. This is an explicit test input, not
+a game-constructor fix or additional hash normalization. Natural gameplay and
+original-EXE behavior for untouched room coordinates remain a reference gate.
+
 Each checkpoint observes the full 32-bit MSVC RNG state without consuming a draw.
 The indexed-frame hash encodes little-endian width/height followed by logical
 client rows, excluding stride padding. Palette hashes contain BGR triples without
