@@ -12,6 +12,8 @@
 #ifndef MICROFX_AFXWIN_H
 #define MICROFX_AFXWIN_H
 
+// Parse standard math before the Win32 min/max macros.
+#include <cmath>
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>

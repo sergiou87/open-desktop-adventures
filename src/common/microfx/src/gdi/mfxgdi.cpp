@@ -16,6 +16,7 @@
 // at draw time — Win32-on-8bpp behavior.
 
 #include <mfxruntime.h>
+#include <math.h>
 #include <windows.h>
 #include <microfx.h>
 #include <mfxfonts.h>
@@ -23,7 +24,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 
 // ── the objects behind the opaque handles (windows.h: HDC__ / HBITMAP__) ────────────────────
 // All carry a magic tag first: SelectObject/DeleteObject take HGDIOBJ (void*) and must
