@@ -2,10 +2,8 @@
 """Compare portable copies with verified English YODESK.EXE code, locally only."""
 
 import argparse
-import hashlib
 import struct
 import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 
 import unicorn
@@ -21,7 +19,10 @@ from unicorn.x86_const import (
     UC_X86_REG_ESP,
 )
 
-GUARD = 64
+from bitmap_oracle_common import (
+    Case, GUARD, UNICORN_VERSION, original_snapshot, portable_results,
+)
+
 # English layout, not the shared source's Origin address labels.
 ENGLISH_SHA256 = "4d9876339d494cab141c3f4178f37a2725d178e41c7785887c84d021a8e695e7"
 COPY = 0x0040B560
@@ -32,38 +33,6 @@ SOURCE = 0x11000000
 DESTINATION = 0x12000000
 STACK = 0x20000000
 RETURN = 0x13000000
-
-
-@dataclass(frozen=True)
-class Case:
-    name: str
-    fields: tuple
-    destination: bytes
-    source: bytes
-
-
-def original_snapshot(folder, manifest):
-    rows = [
-        line.split("\t")
-        for line in manifest.read_text(encoding="utf-8").splitlines()
-        if line and not line.startswith("#")
-    ]
-    matches = [row for row in rows if row[:3] == ["yodesk", "en", "YODESK.EXE"]]
-    if len(matches) != 1:
-        raise ValueError("Expected one English Yoda executable fingerprint")
-    paths = [path for path in folder.iterdir() if path.name.casefold() == "yodesk.exe"]
-    if len(paths) != 1 or not paths[0].is_file():
-        raise ValueError("Expected one unambiguous original YODESK.EXE")
-    expected_size, expected_hash = int(matches[0][3]), matches[0][4]
-    if paths[0].stat().st_size != expected_size:
-        raise ValueError("Original executable size does not match the English manifest")
-    data = paths[0].read_bytes()
-    digest = hashlib.sha256(data).hexdigest()
-    if len(data) != expected_size or digest != expected_hash:
-        raise ValueError("Original executable hash does not match the English manifest")
-    if digest != ENGLISH_SHA256:
-        raise ValueError("No x86 routine/object layout is defined for this executable revision")
-    return data, digest
 
 
 class OriginalBlitter:
@@ -190,45 +159,17 @@ def cases():
                 )
 
 
-def portable_results(probe, inputs):
-    request = bytearray(b"ODB1" + struct.pack("<I", len(inputs)))
-    for case in inputs:
-        request += struct.pack("<9iII", *case.fields, len(case.destination), len(case.source))
-        request += case.destination + case.source
-    result = subprocess.run(
-        [str(probe)], input=request, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        check=False, timeout=30,
-    )
-    if result.returncode:
-        raise RuntimeError("Portable probe failed: " + result.stderr.decode("utf-8", "replace"))
-    data = result.stdout
-    if data[:8] != b"ODR1" + struct.pack("<I", len(inputs)):
-        raise RuntimeError("Invalid portable response signature/count")
-    offset = 8
-    outputs = []
-    for case in inputs:
-        if offset + 4 > len(data):
-            raise RuntimeError("Truncated portable response length")
-        size = struct.unpack_from("<I", data, offset)[0]
-        offset += 4
-        if size != len(case.destination) or offset + size > len(data):
-            raise RuntimeError("Invalid portable destination length")
-        outputs.append(data[offset:offset + size])
-        offset += size
-    if offset != len(data):
-        raise RuntimeError("Trailing portable response bytes")
-    return outputs
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--original-folder", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--probe", type=Path, required=True)
     args = parser.parse_args()
-    if unicorn.__version__ != "2.1.4":
-        raise RuntimeError("Use pinned optional dependency: unicorn==2.1.4")
-    data, digest = original_snapshot(args.original_folder, args.manifest)
+    if unicorn.__version__ != UNICORN_VERSION:
+        raise RuntimeError(f"Use pinned optional dependency: unicorn=={UNICORN_VERSION}")
+    data, digest = original_snapshot(
+        args.original_folder, args.manifest, "yodesk", "YODESK.EXE", ENGLISH_SHA256,
+    )
     original = OriginalBlitter(data)
     inputs = list(cases())
     outputs = portable_results(args.probe, inputs)

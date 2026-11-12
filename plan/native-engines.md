@@ -67,7 +67,7 @@ runtime parameters and require no runtime files or FreeType.
   C++ implementation now lives directly in `BMPCOPY.CPP`; no assembly or MMX
   probing path remains. Architecture-specific optimization is left to the
   compiler without changing copy semantics.
-- The optional local [original-code bitmap oracle](fidelity.md#original-code-bitmap-oracle)
+- The optional local [original-code bitmap oracle](fidelity.md#yoda-win32)
   now compares the complete English scalar/MMX copy methods on synthetic buffers.
   This is scoped routine evidence, not full GDI/frame or gameplay equivalence.
 - Legacy flat `worldCells[0][index]` accesses now use the same row/column cell;
@@ -152,6 +152,10 @@ full adventure replays are still required.
 
 ## Indy portability and headless startup completed
 
+- The optional local [Win16 bitmap oracle](fidelity.md#indy-win16) compares
+  original NE code with native C++ on 285 synthetic inputs, including huge-buffer
+  selector carries and signed transparency keys. It does not replace full
+  frame, WinG, or gameplay comparisons.
 - An explicit source list compiles the original bitmap family plus animation,
   tile, and puzzle primitives. Tile construction/destruction moved unchanged
   from `ZENTITY.CPP` to `TILE.CPP` so those real types can still link independently

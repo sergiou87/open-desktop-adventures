@@ -106,7 +106,9 @@ backend's cursor/scaling composition; font and original-device comparisons remai
 separate. No port-generated trace is silently promoted to an original golden.
 Reports and generated fixtures stay in ignored build/test-state storage.
 
-## Original-code bitmap oracle
+## Original-code bitmap oracles
+
+### Yoda Win32
 
 `yoda_original_bitmap_oracle` is an explicit local opt-in. It verifies the English
 EXE's size/SHA-256 before mapping its original PE sections into a bounded x86
@@ -141,7 +143,45 @@ the portable implementation. Original game calls use zero. This does not claim
 general MMX nonzero-key equivalence, invalid/zero-row safety, other executable
 editions, full GDI/palette parity, or full adventure equivalence. Optional
 Python/Unicorn stays outside the product and default CI; no original code/data
-is committed or uploaded. Next coverage target: Indy's Win16 bitmap routines.
+is committed or uploaded.
+
+### Indy Win16
+
+`indy_original_bitmap_oracle` binds its NE layout to the verified English EXE,
+then executes complete original methods and their real extent helper:
+
+| Routine/data | Segment:offset / object offset |
+| --- | --- |
+| Opaque copy | `3:1226` |
+| Transparent copy | `3:12ec` |
+| Extent helper | `3:1058` |
+| Win16 bitmap/info/pixels fields | `0x2` / `0x8` / `0x430` |
+
+The private loaded image resolves two selector fixups and five
+`KERNEL.113 (__AHSHIFT = 3)` fixups in these routines, using the original NE
+relocation chains. These are normal loader relocations, not algorithm patches.
+The emulated GDT gives code and stack 16-bit defaults, restores the far-Pascal
+call frame, and maps consecutive huge-buffer selectors eight apart with bases
+64 KiB apart. Object, stack, far source, and huge destination have distinct
+fixtures. Only measured code may execute; source/object memory is read-only,
+destination writes are bounded, and callee registers plus DS/SS are checked.
+No Windows function or copy algorithm is stubbed.
+
+All 285 guarded destinations match the actual portable C++ methods: 33 opaque
+and 252 transparent cases. Sixty cases write through multiple selectors, and
+102 write beyond the destination's initial selector. Coverage includes 128 KiB
+surfaces, right/bottom clipping, packed transparent rows versus independent
+opaque source strides, and the original signed-key behavior: negative/high-bit
+keys do not match unsigned source bytes. Transparent cases also cross a selector
+within a row, not only between rows.
+
+Inputs use positive copy sizes and keep far source buffers within one selector;
+individual opaque far-copy rows do not straddle a selector. This is not a claim
+about far-source wrap, overflowing/invalid dimensions, other releases, WinG
+allocation/palette equivalence, or a full original adventure. Native probes and
+fingerprint/transport helpers are shared with Yoda; optional Python/Unicorn
+remains local test tooling, never a product dependency or an original-data CI
+upload. Next original-code target: both engines' RNG and seed handling.
 
 ## Platform contract evidence
 

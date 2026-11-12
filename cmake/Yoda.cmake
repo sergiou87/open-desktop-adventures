@@ -34,7 +34,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 if(BUILD_TESTING)
-    add_executable(yoda_bitmap_probe tests/yoda_bitmap_probe.cpp)
+    add_executable(yoda_bitmap_probe tests/bitmap_probe.cpp)
     target_include_directories(yoda_bitmap_probe PRIVATE src/common/microfx/include src/yodesk)
     target_compile_definitions(yoda_bitmap_probe PRIVATE ODA_PORTABLE _SPANISH=0)
     target_link_libraries(yoda_bitmap_probe PRIVATE oda_yoda_engine oda_microfx_null)
@@ -45,18 +45,9 @@ if(BUILD_TESTING)
         if(NOT ODA_TEST_YODESK_DIR)
             message(FATAL_ERROR "ODA_TEST_YODA_X86_ORACLE requires ODA_TEST_YODESK_DIR")
         endif()
-        find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
-        execute_process(COMMAND "${Python3_EXECUTABLE}" -c
-            "import unicorn; assert unicorn.__version__ == '2.1.4'"
-            RESULT_VARIABLE oracle_dependency ERROR_VARIABLE oracle_dependency_error)
-        if(NOT oracle_dependency STREQUAL "0")
-            message(FATAL_ERROR "Original-code oracle needs optional tests/requirements-original.txt in ${Python3_EXECUTABLE}: ${oracle_dependency_error}")
-        endif()
-        add_test(NAME yoda_original_bitmap_oracle
-            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/yoda_original_bitmap_oracle.py"
-            --original-folder "${ODA_TEST_YODESK_DIR}" --manifest "${CMAKE_CURRENT_SOURCE_DIR}/assets/known-files.tsv"
-            --probe "$<TARGET_FILE:yoda_bitmap_probe>")
-        set_tests_properties(yoda_original_bitmap_oracle PROPERTIES TIMEOUT 90)
+        include("${CMAKE_CURRENT_LIST_DIR}/OriginalOracle.cmake")
+        oda_add_original_oracle(yoda_original_bitmap_oracle yoda_bitmap_probe
+            tests/yoda_original_bitmap_oracle.py "${ODA_TEST_YODESK_DIR}")
     endif()
     add_executable(yoda_platform_tests tests/yoda_platform_tests.cpp)
     target_include_directories(yoda_platform_tests PRIVATE src/common/microfx/include src/yodesk)
