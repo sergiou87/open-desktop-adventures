@@ -640,6 +640,7 @@ void AfxAbort()
 
 // ── MSVC-4.2 CRT rand()/srand() (afxwin.h redirects the game TUs here) ───────────────────────
 static DWORD g_mfxHoldrand = 1; // MSVC CRT state wraps at 32 bits on every host.
+extern "C" DWORD MfxGetRandomState(void) { return g_mfxHoldrand; }
 extern "C" void mfx_srand(unsigned int nSeed) { g_mfxHoldrand = nSeed; }
 extern "C" int mfx_rand(void)
 {

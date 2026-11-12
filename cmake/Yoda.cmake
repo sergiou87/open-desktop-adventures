@@ -55,11 +55,16 @@ if(ODA_BUILD_LAUNCHER)
         add_executable(oda-yodesk-check tests/yoda_startup_tests.cpp tests/headless_picker.cpp src/platform/yoda_runtime.cpp)
         target_include_directories(oda-yodesk-check PRIVATE src/platform src/common/microfx/include src/common/microfx/src/app src/yodesk)
         target_compile_definitions(oda-yodesk-check PRIVATE ODA_PORTABLE ODA_HEADLESS _SPANISH=0)
-        target_link_libraries(oda-yodesk-check PRIVATE oda_yoda_engine oda_installations oda_microfx_null)
+        target_link_libraries(oda-yodesk-check PRIVATE oda_yoda_engine oda_installations oda_replay_checks oda_microfx_null)
         set(ODA_TEST_YODESK_DIR "" CACHE PATH "Optional verified English Yoda originals for local integration checks")
         if(ODA_TEST_YODESK_DIR)
             add_test(NAME yoda_original_startup COMMAND oda-yodesk-check "${ODA_TEST_YODESK_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/test-state/yoda")
             set_tests_properties(yoda_original_startup PROPERTIES TIMEOUT 60)
+            add_test(NAME yoda_original_replay_determinism
+                COMMAND "${CMAKE_COMMAND}" "-DEXECUTABLE=$<TARGET_FILE:oda-yodesk-check>"
+                "-DORIGINAL=${ODA_TEST_YODESK_DIR}" "-DSTATE_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-state/replay-yoda"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_determinism.cmake")
+            set_tests_properties(yoda_original_replay_determinism PROPERTIES TIMEOUT 150)
         endif()
     endif()
 endif()

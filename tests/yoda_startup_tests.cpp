@@ -1,6 +1,7 @@
 #include "installations.h"
 #include "yoda_runtime.h"
 #include "headless_picker.h"
+#include "replay_checkpoints.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -110,7 +111,7 @@ std::vector<short> inventory_ids(CDeskcppDoc &document)
     return ids;
 }
 
-void enter_world(CDeskcppDoc &document, CDeskcppView &view)
+void enter_world(CDeskcppDoc &document, CDeskcppView &view, ReplayCheckpoints &replay)
 {
     check((document.mode == GAME_MODE_WORLD_START || document.mode == GAME_MODE_ZONE_TRANSITION) &&
               view.nStep == 0,
@@ -118,7 +119,7 @@ void enter_world(CDeskcppDoc &document, CDeskcppView &view)
     const bool restoring = document.busy != 0;
     int ticks = 0;
     while (document.mode != GAME_MODE_IDLE && ticks < 64) {
-        view.SendMessage(WM_TIMER, view.m_nTimer);
+        replay.message(view, WM_TIMER, view.m_nTimer);
         ++ticks;
     }
     check(document.mode == GAME_MODE_IDLE && !view.m_bBusy && !document.busy &&
@@ -128,8 +129,10 @@ void enter_world(CDeskcppDoc &document, CDeskcppView &view)
 }
 
 void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesystem::path &state,
-                    bool armed)
+                    bool armed, ReplayCheckpoints &replay)
 {
+    replay.note(armed ? "save-abi-armed-v1" : "save-abi-unarmed-v1");
+    replay.setting("world-storage", document.state13240);
     constexpr UINT loadWorldCommand = 0x800a;
     pickerCalls = 0;
     pickerOpen = false;
@@ -186,7 +189,7 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     pickerPath = state / ("checked-" + fixture + ".wld");
     std::filesystem::remove(pickerPath);
     const auto saveBefore = std::time(nullptr);
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     const auto saveAfter = std::time(nullptr);
     check(pickerCalls == 1 && document.mode == GAME_MODE_IDLE && !view.m_bBusy,
           "Yoda save must use the picker and restore gameplay mode");
@@ -238,20 +241,23 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
               read_value(saved, offset, 4) == static_cast<unsigned>(finalPuzzle) &&
               offset == saved.size(),
           "Yoda tail must preserve elapsed sign, scale, history summary and final quest IDs");
+    replay.checkpoint(fixture.c_str(), ::GetDC(view.m_hWnd), &saved, elapsedOffset);
 
     pickerStatus = MFXPLAT_FILE_DIALOG_CANCELLED;
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.note("picker-cancelled");
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 2 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
               read_save(pickerPath) == saved,
           "cancelled Yoda save must preserve existing bytes and gameplay");
     pickerOpen = true;
-    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    replay.message(view, WM_COMMAND, loadWorldCommand);
     check(pickerCalls == 3 && document.mode == GAME_MODE_IDLE && document.actorX == actorX &&
               document.actorY == actorY && city_bytes(document) == savedCity &&
               world_bytes(document) == savedWorld,
           "cancelled Yoda load must preserve both maps and actor state");
 
     pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
+    replay.note("mutate-live-state-then-load");
     document.actorX += TILE_PIXEL_SIZE;
     document.seed = 0;
     document.worldType = WORLD_TYPE_SNOW;
@@ -271,7 +277,7 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     document.activeZone->tiles[0][0][0] = 0;
     view.removeInventoryItem(document.resourceAt(TILE_ID_LOCATOR));
     const auto loadBefore = std::time(nullptr);
-    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    replay.message(view, WM_COMMAND, loadWorldCommand);
     const auto loadAfter = std::time(nullptr);
     check(pickerCalls == 4 && document.mode == GAME_MODE_WORLD_START && document.busy == 1 &&
               view.nZone == zoneId && view.nStep == 0,
@@ -300,15 +306,16 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     check(restored->savedState[0] == -123 && restored->savedState[3] == 456 &&
               restored->tiles[0][0][0] == 1,
           "Yoda load must restore visited-zone state and tile layers");
-    enter_world(document, view);
+    enter_world(document, view, replay);
     check(document.activeZone == restored, "Yoda restored world must reenter the saved zone");
     pickerOpen = false;
     pickerPath = state / ("checked-" + fixture + "-resave.wld");
     std::filesystem::remove(pickerPath);
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 5 && document.mode == GAME_MODE_IDLE,
           "Yoda restored world must accept another Save command");
     auto resaved = read_save(pickerPath);
+    replay.checkpoint((fixture + "-resave").c_str(), ::GetDC(view.m_hWnd), &resaved, elapsedOffset);
     auto comparable = saved;
     check(resaved.size() == comparable.size(), "Yoda round trip must preserve stream length");
     std::fill_n(comparable.begin() + elapsedOffset, 4, 0);
@@ -318,12 +325,13 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
 
     const auto beforeFailure = read_save(pickerPath);
     pickerStatus = MFXPLAT_FILE_DIALOG_ERROR;
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.note("picker-error");
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 6 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
               read_save(pickerPath) == beforeFailure,
           "failed Yoda save picker must preserve gameplay and existing bytes");
     pickerOpen = true;
-    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    replay.message(view, WM_COMMAND, loadWorldCommand);
     check(pickerCalls == 7 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
               city_bytes(document) == savedCity && world_bytes(document) == savedWorld,
           "failed Yoda load picker must not reset either map");
@@ -334,6 +342,9 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
 void check_gameplay(oda::Installation installation, const std::filesystem::path &state)
 {
     MfxRuntimeScope files(installation.directory, state, "YODESK.EXE");
+    std::ofstream output(state / "replay.txt", std::ios::binary | std::ios::trunc);
+    ReplayCheckpoints replay(output);
+    replay.baseline(installation);
     MfxResourceScope resources(std::move(installation.resources));
     MfxInitializeFonts();
     CDeskcppApp app;
@@ -347,19 +358,34 @@ void check_gameplay(oda::Installation installation, const std::filesystem::path 
           "Yoda gameplay check requires the original document/view graph");
     document->worldType = WORLD_TYPE_DESERT;
     document->keepTerrain = 1;
+    replay.setting("difficulty", document->difficulty);
+    replay.setting("world-size", document->worldSize);
+    replay.setting("game-speed", document->gameSpeed);
+    replay.setting("win-count", document->winCount);
+    replay.setting("terrain", document->worldType);
+    replay.setting("generation-seed", 0x1234);
+    check(app.WriteProfileString("GameData", "Nevada0", "0") &&
+              app.WriteProfileString("GameData", "Alaska0", "0") &&
+              app.WriteProfileString("GameData", "Oregon0", "0"),
+          "cannot establish empty Yoda replay history");
+    replay.note("history-baseline Nevada0=0 Alaska0=0 Oregon0=0");
+    replay.note("fixed-seed-world-entry");
     check(document->resetWorld(0x1234, 0), "original Yoda world generation failed");
-    enter_world(*document, *view);
-    view->SendMessage(WM_TIMER, view->m_nTimer);
+    enter_world(*document, *view, replay);
+    replay.checkpoint("world-entry", ::GetDC(view->m_hWnd));
+    replay.message(*view, WM_TIMER, view->m_nTimer);
     check(document->actorAnim && document->heroFrame && document->mode == GAME_MODE_IDLE,
           "original Yoda idle tick must select the player's frame");
     const int actorX = document->actorX, actorY = document->actorY;
-    view->SendMessage(WM_KEYDOWN, VK_UP, 1);
-    view->SendMessage(WM_TIMER, view->m_nTimer);
-    view->SendMessage(WM_KEYUP, VK_UP, 1);
+    replay.checkpoint("idle-player", ::GetDC(view->m_hWnd));
+    replay.message(*view, WM_KEYDOWN, VK_UP, 1);
+    replay.message(*view, WM_TIMER, view->m_nTimer);
+    replay.message(*view, WM_KEYUP, VK_UP, 1);
     check(document->actorX == actorX && document->actorY == actorY - TILE_PIXEL_SIZE,
           "original Yoda keyboard/timer handlers must move the player one tile");
-    save_roundtrip(*document, *view, state, false);
-    save_roundtrip(*document, *view, state, true);
+    replay.checkpoint("one-tile-move", ::GetDC(view->m_hWnd));
+    save_roundtrip(*document, *view, state, false, replay);
+    save_roundtrip(*document, *view, state, true, replay);
     ZoneHotspot *exit = nullptr;
     for (const auto &cell : document->cityCells) {
         auto *zone = document->zoneAtIndex(cell.zoneId);
@@ -369,11 +395,14 @@ void check_gameplay(oda::Installation installation, const std::filesystem::path 
             if (object->type == ZOBJ_XWING_FROM_DAGOBAH && object->enabled) exit = object;
         }
     }
+    replay.note("original-x-wing-exit");
     check(exit && view->useAlternateExit(exit) == 1 && document->state13240 == 0,
           "original Yoda X-Wing exit must restore the adventure-world storage");
-    enter_world(*document, *view);
-    save_roundtrip(*document, *view, state, false);
-    save_roundtrip(*document, *view, state, true);
+    enter_world(*document, *view, replay);
+    replay.checkpoint("adventure-entry", ::GetDC(view->m_hWnd));
+    save_roundtrip(*document, *view, state, false, replay);
+    save_roundtrip(*document, *view, state, true, replay);
+    output.close();
 }
 } // namespace
 
@@ -397,7 +426,10 @@ int main(int argc, char **argv)
         if (oda::run_yoda(installation, installation.directory) != 1 || AfxGetApp() ||
             !MfxModulePath().empty())
             throw std::runtime_error("Failed startup retained engine state");
-        const auto result = oda::run_yoda(installation, state);
+        const auto startup_state = state / "startup";
+        const auto result = oda::run_yoda(installation, startup_state);
+        if (!result && !std::filesystem::is_regular_file(startup_state / "YODESK.INI"))
+            throw std::runtime_error("Runtime settings were not saved before scoped shutdown");
         if (!result) check_gameplay(std::move(installation), state);
         if (AfxGetApp() || MfxRootWnd() || !MfxModulePath().empty() || !MfxProfilePath().empty())
             throw std::runtime_error("Yoda runtime state survived scoped shutdown");

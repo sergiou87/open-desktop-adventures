@@ -1,5 +1,6 @@
 #include "installations.h"
 #include "headless_picker.h"
+#include "replay_checkpoints.h"
 
 #include <iostream>
 #include <algorithm>
@@ -81,8 +82,9 @@ std::vector<SHORT> map_words(const CDeskcppDoc &document)
 }
 
 void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesystem::path &state,
-                    bool armed)
+                    bool armed, oda::test::ReplayCheckpoints &replay)
 {
+    replay.note(armed ? "save-abi-armed-v1" : "save-abi-unarmed-v1");
     constexpr UINT loadWorldCommand = 0x800a;
     pickerCalls = 0;
     pickerOpen = false;
@@ -141,7 +143,7 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     pickerPath = state / (armed ? "checked-armed-save.WLD" : "checked-save.WLD");
     std::filesystem::remove(pickerPath);
     const auto saveBefore = std::time(nullptr);
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     const auto saveAfter = std::time(nullptr);
     check(pickerCalls == 1 && document.mode == GAME_MODE_IDLE && !view.m_bBusy,
           "successful save must use the picker and restore gameplay mode");
@@ -177,19 +179,23 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
               read_word(saved, tail + 22) == 9 && read_word(saved, tail + 24) == 2 &&
               read_word(saved, tail + 26) == 100,
           "save tail must preserve the original elapsed sign, scale, and sample summary");
+    replay.checkpoint(armed ? "armed-save" : "unarmed-save", ::GetDC(view.m_hWnd), &saved,
+                      tail + 18);
 
     pickerStatus = MFXPLAT_FILE_DIALOG_CANCELLED;
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.note("picker-cancelled");
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 2 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
               read_save(pickerPath) == saved,
           "cancelled save must not overwrite data or suspend gameplay");
     pickerOpen = true;
-    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    replay.message(view, WM_COMMAND, loadWorldCommand);
     check(pickerCalls == 3 && document.mode == GAME_MODE_IDLE && document.actorX == actorX &&
               document.actorY == actorY,
           "cancelled load must preserve the current world");
 
     pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
+    replay.note("mutate-live-state-then-load");
     document.actorX = actorX + 32;
     document.animation = nullptr;
     document.status = 3;
@@ -199,7 +205,7 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     document.activeZone->tiles[0][0][0] = 0;
     view.removeInventoryItem(static_cast<Tile *>(document.resources[TILE_ID_MAP]));
     const auto loadBefore = std::time(nullptr);
-    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    replay.message(view, WM_COMMAND, loadWorldCommand);
     const auto loadAfter = std::time(nullptr);
     check(pickerCalls == 4 && document.mode == GAME_MODE_WORLD_START && document.busy == 1 &&
               view.nZone == zoneId && view.nStep == 0,
@@ -227,16 +233,18 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
               restored->tiles[0][0][0] == 1,
           "load must restore visited-zone state and tile layers");
     for (int step = 0; step <= 10; ++step)
-        view.SendMessage(WM_TIMER, view.m_nTimer);
+        replay.message(view, WM_TIMER, view.m_nTimer);
     check(document.mode == GAME_MODE_IDLE && document.activeZone == restored && !document.busy,
           "restored world must complete its original entry sequence");
     pickerOpen = false;
     pickerPath = state / (armed ? "checked-armed-resave.WLD" : "checked-resave.WLD");
     std::filesystem::remove(pickerPath);
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 5 && document.mode == GAME_MODE_IDLE,
           "restored game must accept a second save command");
     auto resaved = read_save(pickerPath);
+    replay.checkpoint(armed ? "armed-resave" : "unarmed-resave", ::GetDC(view.m_hWnd), &resaved,
+                      tail + 18);
     auto comparable = saved;
     check(resaved.size() == comparable.size(), "save/load round-trip must preserve stream length");
     std::fill_n(comparable.begin() + tail + 18, 4, 0);
@@ -246,12 +254,13 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
 
     const auto beforeFailure = read_save(pickerPath);
     pickerStatus = MFXPLAT_FILE_DIALOG_ERROR;
-    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    replay.note("picker-error");
+    replay.message(view, WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 6 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
               read_save(pickerPath) == beforeFailure,
           "failed native save picker must preserve the world and existing file");
     pickerOpen = true;
-    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    replay.message(view, WM_COMMAND, loadWorldCommand);
     check(pickerCalls == 7 && document.mode == GAME_MODE_IDLE && map_words(document) == savedMap,
           "failed native load picker must not reset the world");
     if (!armed) {
@@ -279,6 +288,9 @@ int main(int argc, char **argv)
         const auto state = std::filesystem::absolute(std::filesystem::u8path(argv[2]));
         {
             MfxRuntimeScope files(installation.directory, state, "DESKADV.EXE");
+            std::ofstream output(state / "replay.txt", std::ios::binary | std::ios::trunc);
+            oda::test::ReplayCheckpoints replay(output);
+            replay.baseline(installation);
             MfxResourceScope resources(std::move(installation.resources));
             MfxInitializeFonts();
             CDeskcppApp app;
@@ -347,27 +359,41 @@ int main(int argc, char **argv)
                 check(speech.m_nModalResult == IDOK, "original speech accept handler failed");
                 check(speech.DestroyWindow(), "original speech dialog teardown failed");
             }
+            replay.setting("difficulty", document->difficulty);
+            replay.setting("world-size", document->worldSize);
+            replay.setting("game-speed", document->gameSpeed);
+            replay.setting("win-count", document->winCount);
+            replay.setting("generation-seed", 0x1234);
+            check(app.WriteProfileString("GameData", "Wyoming0", "0") &&
+                      app.WriteProfileString("GameData", "Hawaii0", "0"),
+                  "cannot establish empty Indy replay history");
+            replay.note("history-baseline Wyoming0=0 Hawaii0=0");
+            replay.note("fixed-seed-world-entry");
             check(document->resetWorld(0x1234, 0), "original Indy world generation failed");
-            view->SendMessage(WM_TIMER, view->m_nTimer);
+            replay.message(*view, WM_TIMER, view->m_nTimer);
             check(view->nStep == 1, "original Indy world-entry timer must advance the sequence");
             for (int step = 1; step <= 10; ++step)
-                view->SendMessage(WM_TIMER, view->m_nTimer);
+                replay.message(*view, WM_TIMER, view->m_nTimer);
             check(document->mode == GAME_MODE_IDLE && !view->m_bBusy,
                   "original Indy world-entry sequence must reach idle gameplay");
-            view->SendMessage(WM_TIMER, view->m_nTimer);
+            replay.checkpoint("world-entry", ::GetDC(view->m_hWnd));
+            replay.message(*view, WM_TIMER, view->m_nTimer);
             check(document->actorAnim && document->heroFrame,
                   "original Indy world entry must retain the player animation");
             const auto actorX = document->actorX, actorY = document->actorY;
-            view->SendMessage(WM_KEYDOWN, VK_DOWN, 1);
-            view->SendMessage(WM_TIMER, view->m_nTimer);
-            view->SendMessage(WM_KEYUP, VK_DOWN, 1);
+            replay.checkpoint("idle-player", ::GetDC(view->m_hWnd));
+            replay.message(*view, WM_KEYDOWN, VK_DOWN, 1);
+            replay.message(*view, WM_TIMER, view->m_nTimer);
+            replay.message(*view, WM_KEYUP, VK_DOWN, 1);
             check(document->actorX == actorX && document->actorY == actorY + TILE_PIXEL_SIZE,
                   "original Indy keyboard/timer input must move the player");
+            replay.checkpoint("one-tile-move", ::GetDC(view->m_hWnd));
             std::cout << "Indy original world entry completed: " << document->inventory.GetSize()
                       << " inventory items, weapon " << (document->animation ? "equipped" : "none")
                       << ".\n";
-            save_roundtrip(*document, *view, state, false);
-            save_roundtrip(*document, *view, state, true);
+            save_roundtrip(*document, *view, state, false, replay);
+            save_roundtrip(*document, *view, state, true, replay);
+            output.close();
         }
         check(!AfxGetApp() && !MfxRootWnd() && MfxModulePath().empty(),
               "Indy application/window/path state survived shutdown");

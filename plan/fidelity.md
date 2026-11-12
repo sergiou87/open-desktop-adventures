@@ -34,13 +34,13 @@ because they compile or show a title screen.
    original. Record scoped results and remaining uncertainty, not blanket
    accuracy claims.
 
-   The native CI matrix builds both engines and the launcher with SDL2/SDL3 on
-   macOS, Linux, and MSVC Windows using a pinned vcpkg baseline. It runs only
-   asset-free contracts and an installed-launcher `--help` smoke check. Display/audio
-   contracts use dummy drivers; hosts without an OS MIDI device report a skipped
-   native-MIDI check rather than pretending playback was verified. No originals,
-   captures, or saves are downloaded or uploaded by CI. Passing these gates does not
-   establish real-device, native-panel, or original-game equivalence.
+The native CI matrix builds both engines and the launcher with SDL2/SDL3 on
+macOS, Linux, and MSVC Windows using a pinned vcpkg baseline. It runs only
+asset-free contracts and an installed-launcher `--help` smoke check. Display/audio
+contracts use dummy drivers; hosts without an OS MIDI device report a skipped
+native-MIDI check rather than pretending playback was verified. No originals,
+captures, or saves are downloaded or uploaded by CI. Passing these gates does not
+establish real-device, native-panel, or original-game equivalence.
 
 Current synthetic checks cover resource containers/consumers, selected template
 normalization, bitmap text/image composition, and headless frame/view/input/
@@ -70,6 +70,36 @@ the original elapsed-time sign reversal, and history averaging is preserved.
 These checks use verified local originals and isolated state, not an original EXE
 save/replay oracle. Both application checks share a test-only picker; no synthetic
 picker is linked into the installed launcher.
+
+## Deterministic checkpoint fixtures
+
+The opt-in `indy_original_replay_determinism` and
+`yoda_original_replay_determinism` gates run their existing application fixtures
+in two independent processes with fresh state directories. Their versioned
+`replay.txt` traces record the verified edition's file hashes, initial profile
+hash (or absence), settings, generation seed, logical Win32 input messages, and
+explicit fixture phases. Time-seeded bootstrap generation can write history even
+in a fresh profile: the tests therefore establish and record empty history-reader
+sentinels before the fixed-seed reset. Yoda's separate startup-lifetime check uses
+its own profile, avoiding unrelated bootstrap history in gameplay cases.
+
+Each checkpoint observes the full 32-bit MSVC RNG state without consuming a draw.
+The indexed-frame hash encodes little-endian width/height followed by logical
+client rows, excluding stride padding. Palette hashes contain BGR triples without
+reserved bytes. Save hashes exclude exactly the four elapsed-time bytes located
+by the existing format checks; no other serialized field is normalized. Synthetic
+contracts verify these boundaries and that visible pixel/palette and non-elapsed
+save changes remain detectable.
+
+The traces cover world entry, idle/movement, and controlled armed/unarmed
+Save/Load fixtures, including Yoda's two storage modes. They are repeatability
+evidence for the port, not original-EXE recordings, arbitrary input-file playback,
+wall-clock cadence proof, or a full adventure corpus. Client hashes omit the
+backend's cursor/scaling composition; font and original-device comparisons remain
+separate. No port-generated trace is silently promoted to an original golden.
+Reports and generated fixtures stay in ignored build/test-state storage.
+
+## Platform contract evidence
 
 Native picker contract checks distinguish SDL errors from cancellation and missing
 backend support, reject truncated/empty output, and publish UTF-8 callback results

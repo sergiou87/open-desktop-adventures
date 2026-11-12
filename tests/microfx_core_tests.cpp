@@ -90,6 +90,8 @@ void random_sequence()
         std::uint32_t state = seed;
         mfx_srand(seed);
         for (int i = 0; i < 10000; ++i) {
+            check(MfxGetRandomState() == state && MfxGetRandomState() == state,
+                  "observing full RNG state must not consume a draw");
             state = static_cast<std::uint32_t>(std::uint64_t(state) * 214013 + 2531011);
             check(mfx_rand() == int((state / 65536) % 32768),
                   "MSVC rand wrapping and seed conversion");

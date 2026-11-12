@@ -49,6 +49,9 @@ void MfxSetScreenWriteHook(HDC hdcScreen, void (*pfn)(void));
 // Pass 0 to unregister.
 void MfxSetClockHook(void (*pfn)(void));
 
+// Observe the full MSVC RNG state without advancing it.
+DWORD MfxGetRandomState(void);
+
 // 1 once MfxPlatInit has succeeded (the pump is live; modal GetMessageA waits can complete).
 int MfxPumpIsUp(void);
 

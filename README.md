@@ -360,6 +360,22 @@ original elapsed-time sign reversal. Difficulty history retains the original
 averaging on load. These are port round-trip checks, not proof that the original
 Windows executable accepts the files or that the native OS picker is equivalent.
 
+Both application checks also write `replay.txt` containing original-file
+fingerprints, initial profile identity, settings, logical input messages, full
+RNG state, and SHA-256 checkpoints for indexed client pixels, RGB palette colors,
+and normalized saves. The opt-in determinism gates run each check in two separate
+processes with fresh state folders and require identical traces:
+
+```sh
+ctest --test-dir build -R '_original_replay_determinism$' --output-on-failure
+```
+
+Configure the original-folder options above first. Reports remain under
+`build/test-state/replay-indy/` and `replay-yoda/`; they contain hashes, not
+extracted pixels or game data. These are scripted fixture checkpoints, including
+controlled save-state mutations, not a general input-file replayer or an
+original-game oracle. See [`plan/fidelity.md`](plan/fidelity.md) for boundaries.
+
 For manual bring-up, run either game, observe its title/intro and File/Options
 menus, then exit through the original confirmation. To exercise the same native
 runtimes with isolated diagnostic settings instead of your normal preferences:
