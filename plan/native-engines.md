@@ -237,8 +237,8 @@ The application check additionally:
 The original Indy application check now advances all eleven world-entry ticks and
 the first idle tick, verifies the player frame, and moves exactly one tile through
 keyboard/timer dispatch. A test-only headless video/file-picker backend exercises
-the real Save/Load command maps with isolated paths; shipping backends and game
-handlers are unchanged. Unarmed and machete-equipped fixtures cover cancellation,
+the real Save/Load command maps with isolated paths, without replacing shipping
+backends or modifying game handlers. Unarmed and machete-equipped fixtures cover cancellation,
 signed seeds, quest/map words, duplicate inventory, visited-zone state/tiles,
 weapon animation IDs, and loaded-world entry. Independent Win16 byte checks and
 re-save comparisons preserve the original elapsed-time sign behavior and lossy
@@ -248,6 +248,27 @@ Windows executable remain unproven.
 Next: exercise full Indy intro/input and actual effects, implement MIDI synthesis,
 and verify original-executable save compatibility and original-versus-port replays.
 Full edit caret/selection behavior and exact font/UI/cursor fidelity also remain open.
+
+## Native file-picker contracts
+
+SDL documents that its [file-dialog callback](https://wiki.libsdl.org/SDL3/SDL_DialogFileCallback)
+may run on another thread. Completion now copies the complete UTF-8 result before
+release/acquire publication; SDL's thread-local error is consumed on the callback
+thread. Callback file lists are not retained after return. Null lists mean failure,
+empty lists mean cancellation, and oversized/empty selections fail explicitly.
+
+The backend distinguishes selected, cancelled, unavailable, and error results.
+Only unavailable permits the custom in-window fallback; errors produce a visible
+message and preserve the original game handler's cancellation/state-restoration
+path. Initial directories/default filenames use untruncated storage and explicit
+directory separators. Selected paths still have a 1024-byte output limit and are
+rejected, never truncated, when that limit is exceeded.
+
+Asset-free tests cover exact-fit/overflow buffers, UTF-8 publication from worker
+threads, error/cancel distinctions, and long initial locations. Original Indy
+save/load fixtures also cover picker failures and distinguish unavailable fallback
+from error handling. These do not replace native OS panel interaction or original-
+executable save compatibility checks.
 
 ## SDL3 cursor composition
 

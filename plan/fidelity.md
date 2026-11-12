@@ -50,6 +50,15 @@ All generated saves remain in ignored test-state storage. This establishes local
 port self-consistency, not an original-executable save/replay oracle or native
 file-picker conformance.
 
+Native picker contract checks distinguish SDL errors from cancellation and missing
+backend support, reject truncated/empty output, and publish UTF-8 callback results
+safely across threads. They also verify initial-location construction beyond the
+old fixed buffer. Original Indy command fixtures verify failed pickers do not
+overwrite saves or reset worlds, and only unavailable backends enter fallback UI.
+These checks use synthetic callbacks/headless routing, not unattended interaction
+with real OS panels. The isolated cross-thread completion checks have also passed
+a focused ThreadSanitizer run, separately from the address/undefined-behavior checks.
+
 SDL3 cursor checks now read back exact synthetic pixels from both window surfaces
 and persistent renderer targets. They cover all four monochrome AND/XOR cases,
 colored XOR, hotspots, clipped edges, scaling, hidden/system modes, and hardware

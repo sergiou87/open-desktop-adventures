@@ -7,6 +7,8 @@
 
 #include <mfxplat.h>
 #include <cstddef>
+#include <string>
+#include "mfxfiledialog.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -296,31 +298,23 @@ extern "C" void MfxPlatMinimize(void)
 }
 
 // ── native file dialog (SDL3 SDL_ShowOpen/SaveFileDialog) ──────────────────────────────────────
-// SDL3's picker is ASYNCHRONOUS (a callback fires from the event loop); the game's CFileDialog
-// expects a blocking result, so we spin SDL_PumpEvents until the callback lands. The callback
-// runs on the SDL event thread during pumping — no locking needed for these statics since the
-// spin and the callback are the same thread.
-struct MfxSdl3FileResult {
-    int nState;
-    char szPath[1024];
-}; // nState: 0 pending, 1 got, 2 cancel
+// SDL may invoke the callback on another thread. Publish the completed buffer before waking
+// the synchronous MFC caller, and consume SDL's thread-local error on the callback thread.
 
 static void SDLCALL MfxSdl3FileCb(void *pUser, const char *const *paList, int /*nFilter*/)
 {
-    MfxSdl3FileResult *pR = (MfxSdl3FileResult *)pUser;
-    if (paList && paList[0]) {
-        strncpy(pR->szPath, paList[0], sizeof pR->szPath - 1);
-        pR->szPath[sizeof pR->szPath - 1] = 0;
-        pR->nState = 1;
-    } else {
-        pR->nState = 2; // paList!=NULL but empty = user cancelled; paList==NULL = error
-    }
+    static_cast<MfxFileDialogResult *>(pUser)->complete(paList, paList ? nullptr : SDL_GetError());
 }
 
 extern "C" int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *pszExt,
                                      const char *pszDef, char *pszOut, int nOutSize)
 {
-    if (!s_pWin) return -1;
+    if (!pszOut || nOutSize <= 0) {
+        fprintf(stderr, "microfx: native file dialog requires a valid output buffer\n");
+        return MFXPLAT_FILE_DIALOG_ERROR;
+    }
+    pszOut[0] = 0;
+    if (!s_pWin) return MFXPLAT_FILE_DIALOG_UNAVAILABLE;
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
     // No usable native picker here → CFileDialog's in-window row-list fallback.
     //  · browser: SDL3 has no picker.
@@ -329,35 +323,26 @@ extern "C" int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *
     //    CFile can open, so every save produced an empty file + a write error. The in-window
     //    picker instead resolves a real path in the app's writable internal storage
     //    (MfxAndroidDataDir), where saves also persist and Load can find them.
-    return -1;
+    return MFXPLAT_FILE_DIALOG_UNAVAILABLE;
 #else
-    char szDesc[64];
-    snprintf(szDesc, sizeof szDesc, "%s files", pszExt && *pszExt ? pszExt : "wld");
+    const std::string description = std::string(pszExt && *pszExt ? pszExt : "wld") + " files";
     SDL_DialogFileFilter aFilters[2];
-    aFilters[0].name = szDesc;
+    aFilters[0].name = description.c_str();
     aFilters[0].pattern = (pszExt && *pszExt) ? pszExt : "wld";
     aFilters[1].name = "All files";
     aFilters[1].pattern = "*";
 
     // SDL wants an absolute default LOCATION; for Save, seed it with dir + default name so the
     // native panel pre-fills the slot name.
-    char szLoc[1024];
-    if (!bOpen && pszDef && *pszDef) {
-        snprintf(szLoc, sizeof szLoc, "%s%s%s", (pszDir && *pszDir) ? pszDir : ".",
-                 (pszDir && *pszDir && pszDir[strlen(pszDir) - 1] != '/') ? "/" : "", pszDef);
-    } else {
-        snprintf(szLoc, sizeof szLoc, "%s", (pszDir && *pszDir) ? pszDir : ".");
-    }
+    const auto location = MfxFileDialogLocation(bOpen != 0, pszDir, pszDef);
 
-    MfxSdl3FileResult res;
-    res.nState = 0;
-    res.szPath[0] = 0;
+    MfxFileDialogResult res(pszOut, static_cast<std::size_t>(nOutSize));
     if (bOpen)
-        SDL_ShowOpenFileDialog(MfxSdl3FileCb, &res, s_pWin, aFilters, 2, szLoc, false);
+        SDL_ShowOpenFileDialog(MfxSdl3FileCb, &res, s_pWin, aFilters, 2, location.c_str(), false);
     else
-        SDL_ShowSaveFileDialog(MfxSdl3FileCb, &res, s_pWin, aFilters, 2, szLoc);
+        SDL_ShowSaveFileDialog(MfxSdl3FileCb, &res, s_pWin, aFilters, 2, location.c_str());
 
-    while (res.nState == 0) { // drive the async picker to completion
+    while (res.status() == MfxFileDialogResult::pending) {
         SDL_PumpEvents();
         SDL_Delay(10);
     }
@@ -373,10 +358,7 @@ extern "C" int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *
     SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_GAINED);
     SDL_RaiseWindow(s_pWin);
 
-    if (res.nState != 1) return 0; // cancelled
-    strncpy(pszOut, res.szPath, nOutSize - 1);
-    pszOut[nOutSize - 1] = 0;
-    return 1;
+    return res.status();
 #endif // !__EMSCRIPTEN__
 }
 

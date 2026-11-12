@@ -20,6 +20,12 @@ int run_tests(int, char **)
         check(SDL_Init(subsystems), "Host SDL initialization");
         for (int attempt = 0; attempt < 2; ++attempt) {
             check(MfxPlatInit("Synthetic in-process engine", 32, 32, 1) == 1, "Game video startup");
+            char selected[] = "old";
+            check(MfxPlatShowFileDialog(0, ".", "WLD", "SAVE.WLD", nullptr, 0) ==
+                          MFXPLAT_FILE_DIALOG_ERROR &&
+                      MfxPlatShowFileDialog(0, ".", "WLD", "SAVE.WLD", selected, 0) ==
+                          MFXPLAT_FILE_DIALOG_ERROR,
+                  "invalid native picker output storage must fail before showing a panel");
             check(MfxSndPlatOpen() == 1, "Game audio startup");
             MfxSndPlatClose();
             MfxPlatShutdown();

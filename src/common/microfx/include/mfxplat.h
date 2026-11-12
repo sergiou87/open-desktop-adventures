@@ -96,9 +96,14 @@ void MfxPlatMinimize(void);
 //   pszExt   : filter extension without the dot (e.g. "wld")
 //   pszDef   : default file name for save (may be "")
 //   pszOut   : receives the chosen absolute path (NUL-terminated) on success
-// Returns 1 = a path was chosen, 0 = user cancelled, -1 = NO native picker on this backend
-// (the caller then falls back to microfx's own in-window row-list picker). A handheld/null
-// backend returns -1 so the portable custom picker is always available.
+// Errors are logged by the backend and must not be mistaken for cancellation or lack of support.
+// Selected paths must fit completely; truncation is an error. Only UNAVAILABLE permits fallback.
+enum {
+    MFXPLAT_FILE_DIALOG_ERROR = -2,
+    MFXPLAT_FILE_DIALOG_UNAVAILABLE = -1,
+    MFXPLAT_FILE_DIALOG_CANCELLED = 0,
+    MFXPLAT_FILE_DIALOG_SELECTED = 1
+};
 int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *pszExt, const char *pszDef,
                           char *pszOut, int nOutSize);
 

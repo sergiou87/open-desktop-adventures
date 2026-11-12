@@ -37,8 +37,22 @@ struct ApplicationLifetime {
 };
 
 std::filesystem::path pickerPath;
-bool pickerOpen = false, pickerCancel = false;
+bool pickerOpen = false;
+int pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
 int pickerCalls = 0;
+
+class FileDialogProbe : public CFileDialog
+{
+  public:
+    using CFileDialog::CFileDialog;
+    int creations = 0;
+    BOOL Create(LPCSTR name, LPCSTR caption, DWORD style, const RECT &rectangle, CWnd *parent,
+                UINT id, CCreateContext *context) override
+    {
+        ++creations;
+        return CWnd::Create(name, caption, style, rectangle, parent, id, context);
+    }
+};
 
 using Bytes = std::vector<unsigned char>;
 Bytes read_save(const std::filesystem::path &path)
@@ -70,7 +84,8 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
 {
     constexpr UINT loadWorldCommand = 0x800a;
     pickerCalls = 0;
-    pickerOpen = pickerCancel = false;
+    pickerOpen = false;
+    pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
     check(document.column >= 0 && document.column < WORLD_GRID_SIZE && document.row >= 0 &&
               document.row < WORLD_GRID_SIZE,
           "world entry must assign the player's map cell");
@@ -162,7 +177,7 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
               read_word(saved, tail + 26) == 100,
           "save tail must preserve the original elapsed sign, scale, and sample summary");
 
-    pickerCancel = true;
+    pickerStatus = MFXPLAT_FILE_DIALOG_CANCELLED;
     view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
     check(pickerCalls == 2 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
               read_save(pickerPath) == saved,
@@ -173,7 +188,7 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
               document.actorY == actorY,
           "cancelled load must preserve the current world");
 
-    pickerCancel = false;
+    pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
     document.actorX = actorX + 32;
     document.animation = nullptr;
     document.status = 3;
@@ -227,6 +242,27 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     std::fill_n(resaved.begin() + tail + 18, 4, 0);
     check(resaved == comparable,
           "round-trip bytes must match apart from the original elapsed-time sign reversal");
+
+    const auto beforeFailure = read_save(pickerPath);
+    pickerStatus = MFXPLAT_FILE_DIALOG_ERROR;
+    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    check(pickerCalls == 6 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
+              read_save(pickerPath) == beforeFailure,
+          "failed native save picker must preserve the world and existing file");
+    pickerOpen = true;
+    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    check(pickerCalls == 7 && document.mode == GAME_MODE_IDLE && map_words(document) == savedMap,
+          "failed native load picker must not reset the world");
+    if (!armed) {
+        pickerOpen = false;
+        FileDialogProbe failed(FALSE, "WLD", "DEFAULT.WLD");
+        check(failed.DoModal() == IDCANCEL && !failed.creations,
+              "native picker errors must not open the unsupported-backend fallback UI");
+        pickerStatus = MFXPLAT_FILE_DIALOG_UNAVAILABLE;
+        FileDialogProbe unsupported(FALSE, "WLD", "DEFAULT.WLD");
+        check(unsupported.DoModal() == IDCANCEL && unsupported.creations == 1,
+              "only an unavailable native picker may open the in-window fallback");
+    }
     std::cout << "Indy original save/load round-trip: " << saved.size() << " bytes.\n";
 }
 } // namespace
@@ -247,7 +283,7 @@ int MfxPlatShowFileDialog(int open, const char *directory, const char *extension
               !std::strcmp(extension, "WLD"),
           "file picker must receive the original request in isolated user storage");
     ++pickerCalls;
-    if (pickerCancel) return 0;
+    if (pickerStatus != MFXPLAT_FILE_DIALOG_SELECTED) return pickerStatus;
     const auto path = pickerPath.u8string();
     check(path.size() < static_cast<std::size_t>(capacity),
           "selected test path exceeds picker buffer");

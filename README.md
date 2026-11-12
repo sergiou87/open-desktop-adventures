@@ -100,6 +100,14 @@ Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 start there. Asset filenames are resolved case-insensitively without changing
 the process working directory; writes to original files are refused.
 
+Native file-picker completion is synchronized even when SDL calls back on another
+thread. Cancellation remains distinct from failure; failures show an error instead
+of silently opening the fallback picker. Initial locations are not truncated.
+Selected UTF-8 paths currently must fit the 1024-byte output buffer, including
+their terminator; longer paths are rejected rather than saved under a shortened
+name. `native_file_dialog_completion` checks these boundaries without opening OS
+panels or requiring original assets.
+
 To verify originals without opening a window:
 
 ```sh

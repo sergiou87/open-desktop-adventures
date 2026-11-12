@@ -17,6 +17,7 @@
 #include <mfxruntime.h>
 #include <afxwin.h>
 #include <microfx.h>
+#include <mfxplat.h>
 #include "mfxwnd.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -28,8 +29,6 @@
 #endif
 #include <filesystem> // portable directory listing (replaces POSIX <dirent.h>)
 
-// SDL3 native file picker (mfxplat.h contract); SDL2/null/DS return -1 → custom picker fallback.
-extern "C" int MfxPlatShowFileDialog(int, const char *, const char *, const char *, char *, int);
 #ifdef __ANDROID__
 extern "C" const char *
 MfxAndroidDataDir(void); // app's writable internal storage (mfxplat_sdl3.cpp)
@@ -933,13 +932,18 @@ int CFileDialog::DoModal()
         char szPath[1024] = {0};
         int nNative = MfxPlatShowFileDialog(m_bOpenFileDialog, pszDir, pszExt,
                                             (const char *)strDefault, szPath, (int)sizeof szPath);
-        if (nNative >= 0) { // backend HAS a native picker
+        if (nNative != MFXPLAT_FILE_DIALOG_UNAVAILABLE) {
             MfxSetDirty();
             MfxPaintIfDirty(); // panel obscured the game window — repaint NOW
-            if (nNative == 1) {
+            if (nNative == MFXPLAT_FILE_DIALOG_SELECTED) {
                 m_strPath = szPath;
                 m_nModalResult = IDOK;
                 return IDOK;
+            }
+            if (nNative != MFXPLAT_FILE_DIALOG_CANCELLED) {
+                fprintf(stderr, "microfx: native file dialog returned an error (%d)\n", nNative);
+                AfxMessageBox("The native file dialog failed. See error output for details.",
+                              MB_ICONSTOP);
             }
             m_nModalResult = IDCANCEL;
             return IDCANCEL;
