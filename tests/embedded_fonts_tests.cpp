@@ -6,6 +6,7 @@
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 
 namespace
@@ -25,6 +26,39 @@ auto values(const MfxFontGlyph &glyph)
 {
     return std::make_tuple(glyph.advance, glyph.left, glyph.top, glyph.width, glyph.height);
 }
+
+void legacy_bitmap()
+{
+    const auto &glyph = MfxGetLegacyFontGlyph('M');
+    const std::string rows = "..........."
+                             "..........."
+                             "..........."
+                             ".#.......#."
+                             ".#.......#."
+                             ".##.....##."
+                             ".##.....##."
+                             ".#.#...#.#."
+                             ".#.#...#.#."
+                             ".#..#.#..#."
+                             ".#..#.#..#."
+                             ".#...#...#."
+                             ".#...#...#."
+                             "..........."
+                             "..........."
+                             "...........";
+    if (glyph.advance != 11 || glyph.width != 11 || glyph.height != 16 ||
+        glyph.mask.size() != rows.size())
+        throw std::runtime_error("Legacy bitmap glyph dimensions changed");
+    for (std::size_t i = 0; i < rows.size(); ++i)
+        if (glyph.mask[i] != (rows[i] == '#'))
+            throw std::runtime_error("Legacy bitmap font byte-column decoding changed");
+    const auto &descender = MfxGetLegacyFontGlyph('p');
+    for (int y = 13; y < 16; ++y)
+        if (!descender.mask.at(y * descender.width + 1))
+            throw std::runtime_error("Legacy bitmap font must preserve the three-row descender");
+    for (unsigned character = 0; character < 256; ++character)
+        MfxGetLegacyFontGlyph(static_cast<unsigned char>(character));
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -35,6 +69,7 @@ int main(int argc, char **argv)
                                           read(std::filesystem::u8path(argv[2])));
         MfxInitializeFonts();
         MfxInitializeFonts();
+        legacy_bitmap();
         for (unsigned char character : {'R', 'O'}) {
             const auto &glyph = MfxGetFontGlyph(16, false, character);
             if (glyph.height < 2 || std::equal(glyph.mask.begin(), glyph.mask.begin() + glyph.width,

@@ -8,6 +8,9 @@
 #include <windows.h>
 #include <microfx.h>
 #include <mfxfonts.h>
+#include <mfxresources.h>
+#include "executable_resources.h"
+#include "resource_fixtures.h"
 
 namespace
 {
@@ -55,6 +58,42 @@ class Canvas
     void *bits = nullptr;
     MFXDIB view{};
 };
+
+void legacy_font_selection()
+{
+    Canvas canvas;
+    canvas.font = CreateFontA(-14, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    check(canvas.font, "legacy inventory font request");
+    SelectObject(canvas.dc, canvas.font);
+    SetBkMode(canvas.dc, TRANSPARENT);
+    SetTextColor(canvas.dc, RGB(255, 255, 255));
+    {
+        MfxResourceScope resources(oda::ExecutableResources::parse(
+            resource_fixture::ne(10, {0})));
+        TEXTMETRIC metrics{};
+        SIZE extent{};
+        check(GetTextMetricsA(canvas.dc, &metrics) && metrics.tmHeight == 16 &&
+                  metrics.tmAscent == 13 && metrics.tmInternalLeading == 3 &&
+                  GetTextExtentPoint32A(canvas.dc, "Map", 3, &extent) && extent.cx == 27,
+              "Win16 inventory must use original bitmap font metrics and spacing");
+        std::fill_n(canvas.view.pBits, 128, 0);
+        check(TextOutA(canvas.dc, 0, 0, "M", 1), "legacy inventory glyph rendering");
+        const auto &glyph = MfxGetLegacyFontGlyph('M');
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 8; ++x)
+                check(canvas.view.pBits[y * 8 + x] == (glyph.mask[y * glyph.width + x] ? 255 : 0),
+                      "Win16 bitmap glyphs must render at their native baseline with clipping");
+    }
+    {
+        MfxResourceScope resources(oda::ExecutableResources::parse(resource_fixture::pe()));
+        SIZE extent{};
+        int expected = 0;
+        for (unsigned char character : {'M', 'a', 'p'})
+            expected += MfxGetFontGlyph(16, false, character).advance;
+        check(GetTextExtentPoint32A(canvas.dc, "Map", 3, &extent) && extent.cx == expected,
+              "PE inventory must retain the existing generated font");
+    }
+}
 
 void image_composition()
 {
@@ -199,6 +238,7 @@ void fonts_and_text()
 int main()
 {
     try {
+        legacy_font_selection();
         image_composition();
         unaligned_dib_rows();
         fonts_and_text();

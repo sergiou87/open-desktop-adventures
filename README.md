@@ -242,10 +242,13 @@ SHA-256 and sizes are pinned in [`assets/known-fonts.tsv`](assets/known-fonts.ts
 FreeType runs only in the build tool, generating four packed, monochrome bitmap
 strikes: Regular/Bold for 13/16-pixel cells. All 1024 Windows-1252 glyph slots,
 advances, and bearings are compiled into the binary.
+Indy inventory additionally uses the original 16-pixel Regular bitmap strike
+from the repository's initial microfx dataset; Yoda and other text retain
+the generated faces.
 
 **No font parameters, font installation, TTF files, or FreeType are needed at
 runtime.** Source fonts and generated tables stay in ignored build directories;
-only generated bitmap data is embedded in the resulting program. Offline
+only built-in bitmap data is embedded in the resulting program. Offline
 rebuilds work with the verified build cache.
 
 No shaping, kerning, or antialiasing is introduced. The chosen conversions'
@@ -268,8 +271,9 @@ bytes after verification.
 top-level license is CC0. Its embedded
 resource-blob dependency has been removed. `MfxResourceScope` owns the selected
 EXE archive and decoded shared handles for one runtime; ending its lifetime
-clears the game resource cache. The extracted Microsoft font byte arrays have
-been removed; text uses build-generated MS W98 UI bitmap strikes instead. Core, GDI,
+clears the game resource cache. Most text uses build-generated MS W98 UI bitmap
+strikes; Indy inventory uses the original bitmap dataset restored from initial
+microfx. Core, GDI,
 and portable window/control/pump libraries build separately. Both English engines
 link the selected SDL display/input/WAV backend and their original MFC lifecycles.
 

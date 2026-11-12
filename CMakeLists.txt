@@ -43,6 +43,7 @@ if(ODA_BUILD_MICROFX_UI)
     add_library(oda_microfx_gdi STATIC
         src/common/microfx/src/gdi/mfxgdi.cpp
         src/common/microfx/src/gdi/mfxfont.cpp
+        src/common/microfx/src/gdi/mfxfont_legacy.cpp
         "${oda_font_generated_header}"
     )
     target_include_directories(oda_microfx_gdi PRIVATE src/common/microfx/include "${oda_font_generated_directory}")

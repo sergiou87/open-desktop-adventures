@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <microfx.h>
 #include <mfxfonts.h>
+#include <mfxresources.h>
 #include <mfxwing.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -939,12 +940,20 @@ static int MfxFontCell(HDC hdc, bool *pbBold)
     return nBest;
 }
 
+static bool MfxUseLegacyInventoryFont(HDC hdc)
+{
+    const auto *font = hdc->pFont;
+    return font && font->nHeight == -14 && font->nWeight < 600 &&
+           strcmp(font->szFace, "MS Sans Serif") == 0 && MfxUsesWin16Resources();
+}
+
 BOOL GetTextMetricsA(HDC hdc, LPTEXTMETRIC tm)
 {
     if (!tm || !MfxIsDc(hdc)) return FALSE;
     bool bBold = false;
     int cell = MfxFontCell(hdc, &bBold);
-    const auto metrics = MfxGetFontMetrics(cell, bBold);
+    const auto metrics =
+        MfxUseLegacyInventoryFont(hdc) ? MfxGetLegacyFontMetrics() : MfxGetFontMetrics(cell, bBold);
     memset(tm, 0, sizeof *tm);
     tm->tmHeight = metrics.height;
     tm->tmAscent = metrics.ascent;
@@ -960,9 +969,12 @@ BOOL GetTextExtentPoint32A(HDC hdc, LPCSTR psz, int n, LPSIZE pSize)
     if (!pSize || !MfxIsDc(hdc) || !psz || n < 0) return FALSE;
     bool bBold = false;
     int cell = MfxFontCell(hdc, &bBold);
+    const bool legacy = MfxUseLegacyInventoryFont(hdc);
     long cx = 0;
     for (int i = 0; i < n; i++)
-        cx += MfxGetFontGlyph(cell, bBold, (unsigned char)psz[i]).advance;
+        cx += (legacy ? MfxGetLegacyFontGlyph((unsigned char)psz[i])
+                      : MfxGetFontGlyph(cell, bBold, (unsigned char)psz[i]))
+                  .advance;
     pSize->cx = cx;
     pSize->cy = cell;
     return TRUE;
@@ -974,7 +986,8 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR psz, int n)
     HBITMAP__ *pDib = hdc->hDib;
     bool bBold = false;
     int cell = MfxFontCell(hdc, &bBold);
-    const auto metrics = MfxGetFontMetrics(cell, bBold);
+    const bool legacy = MfxUseLegacyInventoryFont(hdc);
+    const auto metrics = legacy ? MfxGetLegacyFontMetrics() : MfxGetFontMetrics(cell, bBold);
     BYTE ixText = MfxMapColor(hdc, hdc->crText);
     if (hdc->nBkMode == OPAQUE) {
         SIZE sz;
@@ -982,7 +995,8 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR psz, int n)
         MfxFillRectIx(pDib, x, y, x + (int)sz.cx, y + metrics.height, MfxMapColor(hdc, hdc->crBk));
     }
     for (int i = 0; i < n; i++) {
-        const auto &glyph = MfxGetFontGlyph(cell, bBold, (unsigned char)psz[i]);
+        const auto &glyph = legacy ? MfxGetLegacyFontGlyph((unsigned char)psz[i])
+                                   : MfxGetFontGlyph(cell, bBold, (unsigned char)psz[i]);
         for (int row = 0; row < glyph.height; ++row)
             for (int col = 0; col < glyph.width; ++col)
                 if (glyph.mask[std::size_t(row) * glyph.width + col])
