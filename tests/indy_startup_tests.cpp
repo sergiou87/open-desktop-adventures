@@ -247,6 +247,11 @@ void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesy
     } else {
         check(!document.animation, "unarmed save fixture must use the original -1 sentinel");
     }
+    view.drawInformation(nullptr);
+    check(MfxWriteDibBMP(
+              ::GetDC(view.m_hWnd),
+              (state / (armed ? "inventory-armed.bmp" : "inventory.bmp")).u8string().c_str()),
+          "cannot capture original Indy inventory labels");
     const auto *weapon = document.animation;
     document.seed = -0x1234567;
     document.status = 42;

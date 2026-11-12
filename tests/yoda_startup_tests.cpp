@@ -379,6 +379,9 @@ void check_gameplay(oda::Installation installation, const std::filesystem::path 
     check(document->resetWorld(0x1234, 0), "original Yoda world generation failed");
     enter_world(*document, *view, replay);
     replay.checkpoint("world-entry", ::GetDC(view->m_hWnd));
+    view->drawInformation(nullptr);
+    check(MfxWriteDibBMP(::GetDC(view->m_hWnd), (state / "inventory.bmp").u8string().c_str()),
+          "cannot capture original Yoda inventory labels");
     replay.message(*view, WM_TIMER, view->m_nTimer);
     check(document->actorAnim && document->heroFrame && document->mode == GAME_MODE_IDLE,
           "original Yoda idle tick must select the player's frame");

@@ -346,6 +346,12 @@ without moving the pointer, then verifies idle gameplay survives subsequent
 ticks without another conversation. Asset-free cases cover post-modal hover
 delivery and input posted by one timer running before the next overdue timer.
 
+Inventory labels in both engines use the same larger Regular bitmap font.
+That strike is now monochrome grid-fitted during the font build, preventing
+unhinted scaling from duplicating horizontal strokes or making glyphs look
+stretched. Cell metrics, original inventory drawing code, and the other three
+font strikes remain unchanged.
+
 ## Native file-picker contracts
 
 SDL documents that its [file-dialog callback](https://wiki.libsdl.org/SDL3/SDL_DialogFileCallback)

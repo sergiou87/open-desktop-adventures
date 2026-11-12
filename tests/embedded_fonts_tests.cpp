@@ -1,5 +1,6 @@
 #include "font_rasterizer.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -34,6 +35,13 @@ int main(int argc, char **argv)
                                           read(std::filesystem::u8path(argv[2])));
         MfxInitializeFonts();
         MfxInitializeFonts();
+        for (unsigned char character : {'R', 'O'}) {
+            const auto &glyph = MfxGetFontGlyph(16, false, character);
+            if (glyph.height < 2 || std::equal(glyph.mask.begin(), glyph.mask.begin() + glyph.width,
+                                               glyph.mask.begin() + glyph.width))
+                throw std::runtime_error(
+                    "Scaled regular font must not duplicate its top horizontal stroke");
+        }
         for (bool bold : {false, true})
             for (int height : {13, 16}) {
                 if (values(MfxGetFontMetrics(height, bold)) !=

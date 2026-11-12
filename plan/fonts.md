@@ -33,8 +33,11 @@ removed.
 
 1. The build-only `oda_font_compiler` uses FreeType to rasterize Regular/Bold
    glyphs for the legacy 13-/16-pixel cells. Character sizes are 11 and 13 pixels
-   with 2 and 3 pixels of leading. No hinting, antialiasing, shaping, ligatures,
-   or automatic kerning are introduced.
+   with 2 and 3 pixels of leading. The larger Regular strike uses monochrome
+   grid fitting: unhinted scaling produced uneven/doubled strokes in inventory
+   labels. The 13-pixel GUI strikes and 16-pixel Bold strike retain their
+   previous unhinted glyphs. No antialiasing, shaping, ligatures, or automatic
+   kerning are introduced.
 2. All 256 Windows-1252 slots are converted for each of the four strikes. An
    absent source glyph uses its question-mark glyph. Bold uses the actual Bold
    font instead of the old one-pixel smear.
@@ -50,6 +53,10 @@ removed.
 Synthetic fixtures test the rasterizer and exact GDI pixel placement separately.
 A round-trip check compares every embedded glyph and its metrics with the
 build-time rasterizer's output, covering all 1024 slots.
+Focused larger-Regular cases reject duplicated top strokes in `R` and `O`.
+Both original inventory routines keep their existing `CreateFont(-14, ...)`
+request, positions, and 16-pixel cell metrics; the correction is entirely in
+build-time glyph rasterization.
 
 ## Remaining fidelity and build gates
 
