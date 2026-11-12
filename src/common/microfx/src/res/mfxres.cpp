@@ -342,8 +342,6 @@ BOOL MfxLoadString(UINT id, CString &text)
     return FALSE;
 }
 
-extern "C" {
-
 HICON LoadIconA(HINSTANCE, LPCSTR name)
 {
     return reinterpret_cast<HICON>(load_image(14, resource_key(name)));
@@ -387,8 +385,6 @@ int MfxGetImage(const void *handle, MFXIMG *out)
     out->bMonochrome = image->monochrome;
     return 1;
 }
-
-} // extern "C"
 
 MfxResourceSummary MfxCheckResources()
 {

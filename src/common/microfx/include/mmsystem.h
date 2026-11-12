@@ -5,7 +5,7 @@
 #include <windows.h>
 
 #ifdef __cplusplus
-extern "C" {
+extern "C++" {
 #endif
 
 // PlaySound flags (the game uses SND_ASYNC|SND_MEMORY-era calls; audit at M3)
@@ -31,6 +31,6 @@ MCIERROR mciSendStringA(LPCSTR cmd, LPSTR ret, UINT cchRet, HWND hwndCallback);
 DWORD timeGetTime(void);
 
 #ifdef __cplusplus
-} // extern "C"
+} // extern "C++"
 #endif
 #endif // MICROFX_MMSYSTEM_H

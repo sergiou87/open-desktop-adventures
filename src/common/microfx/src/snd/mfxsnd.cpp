@@ -94,8 +94,6 @@ static bool SndEnsureSession(void)
     return true;
 }
 
-extern "C" {
-
 void WaveMixPump(void) {} // backends self-mix; nothing to feed
 
 HANDLE WaveMixInit(void)
@@ -234,8 +232,6 @@ UINT WaveMixCloseSession(HANDLE /*session*/)
 
 BOOL PlaySoundA(LPCSTR, HMODULE, DWORD) { return TRUE; } // no direct callers found; parity stub
 
-} // extern "C"
-
 struct MciSequencer {
     char szAlias[32];
     void *pMusic; // backend music object
@@ -276,8 +272,7 @@ static const char *MciToken(const char *p, char *pszOut, size_t nOut)
 
 // The game's exact command shapes (DESKADV via src/DeskcppView.cpp Indy_Midi*):
 //   "open sequencer!<file> alias <NAME>"  "play <NAME> from 1"  "stop <NAME>"  "close <NAME>"
-extern "C" MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/,
-                                   HWND /*hwndCallback*/)
+MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, HWND /*hwndCallback*/)
 {
     if (cmd == NULL) return 1;
     s_bSndLog = s_bSndLog || (getenv("YODA_SNDLOG") != NULL);

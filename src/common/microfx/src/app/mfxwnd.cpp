@@ -313,7 +313,7 @@ static void MfxRemovePostedMsg(int index)
     --g_nPostedCount;
 }
 
-extern "C" BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maximum, UINT flags)
+BOOL PeekMessageA(LPMSG message, HWND window, UINT minimum, UINT maximum, UINT flags)
 {
     if (!message) {
         fprintf(stderr, "microfx: PeekMessage requires an output message\n");
@@ -414,8 +414,7 @@ void MfxPaintIfDirty()
     MfxPaintChildren();                    // controls paint OVER the view (z-order)
 }
 
-// ── USER C API (real implementations; the M0 stubs for these are gone) ───────────────────────
-extern "C" {
+// ── USER API (real implementations; the M0 stubs for these are gone) ─────────────────────────
 
 HDC GetDC(HWND window)
 {
@@ -763,8 +762,6 @@ BOOL DestroyWindow(HWND hWnd)
     free(hWnd);
     return TRUE;
 }
-
-} // extern "C"
 
 // ── CWnd window half ─────────────────────────────────────────────────────────────────────────
 

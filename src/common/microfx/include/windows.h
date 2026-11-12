@@ -531,7 +531,8 @@ typedef struct tagOPENFILENAME {
 #define GMEM_ZEROINIT 0x0040
 
 #ifdef __cplusplus
-extern "C" {
+// Emulated handles must never reach SDL's real Win32 imports.
+extern "C++" {
 #endif
 
 // ── USER subset ──────────────────────────────────────────────────────────────────────────────
@@ -719,7 +720,7 @@ void _makepath(char *path, const char *drive, const char *dir, const char *fname
 #endif
 
 #ifdef __cplusplus
-} // extern "C"
+} // extern "C++"
 #endif
 
 // POSIX env-var helpers the test harnesses (worldgen_smoke / zone_view / game_walk) use to pin

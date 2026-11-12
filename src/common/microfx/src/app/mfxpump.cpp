@@ -337,8 +337,6 @@ static void MfxIdle(void)
 // "headless dialog-trigger oracles fail" limitation. Per-phase statics make double-pumping safe.
 static void MfxDebugOracles(void);
 
-extern "C" {
-
 BOOL WaitMessage(void)
 {
     if (!g_bMfxPlatUp) return FALSE;
@@ -383,8 +381,6 @@ LRESULT DispatchMessageA(const MSG *pMsg)
 // headless auto-answer fallback (an auto-CANCEL from a dead GetMessageA would be the WRONG
 // fallback: the M-era stubs answer IDOK/IDYES, and the smoke harnesses depend on that).
 int MfxPumpIsUp(void) { return g_bMfxPlatUp; }
-
-} // extern "C"
 
 // ── keyboard accelerators (M5): the game's real ACCEL table (RT_ACCELERATOR id 2) maps Ctrl+
 // chords to menu commands — Ctrl+A About, Ctrl+C/G/W the option sliders, etc. Translate a

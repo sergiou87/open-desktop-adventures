@@ -602,8 +602,6 @@ static void MfxLineIx(HBITMAP__ *pDib, int x0, int y0, int x1, int y1, BYTE ix, 
     }
 }
 
-extern "C" {
-
 DWORD GetSysColor(int nIndex)
 {
     switch (nIndex) {                   // classic Win95 scheme — the game palette's UI
@@ -939,8 +937,6 @@ static int MfxFontCell(HDC hdc, bool *pbBold)
     return nBest;
 }
 
-extern "C" {
-
 BOOL GetTextMetricsA(HDC hdc, LPTEXTMETRIC tm)
 {
     if (!tm || !MfxIsDc(hdc)) return FALSE;
@@ -995,8 +991,6 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR psz, int n)
     MfxTouch(hdc);
     return TRUE;
 }
-
-} // extern "C"
 
 // Pie: fill the elliptical sector swept COUNTERCLOCKWISE (in y-up math terms, GDI default
 // arc direction) from the (x1,y1) radial to the (x2,y2) radial. Coincident radials = the
@@ -1077,8 +1071,6 @@ BOOL Pie(HDC hdc, int l, int t, int r, int b, int x1, int y1, int x2, int y2)
     MfxTouch(hdc);
     return TRUE;
 }
-
-} // extern "C"
 
 // ── palettes (M2) ────────────────────────────────────────────────────────────────────────────
 // The game builds ONE CPalette from CDeskcppDoc::sysPalette and realizes it into the screen DC

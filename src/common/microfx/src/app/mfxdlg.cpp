@@ -511,12 +511,6 @@ void AFXAPI DDV_MinMaxInt(CDataExchange *exchange, int value, int minimum, int m
 }
 void AFXAPI DDX_Check(CDataExchange *, int, int &) {}
 
-// ── the modal loop plumbing ─────────────────────────────────────────────────────────────────────
-extern "C" {
-BOOL GetMessageA(LPMSG pMsg, HWND, UINT, UINT);
-LRESULT DispatchMessageA(const MSG *pMsg);
-}
-
 static int MfxIsDlgOwned(HWND h, HWND hDlg)
 {
     return MfxIsWnd(h) && (h == hDlg || h->hParent == hDlg);

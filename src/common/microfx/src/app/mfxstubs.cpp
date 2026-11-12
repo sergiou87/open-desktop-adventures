@@ -667,8 +667,7 @@ BOOL CWinApp::WriteProfileString(LPCSTR lpszSection, LPCSTR lpszEntry, LPCSTR lp
 BEGIN_MESSAGE_MAP(CWinApp, CCmdTarget)
 END_MESSAGE_MAP()
 
-// ── Win32 C stubs (replaced by src/gdi + src/app implementations at M1/M2) ───────────────────
-extern "C" {
+// ── Win32 stubs (replaced by src/gdi + src/app implementations at M1/M2) ─────────────────────
 
 int GetSystemMetrics(int index)
 {
@@ -810,12 +809,7 @@ DWORD GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
     lpFilename[nSize - 1] = 0;
     return (DWORD)strlen(lpFilename);
 }
-// Event/thread API. On real Windows these collide with the kernel32.lib exports (LNK2005), so
-// let kernel32 provide them there — it's behavior-neutral: AfxBeginThread is a no-thread object
-// (the music-pump proc is never started), so nothing ever waits on / signals the event, and the
-// Suspend/Resume calls target a null CWinThread::m_hThread. Off-Windows (no kernel32) these no-op
-// stubs let the Win32-shaped game source link. (CreateEvent's counterpart is CreateEventA.)
-#ifndef _WIN32
+// AfxBeginThread is a no-thread object; these handles belong to the emulation, not the OS.
 HANDLE CreateEventA(void *, BOOL, BOOL, LPCSTR) { return (HANDLE)1; }
 BOOL SetEvent(HANDLE) { return TRUE; }
 BOOL ResetEvent(HANDLE) { return TRUE; }
@@ -823,7 +817,6 @@ DWORD WaitForSingleObject(HANDLE, DWORD) { return WAIT_OBJECT_0; }
 DWORD ResumeThread(HANDLE) { return 0; }
 DWORD SuspendThread(HANDLE) { return 0; }
 BOOL CloseHandle(HANDLE) { return TRUE; }
-#endif
 
 // WAVMIX32 + PlaySound/mciSendString live in snd/mfxsnd.cpp as of M3 (SDL2_mixer backend,
 // with built-in silent stubs when SDL2_mixer is absent).
@@ -840,5 +833,3 @@ UINT GetDriveTypeA(LPCSTR) { return DRIVE_NO_ROOT_DIR; } // ends the A:..Z: inst
 LPSTR lstrcpyA(LPSTR dst, LPCSTR src) { return strcpy(dst, src ? src : ""); }
 LPSTR lstrcatA(LPSTR dst, LPCSTR src) { return strcat(dst, src ? src : ""); }
 int lstrlenA(LPCSTR s) { return s ? (int)strlen(s) : 0; }
-
-} // extern "C"

@@ -74,6 +74,5 @@ extern int g_mfxModalDepth;        // >0 while a microfx modal (CDialog/msgbox/C
                                    // the pump shows the OS arrow (Win32 DefWindowProc default for a
                                    // dialog/disabled-parent) instead of the game's image cursor
 extern "C" int g_mfxCursorEverSet; // 0 until the game's first SetCursor (leave the OS arrow)
-                                   // (defined inside mfxwnd.cpp's extern "C" USER block)
 
 #endif
