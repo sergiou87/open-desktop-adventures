@@ -83,7 +83,7 @@ class CDeskcppDoc : public CDocument
     SHORT column;
     SHORT row;
     unsigned char unknownC2C[2];
-    ActorAnimation *animation;
+    ActorAnimation *animation; // Equipped weapon; null when unarmed.
     SHORT weaponCode;
     SHORT resetTmp; // Generation/reset leftover; starts at -1, then cleared.
     SHORT goalTile;

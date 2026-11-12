@@ -38,3 +38,14 @@ Current synthetic checks cover resource containers/consumers, selected template
 normalization, bitmap text/image composition, and headless frame/view/input/
 timer lifecycle. They are not an original-game oracle for rendering, gameplay,
 or font fidelity.
+
+The opt-in Indy application check now also drives complete world entry, the first
+idle player frame, and a one-tile keyboard move. Its test-only platform picker
+exercises the original Save/Load commands with unarmed and equipped-weapon
+fixtures. It checks Win16 stream fields independently and compares round-trip
+bytes, excluding the elapsed field whose sign reverses under the original load
+arithmetic. Original difficulty-history averaging is also retained. Cancelled
+commands preserve state/files, and restored worlds complete their entry sequence.
+All generated saves remain in ignored test-state storage. This establishes local
+port self-consistency, not an original-executable save/replay oracle or native
+file-picker conformance.

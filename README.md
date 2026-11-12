@@ -243,6 +243,17 @@ That check also creates the original speech dialog, exercises typed edits and
 bitmap-button subclassing, scrolls and accepts text, and checks client-relative
 pixels and resource teardown.
 
+It now drives the complete original world-entry sequence, selects the first
+idle player frame, and moves one tile through the original keyboard/timer handlers.
+A test-only headless file picker then drives the real Save/Load commands for
+unarmed and equipped-weapon fixtures, including cancellation, changed live state,
+inventory reconstruction, and restored-world entry. Generated `checked-*.WLD`
+files stay in the isolated test-state directory. Independent byte checks cover
+the Win16 header, map, inventory, and actor fields; re-saves match except for the
+original elapsed-time sign reversal. Difficulty history retains the original
+averaging on load. These are port round-trip checks, not proof that the original
+Windows executable accepts the files or that the native OS picker is equivalent.
+
 For manual bring-up, run either game, observe its title/intro and File/Options
 menus, then exit through the original confirmation. To exercise the same native
 runtimes with isolated diagnostic settings instead of your normal preferences:
@@ -253,10 +264,10 @@ runtimes with isolated diagnostic settings instead of your normal preferences:
 ```
 
 This diagnostic requires `BUILD_TESTING=ON`, is not installed, and opens a real
-SDL window. Synthetic control checks require no original assets. Full adventure replays,
-save compatibility, dialog fidelity, cursor compositing, and original timing/audio
-comparisons remain gates before declaring the port accurate. Indy MIDI playback
-still requires a synthesizer implementation.
+SDL window. Synthetic control checks require no original assets. Full adventure
+replays, original-executable save compatibility, dialog fidelity, cursor
+compositing, and original timing/audio comparisons remain gates before declaring
+the port accurate. Indy MIDI playback still requires a synthesizer implementation.
 
 See [`plan/`](plan/README.md) for native engine integration, unchanged-mechanics
 constraints, fidelity verification, resource/font integration, packaging, and

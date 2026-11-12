@@ -1,16 +1,28 @@
 #include "installations.h"
 
 #include <iostream>
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <ctime>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
+#include <vector>
 
 #include <afxwin.h>
 #include <microfx.h>
 #include <mfxfonts.h>
 #include <mfxresources.h>
 #include <mfxruntime.h>
+#include <mfxplat.h>
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 #include "SPEECH.H"
+#include "WORLD.H"
+#include "ZENTITY.H"
+#include "RESOURCE.H"
+#include "GAME.H"
 #include "mfxwnd.h"
 
 namespace
@@ -23,7 +35,226 @@ struct ApplicationLifetime {
     CWinApp &app;
     ~ApplicationLifetime() { app.ExitInstance(); }
 };
+
+std::filesystem::path pickerPath;
+bool pickerOpen = false, pickerCancel = false;
+int pickerCalls = 0;
+
+using Bytes = std::vector<unsigned char>;
+Bytes read_save(const std::filesystem::path &path)
+{
+    std::ifstream input(path, std::ios::binary);
+    check(input.is_open(), "original save handler did not create the selected file");
+    return Bytes(std::istreambuf_iterator<char>(input), {});
+}
+
+unsigned read_word(const Bytes &bytes, std::size_t offset)
+{
+    return bytes.at(offset) | (unsigned(bytes.at(offset + 1)) << 8);
+}
+
+std::vector<SHORT> map_words(const CDeskcppDoc &document)
+{
+    std::vector<SHORT> words;
+    for (const auto &row : document.worldCells)
+        for (const auto &cell : row)
+            for (auto value : {cell.visited, cell.objectiveComplete, cell.rewardComplete,
+                               cell.zoneId, cell.questStep, cell.requiredTileId, cell.rewardTileId,
+                               cell.interactionTileId, cell.type})
+                words.push_back(value);
+    return words;
+}
+
+void save_roundtrip(CDeskcppDoc &document, CDeskcppView &view, const std::filesystem::path &state,
+                    bool armed)
+{
+    constexpr UINT loadWorldCommand = 0x800a;
+    pickerCalls = 0;
+    pickerOpen = pickerCancel = false;
+    check(document.column >= 0 && document.column < WORLD_GRID_SIZE && document.row >= 0 &&
+              document.row < WORLD_GRID_SIZE,
+          "world entry must assign the player's map cell");
+    view.activateTile(static_cast<Tile *>(document.resources[TILE_ID_MAP]));
+    view.activateTile(static_cast<Tile *>(document.resources[TILE_ID_FIRST_AID_KIT]));
+    SHORT weaponIndex = -1;
+    if (armed) {
+        auto *machete = static_cast<Tile *>(document.resources[TILE_ID_MACHETE]);
+        view.activateTile(machete);
+        view.pDrag = machete;
+        view.dropItem(document.actorX, document.actorY, machete);
+        check(document.animation, "original inventory handler must equip the machete");
+        for (int i = 0; i < document.animations.GetSize(); ++i)
+            if (document.animations[i] == document.animation) weaponIndex = static_cast<SHORT>(i);
+        check(weaponIndex >= 0, "equipped weapon must reference the original animation table");
+    } else {
+        check(!document.animation, "unarmed save fixture must use the original -1 sentinel");
+    }
+    const auto *weapon = document.animation;
+    document.seed = -0x1234567;
+    document.status = 42;
+    document.band = 2;
+    document.difficulty = 73;
+    document.scale = 9;
+    document.startSec = static_cast<LONG>(std::time(nullptr) - 45);
+    document.diffHist.RemoveAll();
+    document.diffHist.Add(25);
+    document.diffHist.Add(75);
+    document.activeZone->savedState[0] = -123;
+    document.activeZone->savedState[3] = 456;
+    document.activeZone->tiles[0][0][0] = 1;
+    const auto zoneId = document.findZone(document.activeZone);
+    const auto actorX = document.actorX, actorY = document.actorY;
+    const auto savedMap = map_words(document);
+    std::vector<WORD> selections;
+    for (int i = 0; i < document.questIds.GetSize(); ++i)
+        selections.push_back(document.questIds[i]);
+    std::vector<SHORT> inventory;
+    for (int i = 0; i < document.inventory.GetSize(); ++i)
+        inventory.push_back(
+            document.findTile(static_cast<InventoryEntry *>(document.inventory[i])->tile));
+    const std::array<SHORT, 9> tailWords{static_cast<SHORT>(zoneId),
+                                         document.column,
+                                         document.row,
+                                         weaponIndex,
+                                         actorX,
+                                         actorY,
+                                         42,
+                                         2,
+                                         73};
+
+    pickerPath = state / (armed ? "checked-armed-save.WLD" : "checked-save.WLD");
+    std::filesystem::remove(pickerPath);
+    const auto saveBefore = std::time(nullptr);
+    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    const auto saveAfter = std::time(nullptr);
+    check(pickerCalls == 1 && document.mode == GAME_MODE_IDLE && !view.m_bBusy,
+          "successful save must use the picker and restore gameplay mode");
+    const auto saved = read_save(pickerPath);
+    check(saved.size() > 9 + 4 + 2 + 1800 + 28 &&
+              std::equal(saved.begin(), saved.begin() + 9, "INDYSAV44"),
+          "save must have the original nine-byte signature");
+    const DWORD seed = DWORD(saved.at(9)) | (DWORD(saved.at(10)) << 8) |
+                       (DWORD(saved.at(11)) << 16) | (DWORD(saved.at(12)) << 24);
+    check(seed == static_cast<DWORD>(document.seed) && read_word(saved, 13) == selections.size(),
+          "save header must retain a four-byte seed and two-byte selection count");
+    for (std::size_t i = 0; i < selections.size(); ++i)
+        check(read_word(saved, 15 + i * 2) == selections[i], "saved quest-selection word");
+    const auto mapOffset = 15 + selections.size() * 2;
+    for (std::size_t i = 0; i < savedMap.size(); ++i)
+        check(read_word(saved, mapOffset + i * 2) == static_cast<WORD>(savedMap[i]),
+              "save map must contain exactly nine Win16 words per cell");
+    const auto tail = saved.size() - 28;
+    for (std::size_t i = 0; i < tailWords.size(); ++i)
+        check(read_word(saved, tail + i * 2) == static_cast<WORD>(tailWords[i]),
+              "save actor/weapon/status fields must retain Win16 widths and order");
+    const auto inventoryOffset = tail - 2 - inventory.size() * 2;
+    check(read_word(saved, inventoryOffset - 4) == 0xffff &&
+              read_word(saved, inventoryOffset - 2) == 0xffff &&
+              read_word(saved, inventoryOffset) == inventory.size(),
+          "linked zones must end with two signed -1 words before inventory");
+    for (std::size_t i = 0; i < inventory.size(); ++i)
+        check(read_word(saved, inventoryOffset + 2 + i * 2) == static_cast<WORD>(inventory[i]),
+              "inventory must serialize tile IDs, not native pointers");
+    LONG elapsed;
+    std::memcpy(&elapsed, saved.data() + tail + 18, sizeof elapsed);
+    check(elapsed >= document.startSec - saveAfter && elapsed <= document.startSec - saveBefore &&
+              read_word(saved, tail + 22) == 9 && read_word(saved, tail + 24) == 2 &&
+              read_word(saved, tail + 26) == 100,
+          "save tail must preserve the original elapsed sign, scale, and sample summary");
+
+    pickerCancel = true;
+    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    check(pickerCalls == 2 && document.mode == GAME_MODE_IDLE && !view.m_bBusy &&
+              read_save(pickerPath) == saved,
+          "cancelled save must not overwrite data or suspend gameplay");
+    pickerOpen = true;
+    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    check(pickerCalls == 3 && document.mode == GAME_MODE_IDLE && document.actorX == actorX &&
+              document.actorY == actorY,
+          "cancelled load must preserve the current world");
+
+    pickerCancel = false;
+    document.actorX = actorX + 32;
+    document.animation = nullptr;
+    document.status = 3;
+    document.seed = 0;
+    document.diffHist.RemoveAll();
+    document.activeZone->savedState[0] = 0;
+    document.activeZone->tiles[0][0][0] = 0;
+    view.removeInventoryItem(static_cast<Tile *>(document.resources[TILE_ID_MAP]));
+    const auto loadBefore = std::time(nullptr);
+    view.SendMessage(WM_COMMAND, loadWorldCommand);
+    const auto loadAfter = std::time(nullptr);
+    check(pickerCalls == 4 && document.mode == GAME_MODE_WORLD_START && document.busy == 1 &&
+              view.nZone == zoneId && view.nStep == 0,
+          "load must enter the original saved-world transition");
+    check(document.seed == -0x1234567 && document.actorX == actorX && document.actorY == actorY &&
+              document.animation == weapon && document.status == 42 && document.band == 2 &&
+              document.difficulty == 73 && document.scale == 9 && map_words(document) == savedMap,
+          "load must restore the saved map and actor scalars");
+    check(document.startSec >= loadBefore - elapsed && document.startSec <= loadAfter - elapsed &&
+              document.diffHist.GetSize() == 2 && document.diffHist[0] == 50 &&
+              document.diffHist[1] == 50,
+          "load must preserve original elapsed subtraction and averaged difficulty history");
+    check(document.questIds.GetSize() == static_cast<int>(selections.size()) &&
+              document.inventory.GetSize() == static_cast<int>(inventory.size()),
+          "load must restore quest and inventory counts");
+    for (std::size_t i = 0; i < selections.size(); ++i)
+        check(document.questIds[static_cast<int>(i)] == selections[i], "restored quest ID");
+    for (std::size_t i = 0; i < inventory.size(); ++i)
+        check(document.findTile(
+                  static_cast<InventoryEntry *>(document.inventory[static_cast<int>(i)])->tile) ==
+                  inventory[i],
+              "load must rebuild inventory entries using borrowed tile resources");
+    auto *restored = document.zoneAtIndex(zoneId);
+    check(restored->savedState[0] == -123 && restored->savedState[3] == 456 &&
+              restored->tiles[0][0][0] == 1,
+          "load must restore visited-zone state and tile layers");
+    for (int step = 0; step <= 10; ++step)
+        view.SendMessage(WM_TIMER, view.m_nTimer);
+    check(document.mode == GAME_MODE_IDLE && document.activeZone == restored && !document.busy,
+          "restored world must complete its original entry sequence");
+    pickerOpen = false;
+    pickerPath = state / (armed ? "checked-armed-resave.WLD" : "checked-resave.WLD");
+    std::filesystem::remove(pickerPath);
+    view.SendMessage(WM_COMMAND, ID_FILE_SAVE);
+    check(pickerCalls == 5 && document.mode == GAME_MODE_IDLE,
+          "restored game must accept a second save command");
+    auto resaved = read_save(pickerPath);
+    auto comparable = saved;
+    check(resaved.size() == comparable.size(), "save/load round-trip must preserve stream length");
+    std::fill_n(comparable.begin() + tail + 18, 4, 0);
+    std::fill_n(resaved.begin() + tail + 18, 4, 0);
+    check(resaved == comparable,
+          "round-trip bytes must match apart from the original elapsed-time sign reversal");
+    std::cout << "Indy original save/load round-trip: " << saved.size() << " bytes.\n";
+}
 } // namespace
+
+extern "C" {
+int MfxPlatInit(const char *, int, int, int) { return 0; }
+void MfxPlatShutdown() {}
+int MfxPlatPollEvent(MFXPLATEVENT *) { return 0; }
+void MfxPlatPresent(const MFXDIB *, int, int) {}
+void MfxPlatSetCursor(int, const MFXIMG *, const void *, int, int) {}
+void MfxPlatDelay(unsigned) {}
+void MfxPlatMinimize() {}
+int MfxPlatShowFileDialog(int open, const char *directory, const char *extension, const char *,
+                          char *output, int capacity)
+{
+    check(!pickerPath.empty() && bool(open) == pickerOpen &&
+              std::filesystem::u8path(directory) == pickerPath.parent_path() &&
+              !std::strcmp(extension, "WLD"),
+          "file picker must receive the original request in isolated user storage");
+    ++pickerCalls;
+    if (pickerCancel) return 0;
+    const auto path = pickerPath.u8string();
+    check(path.size() < static_cast<std::size_t>(capacity),
+          "selected test path exceeds picker buffer");
+    std::memcpy(output, path.c_str(), path.size() + 1);
+    return 1;
+}
+}
 
 int main(int argc, char **argv)
 {
@@ -107,7 +338,24 @@ int main(int argc, char **argv)
             check(document->resetWorld(0x1234, 0), "original Indy world generation failed");
             view->SendMessage(WM_TIMER, view->m_nTimer);
             check(view->nStep == 1, "original Indy world-entry timer must advance the sequence");
-            std::cout << "Indy original world generation completed.\n";
+            for (int step = 1; step <= 10; ++step)
+                view->SendMessage(WM_TIMER, view->m_nTimer);
+            check(document->mode == GAME_MODE_IDLE && !view->m_bBusy,
+                  "original Indy world-entry sequence must reach idle gameplay");
+            view->SendMessage(WM_TIMER, view->m_nTimer);
+            check(document->actorAnim && document->heroFrame,
+                  "original Indy world entry must retain the player animation");
+            const auto actorX = document->actorX, actorY = document->actorY;
+            view->SendMessage(WM_KEYDOWN, VK_DOWN, 1);
+            view->SendMessage(WM_TIMER, view->m_nTimer);
+            view->SendMessage(WM_KEYUP, VK_DOWN, 1);
+            check(document->actorX == actorX && document->actorY == actorY + TILE_PIXEL_SIZE,
+                  "original Indy keyboard/timer input must move the player");
+            std::cout << "Indy original world entry completed: " << document->inventory.GetSize()
+                      << " inventory items, weapon " << (document->animation ? "equipped" : "none")
+                      << ".\n";
+            save_roundtrip(*document, *view, state, false);
+            save_roundtrip(*document, *view, state, true);
         }
         check(!AfxGetApp() && !MfxRootWnd() && MfxModulePath().empty(),
               "Indy application/window/path state survived shutdown");

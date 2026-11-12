@@ -234,9 +234,20 @@ The application check additionally:
   intro, briefing dismissal, WAV submission, and normal exit were rerun after these
   shared changes. These are bring-up checks, not original-versus-port replay proof.
 
+The original Indy application check now advances all eleven world-entry ticks and
+the first idle tick, verifies the player frame, and moves exactly one tile through
+keyboard/timer dispatch. A test-only headless video/file-picker backend exercises
+the real Save/Load command maps with isolated paths; shipping backends and game
+handlers are unchanged. Unarmed and machete-equipped fixtures cover cancellation,
+signed seeds, quest/map words, duplicate inventory, visited-zone state/tiles,
+weapon animation IDs, and loaded-world entry. Independent Win16 byte checks and
+re-save comparisons preserve the original elapsed-time sign behavior and lossy
+difficulty-history averaging. Native picker UI and cross-loading with the original
+Windows executable remain unproven.
+
 Next: exercise full Indy intro/input and actual effects, implement MIDI synthesis,
-and verify save/load round-trips and original-versus-port replays. Full edit caret/
-selection behavior and exact font/UI/cursor fidelity also remain open.
+and verify original-executable save compatibility and original-versus-port replays.
+Full edit caret/selection behavior and exact font/UI/cursor fidelity also remain open.
 
 ## Single-executable target
 
