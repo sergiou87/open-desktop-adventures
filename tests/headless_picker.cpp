@@ -16,6 +16,7 @@ int pickerCalls = 0;
 const char *pickerExtension = "WLD";
 bool interactivePlatform = false;
 void (*platformIdleProbe)() = nullptr;
+void (*platformPresentProbe)(const MFXDIB *) = nullptr;
 static int platformPolls = 0;
 static std::deque<MFXPLATEVENT> platformEvents;
 
@@ -52,7 +53,10 @@ int MfxPlatPollEvent(MFXPLATEVENT *event)
     events.pop_front();
     return 1;
 }
-void MfxPlatPresent(const MFXDIB *, int, int) {}
+void MfxPlatPresent(const MFXDIB *frame, int, int)
+{
+    if (oda::test::platformPresentProbe) oda::test::platformPresentProbe(frame);
+}
 void MfxPlatSetCursor(int, const MFXIMG *, const void *, int, int) {}
 void MfxPlatDelay(unsigned) {}
 void MfxPlatMinimize() {}

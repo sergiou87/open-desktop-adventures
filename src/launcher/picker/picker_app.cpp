@@ -453,7 +453,7 @@ class PickerView : public CView
   private:
     DWORD now() const { return ::GetTickCount() - start_; }
     DWORD since_choice() const { return ::GetTickCount() - chosen_at_; }
-    int hit(CPoint point) const;
+    int hit(CPoint point, bool clicking = false) const;
     void choose(int side);
     void drop(int item, CPoint point);
     void quit();
@@ -633,11 +633,12 @@ void PickerView::OnInitialUpdate()
     SetTimer(timer_id, tick_ms, nullptr);
 }
 
-int PickerView::hit(CPoint point) const
+int PickerView::hit(CPoint point, bool clicking) const
 {
     if (inside(play_rect, point)) return point.x - play_rect.left < seam_ ? side_indy : side_yoda;
     for (int row = 0; row < 2; ++row)
         if (inside(item_rect(row), point)) return row;
+    if (!clicking) return side_none;
     const RECT left{map_box.left - 3, map_box.top + 14, map_box.left + 13, map_box.top + 30};
     const RECT right{map_box.left + 26, map_box.top + 14, map_box.left + 42, map_box.top + 30};
     if (inside(left, point)) return side_indy;
@@ -804,7 +805,7 @@ void PickerView::OnLButtonDown(UINT, CPoint point)
             SetCapture();
             return;
         }
-    choose(hit(point));
+    choose(hit(point, true));
 }
 
 void PickerView::OnLButtonUp(UINT, CPoint point)

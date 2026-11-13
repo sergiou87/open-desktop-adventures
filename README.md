@@ -181,7 +181,7 @@ by Yoda's hut. Every tile, cursor, icon and sound comes from your originals; bot
 games' tiles share one 8-bit screen through a merged palette that keeps the
 Windows static colors.
 
-- Hover a hero, his inventory item or his locator arrow to lean the rift his way
+- Hover a hero or his inventory item to lean the rift his way
   and see the game's title in a speech bubble. Resting there briefly plays his
   game's flourish: Indy's MIDI fanfare or Yoda Stories' WAV. Briefly crossing the
   other hero, or hovering a game whose fanfare is on cooldown, does not cut off
@@ -191,7 +191,8 @@ Windows static colors.
   just as often. These ambient sounds pause while a flourish plays.
 - Click the hero (or the item, or the arrow), press Left/Right and Enter, or use
   the Game menu. Dragging the whip onto Indy or the lightsaber onto Luke works
-  too; the other hero politely refuses the wrong weapon.
+  too; the other hero politely refuses the wrong weapon. Locator arrows are
+  click-only: moving over them does not select a hero or trigger music.
 - The chosen hero strikes with his own weapon frames and sound, the rift sweeps
   over the other world, and the window fades to black. The selected engine then
   takes over the same window (resized to its own frame while black) and fades in

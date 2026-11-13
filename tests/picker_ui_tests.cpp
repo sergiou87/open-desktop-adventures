@@ -100,6 +100,61 @@ struct MusicProbe {
     }
 };
 MusicProbe *musicProbe = nullptr;
+
+std::vector<COLORREF> selection_pixels()
+{
+    std::vector<COLORREF> pixels;
+    for (const RECT &rect : {RECT{307, 6, 489, 70}, RECT{382, 250, 435, 287}})
+        for (int y = rect.top; y < rect.bottom; ++y)
+            for (int x = rect.left; x < rect.right; ++x)
+                pixels.push_back(GetPixel(MfxScreenDC(), x, y));
+    return pixels;
+}
+
+struct ArrowProbe {
+    DWORD started = GetTickCount(), hovered = 0;
+    bool clickRight;
+    bool frameReady = false;
+    int step = 0;
+    std::vector<COLORREF> neutral;
+    explicit ArrowProbe(bool right) : clickRight(right) {}
+    void poll()
+    {
+        check(GetTickCount() - started < 8000, "picker arrow script stalled");
+        switch (step) {
+        case 0:
+            if (!frameReady) break;
+            neutral = selection_pixels();
+            hovered = GetTickCount();
+            move(325, 267);
+            ++step;
+            break;
+        case 1:
+            if (GetTickCount() - hovered < 650) break;
+            check(selection_pixels() == neutral && midiStarts == 0 && waveMusicStarts == 0,
+                  "hovering the left locator arrow must not highlight Indy or start his music");
+            hovered = GetTickCount();
+            move(355, 267);
+            ++step;
+            break;
+        case 2:
+            if (GetTickCount() - hovered < 650) break;
+            check(selection_pixels() == neutral && midiStarts == 0 && waveMusicStarts == 0,
+                  "hovering the right locator arrow must not highlight Yoda or start its music");
+            for (int type : {MFXPLAT_EV_LDOWN, MFXPLAT_EV_LUP}) {
+                MFXPLATEVENT event{};
+                event.nType = type;
+                event.x = clickRight ? 355 : 325;
+                event.y = 267 + MFX_MENUBAR_H;
+                oda::test::queue_platform_event(event);
+            }
+            ++step;
+            break;
+        }
+        Sleep(5);
+    }
+};
+ArrowProbe *arrowProbe = nullptr;
 } // namespace
 
 extern "C" {
@@ -154,20 +209,39 @@ void MfxSndPlatMusicHalt()
 int main(int argc, char **argv)
 {
     try {
-        check(argc == 4, "Usage: picker_ui_tests INDY_FOLDER YODA_FOLDER STATE_FOLDER");
+        check(
+            argc == 4 || argc == 5,
+            "Usage: picker_ui_tests INDY_FOLDER YODA_FOLDER STATE_FOLDER [arrows-left|arrows-right]");
         auto indy = oda::verify_installation(oda::Game::indydesk, std::filesystem::u8path(argv[1]));
         auto yoda = oda::verify_installation(oda::Game::yodesk, std::filesystem::u8path(argv[2]));
         oda::picker::PickerSetup setup{indy.directory, yoda.directory, &yoda.resources,
                                        std::filesystem::u8path(argv[3])};
         MfxInitializeFonts();
         oda::test::interactivePlatform = true;
-        MusicProbe probe;
-        musicProbe = &probe;
-        oda::test::platformIdleProbe = [] { musicProbe->poll(); };
-        check(oda::picker::run_game_picker(setup) == oda::picker::Choice::quit && probe.step == 6,
-              "picker music scenarios must finish without launching a game");
+        if (argc == 5) {
+            const std::string mode = argv[4];
+            check(mode == "arrows-left" || mode == "arrows-right", "unknown picker UI mode");
+            ArrowProbe probe(mode == "arrows-right");
+            arrowProbe = &probe;
+            oda::test::platformIdleProbe = [] { arrowProbe->poll(); };
+            oda::test::platformPresentProbe = [](const MFXDIB *) { arrowProbe->frameReady = true; };
+            const auto choice = oda::picker::run_game_picker(setup);
+            const auto expected =
+                probe.clickRight ? oda::picker::Choice::yoda : oda::picker::Choice::indy;
+            check(choice == expected && probe.step == 3,
+                  "locator click must still choose the correct game after passive arrow hovering");
+            oda::picker::release_handed_off_window();
+        } else {
+            MusicProbe probe;
+            musicProbe = &probe;
+            oda::test::platformIdleProbe = [] { musicProbe->poll(); };
+            check(oda::picker::run_game_picker(setup) == oda::picker::Choice::quit &&
+                      probe.step == 6,
+                  "picker music scenarios must finish without launching a game");
+        }
         oda::test::platformIdleProbe = nullptr;
-        std::cout << "Picker music hover delay, cooldown and replacement passed\n";
+        oda::test::platformPresentProbe = nullptr;
+        std::cout << "Picker UI scenario passed\n";
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
