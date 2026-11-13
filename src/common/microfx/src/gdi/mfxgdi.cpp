@@ -861,9 +861,8 @@ BOOL Polygon(HDC hdc, const POINT *apt, int n)
                 const POINT *p0 = &apt[i], *p1 = &apt[(i + 1) % n];
                 if ((p0->y <= y && p1->y > y) || (p1->y <= y && p0->y > y)) {
                     if (nX < 16)
-                        aX[nX++] =
-                            p0->x +
-                            (int)((double)(y - p0->y) * (p1->x - p0->x) / (p1->y - p0->y) + 0.5);
+                        aX[nX++] = (int)floor(
+                            p0->x + (double)(y - p0->y) * (p1->x - p0->x) / (p1->y - p0->y) + 0.5);
                 }
             }
             for (int i = 1; i < nX; i++) // insertion sort the crossings

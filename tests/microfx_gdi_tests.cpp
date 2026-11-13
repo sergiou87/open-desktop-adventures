@@ -21,15 +21,15 @@ void check(bool value, const char *message)
 class Canvas
 {
   public:
-    Canvas()
+    Canvas(int width = 8, int height = 16)
     {
         struct {
             BITMAPINFOHEADER header;
             RGBQUAD colors[256];
         } info{};
         info.header.biSize = sizeof(BITMAPINFOHEADER);
-        info.header.biWidth = 8;
-        info.header.biHeight = -16;
+        info.header.biWidth = width;
+        info.header.biHeight = -height;
         info.header.biPlanes = 1;
         info.header.biBitCount = 8;
         info.header.biClrUsed = 256;
@@ -58,6 +58,36 @@ class Canvas
     void *bits = nullptr;
     MFXDIB view{};
 };
+
+void speech_tail_outline()
+{
+    Canvas canvas(16, 16);
+    auto white = CreateSolidBrush(RGB(255, 255, 255));
+    auto black = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+    auto oldBrush = SelectObject(canvas.dc, white);
+    auto oldPen = SelectObject(canvas.dc, black);
+    std::array<POINT, 3> points{{{2, 2}, {12, 2}, {7, 9}}};
+    for (bool reverse : {false, true}) {
+        if (reverse) std::reverse(points.begin(), points.end());
+        std::fill_n(canvas.view.pBits, 16 * 16, 128);
+        check(Polygon(canvas.dc, points.data(), static_cast<int>(points.size())),
+              "speech-tail polygon");
+        for (int y = 2; y <= 9; ++y) {
+            const auto *row = canvas.view.pBits + y * MfxDIBPitch(&canvas.view);
+            int left = 0, right = 15;
+            while (left < 16 && row[left] == 128)
+                ++left;
+            while (right >= 0 && row[right] == 128)
+                --right;
+            check(left <= right && row[left] == 0 && row[right] == 0,
+                  "speech-tail fill must stay inside its black outline in either winding");
+        }
+    }
+    SelectObject(canvas.dc, oldBrush);
+    SelectObject(canvas.dc, oldPen);
+    DeleteObject(white);
+    DeleteObject(black);
+}
 
 void legacy_font_selection()
 {
@@ -248,6 +278,7 @@ int main()
         legacy_font_selection();
         image_composition();
         unaligned_dib_rows();
+        speech_tail_outline();
         fonts_and_text();
         std::cout << "Microfx GDI rendering passed\n";
         return 0;
