@@ -192,7 +192,9 @@ Windows static colors.
 each `CWinThread::Run` ends by resetting window, menu, pump and CRT-seed state,
 so the engine starts exactly as on a direct launch. If the picker cannot use the
 data, the launcher falls back to the native selection dialog, as do builds
-without both engines. Escape or Game ▸ Exit quits.
+without both engines. Escape or Game ▸ Exit quits. `game_picker_core` (data
+reader, palette merge, resource overlay) and `microfx_window_handoff` (two
+applications sharing one SDL window) run without original files.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
