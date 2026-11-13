@@ -182,9 +182,8 @@ Windows static colors.
   and see the game's title in a speech bubble. Resting there briefly plays his
   game's flourish: Indy's MIDI fanfare or Yoda Stories' WAV.
 - Both worlds stay alive: the rift opens with Yoda Stories' Force sound, R2-D2
-  swivels and beeps beside Luke, Dagobah water
-  splashes, a jungle creature calls, and now and then a jaguar peeks in at Indy's
-  side. These ambient sounds pause while a flourish plays.
+  swivels and beeps beside Luke, and a roaring jaguar peeks in at Indy's side
+  just as often. These ambient sounds pause while a flourish plays.
 - Click the hero (or the item, or the arrow), press Left/Right and Enter, or use
   the Game menu. Dragging the whip onto Indy or the lightsaber onto Luke works
   too; the other hero politely refuses the wrong weapon.

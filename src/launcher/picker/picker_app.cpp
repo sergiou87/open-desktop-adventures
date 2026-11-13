@@ -214,8 +214,7 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     indy.companion = &find_character(scene->indy, "Jaguar");
     indy.companion_column = 0;
     indy.companion_row = 5;
-    indy.ambient = {{optional_file(setup.indy_directory, "EEP.WAV"), 3, false},
-                    {optional_file(setup.indy_directory, "ROAR.WAV"), 1, true}};
+    indy.ambient = {{optional_file(setup.indy_directory, "ROAR.WAV"), 4, true}};
 
     auto &yoda = scene->sides[side_yoda];
     yoda.data = &scene->yoda;
@@ -239,8 +238,7 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     yoda.companion_column = 7;
     yoda.companion_row = 5;
     yoda.ambient = {{optional_file(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
-                    {optional_file(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true},
-                    {optional_file(setup.yoda_directory, "sfx/splash.wav"), 1, false}};
+                    {optional_file(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true}};
 
     for (const auto &side : scene->sides) {
         require_frames(*side.hero,
