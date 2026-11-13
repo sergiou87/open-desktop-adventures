@@ -147,15 +147,9 @@ BOOL ConversationController::RunModal()
         case WM_TIMER:
             if (msg.wParam == IDT_SPEECH_SCROLL) OnTimer(IDT_SPEECH_SCROLL);
             continue;
-        case WM_LBUTTONDOWN: m_pView->m_state364 = 0; m_pView->m_state740 = 1;
-#ifdef ODA_PORTABLE
-            // Let the portable bitmap button own its press/capture/release. Its existing
-            // BN_CLICKED handler closes speech only after release inside the enabled button.
-            if (msg.hwnd == m_pView->m_button1.m_hWnd) {
-                ::DispatchMessage(&msg);
-                continue;
-            }
-#endif
+        case WM_LBUTTONDOWN:
+            m_pView->m_state364 = 0;
+            m_pView->m_state740 = 1;
             point.x = msg.pt.x;
             point.y = msg.pt.y;
             ::ScreenToClient(m_pView->m_hWnd, &point);
@@ -210,13 +204,6 @@ BOOL ConversationController::RunModal()
         ::DispatchMessage(&msg);
     }
     if (m_bScrollable) ::KillTimer(m_pView->m_hWnd, IDT_SPEECH_SCROLL);
-#ifdef ODA_PORTABLE
-    // Keyboard dismissal can interrupt a held close button before its mouse-up arrives.
-    if (m_pView->m_button1.GetState() & BST_PUSHED) {
-        m_pView->m_button1.SendMessage(BM_SETSTATE, FALSE);
-        ::ReleaseCapture();
-    }
-#endif
     m_pView->m_edit.SetRedraw(FALSE);
     m_pView->m_button1.SetRedraw(FALSE);
     m_pView->m_button2.SetRedraw(FALSE);
