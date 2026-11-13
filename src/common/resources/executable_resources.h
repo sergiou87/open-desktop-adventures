@@ -32,6 +32,8 @@ class ExecutableResources
     // Allows callers to fingerprint and parse the exact same bounded snapshot.
     static std::vector<std::uint8_t> read_file(const std::filesystem::path &path);
     static ExecutableResources parse(const std::vector<std::uint8_t> &bytes);
+    // Archive from entries already in Win32 layout (e.g. a launcher overlaying a game's archive).
+    static ExecutableResources from_entries(Format format, std::vector<Resource> entries);
 
     Format format() const { return format_; }
     const std::vector<Resource> &entries() const { return entries_; }

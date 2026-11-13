@@ -397,6 +397,14 @@ ExecutableResources ExecutableResources::parse(const std::vector<std::uint8_t> &
     return result;
 }
 
+ExecutableResources ExecutableResources::from_entries(Format format, std::vector<Resource> entries)
+{
+    ExecutableResources result;
+    result.format_ = format;
+    result.entries_ = std::move(entries);
+    return result;
+}
+
 const Resource *ExecutableResources::find(std::uint16_t type, std::uint16_t id,
                                           std::uint16_t language) const
 {
