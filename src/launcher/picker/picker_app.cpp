@@ -706,6 +706,9 @@ void PickerView::OnTimer(UINT id)
 
 void PickerView::play_flourish(int side)
 {
+    if (!mixer_ || (side == side_indy && !indy_flourish_open_) ||
+        (side == side_yoda && !flourish_wave_))
+        return;
     stop_flourish();
     if (side == side_indy && indy_flourish_open_) {
         std::string command = std::string("play ") + indy_flourish_alias + " from 1";
@@ -765,13 +768,12 @@ void PickerView::play_ambient()
 }
 
 // Resting the pointer on a hero plays his game's flourish; the worlds make small noises while
-// nothing else is playing. Leaving for the other hero cuts the first flourish short.
+// nothing else is playing. Replace a flourish only once the next hero passes dwell/cooldown,
+// not on a brief pointer crossing that might never start another fanfare.
 void PickerView::update_sound()
 {
     const DWORD time = now();
     if (hover_ != sound_hover_) {
-        if (hover_ != side_none && flourish_side_ != side_none && flourish_side_ != hover_)
-            stop_flourish();
         sound_hover_ = hover_;
         hover_since_ = time;
         flourish_pending_ = hover_ != side_none;
