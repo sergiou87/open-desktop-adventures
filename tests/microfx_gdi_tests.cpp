@@ -89,6 +89,47 @@ void speech_tail_outline()
     DeleteObject(black);
 }
 
+void rounded_corners()
+{
+    struct Shape {
+        int width, height, ellipseWidth, ellipseHeight;
+    };
+    for (const auto &shape :
+         {Shape{64, 32, 16, 16}, Shape{45, 23, 8, 8}, Shape{17, 13, 16, 8}, Shape{5, 3, 16, 16}}) {
+        Canvas canvas(shape.width + 6, shape.height + 6);
+        for (const auto &style :
+             {std::array<int, 2>{BLACK_PEN, WHITE_BRUSH}, std::array<int, 2>{NULL_PEN, WHITE_BRUSH},
+              std::array<int, 2>{BLACK_PEN, NULL_BRUSH},
+              std::array<int, 2>{WHITE_PEN, WHITE_BRUSH}}) {
+            std::fill_n(canvas.view.pBits, MfxDIBPitch(&canvas.view) * canvas.view.nHeight, 128);
+            auto oldPen = SelectObject(canvas.dc, GetStockObject(style[0]));
+            auto oldBrush = SelectObject(canvas.dc, GetStockObject(style[1]));
+            check(RoundRect(canvas.dc, 3, 3, 3 + shape.width, 3 + shape.height, shape.ellipseWidth,
+                            shape.ellipseHeight),
+                  "rounded speech rectangle");
+            if (shape.width >= 17)
+                check(GetPixel(canvas.dc, 3, 3) == RGB(128, 128, 128) &&
+                          GetPixel(canvas.dc, 3 + shape.width / 2, 3) != RGB(128, 128, 128),
+                      "rounded corners must leave the outer corner empty, not become square");
+            for (int y = 0; y < shape.height; ++y)
+                for (int x = 0; x < shape.width; ++x) {
+                    const auto pixel = GetPixel(canvas.dc, 3 + x, 3 + y);
+                    check(pixel == GetPixel(canvas.dc, 3 + shape.width - 1 - x, 3 + y),
+                          "rounded speech corners must mirror horizontally");
+                    check(pixel == GetPixel(canvas.dc, 3 + x, 3 + shape.height - 1 - y),
+                          "rounded speech corners must mirror vertically, including their outline");
+                }
+            for (int y = 0; y < canvas.view.nHeight; ++y)
+                for (int x = 0; x < canvas.view.nWidth; ++x)
+                    if (x < 3 || y < 3 || x >= 3 + shape.width || y >= 3 + shape.height)
+                        check(GetPixel(canvas.dc, x, y) == RGB(128, 128, 128),
+                              "rounded speech rendering must keep exclusive right/bottom bounds");
+            SelectObject(canvas.dc, oldPen);
+            SelectObject(canvas.dc, oldBrush);
+        }
+    }
+}
+
 void legacy_font_selection()
 {
     Canvas canvas;
@@ -279,6 +320,7 @@ int main()
         image_composition();
         unaligned_dib_rows();
         speech_tail_outline();
+        rounded_corners();
         fonts_and_text();
         std::cout << "Microfx GDI rendering passed\n";
         return 0;

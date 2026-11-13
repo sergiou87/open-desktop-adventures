@@ -801,41 +801,33 @@ BOOL RoundRect(HDC hdc, int l, int t, int r, int b, int rw, int rh)
     BYTE ixBr = pBr->bNull ? 0 : MfxMapColor(hdc, pBr->cr);
     BYTE ixPen = MfxMapColor(hdc, pPen->cr);
     int bPen = pPen->nStyle != PS_NULL;
-    int aPrevL = 0, aPrevR = 0, bHavePrev = 0;
+    const auto insetAt = [=](int y) {
+        if (ra <= 0 || rb <= 0) return 0;
+        const int fromTop = y - t, fromBottom = b - 1 - y;
+        const int edge = fromTop < fromBottom ? fromTop : fromBottom;
+        if (edge >= rb) return 0;
+        // Sample pixel centers symmetrically between the top and exclusive bottom edge.
+        const double fy = (rb - edge - 0.5) / rb;
+        return (int)((1.0 - sqrt(1.0 - fy * fy)) * ra + 0.5);
+    };
     for (int y = t; y < b; y++) {
-        // horizontal inset of this scanline (elliptical corners)
-        int inset = 0;
-        if (rb > 0) {
-            int dy = -1;
-            if (y < t + rb)
-                dy = (t + rb - 1) - y + 1; // top corner rows
-            else if (y >= b - rb)
-                dy = y - (b - rb); // bottom corner rows
-            if (dy >= 0) {
-                double fy = (double)dy / rb;
-                double fx = 1.0 - sqrt(1.0 - fy * fy);
-                inset = (int)(fx * ra + 0.5);
-            }
-        }
+        int inset = insetAt(y);
         int xl = l + inset, xr = r - 1 - inset;
         if (!pBr->bNull) MfxHLine(pDib, xl, xr, y, ixBr);
         if (bPen) {
             if (y == t || y == b - 1)
                 MfxHLine(pDib, xl, xr, y, ixPen);
             else {
-                MfxPutPixel(pDib, xl, y, ixPen);
-                MfxPutPixel(pDib, xr, y, ixPen);
-                if (bHavePrev) { // connect diagonal corner steps
-                    for (int x = xl; x < aPrevL; x++)
-                        MfxPutPixel(pDib, x, y, ixPen);
-                    for (int x = aPrevR + 1; x <= xr; x++)
-                        MfxPutPixel(pDib, x, y, ixPen);
-                }
+                // Both neighbors define the stair-step outline, not only the previous row.
+                int borderInset = insetAt(y - 1), nextInset = insetAt(y + 1);
+                if (borderInset < nextInset) borderInset = nextInset;
+                int leftEnd = l + borderInset - 1, rightStart = r - borderInset;
+                if (leftEnd < xl) leftEnd = xl;
+                if (rightStart > xr) rightStart = xr;
+                MfxHLine(pDib, xl, leftEnd, y, ixPen);
+                MfxHLine(pDib, rightStart, xr, y, ixPen);
             }
         }
-        aPrevL = xl;
-        aPrevR = xr;
-        bHavePrev = 1;
     }
     MfxTouch(hdc);
     return TRUE;
