@@ -452,6 +452,22 @@ void MfxPumpTimers()
     if (MfxNextDueTimer(&msg)) MfxSendMsg(msg.hwnd, msg.message, msg.wParam, msg.lParam);
 }
 
+void MfxRearmTimers()
+{
+    const DWORD now = GetTickCount();
+    for (auto &timer : g_aTimers) {
+        if (!timer.bUsed) continue;
+        timer.nNext = now + timer.nElapse;
+        // WaitMessage during initial painting may already have queued an overdue timer.
+        for (int i = g_nPostedCount - 1; i >= 0; --i) {
+            const auto &message = g_aPosted[(g_nPostedHead + i) % 64];
+            if (message.message == WM_TIMER && message.hwnd == timer.hWnd &&
+                message.wParam == timer.nId)
+                MfxRemovePostedMsg(i);
+        }
+    }
+}
+
 // ── paint ────────────────────────────────────────────────────────────────────────────────────
 
 void MfxSetDirty() { g_bDirty = 1; }

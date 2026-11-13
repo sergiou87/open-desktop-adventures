@@ -557,10 +557,8 @@ int CWinThread::Run()
     if (nUp < 0) return 1;  // backend error (it logged the cause)
     if (nUp == 0) return 0; // null backend: headless no-op, the M0 contract
     g_bMfxPlatUp = 1;
-    if (g_nHandOffFadeInMs) {
-        MfxBeginPresentFade(0, 100, g_nHandOffFadeInMs);
-        g_nHandOffFadeInMs = 0;
-    }
+    const unsigned nStartupFadeMs = g_nHandOffFadeInMs;
+    g_nHandOffFadeInMs = 0;
     g_tMfxRunStart = GetTickCount();
     MfxSetScreenWriteHook(MfxScreenDC(), MfxPresentOnScreenWrite);
     MfxSetClockHook(MfxFlushPendingPresent);
@@ -569,6 +567,28 @@ int CWinThread::Run()
     // The screen DIB is born with the Win95 static colors (MfxCreateScreenDib), so the boot
     // phase renders chrome gray until the game realizes its palette. Run() must not reseed it:
     // Indy paints (and realizes its palette) synchronously before Run() starts.
+
+    // Let the native window settle and paint the complete startup image before an overdue
+    // timer can erase it. Loading still runs normally inside InitInstance/OnDraw. Only timer
+    // and queued-input dispatch wait for this first frame and the presentation-only fade.
+    while (MfxPumpPlatformEvent()) {
+    }
+    MfxPaintIfDirty();
+    // OnDraw can finish loading after drawing the splash, leaving temporary loading controls
+    // on the shared screen DC. Repaint the loaded state before revealing or animating it.
+    MfxSetDirty();
+    MfxPaintIfDirty();
+    if (nStartupFadeMs) MfxBeginPresentFade(0, 100, nStartupFadeMs);
+    for (;;) {
+        MfxApplyCursor();
+        MfxPresentFrame();
+        if (g_mfxQuit || MfxPresentFadeDone()) break;
+        MfxPlatDelay(5);
+        while (MfxPumpPlatformEvent()) {
+        }
+        MfxPaintIfDirty();
+    }
+    MfxRearmTimers();
 
     while (!g_mfxQuit) {
         CView *pViewNow = MfxRootWnd() ? ((CFrameWnd *)MfxRootWnd()->pWnd)->GetActiveView() : 0;

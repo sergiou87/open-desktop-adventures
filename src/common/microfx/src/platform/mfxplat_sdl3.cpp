@@ -200,7 +200,10 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     if (nNewW != nOldW || nNewH != nOldH) {
         SDL_SetWindowSize(s_pWin, nNewW, nNewH);
         SDL_SetWindowPosition(s_pWin, x + (nOldW - nNewW) / 2, y + (nOldH - nNewH) / 2);
-        SDL_SyncWindow(s_pWin);
+        if (!SDL_SyncWindow(s_pWin)) {
+            fprintf(stderr, "microfx: cannot synchronize resized window: %s\n", SDL_GetError());
+            return -1;
+        }
     }
 #endif
     if (s_pRen) {
@@ -254,6 +257,11 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
     s_pWin = SDL_CreateWindow(pszTitle, nW * s_nScale, nH * s_nScale, nWinFlags);
     if (!s_pWin) {
         fprintf(stderr, "microfx: SDL_CreateWindow: %s\n", SDL_GetError());
+        MfxPlatShutdown();
+        return -1;
+    }
+    if (!SDL_SyncWindow(s_pWin)) {
+        fprintf(stderr, "microfx: cannot synchronize new window: %s\n", SDL_GetError());
         MfxPlatShutdown();
         return -1;
     }

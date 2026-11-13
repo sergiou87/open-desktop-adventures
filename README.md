@@ -192,6 +192,11 @@ Windows static colors.
   takes over the same window (resized to its own frame while black) and fades in
   on its original title screen.
 
+Startup presents the complete splash before the first game tick. After a handoff,
+the splash finishes fading in before its iris animation starts. Loading runs
+unchanged; application timers begin their original intervals once presentation
+is ready, rather than consuming splash frames while the window opens or fades.
+
 `MfxHandOffWindow` keeps the SDL window across the two microfx applications;
 each `CWinThread::Run` ends by resetting window, menu, pump and CRT-seed state,
 so the engine starts exactly as on a direct launch. If the picker cannot use the

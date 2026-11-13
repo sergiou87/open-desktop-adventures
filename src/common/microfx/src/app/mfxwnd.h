@@ -47,6 +47,7 @@ int MfxPumpPlatformEvent();     // backend input; dispatch queued messages befor
 void MfxRefreshPointer();       // queue a move for the window exposed after a modal closes
 int MfxNextDueTimer(MSG *pMsg); // one due timer as a WM_TIMER MSG; 1 = got one
 void MfxPumpTimers();           // fire one due timer, then yield to queued input
+void MfxRearmTimers();          // start original intervals after startup presentation is ready
 void MfxSetDirty();             // request a WM_PAINT on the next MfxPaintIfDirty
 void MfxPaintIfDirty();         // deliver WM_PAINT to the active view if invalidated
 // End of an application session (CWinThread::Run returned): destroy leftover windows and

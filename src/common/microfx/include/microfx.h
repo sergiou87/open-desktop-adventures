@@ -68,7 +68,8 @@ int MfxPresentFadeDone(void);
 
 // Application handoff (launcher → game): request before the running application's Run() ends.
 // The platform window then survives the session; the next Run() takes it over (retitled and
-// resized to its own frame) and fades its presents in from black over nFadeInMs.
+// resized to its own frame) and fades its complete startup frame in over nFadeInMs before
+// dispatching queued input or starting application timers at their original intervals.
 void MfxHandOffWindow(unsigned nFadeInMs);
 // Close a window retained by MfxHandOffWindow when no application took it over.
 void MfxReleaseHandedOffWindow(void);
