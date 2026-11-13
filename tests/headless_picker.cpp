@@ -15,6 +15,7 @@ int pickerStatus = MFXPLAT_FILE_DIALOG_SELECTED;
 int pickerCalls = 0;
 const char *pickerExtension = "WLD";
 bool interactivePlatform = false;
+void (*platformIdleProbe)() = nullptr;
 static int platformPolls = 0;
 static std::deque<MFXPLATEVENT> platformEvents;
 
@@ -45,6 +46,7 @@ int MfxPlatPollEvent(MFXPLATEVENT *event)
     auto &events = oda::test::platformEvents;
     if (oda::test::interactivePlatform && ++oda::test::platformPolls > 4096)
         throw std::runtime_error("scripted modal platform input stalled");
+    if (events.empty() && oda::test::platformIdleProbe) oda::test::platformIdleProbe();
     if (events.empty()) return 0;
     *event = events.front();
     events.pop_front();

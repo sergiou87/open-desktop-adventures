@@ -13,7 +13,10 @@ original installations, offers an in-window game picker, and runs the selected o
 engine in-process. Original application startup, title rendering, data loading,
 world generation, SDL display/input, WAV support, and normal exit are wired.
 Indy's typed speech/dialog controls and bitmap buttons now use native C++
-ownership and window-client drawing coordinates. This is native bring-up, not
+ownership and window-client drawing coordinates. Yoda's portable speech close
+button tracks a held press and dismisses on release inside the button; releasing
+outside cancels, and keyboard dismissal clears any held-button capture.
+This is native bring-up, not
 proof of full gameplay/UI equivalence. SDL2 and SDL3 builds support native MIDI
 without a bundled SoundFont, verified on macOS.
 

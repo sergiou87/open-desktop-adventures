@@ -11,6 +11,7 @@ extern int pickerStatus;
 extern int pickerCalls;
 extern const char *pickerExtension;
 extern bool interactivePlatform;
+extern void (*platformIdleProbe)(); // optional checkpoint when scripted input has drained
 void queue_platform_event(const MFXPLATEVENT &event);
 void dispatch_platform_events();
 } // namespace oda::test
