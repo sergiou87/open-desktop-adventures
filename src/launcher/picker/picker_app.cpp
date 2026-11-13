@@ -95,6 +95,14 @@ constexpr DWORD sweep_start_ms = 520;
 constexpr DWORD sweep_end_ms = 1300;
 constexpr DWORD fade_start_ms = 1650;
 constexpr DWORD fade_out_ms = 800;
+constexpr DWORD refusal_ms = 1600;
+constexpr DWORD head_shake_ms = 720;
+
+RECT item_rect(int row)
+{
+    return {items_box.left, items_box.top + row * tile_size, items_box.right,
+            items_box.top + (row + 1) * tile_size};
+}
 
 struct SideArt {
     const GameData *data = nullptr;
@@ -107,9 +115,11 @@ struct SideArt {
     int face_away = 0;
     int piece_slot = 0; // weapon frame drawn in the cell between the heroes
     const char *title[2] = {};
+    const char *refusal[2] = {}; // said when handed the other game's weapon
     const char *item = nullptr;
     std::filesystem::path strike_sound;
     std::filesystem::path ready_sound;
+    std::filesystem::path refuse_sound;
 };
 
 struct Scene {
@@ -172,7 +182,10 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     indy.title[0] = "Indiana Jones and his";
     indy.title[1] = "Desktop Adventures";
     indy.item = "Indiana Jones";
+    indy.refusal[0] = "Thanks, but I'll stick";
+    indy.refusal[1] = "with my whip.";
     indy.strike_sound = optional_file(setup.indy_directory, "WHIP.WAV");
+    indy.refuse_sound = optional_file(setup.indy_directory, "NOGO.WAV");
 
     auto &yoda = scene->sides[side_yoda];
     yoda.data = &scene->yoda;
@@ -185,7 +198,10 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     yoda.title[0] = "Star Wars:";
     yoda.title[1] = "Yoda Stories";
     yoda.item = "Yoda Stories";
+    yoda.refusal[0] = "I'd rather keep";
+    yoda.refusal[1] = "my lightsaber.";
     yoda.strike_sound = optional_file(setup.yoda_directory, "sfx/saberswg.wav");
+    yoda.refuse_sound = optional_file(setup.yoda_directory, "sfx/nogo.wav");
     yoda.ready_sound = optional_file(setup.yoda_directory, "sfx/saberout.wav");
 
     for (const auto &side : scene->sides) {
@@ -386,6 +402,7 @@ class PickerView : public CView
   protected:
     afx_msg void OnTimer(UINT id);
     afx_msg void OnLButtonDown(UINT flags, CPoint point);
+    afx_msg void OnLButtonUp(UINT flags, CPoint point);
     afx_msg void OnMouseMove(UINT flags, CPoint point);
     afx_msg void OnKeyDown(UINT key, UINT repeat, UINT flags);
     afx_msg BOOL OnSetCursor(CWnd *window, UINT hit, UINT message);
@@ -401,6 +418,7 @@ class PickerView : public CView
     DWORD since_choice() const { return ::GetTickCount() - chosen_at_; }
     int hit(CPoint point) const;
     void choose(int side);
+    void drop(int item, CPoint point);
     void quit();
     void play(LPMIXWAVE wave);
     LPMIXWAVE open_wave(const std::filesystem::path &path);
@@ -426,6 +444,7 @@ class PickerView : public CView
     std::vector<LPMIXWAVE> waves_;
     LPMIXWAVE strike_[2] = {};
     LPMIXWAVE ready_[2] = {};
+    LPMIXWAVE refuse_[2] = {};
     DWORD start_ = 0;
     DWORD chosen_at_ = 0;
     int hover_ = side_none;
@@ -434,12 +453,20 @@ class PickerView : public CView
     double sweep_from_ = seam_center;
     bool fading_ = false;
     bool finished_ = false;
+    // Inventory drag (CDeskcppView's drag-to-use): the item follows the pointer over the view.
+    int drag_item_ = side_none;
+    bool drag_moved_ = false;
+    CPoint pointer_;
+    // A hero handed the other game's weapon refuses it for a moment.
+    int refusing_ = side_none;
+    DWORD refused_at_ = 0;
 };
 IMPLEMENT_DYNCREATE(PickerView, CView)
 
 BEGIN_MESSAGE_MAP(PickerView, CView)
     ON_WM_TIMER()
     ON_WM_LBUTTONDOWN()
+    ON_WM_LBUTTONUP()
     ON_WM_MOUSEMOVE()
     ON_WM_KEYDOWN()
     ON_WM_SETCURSOR()
@@ -512,6 +539,7 @@ void PickerView::OnInitialUpdate()
         for (int side = 0; side < 2; ++side) {
             strike_[side] = open_wave(g_scene->sides[side].strike_sound);
             ready_[side] = open_wave(g_scene->sides[side].ready_sound);
+            refuse_[side] = open_wave(g_scene->sides[side].refuse_sound);
         }
         if (WaveMixOpenChannel(mixer_, 8, WMIX_OPENALL) != 0 ||
             WaveMixActivate(mixer_, TRUE) != 0) {
@@ -531,11 +559,8 @@ void PickerView::OnInitialUpdate()
 int PickerView::hit(CPoint point) const
 {
     if (inside(play_rect, point)) return point.x - play_rect.left < seam_ ? side_indy : side_yoda;
-    for (int row = 0; row < 2; ++row) {
-        const RECT item{items_box.left, items_box.top + row * tile_size, items_box.right,
-                        items_box.top + (row + 1) * tile_size};
-        if (inside(item, point)) return row;
-    }
+    for (int row = 0; row < 2; ++row)
+        if (inside(item_rect(row), point)) return row;
     const RECT left{map_box.left - 3, map_box.top + 14, map_box.left + 13, map_box.top + 30};
     const RECT right{map_box.left + 26, map_box.top + 14, map_box.left + 42, map_box.top + 30};
     if (inside(left, point)) return side_indy;
@@ -600,11 +625,57 @@ void PickerView::OnTimer(UINT id)
     ::ReleaseDC(m_hWnd, dc);
 }
 
-void PickerView::OnLButtonDown(UINT, CPoint point) { choose(hit(point)); }
+void PickerView::OnLButtonDown(UINT, CPoint point)
+{
+    pointer_ = point;
+    if (chosen_ != side_none) return;
+    for (int row = 0; row < 2; ++row)
+        if (inside(item_rect(row), point)) {
+            drag_item_ = row;
+            drag_moved_ = false;
+            SetCapture();
+            return;
+        }
+    choose(hit(point));
+}
+
+void PickerView::OnLButtonUp(UINT, CPoint point)
+{
+    pointer_ = point;
+    if (drag_item_ == side_none) return;
+    const int item = drag_item_;
+    drag_item_ = side_none;
+    ::ReleaseCapture();
+    if (!drag_moved_ || inside(item_rect(item), point))
+        choose(item); // a plain click on the item
+    else
+        drop(item, point);
+}
+
+void PickerView::drop(int item, CPoint point)
+{
+    hover_ = hit(point);
+    if (!inside(play_rect, point)) return;
+    const int side = point.x - play_rect.left < seam_ ? side_indy : side_yoda;
+    if (side == item) {
+        choose(item);
+        return;
+    }
+    refusing_ = side;
+    refused_at_ = ::GetTickCount();
+    play(refuse_[side]);
+}
 
 void PickerView::OnMouseMove(UINT, CPoint point)
 {
-    if (chosen_ == side_none) hover_ = hit(point);
+    pointer_ = point;
+    if (chosen_ != side_none) return;
+    if (drag_item_ == side_none) {
+        hover_ = hit(point);
+        return;
+    }
+    if (!inside(item_rect(drag_item_), point)) drag_moved_ = true;
+    hover_ = inside(play_rect, point) ? hit(point) : drag_item_;
 }
 
 void PickerView::OnKeyDown(UINT key, UINT, UINT)
@@ -623,7 +694,9 @@ BOOL PickerView::OnSetCursor(CWnd *, UINT, UINT)
 {
     CPoint point;
     ::GetCursorPos(&point);
-    if (chosen_ == side_none && inside(play_rect, point))
+    if (drag_item_ != side_none && drag_moved_ && inside(play_rect, point))
+        ::SetCursor(nullptr); // the dragged item is drawn in its place
+    else if (chosen_ == side_none && drag_item_ == side_none && inside(play_rect, point))
         ::SetCursor(point.x - play_rect.left < seam_ ? west_cursor_ : east_cursor_);
     else
         ::SetCursor(arrow_cursor_);
@@ -648,6 +721,12 @@ Pose PickerView::pose(int side) const
     };
     const DWORD time = now() + static_cast<DWORD>(side) * 1700;
     Pose result;
+    if (chosen_ == side_none && refusing_ == side &&
+        ::GetTickCount() - refused_at_ < head_shake_ms) {
+        const DWORD shake = (::GetTickCount() - refused_at_) / 120;
+        result.hero_tile = frame(*art.hero, shake % 2 ? face_left : face_right);
+        return result;
+    }
     if (chosen_ == side_none) {
         if (hover_ == side) {
             static constexpr int walk[4] = {0, bank_a, 0, bank_b};
@@ -713,6 +792,15 @@ void PickerView::compose(Bitmap &frame) const
                 if ((x + y) & 1) frame.at(x, y) = 0;
     }
 
+    // The dragged inventory item follows the pointer over the view (CDeskcppView drag image).
+    if (drag_item_ != side_none && drag_moved_ && inside(play_rect, pointer_)) {
+        const auto &art = g_scene->sides[drag_item_];
+        const int id = art.weapon->frames[item_icon];
+        draw_tile(frame, art.data->tiles[static_cast<std::size_t>(id)],
+                  pointer_.x - play_rect.left - tile_size / 2,
+                  pointer_.y - play_rect.top - tile_size / 2, *art.remap);
+    }
+
     // The rift between the two worlds shimmers with the static white and yellow colors.
     if (seam > 0 && seam < view_size) {
         const int phase = static_cast<int>(now() / 60);
@@ -746,11 +834,18 @@ void PickerView::draw_label(HDC dc)
     if (chosen_ != side_none) return;
     const char *lines[2] = {"Choose your adventure!", nullptr};
     int anchor = seam_center;
-    if (hover_ != side_none) {
-        const auto &art = g_scene->sides[hover_];
-        lines[0] = art.title[0];
-        lines[1] = art.title[1];
-        anchor = art.column * tile_size + tile_size / 2;
+    int speaker = hover_;
+    const char *const *text = nullptr;
+    if (refusing_ != side_none && ::GetTickCount() - refused_at_ < refusal_ms) {
+        speaker = refusing_;
+        text = g_scene->sides[speaker].refusal;
+    } else if (hover_ != side_none) {
+        text = g_scene->sides[speaker].title;
+    }
+    if (text) {
+        lines[0] = text[0];
+        lines[1] = text[1];
+        anchor = g_scene->sides[speaker].column * tile_size + tile_size / 2;
     }
     HGDIOBJ old_font = ::SelectObject(dc, label_font_);
     TEXTMETRIC metrics{};
@@ -766,7 +861,7 @@ void PickerView::draw_label(HDC dc)
     const int line_height = metrics.tmHeight;
     const int box_width = width + 12;
     const int box_height = count * line_height + 8;
-    const int bottom = hover_ == side_none ? 8 + box_height : hero_row * tile_size - 10;
+    const int bottom = text ? hero_row * tile_size - 10 : 8 + box_height;
     int left = std::clamp(anchor - box_width / 2, 4, view_size - 4 - box_width);
     RECT box{play_rect.left + left, play_rect.top + bottom - box_height,
              play_rect.left + left + box_width, play_rect.top + bottom};
@@ -776,7 +871,7 @@ void PickerView::draw_label(HDC dc)
     HGDIOBJ old_brush = ::SelectObject(dc, white);
     HGDIOBJ old_pen = ::SelectObject(dc, black);
     ::RoundRect(dc, box.left, box.top, box.right, box.bottom, 8, 8);
-    if (hover_ != side_none) {
+    if (text) {
         const int tip = play_rect.left + anchor;
         POINT tail[3] = {
             {tip - 5, box.bottom - 1}, {tip + 5, box.bottom - 1}, {tip, box.bottom + 6}};
@@ -819,7 +914,8 @@ void PickerView::draw_items(HDC dc)
                   items_box.top + (row + 1) * tile_size};
         fill(dc, icon, ::GetSysColor(COLOR_BTNFACE));
         draw_bevel(dc, icon, !active, 1);
-        if (used) draw_icon(dc, row, icon.left + 1, icon.top + 1);
+        if (used && !(drag_item_ == row && drag_moved_))
+            draw_icon(dc, row, icon.left + 1, icon.top + 1);
         RECT text{icon.right + 1, icon.top, items_box.right, icon.bottom};
         fill(dc, text, ::GetSysColor(COLOR_BTNFACE));
         draw_bevel(dc, text, !active, 1);

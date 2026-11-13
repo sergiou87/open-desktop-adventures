@@ -715,11 +715,13 @@ static void MfxDebugOracles(void)
         }
     }
 
-    // debug oracle: YODA_AUTOMOVE=<ms>:<x>:<y>[,<ms>:<x>:<y>...] (up to 32) moves the pointer
-    // to a WINDOW coordinate without clicking — hover effects for scripted recordings.
+    // debug oracle: YODA_AUTOMOVE=<ms>:<x>:<y>[:d|:u][,...] (up to 32) moves the pointer to a
+    // WINDOW coordinate; an optional :d presses or :u releases the left button there, so
+    // scripted recordings can hover and drag (a press/release pair is AUTOCLICK's click).
     if (const char *pszMove = getenv("YODA_AUTOMOVE")) {
         static int nPhase = 0, nCount = -1;
         static int nStarts[32], nXs[32], nYs[32];
+        static char cButtons[32];
         if (nCount < 0) {
             nCount = 0;
             const char *p = pszMove;
@@ -728,8 +730,13 @@ static void MfxDebugOracles(void)
                 if (sscanf(p, "%d:%d:%d%n", &nStarts[nCount], &nXs[nCount], &nYs[nCount], &nAdv) !=
                     3)
                     break;
-                nCount++;
                 p += nAdv;
+                cButtons[nCount] = 0;
+                if (p[0] == ':' && (p[1] == 'd' || p[1] == 'u')) {
+                    cButtons[nCount] = p[1];
+                    p += 2;
+                }
+                nCount++;
                 if (*p == ',') p++;
             }
         }
@@ -739,8 +746,15 @@ static void MfxDebugOracles(void)
                 g_mfxCursorPos = pt;
                 MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
                 HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(pt);
-                MfxQueueInput(hTarget ? hTarget : hView, WM_MOUSEMOVE, MfxMouseFlags(),
-                              MAKELPARAM(pt.x, pt.y));
+                if (!hTarget) hTarget = hView;
+                MfxQueueInput(hTarget, WM_MOUSEMOVE, MfxMouseFlags(), MAKELPARAM(pt.x, pt.y));
+                if (cButtons[nPhase] == 'd') {
+                    g_nMouseBtns |= MK_LBUTTON;
+                    MfxQueueInput(hTarget, WM_LBUTTONDOWN, MfxMouseFlags(), MAKELPARAM(pt.x, pt.y));
+                } else if (cButtons[nPhase] == 'u') {
+                    g_nMouseBtns &= ~(UINT)MK_LBUTTON;
+                    MfxQueueInput(hTarget, WM_LBUTTONUP, MfxMouseFlags(), MAKELPARAM(pt.x, pt.y));
+                }
             }
             nPhase++;
         }
