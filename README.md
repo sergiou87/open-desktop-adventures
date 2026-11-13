@@ -9,7 +9,7 @@ Portable sources omit decompilation-only symbol-phase reservations and volume
 fillers; the linked repositories remain the byte-matching references.
 
 **Current milestone: both English engines in one executable.** The launcher verifies
-original installations, offers game selection, and runs the selected original
+original installations, offers an in-window game picker, and runs the selected original
 engine in-process. Original application startup, title rendering, data loading,
 world generation, SDL display/input, WAV support, and normal exit are wired.
 Indy's typed speech/dialog controls and bitmap buttons now use native C++
@@ -161,12 +161,38 @@ repository, embedded in binaries, or executed. At least one folder is required:
 ./build/desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
 
-Two English installations show a native selection dialog. A single installation
-skips selection. Both engines run directly in `desktop-adventures`; no sibling
+Two English installations open the game picker. A single installation skips
+selection. Both engines run directly in `desktop-adventures`; no sibling
 game executable is needed. Only the selected application's instance is constructed,
 using the already verified EXE resource snapshot.
 `ODA_BUILD_YODA=OFF` or `ODA_BUILD_INDY=OFF` disables that engine and its checks;
 attempting to launch a disabled engine reports an error.
+
+### Game picker
+
+The picker is a small microfx application dressed as the games' own window:
+menu bar, play area, inventory, locator, weapon slot and health meter on Yoda's
+frame geometry. Its play area joins two real zones from your data files at a
+shimmering rift: Indy by Jock's hut and the biplane, Luke in a Dagobah clearing
+by Yoda's hut. Every tile, cursor, icon and sound comes from your originals; both
+games' tiles share one 8-bit screen through a merged palette that keeps the
+Windows static colors.
+
+- Hover a hero, his inventory item or his locator arrow to lean the rift his way
+  and see the game's title in a speech bubble.
+- Click the hero (or the item, or the arrow), press Left/Right and Enter, or use
+  the Game menu. Dragging the whip onto Indy or the lightsaber onto Luke works
+  too; the other hero politely refuses the wrong weapon.
+- The chosen hero strikes with his own weapon frames and sound, the rift sweeps
+  over the other world, and the window fades to black. The selected engine then
+  takes over the same window (resized to its own frame while black) and fades in
+  on its original title screen.
+
+`MfxHandOffWindow` keeps the SDL window across the two microfx applications;
+each `CWinThread::Run` ends by resetting window, menu, pump and CRT-seed state,
+so the engine starts exactly as on a direct launch. If the picker cannot use the
+data, the launcher falls back to the native selection dialog, as do builds
+without both engines. Escape or Game ▸ Exit quits.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
