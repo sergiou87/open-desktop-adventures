@@ -11,13 +11,16 @@
 #include <afxwin.h>
 #include <microfx.h>
 #include <mfxresources.h>
+#include <mfxruntime.h>
 #include <mfxwave.h>
 
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <memory>
+#include <mmsystem.h>
 #include <optional>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -98,6 +101,16 @@ constexpr DWORD fade_out_ms = 800;
 constexpr DWORD refusal_ms = 1600;
 constexpr DWORD head_shake_ms = 720;
 
+// Soundscape: a hero's flourish after the pointer rests on him, and life in both worlds.
+constexpr DWORD flourish_delay_ms = 450;
+constexpr DWORD flourish_cooldown_ms = 9000;
+constexpr DWORD first_ambient_ms = 2200;
+constexpr DWORD ambient_min_gap_ms = 3800;
+constexpr DWORD ambient_extra_gap_ms = 4600;
+constexpr DWORD companion_act_ms = 1000;
+constexpr int music_channel = 15; // highest WaveMix channel; LRU effects use free channels first
+constexpr const char *indy_flourish_alias = "PickerFlourish";
+
 RECT item_rect(int row)
 {
     return {items_box.left, items_box.top + row * tile_size, items_box.right,
@@ -120,6 +133,18 @@ struct SideArt {
     std::filesystem::path strike_sound;
     std::filesystem::path ready_sound;
     std::filesystem::path refuse_sound;
+    std::filesystem::path flourish; // Yoda's WAV; Indy's MIDI is opened relative to its folder
+    std::filesystem::path rift_sound;
+    // Someone else living in this world, who reacts when making a noise.
+    const Character *companion = nullptr;
+    int companion_column = 0;
+    int companion_row = 0;
+    struct Ambient {
+        std::filesystem::path sound;
+        int weight = 1;
+        bool companion = false; // the companion acts while the sound plays
+    };
+    std::vector<Ambient> ambient;
 };
 
 struct Scene {
@@ -186,6 +211,11 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     indy.refusal[1] = "with my whip.";
     indy.strike_sound = optional_file(setup.indy_directory, "WHIP.WAV");
     indy.refuse_sound = optional_file(setup.indy_directory, "NOGO.WAV");
+    indy.companion = &find_character(scene->indy, "Jaguar");
+    indy.companion_column = 0;
+    indy.companion_row = 5;
+    indy.ambient = {{optional_file(setup.indy_directory, "EEP.WAV"), 3, false},
+                    {optional_file(setup.indy_directory, "ROAR.WAV"), 1, true}};
 
     auto &yoda = scene->sides[side_yoda];
     yoda.data = &scene->yoda;
@@ -203,6 +233,14 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     yoda.strike_sound = optional_file(setup.yoda_directory, "sfx/saberswg.wav");
     yoda.refuse_sound = optional_file(setup.yoda_directory, "sfx/nogo.wav");
     yoda.ready_sound = optional_file(setup.yoda_directory, "sfx/saberout.wav");
+    yoda.flourish = optional_file(setup.yoda_directory, "sfx/flourish.wav");
+    yoda.rift_sound = optional_file(setup.yoda_directory, "sfx/force.wav");
+    yoda.companion = &find_character(scene->yoda, "R2Unit");
+    yoda.companion_column = 7;
+    yoda.companion_row = 5;
+    yoda.ambient = {{optional_file(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
+                    {optional_file(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true},
+                    {optional_file(setup.yoda_directory, "sfx/splash.wav"), 1, false}};
 
     for (const auto &side : scene->sides) {
         require_frames(*side.hero,
@@ -211,6 +249,7 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
         require_frames(*side.weapon,
                        {item_icon, bank_a + side.face_center, bank_b + side.face_center,
                         bank_a + side.piece_slot, bank_b + side.piece_slot});
+        require_frames(*side.companion, {face_down, face_left, face_right});
     }
 
     PALETTEENTRY system[256];
@@ -226,7 +265,7 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
         const auto &art = scene->sides[side];
         count_zone(builder, sources[side], *art.data, windows[side].zone, windows[side].x,
                    windows[side].y, 9, 9);
-        for (const auto *character : {art.hero, art.weapon})
+        for (const auto *character : {art.hero, art.weapon, art.companion})
             for (auto id : character->frames)
                 if (id >= 0)
                     builder.count_tile(sources[side],
@@ -422,6 +461,10 @@ class PickerView : public CView
     void quit();
     void play(LPMIXWAVE wave);
     LPMIXWAVE open_wave(const std::filesystem::path &path);
+    void update_sound();
+    void play_flourish(int side);
+    void stop_flourish();
+    void play_ambient();
     Pose pose(int side) const;
     void compose(Bitmap &frame) const;
     void draw(HDC dc);
@@ -445,6 +488,26 @@ class PickerView : public CView
     LPMIXWAVE strike_[2] = {};
     LPMIXWAVE ready_[2] = {};
     LPMIXWAVE refuse_[2] = {};
+    LPMIXWAVE flourish_wave_ = nullptr;
+    LPMIXWAVE rift_wave_ = nullptr;
+    bool indy_flourish_open_ = false;
+    struct AmbientWave {
+        LPMIXWAVE wave;
+        int weight;
+        bool companion;
+    };
+    std::vector<AmbientWave> ambient_[2];
+    std::minstd_rand random_{::GetTickCount()};
+    int sound_hover_ = side_none; // hover state the soundscape last saw
+    DWORD hover_since_ = 0;
+    bool flourish_pending_ = false;
+    int flourish_side_ = side_none;
+    DWORD flourish_until_ = 0;
+    DWORD flourish_played_at_[2] = {};
+    bool flourish_played_[2] = {};
+    DWORD next_ambient_ = first_ambient_ms;
+    int acting_companion_ = side_none;
+    DWORD companion_since_ = 0;
     DWORD start_ = 0;
     DWORD chosen_at_ = 0;
     int hover_ = side_none;
@@ -479,6 +542,10 @@ END_MESSAGE_MAP()
 
 PickerView::~PickerView()
 {
+    if (indy_flourish_open_) {
+        std::string command = std::string("close ") + indy_flourish_alias;
+        mciSendStringA(command.c_str(), nullptr, 0, nullptr);
+    }
     if (mixer_) {
         WaveMixCloseChannel(mixer_, 8, WMIX_ALL);
         for (auto wave : waves_)
@@ -540,7 +607,12 @@ void PickerView::OnInitialUpdate()
             strike_[side] = open_wave(g_scene->sides[side].strike_sound);
             ready_[side] = open_wave(g_scene->sides[side].ready_sound);
             refuse_[side] = open_wave(g_scene->sides[side].refuse_sound);
+            for (const auto &ambient : g_scene->sides[side].ambient)
+                if (auto wave = open_wave(ambient.sound))
+                    ambient_[side].push_back({wave, ambient.weight, ambient.companion});
         }
+        flourish_wave_ = open_wave(g_scene->sides[side_yoda].flourish);
+        rift_wave_ = open_wave(g_scene->sides[side_yoda].rift_sound);
         if (WaveMixOpenChannel(mixer_, 8, WMIX_OPENALL) != 0 ||
             WaveMixActivate(mixer_, TRUE) != 0) {
             for (auto wave : waves_)
@@ -550,8 +622,15 @@ void PickerView::OnInitialUpdate()
             mixer_ = nullptr;
         }
     }
+    if (mixer_ && !MfxStateDirectory().empty()) {
+        // The picker's file scope is Indy's folder; MCI's command parser cannot quote paths.
+        std::string command =
+            std::string("open sequencer!FLOURISH.MID alias ") + indy_flourish_alias;
+        indy_flourish_open_ = mciSendStringA(command.c_str(), nullptr, 0, nullptr) == 0;
+    }
 
     start_ = ::GetTickCount();
+    play(rift_wave_);
     MfxBeginPresentFade(0, 100, intro_fade_ms);
     SetTimer(timer_id, tick_ms, nullptr);
 }
@@ -575,6 +654,7 @@ void PickerView::choose(int side)
     hover_ = side;
     chosen_at_ = ::GetTickCount();
     sweep_from_ = seam_;
+    stop_flourish();
     play(ready_[side]);
     play(strike_[side]);
 }
@@ -603,6 +683,7 @@ void PickerView::OnTimer(UINT id)
         if (hover_ == side_indy) target += seam_lean;
         if (hover_ == side_yoda) target -= seam_lean;
         seam_ += (target - seam_) * 0.3;
+        update_sound();
     } else {
         const double t = double(since_choice() - sweep_start_ms) / (sweep_end_ms - sweep_start_ms);
         const double edge = chosen_ == side_indy ? view_size : 0;
@@ -623,6 +704,93 @@ void PickerView::OnTimer(UINT id)
     HDC dc = ::GetDC(m_hWnd);
     draw(dc);
     ::ReleaseDC(m_hWnd, dc);
+}
+
+void PickerView::play_flourish(int side)
+{
+    stop_flourish();
+    if (side == side_indy && indy_flourish_open_) {
+        std::string command = std::string("play ") + indy_flourish_alias + " from 1";
+        if (mciSendStringA(command.c_str(), nullptr, 0, nullptr) != 0) return;
+        flourish_until_ = now() + 2500;
+    } else if (side == side_yoda && flourish_wave_) {
+        MIXPLAYPARAMS params{};
+        params.wSize = sizeof params;
+        params.hMixSession = mixer_;
+        params.iChannel = music_channel;
+        params.lpMixWave = flourish_wave_;
+        params.dwFlags = WMIX_CLEARQUEUE;
+        if (WaveMixPlay(&params) != 0) return;
+        flourish_until_ = now() + 5800;
+    } else {
+        return;
+    }
+    flourish_side_ = side;
+    flourish_played_at_[side] = now();
+    flourish_played_[side] = true;
+}
+
+void PickerView::stop_flourish()
+{
+    flourish_pending_ = false;
+    if (flourish_side_ == side_indy) {
+        std::string command = std::string("stop ") + indy_flourish_alias;
+        mciSendStringA(command.c_str(), nullptr, 0, nullptr);
+    } else if (flourish_side_ == side_yoda && mixer_) {
+        WaveMixFlushChannel(mixer_, music_channel, 0);
+    }
+    flourish_side_ = side_none;
+    flourish_until_ = 0;
+}
+
+void PickerView::play_ambient()
+{
+    std::vector<std::pair<int, const AmbientWave *>> choices;
+    int total = 0;
+    for (int side = 0; side < 2; ++side)
+        for (const auto &ambient : ambient_[side]) {
+            choices.push_back({side, &ambient});
+            total += ambient.weight;
+        }
+    if (!total) return;
+    int pick = static_cast<int>(random_() % static_cast<unsigned>(total));
+    for (const auto &[side, ambient] : choices) {
+        pick -= ambient->weight;
+        if (pick >= 0) continue;
+        play(ambient->wave);
+        if (ambient->companion) {
+            acting_companion_ = side;
+            companion_since_ = now();
+        }
+        return;
+    }
+}
+
+// Resting the pointer on a hero plays his game's flourish; the worlds make small noises while
+// nothing else is playing. Leaving for the other hero cuts the first flourish short.
+void PickerView::update_sound()
+{
+    const DWORD time = now();
+    if (hover_ != sound_hover_) {
+        if (hover_ != side_none && flourish_side_ != side_none && flourish_side_ != hover_)
+            stop_flourish();
+        sound_hover_ = hover_;
+        hover_since_ = time;
+        flourish_pending_ = hover_ != side_none;
+    }
+    if (flourish_side_ != side_none && time >= flourish_until_) flourish_side_ = side_none;
+    if (flourish_pending_ && time - hover_since_ >= flourish_delay_ms) {
+        flourish_pending_ = false;
+        if (!flourish_played_[hover_] || time - flourish_played_at_[hover_] >= flourish_cooldown_ms)
+            play_flourish(hover_);
+    }
+    if (acting_companion_ != side_none && time - companion_since_ >= companion_act_ms)
+        acting_companion_ = side_none;
+    if (time >= next_ambient_) {
+        if (flourish_side_ == side_none && drag_item_ == side_none) play_ambient();
+        next_ambient_ =
+            time + ambient_min_gap_ms + static_cast<DWORD>(random_() % (ambient_extra_gap_ms + 1));
+    }
 }
 
 void PickerView::OnLButtonDown(UINT, CPoint point)
@@ -771,6 +939,31 @@ void PickerView::compose(Bitmap &frame) const
     }
 
     const Clip clips[2] = {{0, 0, seam, view_size}, {seam, 0, view_size, view_size}};
+    for (int side = 0; side < 2; ++side) {
+        const auto &art = g_scene->sides[side];
+        const bool acting = acting_companion_ == side;
+        const DWORD acted = now() - companion_since_;
+        const int x = art.companion_column * tile_size;
+        const int y = art.companion_row * tile_size;
+        int slot = face_down, dx = 0, dy = 0;
+        if (side == side_indy) {
+            // The jaguar only peeks out of the jungle edge while it roars.
+            if (!acting) continue;
+            const int travel =
+                static_cast<int>(acted < 220   ? acted * tile_size / 220
+                                 : acted < 780 ? tile_size
+                                               : (companion_act_ms - acted) * tile_size / 220);
+            dx = std::clamp(travel, 0, tile_size) - tile_size;
+            slot = face_right;
+        } else if (acting) {
+            // R2-D2 swivels and bobs while he beeps.
+            slot = (acted / 140) % 2 ? face_left : face_right;
+            dy = (acted / 70) % 2 ? -1 : 0;
+        }
+        const int id = art.companion->frames[static_cast<std::size_t>(slot)];
+        draw_tile(frame, art.data->tiles[static_cast<std::size_t>(id)], x + dx, y + dy, *art.remap,
+                  clips[side]);
+    }
     for (int side = 0; side < 2; ++side) {
         const auto &art = g_scene->sides[side];
         const Pose current = pose(side);
@@ -1036,6 +1229,10 @@ Choice run_game_picker(const PickerSetup &setup)
         ~SceneBinding() { g_scene = nullptr; }
     } binding;
     MfxResourceScope resources(picker_resources(*setup.yoda_resources));
+    // Indy's folder is the picker's file root so MCI can open its MIDI by a space-free name.
+    std::optional<MfxRuntimeScope> files;
+    if (!setup.state_directory.empty())
+        files.emplace(setup.indy_directory, setup.state_directory, "PICKER.EXE");
     PickerApp app;
     struct Lifetime {
         CWinApp &app;

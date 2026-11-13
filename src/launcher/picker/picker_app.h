@@ -16,6 +16,8 @@ struct PickerSetup {
     std::filesystem::path indy_directory;
     std::filesystem::path yoda_directory;
     const ExecutableResources *yoda_resources = nullptr;
+    // Writable picker storage; enables Indy's MIDI flourish when set.
+    std::filesystem::path state_directory;
 };
 
 // Runs the in-window game picker, drawn with both games' own data and UI conventions. When a

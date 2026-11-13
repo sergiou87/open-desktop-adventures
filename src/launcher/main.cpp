@@ -51,6 +51,20 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
+std::filesystem::path user_state(const char *name)
+{
+    std::unique_ptr<char, decltype(&SDL_free)> preference(
+        SDL_GetPrefPath("OpenDesktopAdventures", name), SDL_free);
+    if (!preference)
+        throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
+    return std::filesystem::u8path(preference.get());
+}
+
+std::filesystem::path game_state(oda::Game game)
+{
+    return user_state(game == oda::Game::indydesk ? "indydesk" : "yodesk");
+}
+
 #ifdef ODA_HAS_GAME_PICKER
 // Closes the picker's window if no engine took it over (quit, errors).
 struct HandedOffWindow {
@@ -70,6 +84,7 @@ int pick_game(const std::vector<oda::Installation> &installations)
     }
     oda::picker::Choice choice;
     try {
+        setup.state_directory = user_state("picker");
         choice = oda::picker::run_game_picker(setup);
     } catch (const std::exception &error) {
         std::cerr << "desktop-adventures: game picker unavailable (" << error.what()
@@ -83,17 +98,6 @@ int pick_game(const std::vector<oda::Installation> &installations)
     return -1;
 }
 #endif
-
-std::filesystem::path game_state(oda::Game game)
-{
-    std::unique_ptr<char, decltype(&SDL_free)> preference(
-        SDL_GetPrefPath("OpenDesktopAdventures",
-                        game == oda::Game::indydesk ? "indydesk" : "yodesk"),
-        SDL_free);
-    if (!preference)
-        throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
-    return std::filesystem::u8path(preference.get());
-}
 
 int run_launcher(int argc, char **argv)
 {
