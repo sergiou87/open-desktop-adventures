@@ -28,6 +28,12 @@ struct Probe {
     DWORD run_started = 0;
     DWORD first_tick_after = 0;
     bool startup_frame_presented = false;
+    bool inject_focus = false;
+    bool lose_focus_before_handoff = false;
+    bool view_active = false;
+    bool custom_cursor_applied = false;
+    bool active_at_first_tick = false;
+    bool cursor_chosen = false;
 };
 
 Probe *g_probe = nullptr;
@@ -60,6 +66,7 @@ class Frame : public CFrameWnd
 IMPLEMENT_DYNCREATE(Frame, CFrameWnd)
 BEGIN_MESSAGE_MAP(Frame, CFrameWnd)
     ON_WM_CREATE()
+    ON_WM_ACTIVATE()
 END_MESSAGE_MAP()
 
 class View : public CView
@@ -81,11 +88,25 @@ class View : public CView
         rand();
         SetTimer(1, 10, nullptr);
     }
+    void OnActivateView(BOOL active, CView *, CView *) override
+    {
+        g_probe->view_active = active != FALSE;
+    }
 
   protected:
+    afx_msg BOOL OnSetCursor(CWnd *, UINT, UINT)
+    {
+        // Both games gate all custom cursor choices on OnActivateView.
+        if (g_probe->view_active) {
+            g_probe->cursor_chosen = true;
+            ::SetCursor(nullptr);
+        }
+        return TRUE;
+    }
     afx_msg void OnTimer(UINT)
     {
         if (++g_probe->ticks == 1) {
+            g_probe->active_at_first_tick = g_probe->view_active;
             g_probe->first_tick_after = GetTickCount() - g_probe->run_started;
             g_probe->fading_at_start = !MfxPresentFadeDone();
             int count = 0;
@@ -101,6 +122,28 @@ class View : public CView
                     r == 255 && g == 0 && b == 0;
             }
             SDL_free(windows);
+            if (g_probe->inject_focus) {
+                SDL_Event focus{};
+                focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+                focus.window.windowID = g_probe->window;
+                check(SDL_PushEvent(&focus), "initial native focus event");
+            }
+            SDL_Event motion{};
+            motion.type = SDL_EVENT_MOUSE_MOTION;
+            motion.motion.windowID = g_probe->window;
+            motion.motion.x = 40;
+            motion.motion.y = 80;
+            check(SDL_PushEvent(&motion), "cursor motion after application startup");
+        }
+        if (g_probe->ticks == 2) {
+            g_probe->custom_cursor_applied =
+                g_probe->cursor_chosen && g_mfxCursorEverSet && !g_mfxCursor;
+            if (g_probe->lose_focus_before_handoff) {
+                SDL_Event focus{};
+                focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+                focus.window.windowID = g_probe->window;
+                check(SDL_PushEvent(&focus), "native focus loss before handoff");
+            }
         }
         // Stand in for the game's first iris frame erasing the splash.
         RECT client{};
@@ -117,6 +160,7 @@ class View : public CView
 IMPLEMENT_DYNCREATE(View, CView)
 BEGIN_MESSAGE_MAP(View, CView)
     ON_WM_TIMER()
+    ON_WM_SETCURSOR()
 END_MESSAGE_MAP()
 
 class App : public CWinApp
@@ -163,6 +207,7 @@ int run_tests(int, char **)
     try {
         check(SDL_Init(SDL_INIT_VIDEO), std::string("SDL initialization: ") + SDL_GetError());
         Probe launcher{200, 100, 1000};
+        launcher.inject_focus = true;
         run(launcher);
         check(launcher.ticks >= 3 && launcher.window, "the first application ran");
         check(
@@ -172,7 +217,8 @@ int run_tests(int, char **)
               "a bootstrap-overdue timer must start a fresh interval after the first frame");
         check(window_count() == 1, "a handed-off window must survive its application");
 
-        Probe game{160, 120, 0};
+        Probe game{160, 120, 1000};
+        game.lose_focus_before_handoff = true;
         run(game);
         check(game.ticks >= 3, "the next application needs fresh quit/timer state");
         check(game.window == launcher.window, "the next application must reuse the window");
@@ -183,6 +229,13 @@ int run_tests(int, char **)
         check(game.startup_frame_presented,
               "handoff must present the complete, fully bright startup image before its timer");
         check(game.seed_at_start == 1, "the next application must see a fresh CRT seed");
+        check(game.active_at_first_tick && game.custom_cursor_applied,
+              "a focused retained window must activate the new view and apply its custom cursor");
+
+        Probe unfocused{160, 120, 0};
+        run(unfocused);
+        check(!unfocused.view_active && !unfocused.custom_cursor_applied,
+              "handoff must not activate a new view after native focus was lost");
         check(window_count() == 0, "a normal exit closes the window");
         SDL_Quit();
         std::cout << "microfx window handoff passed\n";

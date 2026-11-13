@@ -17,7 +17,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int g_bMfxPlatUp = 0;     // MfxPlatInit succeeded — presents/modal waits are live
+static int g_bMfxPlatUp = 0;          // MfxPlatInit succeeded — presents/modal waits are live
+static int g_bMfxPlatformFocused = 0; // native focus survives an application/window handoff
 static DWORD g_tMfxRunStart = 0; // Run() epoch — YODA_AUTOKEY/AUTOCMD/SHOT times are run-relative
 
 static DWORD MfxRunMs(void) { return GetTickCount() - g_tMfxRunStart; }
@@ -107,6 +108,7 @@ extern "C" void MfxReleaseHandedOffWindow(void)
     g_bHandOffRequested = 0;
     if (!g_bWindowRetained) return;
     g_bWindowRetained = 0;
+    g_bMfxPlatformFocused = 0;
     MfxPlatShutdown();
 }
 
@@ -326,8 +328,12 @@ int MfxPumpPlatformEvent()
             MfxSendMsg(hFrame, WM_SYSCOMMAND, SC_CLOSE, 0);
         break;
     case MFXPLAT_EV_EXPOSED: MfxSetDirty(); break;
-    case MFXPLAT_EV_FOCUS: MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_ACTIVE, 0), 0); break;
+    case MFXPLAT_EV_FOCUS:
+        g_bMfxPlatformFocused = 1;
+        MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_ACTIVE, 0), 0);
+        break;
     case MFXPLAT_EV_UNFOCUS:
+        g_bMfxPlatformFocused = 0;
         // A drag that leaves the window and releases outside never delivers its button-up
         // (most visible under wasm: the browser stops sending events past the canvas edge),
         // so the game would stay stuck in its walk/inventory-drag capture. Synthesize the
@@ -552,6 +558,7 @@ int CWinThread::Run()
     const char *pszTitle = !strTitle.IsEmpty() ? (const char *)strTitle : "microfx";
     // the window is MFX_MENUBAR_H rows taller than the game's screen DC — the menu bar chrome
     // is composited above it at present time (MfxPresentFrame), never inside it (mfxmenu.cpp).
+    const int bWindowRetained = g_bWindowRetained;
     int nUp = MfxPlatInit(pszTitle, nW, nH + MFX_MENUBAR_H, nScale);
     g_bWindowRetained = 0;
     if (nUp < 0) return 1;  // backend error (it logged the cause)
@@ -567,6 +574,11 @@ int CWinThread::Run()
     // The screen DIB is born with the Win95 static colors (MfxCreateScreenDib), so the boot
     // phase renders chrome gray until the game realizes its palette. Run() must not reseed it:
     // Indy paints (and realizes its palette) synchronously before Run() starts.
+
+    // Reusing an already-focused native window produces no new focus-gained event. Activate
+    // its new logical frame/view too; queued native focus changes below still take precedence.
+    if (bWindowRetained && g_bMfxPlatformFocused)
+        MfxSendMsg(hRoot, WM_ACTIVATE, MAKELONG(WA_ACTIVE, 0), 0);
 
     // Let the native window settle and paint the complete startup image before an overdue
     // timer can erase it. Loading still runs normally inside InitInstance/OnDraw. Only timer
@@ -648,6 +660,7 @@ int CWinThread::Run()
         MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
         return nQuitCode;
     }
+    g_bMfxPlatformFocused = 0;
     MfxPlatShutdown();
     return nQuitCode;
 }

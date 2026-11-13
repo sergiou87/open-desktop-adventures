@@ -198,7 +198,9 @@ unchanged; application timers begin their original intervals once presentation
 is ready, rather than consuming splash frames while the window opens or fades.
 
 `MfxHandOffWindow` keeps the SDL window across the two microfx applications;
-each `CWinThread::Run` ends by resetting window, menu, pump and CRT-seed state,
+native focus is carried to the new frame/view so game cursors work without
+requiring the user to refocus the window.
+Each `CWinThread::Run` ends by resetting window, menu, pump and CRT-seed state,
 so the engine starts exactly as on a direct launch. If the picker cannot use the
 data, the launcher falls back to the native selection dialog, as do builds
 without both engines. Escape or Game ▸ Exit quits. `game_picker_core` (data
