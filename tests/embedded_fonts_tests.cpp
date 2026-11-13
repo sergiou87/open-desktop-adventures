@@ -1,16 +1,22 @@
+#include <mfxfonts.h>
+#ifdef ODA_TEST_FONT_REGENERATION
 #include "font_rasterizer.h"
+#endif
 
 #include <algorithm>
+#ifdef ODA_TEST_FONT_REGENERATION
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
+#include <tuple>
+#endif
+#include <iostream>
 #include <stdexcept>
 #include <string>
-#include <tuple>
 
 namespace
 {
+#ifdef ODA_TEST_FONT_REGENERATION
 std::vector<std::uint8_t> read(const std::filesystem::path &path)
 {
     std::ifstream input(path, std::ios::binary);
@@ -25,6 +31,36 @@ auto values(const MfxFontMetrics &metrics)
 auto values(const MfxFontGlyph &glyph)
 {
     return std::make_tuple(glyph.advance, glyph.left, glyph.top, glyph.width, glyph.height);
+}
+#endif
+
+void reproduce(int argc, char **argv)
+{
+    if (argc == 1) return;
+#ifdef ODA_TEST_FONT_REGENERATION
+    if (argc != 3) throw std::runtime_error("Expected two font compilation reference inputs");
+    oda_font_build::FontSource source(read(std::filesystem::u8path(argv[1])),
+                                      read(std::filesystem::u8path(argv[2])));
+    for (bool bold : {false, true})
+        for (int height : {13, 16}) {
+            if (values(MfxGetFontMetrics(height, bold)) !=
+                values(oda_font_build::metrics(height, bold)))
+                throw std::runtime_error("Checked-in font metrics differ from rasterization");
+            for (unsigned character = 0; character < 256; ++character) {
+                const auto &actual =
+                    MfxGetFontGlyph(height, bold, static_cast<unsigned char>(character));
+                const auto &expected =
+                    oda_font_build::glyph(height, bold, static_cast<unsigned char>(character));
+                if (values(actual) != values(expected) || actual.mask != expected.mask)
+                    throw std::runtime_error("Checked-in bitmap differs for glyph " +
+                                             std::to_string(character));
+            }
+        }
+    std::cout << "All 1024 checked-in glyphs match build-time rasterization\n";
+#else
+    (void)argv;
+    throw std::runtime_error("Font reproduction requires ODA_BUILD_FONT_TOOLS=ON");
+#endif
 }
 
 void legacy_bitmap()
@@ -64,9 +100,6 @@ void legacy_bitmap()
 int main(int argc, char **argv)
 {
     try {
-        if (argc != 3) throw std::runtime_error("Expected two font compilation reference inputs");
-        oda_font_build::FontSource source(read(std::filesystem::u8path(argv[1])),
-                                          read(std::filesystem::u8path(argv[2])));
         MfxInitializeFonts();
         MfxInitializeFonts();
         legacy_bitmap();
@@ -77,23 +110,8 @@ int main(int argc, char **argv)
                 throw std::runtime_error(
                     "Scaled regular font must not duplicate its top horizontal stroke");
         }
-        for (bool bold : {false, true})
-            for (int height : {13, 16}) {
-                if (values(MfxGetFontMetrics(height, bold)) !=
-                    values(oda_font_build::metrics(height, bold)))
-                    throw std::runtime_error(
-                        "Embedded font metrics differ from build-time rasterization");
-                for (unsigned character = 0; character < 256; ++character) {
-                    const auto &actual =
-                        MfxGetFontGlyph(height, bold, static_cast<unsigned char>(character));
-                    const auto &expected =
-                        oda_font_build::glyph(height, bold, static_cast<unsigned char>(character));
-                    if (values(actual) != values(expected) || actual.mask != expected.mask)
-                        throw std::runtime_error("Embedded bitmap packing changed glyph " +
-                                                 std::to_string(character));
-                }
-            }
-        std::cout << "All 1024 embedded glyphs match build-time rasterization\n";
+        reproduce(argc, argv);
+        std::cout << "Checked-in font bitmaps passed\n";
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

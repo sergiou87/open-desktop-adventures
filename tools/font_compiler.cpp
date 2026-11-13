@@ -28,8 +28,12 @@ void compile(const std::filesystem::path &regular, const std::filesystem::path &
     oda_font_build::FontSource source(read_font(regular), read_font(bold));
     std::ostringstream text;
     text << "// Generated MS W98 UI bitmap strikes. Do not edit.\n"
+         << "// Generator: tools/font_compiler.cpp\n"
+         << "// Regenerate: cmake --build build-font-tools --target regenerate-font-bitmaps\n"
          << "// Rasterizer: FreeType " << oda_font_build::version() << "\n"
          << "// Source: MARTYR-X-LTD/ms-w98-ui @ 1333c17aa54f547025679ea05a37eee5a2a26429\n"
+         << "// Input fingerprints: assets/known-fonts.tsv\n"
+         << "// clang-format off\n"
          << "#pragma once\n#include <cstddef>\n#include <cstdint>\n"
             "#include <mfxfonts.h>\nnamespace mfx_font_bitmap {\n"
             "struct Glyph { int advance, left, top, width, height; std::size_t offset; };\n"
@@ -63,7 +67,7 @@ void compile(const std::filesystem::path &regular, const std::filesystem::path &
     text << "};\ninline constexpr std::uint8_t bits[] = {\n";
     for (std::size_t i = 0; i < bits.size(); ++i)
         text << unsigned(bits[i]) << ',' << (i % 24 == 23 ? '\n' : ' ');
-    text << "\n};\n} // namespace mfx_font_bitmap\n";
+    text << "\n};\n} // namespace mfx_font_bitmap\n// clang-format on\n";
     auto temporary = output;
     temporary += ".tmp";
     {

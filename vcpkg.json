@@ -3,13 +3,18 @@
   "version-string": "0.1.0",
   "builtin-baseline": "177e8175121536d414f405ed8b3099b325a42638",
   "dependencies": [
-    {
-      "name": "freetype",
-      "default-features": false
-    },
     "openssl"
   ],
   "features": {
+    "font-tools": {
+      "description": "Optional bitmap font regeneration tools",
+      "dependencies": [
+        {
+          "name": "freetype",
+          "default-features": false
+        }
+      ]
+    },
     "sdl2": {
       "description": "Build with the SDL2 API",
       "dependencies": [

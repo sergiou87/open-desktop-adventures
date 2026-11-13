@@ -8,17 +8,17 @@ time and included with the game**, not supplied as runtime parameters.
 For both games' inventory labels, the user subsequently requested restoration
 of the original bitmap-font data already present in the repository's first commit.
 
-The normal CMake build handles the entire pipeline automatically. There is no
-font-loading command-line option, font installation step, or runtime dependency
-on TTF files or FreeType.
+All bitmap artifacts are checked in. Normal builds compile them directly and
+do not need font source files, downloads, FreeType, or a host font generator.
+There is no font-loading command-line option or font installation step.
 
 ## Source and provenance
 
 Inputs are pinned to revision `1333c17aa54f547025679ea05a37eee5a2a26429`.
 `assets/known-fonts.tsv` records filenames, sizes, and SHA-256 fingerprints.
-CMake fetches source TTFs into hash-keyed build-cache directories, checks both
-size and hash, and checks them again before compilation. Failed downloads,
-corrupt cache entries, or rasterization errors stop the build.
+Explicit regeneration fetches source TTFs into hash-keyed cache directories,
+checks both size and hash, and checks them again before rasterization. Failed
+downloads, corrupt cache entries, or rasterization errors stop regeneration.
 
 The upstream README says "The release is free." There is no separate LICENSE
 file or embedded font-license grant in the selected files; their metadata
@@ -27,8 +27,9 @@ MARTYR X LTD. This source is the user's explicit choice. Preserve provenance
 without presenting it as an OFL/CC0 license, and seek explicit clarification of
 redistribution terms before publishing release packages.
 
-Source TTFs and generated C++ data are build artifacts, not checked-in font
-binaries. `mfxfont_data.c` is restored from initial commit `82b7fac`, retaining
+Source TTFs are not checked in. Their generated `mfxfont_bitmap.h` tables are
+versioned, including generator, input-source and FreeType-version provenance.
+`mfxfont_data.c` is restored from initial commit `82b7fac`, retaining
 its original extraction/provenance comment and Microsoft copyright notice.
 Only its 16-pixel Regular strike is used, for both games' original `-14` MS Sans
 Serif inventory requests; its 13-pixel data is not used by current text rendering.
@@ -38,7 +39,7 @@ release-package licensing review must cover both font sources.
 
 ## Conversion and runtime format
 
-1. The build-only `oda_font_compiler` uses FreeType to rasterize Regular/Bold
+1. The optional `oda_font_compiler` uses FreeType to rasterize Regular/Bold
    glyphs for the legacy 13-/16-pixel cells. Character sizes are 11 and 13 pixels
    with 2 and 3 pixels of leading. The larger Regular strike uses monochrome
    grid fitting: unhinted scaling produced uneven/doubled strokes in inventory
@@ -51,15 +52,15 @@ release-package licensing review must cover both font sources.
 3. Glyphs are packed as 1-bit rows, with advance, bearing, dimension, and offset
    tables. A generated header records the pinned source and rasterizer version.
    Generation is deterministic for the same inputs and rasterizer.
-4. The generated tables are compiled into GDI. Runtime decoding reads only
+4. The checked-in tables are compiled into GDI. Runtime decoding reads only
    built-in arrays and expands masks into a process-lifetime cache; it never
    opens fonts or invokes FreeType.
 5. GDI draws the cached masks into indexed DIBs. The games see the existing GDI
    text API, so there is no need to recreate a Windows `.FNT` container.
 
 Synthetic fixtures test the rasterizer and exact GDI pixel placement separately.
-A round-trip check compares every embedded glyph and its metrics with the
-build-time rasterizer's output, covering all 1024 slots.
+A maintainer round-trip check compares every embedded glyph and its metrics
+with the rasterizer's output, covering all 1024 slots.
 Focused larger-Regular cases reject duplicated top strokes in `R` and `O`.
 Both original inventory routines keep their existing `CreateFont(-14, ...)`
 request and positions. Both games use the restored native 10-point bitmap
@@ -75,10 +76,38 @@ be recovered merely by scaling the smaller outline conversion.
 - The selected fonts are edited outline conversions, not the original bitmap
   strikes. Keeping cell heights is not proof of identical widths, baselines,
   speech wrapping, or dialog geometry. Compare against original games.
-- FreeType versions may affect generated pixels. Record/pin the release
-  rasterizer version before freezing release output across build hosts.
-- Cross-compilation currently needs `CMAKE_CROSSCOMPILING_EMULATOR` so the
-  build-time generator can run. A separate native host-tool build is future
-  work; do not silently attempt to run foreign binaries.
-- Reuse verified cache inputs for offline rebuilds. Do not reintroduce
-  user-facing font parameters or external runtime font dependencies.
+- FreeType versions may affect regeneration. Use the version recorded in the
+  checked-in header for byte-identical reproduction; review bitmap changes.
+  Ordinary and cross builds consume the same frozen data and need no generator.
+- Cross-compiling the optional regeneration tools requires an emulator or a
+  separate native tool build. Normal cross builds do not.
+- Do not reintroduce user-facing font parameters or external runtime font dependencies.
+
+## Explicit regeneration
+
+```sh
+cmake -S . -B build-font-tools -DODA_BUILD_FONT_TOOLS=ON \
+  -DODA_BUILD_LAUNCHER=OFF -DODA_BUILD_INDY=OFF -DODA_BUILD_YODA=OFF
+cmake --build build-font-tools --target regenerate-font-bitmaps
+cmake --build build-font-tools --target embedded_fonts_tests font_rasterizer_tests
+ctest --test-dir build-font-tools -R 'font' --output-on-failure
+```
+
+Only this opt-in tool configuration requires FreeType. vcpkg users can enable
+the `font-tools` feature. The MS W98 UI inputs and their fingerprints are in
+`assets/known-fonts.tsv`; the header records the source revision and generator.
+
+`tools/fon2c.py` regenerates both legacy raw FNT arrays from a user-supplied
+Microsoft MS Sans Serif `SSERIFE.FON`:
+
+```sh
+python3 tools/fon2c.py /path/to/SSERIFE.FON \
+  src/common/microfx/src/gdi/mfxfont_data.c
+cmake -DFIX=ON -P tools/format.cmake
+```
+
+The current legacy dataset came from a Windows 1998 font version, as recorded
+in its preserved copyright metadata. Use that source version for byte-identical
+raw-array reproduction; other Windows versions can have different metadata or
+code-page glyphs even when printable ASCII matches. The script does not download
+Windows fonts or add their source files to the repository.

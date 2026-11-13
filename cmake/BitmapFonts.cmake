@@ -1,3 +1,9 @@
+set(oda_font_bitmap_directory "${CMAKE_CURRENT_SOURCE_DIR}/src/common/microfx/src/gdi")
+set(oda_font_bitmap_header "${oda_font_bitmap_directory}/mfxfont_bitmap.h")
+if(NOT ODA_BUILD_FONT_TOOLS)
+    return()
+endif()
+
 find_package(Freetype REQUIRED)
 if(CMAKE_CROSSCOMPILING AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
     message(FATAL_ERROR "Font compilation needs a host-executable generator. Configure CMAKE_CROSSCOMPILING_EMULATOR for cross builds.")
@@ -50,11 +56,9 @@ if(NOT DEFINED font_regular OR NOT DEFINED font_bold)
     message(FATAL_ERROR "Both Regular and Bold fonts must be listed")
 endif()
 
-set(oda_font_generated_directory "${CMAKE_CURRENT_BINARY_DIR}/generated/fonts/$<CONFIG>")
-set(oda_font_generated_header "${oda_font_generated_directory}/mfxfont_bitmap.h")
-add_custom_command(OUTPUT "${oda_font_generated_header}"
+add_custom_target(oda_font_inputs DEPENDS ${font_inputs})
+add_custom_target(regenerate-font-bitmaps
     ${font_validation_commands}
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${oda_font_generated_directory}"
-    COMMAND oda_font_compiler "${font_regular}" "${font_bold}" "${oda_font_generated_header}"
+    COMMAND oda_font_compiler "${font_regular}" "${font_bold}" "${oda_font_bitmap_header}"
     DEPENDS oda_font_compiler ${font_inputs} assets/known-fonts.tsv
-    COMMENT "Rasterize embedded MS W98 UI bitmaps" VERBATIM)
+    COMMENT "Regenerate checked-in MS W98 UI bitmap tables" VERBATIM)

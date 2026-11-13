@@ -28,17 +28,16 @@ with explicit null video/audio backends for headless compatibility checks.
 
 ## Build
 
-Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+ by default, OpenSSL's Crypto library,
-and FreeType for the build-time font compiler. FreeType is not a game runtime dependency.
-SDL, OpenSSL, and FreeType come from local packages or the optional vcpkg manifest;
+Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+ by default, and OpenSSL's Crypto library.
+All font bitmaps are checked in: normal builds need neither FreeType nor font downloads.
+SDL and OpenSSL come from local packages or the optional vcpkg manifest;
 games are never downloaded.
 SDL audio builds also need a C compiler. Configuration fetches pinned
 SDL_native_midi source for SDL3 on enabled hosts, or minimal SDL2_mixer source for SDL2.
-The first graphics build fetches pinned font inputs and compiles
-embedded bitmaps; subsequent builds reuse verified cached inputs. On macOS with Homebrew:
+On macOS with Homebrew:
 
 ```sh
-brew install cmake ninja sdl3 openssl freetype
+brew install cmake ninja sdl3 openssl
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -236,20 +235,32 @@ ownership or a substitute for checking an asset's licensing.
 
 The selected font source is
 [MS W98 UI](https://github.com/MARTYR-X-LTD/ms-w98-ui), Regular and Bold.
-The normal CMake build downloads and fingerprints its TTF inputs from revision
-`1333c17aa54f547025679ea05a37eee5a2a26429`.
+Its TTF inputs are pinned to revision `1333c17aa54f547025679ea05a37eee5a2a26429`.
 SHA-256 and sizes are pinned in [`assets/known-fonts.tsv`](assets/known-fonts.tsv).
-FreeType runs only in the build tool, generating four packed, monochrome bitmap
-strikes: Regular/Bold for 13/16-pixel cells. All 1024 Windows-1252 glyph slots,
-advances, and bearings are compiled into the binary.
+The generated [`mfxfont_bitmap.h`](src/common/microfx/src/gdi/mfxfont_bitmap.h)
+is checked in, with four packed monochrome strikes: Regular/Bold for 13/16-pixel
+cells. All 1024 Windows-1252 glyph slots, advances, and bearings compile directly
+into the binary.
 Both inventories additionally use the original 16-pixel Regular bitmap strike
 from the repository's initial microfx dataset; other text retains
 the generated faces.
 
 **No font parameters, font installation, TTF files, or FreeType are needed at
-runtime.** Source fonts and generated tables stay in ignored build directories;
-only built-in bitmap data is embedded in the resulting program. Offline
-rebuilds work with the verified build cache.
+runtime or normal builds.** Source font inputs remain outside version control;
+both generated tables and the original bitmap dataset are already in the checkout.
+
+Regeneration is an explicit maintainer operation requiring FreeType:
+
+```sh
+cmake -S . -B build-font-tools -DODA_BUILD_FONT_TOOLS=ON \
+  -DODA_BUILD_LAUNCHER=OFF -DODA_BUILD_INDY=OFF -DODA_BUILD_YODA=OFF
+cmake --build build-font-tools --target regenerate-font-bitmaps
+```
+
+That target fetches/fingerprints the pinned TTFs and updates the checked-in header.
+On vcpkg, enable the optional `font-tools` manifest feature for this operation.
+The original arrays can be regenerated separately with
+`python3 tools/fon2c.py /path/to/SSERIFE.FON src/common/microfx/src/gdi/mfxfont_data.c`.
 
 No shaping, kerning, or antialiasing is introduced. The chosen conversions'
 actual advances and baselines still need comparison against the original
