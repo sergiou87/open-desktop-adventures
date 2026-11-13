@@ -97,8 +97,11 @@ HDC MfxScreenDC()
     return g_hScreenDC;
 }
 
-// Attach the screen DIB once the root window's client size is known (identity-gray initial
-// color table; the game realizes its palette into the DC on the first paint).
+// Attach the screen DIB once the root window's client size is known. Its color table starts as
+// an 8bpp display does: the 20 Win95 STATIC colors in slots 0-9/246-255 (gray C0C0C0 among
+// them) over an identity-gray middle, so chrome drawn before the game realizes its palette maps
+// to real system colors (OnEraseBkgnd's COLOR_BTNFACE fill → static gray, never a slot the
+// game's palette later turns into a game color).
 static void MfxCreateScreenDib(int cx, int cy)
 {
     if (cx <= 0 || cy <= 0) return;
@@ -113,8 +116,14 @@ static void MfxCreateScreenDib(int cx, int cy)
     bmi.h.biPlanes = 1;
     bmi.h.biBitCount = 8;
     bmi.h.biClrUsed = 256;
-    for (int i = 0; i < 256; i++)
-        bmi.pal[i].rgbRed = bmi.pal[i].rgbGreen = bmi.pal[i].rgbBlue = (BYTE)i;
+    PALETTEENTRY aSys[256];
+    ::GetSystemPaletteEntries(0, 0, 256, aSys);
+    for (int i = 0; i < 256; i++) {
+        const bool bStatic = i < 10 || i >= 246;
+        bmi.pal[i].rgbRed = bStatic ? aSys[i].peRed : (BYTE)i;
+        bmi.pal[i].rgbGreen = bStatic ? aSys[i].peGreen : (BYTE)i;
+        bmi.pal[i].rgbBlue = bStatic ? aSys[i].peBlue : (BYTE)i;
+    }
     void *pBits = 0;
     HBITMAP hDib = ::CreateDIBSection(MfxScreenDC(), (BITMAPINFO *)&bmi, 0, &pBits, 0, 0);
     if (hDib) {
