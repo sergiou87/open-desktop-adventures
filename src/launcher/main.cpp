@@ -6,6 +6,9 @@
 #ifdef ODA_HAS_YODA_ENGINE
 #include "yoda_runtime.h"
 #endif
+#ifdef ODA_HAS_GAME_PICKER
+#include "picker/picker_app.h"
+#endif
 #include <microfx/include/mfxresources.h>
 #ifdef ODA_HAS_MICROFX_UI
 #include <microfx/include/mfxfonts.h>
@@ -47,6 +50,39 @@ int select_game()
 struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
+
+#ifdef ODA_HAS_GAME_PICKER
+// Closes the picker's window if no engine took it over (quit, errors).
+struct HandedOffWindow {
+    ~HandedOffWindow() { oda::picker::release_handed_off_window(); }
+};
+
+// The in-window picker built from both games' art; the system dialog remains the fallback.
+int pick_game(const std::vector<oda::Installation> &installations)
+{
+    oda::picker::PickerSetup setup;
+    for (const auto &installation : installations) {
+        if (installation.game == oda::Game::indydesk) setup.indy_directory = installation.directory;
+        if (installation.game == oda::Game::yodesk) {
+            setup.yoda_directory = installation.directory;
+            setup.yoda_resources = &installation.resources;
+        }
+    }
+    oda::picker::Choice choice;
+    try {
+        choice = oda::picker::run_game_picker(setup);
+    } catch (const std::exception &error) {
+        std::cerr << "desktop-adventures: game picker unavailable (" << error.what()
+                  << "); using the system chooser.\n";
+        return select_game();
+    }
+    if (choice == oda::picker::Choice::quit) return -1;
+    const auto game = choice == oda::picker::Choice::indy ? oda::Game::indydesk : oda::Game::yodesk;
+    for (std::size_t index = 0; index < installations.size(); ++index)
+        if (installations[index].game == game) return static_cast<int>(index);
+    return -1;
+}
+#endif
 
 std::filesystem::path game_state(oda::Game game)
 {
@@ -105,7 +141,12 @@ int run_launcher(int argc, char **argv)
         if (!oda::sdl::initialize_video())
             throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
         SdlLifetime sdl;
+#ifdef ODA_HAS_GAME_PICKER
+        HandedOffWindow handed_off_window;
+        int selected = installations.size() == 1 ? 0 : pick_game(installations);
+#else
         int selected = installations.size() == 1 ? 0 : select_game();
+#endif
         if (selected < 0) return 0;
         auto &installation = installations.at(static_cast<std::size_t>(selected));
         if (installation.game == oda::Game::yodesk) {

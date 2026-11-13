@@ -1,0 +1,955 @@
+// The game picker: a small microfx application dressed as the games' own window (menu bar,
+// play area, inventory, locator, weapon and health widgets). Everything it draws or plays comes
+// from the user's original files; the engines themselves are untouched.
+#include "picker_app.h"
+
+#include "artwork.h"
+#include "game_data.h"
+#include "installations.h"
+#include "picker_resources.h"
+
+#include <afxwin.h>
+#include <microfx.h>
+#include <mfxresources.h>
+#include <mfxwave.h>
+
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+// The engines' own palettes, used to show their tiles in their original colors.
+extern RGBQUAD gamePalette[256];
+namespace oda::yoda
+{
+extern RGBQUAD gamePalette[256];
+}
+
+namespace oda::picker
+{
+namespace
+{
+
+// Yoda's frame geometry (CMainFrame/CDeskcppDoc), shared by the picker's window.
+constexpr int client_width = 525;
+constexpr int client_height = 310;
+constexpr RECT play_rect{8, 7, 296, 295};
+constexpr RECT items_box{307, 6, 489, 230};
+constexpr RECT scroll_rect{496, 6, 512, 230};
+constexpr RECT weapon_rect{400, 252, 432, 284};
+constexpr RECT charge_rect{384, 252, 393, 284};
+constexpr RECT status_rect{457, 251, 490, 284};
+constexpr RECT map_box{321, 246, 361, 286};
+
+constexpr int view_size = startup_size;
+constexpr int seam_center = view_size / 2;
+constexpr int seam_lean = 12;
+constexpr int hero_row = 4;
+constexpr int item_rows = 7;
+
+// Scene windows: a 9x9 cell view into one zone of each game's data.
+struct ZoneWindow {
+    int zone, x, y;
+};
+constexpr ZoneWindow indy_window{29, 4, 1};  // Jock's hut, the airstrip and the biplane
+constexpr ZoneWindow yoda_window{548, 6, 0}; // a Dagobah clearing with Yoda's hut
+
+// Character frame slots shared by both engines (three banks of eight).
+enum : int {
+    face_up = 0,
+    face_down = 1,
+    face_left = 3,
+    face_right = 6,
+    item_icon = 7,
+    bank_a = 8,
+    bank_b = 16,
+};
+
+// Yoda resource ids (DRAWSTAT.CPP).
+constexpr UINT icon_map_down_absent = 196;
+constexpr UINT icon_map_left_absent = 198;
+constexpr UINT icon_map_left_present = 199;
+constexpr UINT icon_map_right_absent = 200;
+constexpr UINT icon_map_right_present = 201;
+constexpr UINT icon_map_up_absent = 202;
+constexpr UINT cursor_move_west = 0x6A;
+constexpr UINT cursor_move_east = 0x6B;
+constexpr int yoda_charge_color = 145; // Yoda palette entry drawn for a weapon charge
+
+constexpr UINT timer_id = 1;
+constexpr UINT tick_ms = 40;
+constexpr DWORD intro_fade_ms = 600;
+constexpr DWORD handoff_fade_ms = 700;
+
+enum Side { side_none = -1, side_indy = 0, side_yoda = 1 };
+
+// Choice timeline (milliseconds after the click).
+constexpr DWORD strike_a_ms = 0;
+constexpr DWORD strike_b_ms = 140;
+constexpr DWORD strike_end_ms = 480;
+constexpr DWORD sweep_start_ms = 520;
+constexpr DWORD sweep_end_ms = 1300;
+constexpr DWORD fade_start_ms = 1650;
+constexpr DWORD fade_out_ms = 800;
+
+struct SideArt {
+    const GameData *data = nullptr;
+    const Character *hero = nullptr;
+    const Character *weapon = nullptr;
+    const Remap *remap = nullptr;
+    Bitmap world;
+    int column = 0;
+    int face_center = 0;
+    int face_away = 0;
+    int piece_slot = 0; // weapon frame drawn in the cell between the heroes
+    const char *title[2] = {};
+    const char *item = nullptr;
+    std::filesystem::path strike_sound;
+    std::filesystem::path ready_sound;
+};
+
+struct Scene {
+    GameData indy;
+    GameData yoda;
+    PaletteBuilder::Result palette;
+    SideArt sides[2];
+    Choice choice = Choice::quit;
+};
+
+Scene *g_scene = nullptr;
+
+Palette palette_from(const RGBQUAD *colors)
+{
+    Palette result;
+    for (int i = 0; i < 256; ++i)
+        result[i] = {colors[i].rgbRed, colors[i].rgbGreen, colors[i].rgbBlue};
+    return result;
+}
+
+const Character &find_character(const GameData &data, const char *name)
+{
+    for (const auto &character : data.characters)
+        if (character.name == name) return character;
+    throw std::runtime_error(std::string("Game picker character is missing: ") + name);
+}
+
+std::filesystem::path optional_file(const std::filesystem::path &root, const char *relative)
+{
+    try {
+        return oda::resolve_file(root, relative);
+    } catch (const std::exception &) {
+        return {};
+    }
+}
+
+void require_frames(const Character &character, std::initializer_list<int> slots)
+{
+    for (int slot : slots)
+        if (character.frames[static_cast<std::size_t>(slot)] < 0)
+            throw std::runtime_error("Game picker character frame is missing: " + character.name);
+}
+
+std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
+{
+    auto scene = std::make_unique<Scene>();
+    scene->indy =
+        load_game_data(oda::resolve_file(setup.indy_directory, "DESKTOP.DAW"), DataFormat::indy);
+    scene->yoda =
+        load_game_data(oda::resolve_file(setup.yoda_directory, "YODESK.DTA"), DataFormat::yoda);
+
+    auto &indy = scene->sides[side_indy];
+    indy.data = &scene->indy;
+    indy.hero = &scene->indy.characters.front();
+    indy.weapon = &find_character(scene->indy, "WhipWeapon");
+    indy.column = 3;
+    indy.face_center = face_right;
+    indy.face_away = face_left;
+    indy.piece_slot = 7;
+    indy.title[0] = "Indiana Jones and his";
+    indy.title[1] = "Desktop Adventures";
+    indy.item = "Indiana Jones";
+    indy.strike_sound = optional_file(setup.indy_directory, "WHIP.WAV");
+
+    auto &yoda = scene->sides[side_yoda];
+    yoda.data = &scene->yoda;
+    yoda.hero = &scene->yoda.characters.front();
+    yoda.weapon = &find_character(scene->yoda, "Light Saber");
+    yoda.column = 5;
+    yoda.face_center = face_left;
+    yoda.face_away = face_right;
+    yoda.piece_slot = 5;
+    yoda.title[0] = "Star Wars:";
+    yoda.title[1] = "Yoda Stories";
+    yoda.item = "Yoda Stories";
+    yoda.strike_sound = optional_file(setup.yoda_directory, "sfx/saberswg.wav");
+    yoda.ready_sound = optional_file(setup.yoda_directory, "sfx/saberout.wav");
+
+    for (const auto &side : scene->sides) {
+        require_frames(*side.hero,
+                       {face_up, face_down, face_left, face_right, bank_a + face_down,
+                        bank_b + face_down, bank_a + side.face_away, bank_b + side.face_away});
+        require_frames(*side.weapon,
+                       {item_icon, bank_a + side.face_center, bank_b + side.face_center,
+                        bank_a + side.piece_slot, bank_b + side.piece_slot});
+    }
+
+    PALETTEENTRY system[256];
+    ::GetSystemPaletteEntries(0, 0, 256, system);
+    Palette statics;
+    for (int i = 0; i < 256; ++i)
+        statics[i] = {system[i].peRed, system[i].peGreen, system[i].peBlue};
+    PaletteBuilder builder(statics);
+    const int sources[2] = {builder.add_source(palette_from(::gamePalette)),
+                            builder.add_source(palette_from(oda::yoda::gamePalette))};
+    const ZoneWindow windows[2] = {indy_window, yoda_window};
+    for (int side = 0; side < 2; ++side) {
+        const auto &art = scene->sides[side];
+        count_zone(builder, sources[side], *art.data, windows[side].zone, windows[side].x,
+                   windows[side].y, 9, 9);
+        for (const auto *character : {art.hero, art.weapon})
+            for (auto id : character->frames)
+                if (id >= 0)
+                    builder.count_tile(sources[side],
+                                       art.data->tiles[static_cast<std::size_t>(id)]);
+    }
+    builder.count(sources[side_yoda], yoda_charge_color, 64);
+    scene->palette = builder.build();
+
+    for (int side = 0; side < 2; ++side) {
+        auto &art = scene->sides[side];
+        art.remap = &scene->palette.remap[static_cast<std::size_t>(sources[side])];
+        art.world = render_zone(*art.data, windows[side].zone, windows[side].x, windows[side].y, 9,
+                                9, *art.remap);
+    }
+    return scene;
+}
+
+// ── drawing helpers ─────────────────────────────────────────────────────────────────────────
+
+void draw_bevel(HDC dc, RECT bounds, bool raised, int thickness)
+{
+    // CDeskcppDoc::drawBevel: style 1 lights the top-left edge, style 0 sinks it.
+    HPEN shadow = ::CreatePen(PS_SOLID, 1, ::GetSysColor(COLOR_BTNSHADOW));
+    HPEN light = ::CreatePen(PS_SOLID, 1, ::GetSysColor(COLOR_BTNHIGHLIGHT));
+    HPEN top_left = raised ? light : shadow;
+    HPEN bottom_right = raised ? shadow : light;
+    HGDIOBJ previous = ::SelectObject(dc, top_left);
+    for (int i = 0; i < thickness; ++i) {
+        ::MoveToEx(dc, bounds.left, bounds.top + i, nullptr);
+        ::LineTo(dc, bounds.right - i, bounds.top + i);
+        ::MoveToEx(dc, bounds.left + i, bounds.top, nullptr);
+        ::LineTo(dc, bounds.left + i, bounds.bottom - 1 - i);
+    }
+    ::SelectObject(dc, bottom_right);
+    for (int i = 0; i < thickness; ++i) {
+        ::MoveToEx(dc, bounds.left + i, bounds.bottom - 1 - i, nullptr);
+        ::LineTo(dc, bounds.right, bounds.bottom - 1 - i);
+        ::MoveToEx(dc, bounds.right - 1 - i, bounds.bottom - 1, nullptr);
+        ::LineTo(dc, bounds.right - 1 - i, bounds.top + i);
+    }
+    ::SelectObject(dc, previous);
+    ::DeleteObject(shadow);
+    ::DeleteObject(light);
+}
+
+RECT inflate(RECT rect, int amount)
+{
+    return {rect.left - amount, rect.top - amount, rect.right + amount, rect.bottom + amount};
+}
+
+bool inside(const RECT &rect, CPoint point)
+{
+    return point.x >= rect.left && point.x < rect.right && point.y >= rect.top &&
+           point.y < rect.bottom;
+}
+
+void fill(HDC dc, const RECT &rect, COLORREF color)
+{
+    HBRUSH brush = ::CreateSolidBrush(color);
+    ::FillRect(dc, &rect, brush);
+    ::DeleteObject(brush);
+}
+
+// An 8bpp DIB section in the shared palette, used to blit composed pixels to the screen.
+class Surface
+{
+  public:
+    Surface(int width, int height, const Palette &palette) : width_(width), height_(height)
+    {
+        struct {
+            BITMAPINFOHEADER header;
+            RGBQUAD colors[256];
+        } info{};
+        info.header.biSize = sizeof(BITMAPINFOHEADER);
+        info.header.biWidth = width;
+        info.header.biHeight = -height;
+        info.header.biPlanes = 1;
+        info.header.biBitCount = 8;
+        info.header.biClrUsed = 256;
+        for (int i = 0; i < 256; ++i)
+            info.colors[i] = {palette[i].b, palette[i].g, palette[i].r, 0};
+        dc_ = ::CreateCompatibleDC(nullptr);
+        void *bits = nullptr;
+        dib_ = ::CreateDIBSection(dc_, reinterpret_cast<BITMAPINFO *>(&info), DIB_RGB_COLORS, &bits,
+                                  nullptr, 0);
+        if (!dc_ || !dib_) throw std::runtime_error("Cannot create game picker surface");
+        ::SelectObject(dc_, dib_);
+        MFXDIB view{};
+        MfxGetDCDib(dc_, &view);
+        bits_ = view.pBits;
+        pitch_ = MfxDIBPitch(&view);
+    }
+    ~Surface()
+    {
+        if (dc_) ::DeleteDC(dc_);
+        if (dib_) ::DeleteObject(dib_);
+    }
+    Surface(const Surface &) = delete;
+    Surface &operator=(const Surface &) = delete;
+
+    void upload(const Bitmap &bitmap)
+    {
+        for (int y = 0; y < std::min(height_, bitmap.height); ++y)
+            std::memcpy(bits_ + static_cast<std::size_t>(y) * pitch_,
+                        bitmap.pixels.data() + static_cast<std::size_t>(y) * bitmap.width,
+                        static_cast<std::size_t>(std::min(width_, bitmap.width)));
+    }
+    void blit(HDC target, int x, int y, int width, int height, int source_x = 0,
+              int source_y = 0) const
+    {
+        ::BitBlt(target, x, y, width, height, dc_, source_x, source_y, SRCCOPY);
+    }
+
+  private:
+    int width_, height_;
+    HDC dc_ = nullptr;
+    HBITMAP dib_ = nullptr;
+    unsigned char *bits_ = nullptr;
+    int pitch_ = 0;
+};
+
+struct Pose {
+    int hero_tile = -1;
+    int piece_tile = -1;
+};
+
+double ease(double t)
+{
+    t = std::clamp(t, 0.0, 1.0);
+    return t * t * (3 - 2 * t);
+}
+
+// ── MFC classes ──────────────────────────────────────────────────────────────────────────────
+
+class PickerDoc : public CDocument
+{
+    DECLARE_DYNCREATE(PickerDoc)
+};
+IMPLEMENT_DYNCREATE(PickerDoc, CDocument)
+
+class PickerFrame : public CFrameWnd
+{
+    DECLARE_DYNCREATE(PickerFrame)
+
+  protected:
+    BOOL PreCreateWindow(CREATESTRUCT &cs) override
+    {
+        BOOL result = CFrameWnd::PreCreateWindow(cs);
+        cs.cx = client_width;
+        cs.cy = client_height;
+        cs.style = WS_VISIBLE | WS_SYSMENU | WS_MINIMIZEBOX;
+        return result;
+    }
+    // CFrameWnd's own map has no WM_CREATE entry; frames route it to create their view.
+    DECLARE_MESSAGE_MAP()
+};
+IMPLEMENT_DYNCREATE(PickerFrame, CFrameWnd)
+
+BEGIN_MESSAGE_MAP(PickerFrame, CFrameWnd)
+    ON_WM_CREATE()
+END_MESSAGE_MAP()
+
+class PickerView : public CView
+{
+    DECLARE_DYNCREATE(PickerView)
+
+  public:
+    PickerView() = default;
+    ~PickerView() override;
+    void OnDraw(CDC *dc) override;
+    void OnInitialUpdate() override;
+
+  protected:
+    afx_msg void OnTimer(UINT id);
+    afx_msg void OnLButtonDown(UINT flags, CPoint point);
+    afx_msg void OnMouseMove(UINT flags, CPoint point);
+    afx_msg void OnKeyDown(UINT key, UINT repeat, UINT flags);
+    afx_msg BOOL OnSetCursor(CWnd *window, UINT hit, UINT message);
+    afx_msg BOOL OnEraseBkgnd(CDC *dc);
+    afx_msg void OnPlayIndy() { choose(side_indy); }
+    afx_msg void OnPlayYoda() { choose(side_yoda); }
+    afx_msg void OnExit() { quit(); }
+    afx_msg void OnAbout();
+    DECLARE_MESSAGE_MAP()
+
+  private:
+    DWORD now() const { return ::GetTickCount() - start_; }
+    DWORD since_choice() const { return ::GetTickCount() - chosen_at_; }
+    int hit(CPoint point) const;
+    void choose(int side);
+    void quit();
+    void play(LPMIXWAVE wave);
+    LPMIXWAVE open_wave(const std::filesystem::path &path);
+    Pose pose(int side) const;
+    void compose(Bitmap &frame) const;
+    void draw(HDC dc);
+    void draw_view(HDC dc);
+    void draw_label(HDC dc);
+    void draw_items(HDC dc);
+    void draw_status(HDC dc);
+    void draw_icon(HDC dc, int side, int x, int y);
+
+    std::unique_ptr<Surface> view_surface_;
+    std::unique_ptr<Surface> icon_surface_;
+    CPalette palette_;
+    CScrollBar scroll_;
+    HFONT item_font_ = nullptr;
+    HFONT label_font_ = nullptr;
+    HCURSOR west_cursor_ = nullptr;
+    HCURSOR east_cursor_ = nullptr;
+    HCURSOR arrow_cursor_ = nullptr;
+    HANDLE mixer_ = nullptr;
+    std::vector<LPMIXWAVE> waves_;
+    LPMIXWAVE strike_[2] = {};
+    LPMIXWAVE ready_[2] = {};
+    DWORD start_ = 0;
+    DWORD chosen_at_ = 0;
+    int hover_ = side_none;
+    int chosen_ = side_none;
+    double seam_ = seam_center;
+    double sweep_from_ = seam_center;
+    bool fading_ = false;
+    bool finished_ = false;
+};
+IMPLEMENT_DYNCREATE(PickerView, CView)
+
+BEGIN_MESSAGE_MAP(PickerView, CView)
+    ON_WM_TIMER()
+    ON_WM_LBUTTONDOWN()
+    ON_WM_MOUSEMOVE()
+    ON_WM_KEYDOWN()
+    ON_WM_SETCURSOR()
+    ON_WM_ERASEBKGND()
+    ON_COMMAND(command_play_indy, OnPlayIndy)
+    ON_COMMAND(command_play_yoda, OnPlayYoda)
+    ON_COMMAND(command_exit, OnExit)
+    ON_COMMAND(command_about, OnAbout)
+END_MESSAGE_MAP()
+
+PickerView::~PickerView()
+{
+    if (mixer_) {
+        WaveMixCloseChannel(mixer_, 8, WMIX_ALL);
+        for (auto wave : waves_)
+            WaveMixFreeWave(mixer_, wave);
+        WaveMixCloseSession(mixer_);
+    }
+    if (item_font_) ::DeleteObject(item_font_);
+    if (label_font_) ::DeleteObject(label_font_);
+}
+
+LPMIXWAVE PickerView::open_wave(const std::filesystem::path &path)
+{
+    if (!mixer_ || path.empty()) return nullptr;
+    auto wave = WaveMixOpenWave(mixer_, path.u8string().c_str(), nullptr, WMIX_FILE);
+    if (wave) waves_.push_back(wave);
+    return wave;
+}
+
+void PickerView::play(LPMIXWAVE wave)
+{
+    if (!mixer_ || !wave) return;
+    MIXPLAYPARAMS params{};
+    params.wSize = sizeof params;
+    params.hMixSession = mixer_;
+    params.iChannel = 0;
+    params.lpMixWave = wave;
+    params.dwFlags = WMIX_USELRUCHANNEL;
+    WaveMixPlay(&params);
+}
+
+void PickerView::OnInitialUpdate()
+{
+    CView::OnInitialUpdate();
+    const auto &palette = g_scene->palette.colors;
+    std::vector<unsigned char> storage(sizeof(LOGPALETTE) + 255 * sizeof(PALETTEENTRY));
+    auto *logical = reinterpret_cast<LOGPALETTE *>(storage.data());
+    logical->palVersion = 0x300;
+    logical->palNumEntries = 256;
+    for (int i = 0; i < 256; ++i)
+        logical->palPalEntry[i] = {palette[i].r, palette[i].g, palette[i].b, 0};
+    palette_.CreatePalette(logical);
+    view_surface_ = std::make_unique<Surface>(view_size, view_size, palette);
+    icon_surface_ = std::make_unique<Surface>(tile_size, tile_size, palette);
+
+    item_font_ = ::CreateFontA(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
+                               OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+                               DEFAULT_PITCH, "MS Sans Serif");
+    label_font_ = ::CreateFontA(-11, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    west_cursor_ = AfxGetApp()->LoadCursor(cursor_move_west);
+    east_cursor_ = AfxGetApp()->LoadCursor(cursor_move_east);
+    arrow_cursor_ = AfxGetApp()->LoadStandardCursor(IDC_ARROW);
+
+    scroll_.Create(WS_CHILD | WS_VISIBLE | SBS_VERT, scroll_rect, this, 1);
+    ::SetScrollRange(scroll_.m_hWnd, SB_CTL, 0, 0, FALSE);
+
+    mixer_ = WaveMixInit();
+    if (mixer_) {
+        for (int side = 0; side < 2; ++side) {
+            strike_[side] = open_wave(g_scene->sides[side].strike_sound);
+            ready_[side] = open_wave(g_scene->sides[side].ready_sound);
+        }
+        if (WaveMixOpenChannel(mixer_, 8, WMIX_OPENALL) != 0 ||
+            WaveMixActivate(mixer_, TRUE) != 0) {
+            for (auto wave : waves_)
+                WaveMixFreeWave(mixer_, wave);
+            waves_.clear();
+            WaveMixCloseSession(mixer_);
+            mixer_ = nullptr;
+        }
+    }
+
+    start_ = ::GetTickCount();
+    MfxBeginPresentFade(0, 100, intro_fade_ms);
+    SetTimer(timer_id, tick_ms, nullptr);
+}
+
+int PickerView::hit(CPoint point) const
+{
+    if (inside(play_rect, point)) return point.x - play_rect.left < seam_ ? side_indy : side_yoda;
+    for (int row = 0; row < 2; ++row) {
+        const RECT item{items_box.left, items_box.top + row * tile_size, items_box.right,
+                        items_box.top + (row + 1) * tile_size};
+        if (inside(item, point)) return row;
+    }
+    const RECT left{map_box.left - 3, map_box.top + 14, map_box.left + 13, map_box.top + 30};
+    const RECT right{map_box.left + 26, map_box.top + 14, map_box.left + 42, map_box.top + 30};
+    if (inside(left, point)) return side_indy;
+    if (inside(right, point)) return side_yoda;
+    return side_none;
+}
+
+void PickerView::choose(int side)
+{
+    if (chosen_ != side_none || side == side_none) return;
+    chosen_ = side;
+    hover_ = side;
+    chosen_at_ = ::GetTickCount();
+    sweep_from_ = seam_;
+    play(ready_[side]);
+    play(strike_[side]);
+}
+
+void PickerView::quit()
+{
+    g_scene->choice = Choice::quit;
+    KillTimer(timer_id);
+    ::PostQuitMessage(0);
+}
+
+void PickerView::OnAbout()
+{
+    AfxMessageBox("Open Desktop Adventures\n\n"
+                  "Pick a hero to start their adventure: click a hero or an inventory item, "
+                  "use the locator arrows, or press Left/Right and Enter.\n\n"
+                  "Everything you see comes from your own copies of the original games.",
+                  MB_OK | MB_ICONINFORMATION);
+}
+
+void PickerView::OnTimer(UINT id)
+{
+    if (id != timer_id || finished_) return;
+    double target = seam_center;
+    if (chosen_ == side_none) {
+        if (hover_ == side_indy) target += seam_lean;
+        if (hover_ == side_yoda) target -= seam_lean;
+        seam_ += (target - seam_) * 0.3;
+    } else {
+        const double t = double(since_choice() - sweep_start_ms) / (sweep_end_ms - sweep_start_ms);
+        const double edge = chosen_ == side_indy ? view_size : 0;
+        if (since_choice() >= sweep_start_ms) seam_ = sweep_from_ + (edge - sweep_from_) * ease(t);
+        if (!fading_ && since_choice() >= fade_start_ms) {
+            fading_ = true;
+            MfxBeginPresentFade(100, 0, fade_out_ms);
+        }
+        if (fading_ && MfxPresentFadeDone()) {
+            finished_ = true;
+            KillTimer(timer_id);
+            g_scene->choice = chosen_ == side_indy ? Choice::indy : Choice::yoda;
+            MfxHandOffWindow(handoff_fade_ms);
+            ::PostQuitMessage(0);
+            return;
+        }
+    }
+    HDC dc = ::GetDC(m_hWnd);
+    draw(dc);
+    ::ReleaseDC(m_hWnd, dc);
+}
+
+void PickerView::OnLButtonDown(UINT, CPoint point) { choose(hit(point)); }
+
+void PickerView::OnMouseMove(UINT, CPoint point)
+{
+    if (chosen_ == side_none) hover_ = hit(point);
+}
+
+void PickerView::OnKeyDown(UINT key, UINT, UINT)
+{
+    if (chosen_ != side_none) return;
+    switch (key) {
+    case VK_LEFT: hover_ = side_indy; break;
+    case VK_RIGHT: hover_ = side_yoda; break;
+    case VK_RETURN:
+    case VK_SPACE: choose(hover_); break;
+    case VK_ESCAPE: quit(); break;
+    }
+}
+
+BOOL PickerView::OnSetCursor(CWnd *, UINT, UINT)
+{
+    CPoint point;
+    ::GetCursorPos(&point);
+    if (chosen_ == side_none && inside(play_rect, point))
+        ::SetCursor(point.x - play_rect.left < seam_ ? west_cursor_ : east_cursor_);
+    else
+        ::SetCursor(arrow_cursor_);
+    return TRUE;
+}
+
+BOOL PickerView::OnEraseBkgnd(CDC *dc)
+{
+    RECT client;
+    ::GetClientRect(m_hWnd, &client);
+    fill(dc->m_hDC, client, ::GetSysColor(COLOR_BTNFACE));
+    return TRUE;
+}
+
+void PickerView::OnDraw(CDC *dc) { draw(dc->m_hDC); }
+
+Pose PickerView::pose(int side) const
+{
+    const auto &art = g_scene->sides[side];
+    const auto frame = [&](const Character &character, int slot) {
+        return static_cast<int>(character.frames[static_cast<std::size_t>(slot)]);
+    };
+    const DWORD time = now() + static_cast<DWORD>(side) * 1700;
+    Pose result;
+    if (chosen_ == side_none) {
+        if (hover_ == side) {
+            static constexpr int walk[4] = {0, bank_a, 0, bank_b};
+            result.hero_tile = frame(*art.hero, walk[(time / 180) % 4] + face_down);
+        } else {
+            result.hero_tile = frame(*art.hero, time % 3400 < 700 ? face_down : art.face_center);
+        }
+        return result;
+    }
+    const DWORD t = since_choice();
+    if (side == chosen_) {
+        if (t >= strike_a_ms && t < strike_end_ms) {
+            const int bank = t >= strike_b_ms && t < strike_b_ms + 200 ? bank_b : bank_a;
+            result.hero_tile = frame(*art.weapon, bank + art.face_center);
+            result.piece_tile = frame(*art.weapon, bank + art.piece_slot);
+        } else {
+            result.hero_tile = frame(*art.hero, t < sweep_end_ms ? art.face_center : face_down);
+        }
+        return result;
+    }
+    if (t < strike_end_ms) {
+        result.hero_tile = frame(*art.hero, art.face_center);
+    } else {
+        static constexpr int walk[4] = {0, bank_a, 0, bank_b};
+        result.hero_tile = frame(*art.hero, walk[(t / 150) % 4] + art.face_away);
+    }
+    return result;
+}
+
+void PickerView::compose(Bitmap &frame) const
+{
+    const int seam = std::clamp(static_cast<int>(seam_ + 0.5), 0, view_size);
+    const auto &indy = g_scene->sides[side_indy];
+    const auto &yoda = g_scene->sides[side_yoda];
+    for (int y = 0; y < view_size; ++y) {
+        auto *row = frame.pixels.data() + static_cast<std::size_t>(y) * view_size;
+        std::memcpy(row, indy.world.pixels.data() + static_cast<std::size_t>(y) * view_size,
+                    static_cast<std::size_t>(seam));
+        std::memcpy(row + seam,
+                    yoda.world.pixels.data() + static_cast<std::size_t>(y) * view_size + seam,
+                    static_cast<std::size_t>(view_size - seam));
+    }
+
+    const Clip clips[2] = {{0, 0, seam, view_size}, {seam, 0, view_size, view_size}};
+    for (int side = 0; side < 2; ++side) {
+        const auto &art = g_scene->sides[side];
+        const Pose current = pose(side);
+        const int x = art.column * tile_size;
+        const int y = hero_row * tile_size;
+        if (current.hero_tile >= 0)
+            draw_tile(frame, art.data->tiles[static_cast<std::size_t>(current.hero_tile)], x, y,
+                      *art.remap, clips[side]);
+        if (current.piece_tile >= 0)
+            draw_tile(frame, art.data->tiles[static_cast<std::size_t>(current.piece_tile)],
+                      4 * tile_size, y, *art.remap);
+    }
+
+    // Hovering one adventure veils the other behind a 50% black stipple.
+    if (chosen_ == side_none && hover_ != side_none) {
+        const Clip veil = clips[1 - hover_];
+        for (int y = veil.top; y < veil.bottom; ++y)
+            for (int x = veil.left; x < veil.right; ++x)
+                if ((x + y) & 1) frame.at(x, y) = 0;
+    }
+
+    // The rift between the two worlds shimmers with the static white and yellow colors.
+    if (seam > 0 && seam < view_size) {
+        const int phase = static_cast<int>(now() / 60);
+        for (int y = 0; y < view_size; ++y)
+            for (int x = std::max(0, seam - 1); x <= std::min(view_size - 1, seam); ++x)
+                frame.at(x, y) = ((y + phase + x) / 3) % 3 == 0 ? 251 : 255;
+    }
+}
+
+void PickerView::draw_icon(HDC dc, int side, int x, int y)
+{
+    const auto &art = g_scene->sides[side];
+    Bitmap icon(tile_size, tile_size, 7); // COLOR_BTNFACE static gray
+    const int id = art.weapon->frames[item_icon];
+    draw_tile(icon, art.data->tiles[static_cast<std::size_t>(id)], 0, 0, *art.remap);
+    icon_surface_->upload(icon);
+    icon_surface_->blit(dc, x, y, tile_size - 2, tile_size - 2, 1, 1);
+}
+
+void PickerView::draw_view(HDC dc)
+{
+    Bitmap frame(view_size, view_size);
+    compose(frame);
+    view_surface_->upload(frame);
+    view_surface_->blit(dc, play_rect.left, play_rect.top, view_size, view_size);
+    draw_label(dc);
+}
+
+void PickerView::draw_label(HDC dc)
+{
+    if (chosen_ != side_none) return;
+    const char *lines[2] = {"Choose your adventure!", nullptr};
+    int anchor = seam_center;
+    if (hover_ != side_none) {
+        const auto &art = g_scene->sides[hover_];
+        lines[0] = art.title[0];
+        lines[1] = art.title[1];
+        anchor = art.column * tile_size + tile_size / 2;
+    }
+    HGDIOBJ old_font = ::SelectObject(dc, label_font_);
+    TEXTMETRIC metrics{};
+    ::GetTextMetricsA(dc, &metrics);
+    int width = 0, count = 0;
+    for (const char *line : lines) {
+        if (!line) continue;
+        SIZE size{};
+        ::GetTextExtentPoint32A(dc, line, static_cast<int>(std::strlen(line)), &size);
+        width = std::max(width, static_cast<int>(size.cx));
+        ++count;
+    }
+    const int line_height = metrics.tmHeight;
+    const int box_width = width + 12;
+    const int box_height = count * line_height + 8;
+    const int bottom = hover_ == side_none ? 8 + box_height : hero_row * tile_size - 10;
+    int left = std::clamp(anchor - box_width / 2, 4, view_size - 4 - box_width);
+    RECT box{play_rect.left + left, play_rect.top + bottom - box_height,
+             play_rect.left + left + box_width, play_rect.top + bottom};
+
+    HBRUSH white = ::CreateSolidBrush(RGB(255, 255, 255));
+    HPEN black = ::CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+    HGDIOBJ old_brush = ::SelectObject(dc, white);
+    HGDIOBJ old_pen = ::SelectObject(dc, black);
+    ::RoundRect(dc, box.left, box.top, box.right, box.bottom, 8, 8);
+    if (hover_ != side_none) {
+        const int tip = play_rect.left + anchor;
+        POINT tail[3] = {
+            {tip - 5, box.bottom - 1}, {tip + 5, box.bottom - 1}, {tip, box.bottom + 6}};
+        ::Polygon(dc, tail, 3);
+        HPEN cover = ::CreatePen(PS_SOLID, 1, RGB(255, 255, 255));
+        ::SelectObject(dc, cover);
+        ::MoveToEx(dc, tip - 4, box.bottom - 1, nullptr);
+        ::LineTo(dc, tip + 5, box.bottom - 1);
+        ::SelectObject(dc, black);
+        ::DeleteObject(cover);
+    }
+    ::SetBkMode(dc, TRANSPARENT);
+    ::SetTextColor(dc, RGB(0, 0, 0));
+    int y = box.top + 4;
+    for (const char *line : lines) {
+        if (!line) continue;
+        SIZE size{};
+        ::GetTextExtentPoint32A(dc, line, static_cast<int>(std::strlen(line)), &size);
+        ::TextOutA(dc, box.left + (box_width - size.cx) / 2, y, line,
+                   static_cast<int>(std::strlen(line)));
+        y += line_height;
+    }
+    ::SelectObject(dc, old_pen);
+    ::SelectObject(dc, old_brush);
+    ::SelectObject(dc, old_font);
+    ::DeleteObject(white);
+    ::DeleteObject(black);
+}
+
+void PickerView::draw_items(HDC dc)
+{
+    // CDeskcppView::drawInformation: icon cell plus name cell per row, raised one-pixel bevels.
+    HGDIOBJ old_font = ::SelectObject(dc, item_font_);
+    ::SetBkMode(dc, TRANSPARENT);
+    ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
+    for (int row = 0; row < item_rows; ++row) {
+        const bool used = row < 2;
+        const bool active = used && hover_ == row;
+        RECT icon{items_box.left, items_box.top + row * tile_size, items_box.left + tile_size,
+                  items_box.top + (row + 1) * tile_size};
+        fill(dc, icon, ::GetSysColor(COLOR_BTNFACE));
+        draw_bevel(dc, icon, !active, 1);
+        if (used) draw_icon(dc, row, icon.left + 1, icon.top + 1);
+        RECT text{icon.right + 1, icon.top, items_box.right, icon.bottom};
+        fill(dc, text, ::GetSysColor(COLOR_BTNFACE));
+        draw_bevel(dc, text, !active, 1);
+        if (used) {
+            const char *name = g_scene->sides[row].item;
+            ::TextOutA(dc, text.left + 4, text.top + 8, name, static_cast<int>(std::strlen(name)));
+        }
+    }
+    ::SelectObject(dc, old_font);
+}
+
+void PickerView::draw_status(HDC dc)
+{
+    const int lit = chosen_ != side_none ? chosen_ : hover_;
+
+    // Locator: the two worlds lie west and east; nothing above or below.
+    RECT locator = map_box;
+    locator.left -= 4;
+    locator.bottom += 4;
+    fill(dc, locator, ::GetSysColor(COLOR_BTNFACE));
+    CWinApp *app = AfxGetApp();
+    const bool west = lit == side_none || lit == side_indy;
+    const bool east = lit == side_none || lit == side_yoda;
+    ::DrawIcon(dc, map_box.left + 11, map_box.top, app->LoadIcon(icon_map_up_absent));
+    ::DrawIcon(dc, map_box.left - 3, map_box.top + 14,
+               app->LoadIcon(west ? icon_map_left_present : icon_map_left_absent));
+    ::DrawIcon(dc, map_box.left + 11, map_box.top + 29, app->LoadIcon(icon_map_down_absent));
+    ::DrawIcon(dc, map_box.left + 26, map_box.top + 14,
+               app->LoadIcon(east ? icon_map_right_present : icon_map_right_absent));
+
+    // Weapon slot and charge: the highlighted hero's weapon, fully charged.
+    RECT slot = inflate(weapon_rect, 2);
+    draw_bevel(dc, slot, false, 2);
+    if (lit != side_none)
+        draw_icon(dc, lit, slot.left + 3, slot.top + 3);
+    else
+        fill(dc, {slot.left + 3, slot.top + 3, slot.left + 33, slot.top + 33},
+             ::GetSysColor(COLOR_BTNFACE));
+    draw_bevel(dc, weapon_rect, true, 1);
+    RECT charge = inflate(charge_rect, 2);
+    draw_bevel(dc, charge, false, 2);
+    const RECT bar{charge.left + 3, charge.top + 3, charge.left + 10, charge.top + 33};
+    if (lit != side_none) {
+        const auto &palette = g_scene->palette;
+        const auto shared = palette.remap[side_yoda][yoda_charge_color];
+        fill(dc, bar,
+             RGB(palette.colors[shared].r, palette.colors[shared].g, palette.colors[shared].b));
+    } else {
+        fill(dc, bar, ::GetSysColor(COLOR_BTNFACE));
+    }
+    draw_bevel(dc, charge_rect, true, 1);
+
+    // Health: CDeskcppView::drawStatusBorder's chords around a full green meter.
+    RECT border = inflate(status_rect, 2);
+    HPEN shadow_pen = ::CreatePen(PS_SOLID, 1, ::GetSysColor(COLOR_BTNSHADOW));
+    HPEN light_pen = ::CreatePen(PS_SOLID, 1, ::GetSysColor(COLOR_BTNHIGHLIGHT));
+    HBRUSH shadow_brush = ::CreateSolidBrush(::GetSysColor(COLOR_BTNSHADOW));
+    HBRUSH light_brush = ::CreateSolidBrush(::GetSysColor(COLOR_BTNHIGHLIGHT));
+    HGDIOBJ old_pen = ::SelectObject(dc, light_pen);
+    HGDIOBJ old_brush = ::SelectObject(dc, light_brush);
+    ::Chord(dc, border.left, border.top, border.right, border.bottom, border.left, border.bottom,
+            border.right, border.top);
+    ::SelectObject(dc, shadow_pen);
+    ::SelectObject(dc, shadow_brush);
+    ::Chord(dc, border.left, border.top, border.right, border.bottom, border.right, border.top,
+            border.left, border.bottom);
+    HPEN green_pen = ::CreatePen(PS_SOLID, 1, RGB(0, 255, 0));
+    HBRUSH green_brush = ::CreateSolidBrush(RGB(0, 255, 0));
+    ::SelectObject(dc, green_pen);
+    ::SelectObject(dc, green_brush);
+    const int start_x = status_rect.left + 16, start_y = status_rect.top - 1;
+    ::Pie(dc, status_rect.left, status_rect.top, status_rect.right, status_rect.bottom, start_x,
+          start_y, start_x, start_y);
+    ::SelectObject(dc, old_pen);
+    ::SelectObject(dc, old_brush);
+    for (HGDIOBJ object : {(HGDIOBJ)shadow_pen, (HGDIOBJ)light_pen, (HGDIOBJ)shadow_brush,
+                           (HGDIOBJ)light_brush, (HGDIOBJ)green_pen, (HGDIOBJ)green_brush})
+        ::DeleteObject(object);
+}
+
+void PickerView::draw(HDC dc)
+{
+    HPALETTE old_palette = ::SelectPalette(dc, (HPALETTE)palette_.m_hObject, FALSE);
+    ::RealizePalette(dc);
+    MfxTouchHold();
+    draw_bevel(dc, inflate(play_rect, 3), false, 3);
+    draw_bevel(dc, inflate(items_box, 2), false, 2);
+    draw_bevel(dc, inflate(scroll_rect, 2), false, 2);
+    draw_view(dc);
+    draw_items(dc);
+    draw_status(dc);
+    MfxTouchRelease(dc);
+    ::SelectPalette(dc, old_palette, FALSE);
+}
+
+class PickerApp : public CWinApp
+{
+  public:
+    PickerApp() : CWinApp(picker_title) {}
+    BOOL InitInstance() override
+    {
+        AddDocTemplate(new CSingleDocTemplate(
+            2, RUNTIME_CLASS(PickerDoc), RUNTIME_CLASS(PickerFrame), RUNTIME_CLASS(PickerView)));
+        OnFileNew();
+        return m_pMainWnd != nullptr;
+    }
+};
+
+} // namespace
+
+Choice run_game_picker(const PickerSetup &setup)
+{
+    if (!setup.yoda_resources) throw std::invalid_argument("Game picker needs Yoda resources");
+    if (AfxGetApp()) throw std::runtime_error("Cannot start the game picker inside another app");
+    auto scene = load_scene(setup);
+    g_scene = scene.get();
+    struct SceneBinding {
+        ~SceneBinding() { g_scene = nullptr; }
+    } binding;
+    MfxResourceScope resources(picker_resources(*setup.yoda_resources));
+    PickerApp app;
+    struct Lifetime {
+        CWinApp &app;
+        ~Lifetime() { app.ExitInstance(); }
+    } lifetime{app};
+    if (!app.InitInstance()) throw std::runtime_error("Game picker initialization failed");
+    app.Run();
+    return scene->choice;
+}
+
+void release_handed_off_window() { MfxReleaseHandedOffWindow(); }
+
+} // namespace oda::picker
