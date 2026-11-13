@@ -30,6 +30,7 @@ int g_mfxModalDepth = 0;
 
 static HWND g_hRoot = 0;
 static HDC g_hScreenDC = 0;
+static HBITMAP g_hScreenDib = 0;
 static int g_bDirty = 0;
 
 // window registry (M4): mouse hit-testing and child painting need to enumerate windows
@@ -116,8 +117,12 @@ static void MfxCreateScreenDib(int cx, int cy)
         bmi.pal[i].rgbRed = bmi.pal[i].rgbGreen = bmi.pal[i].rgbBlue = (BYTE)i;
     void *pBits = 0;
     HBITMAP hDib = ::CreateDIBSection(MfxScreenDC(), (BITMAPINFO *)&bmi, 0, &pBits, 0, 0);
-    if (hDib)
-        ::SelectObject(MfxScreenDC(), hDib); // old (none) not tracked — screen DIB is permanent
+    if (hDib) {
+        ::SelectObject(MfxScreenDC(), hDib);
+        // A later application session (launcher → game) sizes a fresh screen for its own root.
+        if (g_hScreenDib) ::DeleteObject(g_hScreenDib);
+        g_hScreenDib = hDib;
+    }
     // children re-composite over every screen write (DrawGameArea would erase them otherwise)
     MfxSetScreenOverlayHook(MfxScreenDC(), MfxPaintChildren);
 }
@@ -403,6 +408,31 @@ int MfxNextDueTimer(MSG *pMsg)
         return 1;
     }
     return 0;
+}
+
+void MfxResetWindowSession()
+{
+    // Destroy whatever the application left behind (top-level windows take their children).
+    while (g_nWnds > 0) {
+        HWND window = g_aWnds[0];
+        while (MfxIsWnd(window->hParent))
+            window = window->hParent;
+        ::DestroyWindow(window);
+    }
+    g_hRoot = 0;
+    g_bDirty = 0;
+    g_nPostedHead = g_nPostedCount = 0;
+    memset(g_aTimers, 0, sizeof g_aTimers);
+    g_mfxQuit = 0;
+    g_mfxQuitCode = 0;
+    memset(g_mfxKeyState, 0, sizeof g_mfxKeyState);
+    g_mfxCapture = 0;
+    g_mfxFocus = 0;
+    g_mfxCursor = 0;
+    g_mfxCursorEverSet = 0;
+    g_mfxModalDepth = 0;
+    // The palette belongs to the finished application; never leave the screen DC aliasing it.
+    if (g_hScreenDC) ::SelectPalette(g_hScreenDC, 0, FALSE);
 }
 
 void MfxPumpTimers()

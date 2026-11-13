@@ -146,6 +146,7 @@ static void MfxMenuParse()
 // ── chrome bar: its own tiny DC/DIBSection, palette resynced to the live game DC every redraw ──
 static int g_bChromeReady = 0;
 static HDC g_hChromeDC = 0;
+static HBITMAP g_hChromeDib = 0;
 static int g_nChromeW = 0; // logical width (hit-testing space)
 static HFONT g_hMenuFont = 0;
 static int g_nMenuOpenTop = -1;
@@ -469,6 +470,7 @@ void MfxMenuInit()
     void *pBits = 0;
     HBITMAP hDib = ::CreateDIBSection(g_hChromeDC, (BITMAPINFO *)&bmi, 0, &pBits, 0, 0);
     if (hDib) ::SelectObject(g_hChromeDC, hDib);
+    g_hChromeDib = hDib;
     g_hMenuFont = ::CreateFontA(-11, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     g_bChromeReady = 1;
     MfxMenuMeasureBar();
@@ -499,3 +501,28 @@ void MfxMenuHandleMouse(UINT message, int x, int /*y*/)
 
 int MfxMenuActive() { return g_pPopup != 0; }
 void MfxMenuEscape() { MfxMenuCloseAll(); }
+
+void MfxMenuShutdown()
+{
+    MfxMenuCloseAll();
+    if (g_hChromeDC) {
+        ::DeleteDC(g_hChromeDC);
+        g_hChromeDC = 0;
+    }
+    if (g_hChromeDib) {
+        ::DeleteObject((HGDIOBJ)g_hChromeDib);
+        g_hChromeDib = 0;
+    }
+    if (g_hMenuFont) {
+        ::DeleteObject((HGDIOBJ)g_hMenuFont);
+        g_hMenuFont = 0;
+    }
+    g_bChromeReady = 0;
+    g_nChromeW = 0;
+    for (int i = 0; i < g_nTop; ++i)
+        g_aTop[i] = MfxMenuTop();
+    for (int i = 0; i < g_nItems; ++i)
+        g_aItems[i] = MfxMenuItem();
+    g_nTop = g_nItems = 0;
+    g_bParsed = 0;
+}

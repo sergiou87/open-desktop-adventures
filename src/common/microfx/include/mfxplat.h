@@ -62,6 +62,8 @@ typedef struct MFXPLATEVENT {
 // Bring up the display. Returns 1 = up, 0 = no display by design (null backend — the pump
 // returns immediately and modal GetMessage loops auto-bail, the headless contract), -1 = a
 // real error (the backend logs it). nW/nH are game pixels; nScale the integer window scale.
+// Calling it again while the window is up (an application handoff, MfxHandOffWindow) keeps the
+// window: the backend retitles it, resizes it around its center and forgets cached cursors.
 int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale);
 void MfxPlatShutdown(void);
 

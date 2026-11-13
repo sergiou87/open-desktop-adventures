@@ -173,8 +173,62 @@ extern "C" const char *MfxAndroidDataDir(void)
 
 // ── init / teardown ──────────────────────────────────────────────────────────────────────────
 
+// Cached cursors are keyed by the application's HCURSOR values, which die with its resources.
+static void MfxForgetCursors(void)
+{
+    s_bSoftCursor = false;
+    s_softCursor = {};
+    if (s_cursorCount) SDL_SetCursor(SDL_GetDefaultCursor());
+    for (int i = 0; i < s_cursorCount; ++i)
+        SDL_DestroyCursor(s_cursorCache[i].cursor);
+    s_cursorCount = 0;
+}
+
+// An application handoff: the next application takes over the live window.
+static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
+{
+    MfxForgetCursors();
+    s_nScale = (nScale >= 1) ? nScale : 1;
+    s_nW = nW;
+    s_nH = nH;
+    SDL_SetWindowTitle(s_pWin, pszTitle);
+#ifndef __ANDROID__
+    int nOldW = 0, nOldH = 0, x = 0, y = 0;
+    SDL_GetWindowSize(s_pWin, &nOldW, &nOldH);
+    SDL_GetWindowPosition(s_pWin, &x, &y);
+    int nNewW = nW * s_nScale, nNewH = nH * s_nScale;
+    if (nNewW != nOldW || nNewH != nOldH) {
+        SDL_SetWindowSize(s_pWin, nNewW, nNewH);
+        SDL_SetWindowPosition(s_pWin, x + (nOldW - nNewW) / 2, y + (nOldH - nNewH) / 2);
+        SDL_SyncWindow(s_pWin);
+    }
+#endif
+    if (s_pRen) {
+#ifdef __ANDROID__
+        int nLogW = nW, nLogH = nH;
+#else
+        int nLogW = nW * s_nScale, nLogH = nH * s_nScale;
+#endif
+        SDL_SetRenderLogicalPresentation(s_pRen, nLogW, nLogH, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        s_nLogicalW = nLogW;
+        s_nLogicalH = nLogH;
+        if (s_pFrameTex) SDL_DestroyTexture(s_pFrameTex);
+        s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
+                                        SDL_TEXTUREACCESS_STREAMING, nW, nH);
+        if (!s_pFrameTex) {
+            fprintf(stderr, "microfx: cannot resize frame texture: %s\n", SDL_GetError());
+            return -1;
+        }
+        SDL_SetTextureScaleMode(s_pFrameTex, SDL_SCALEMODE_NEAREST);
+        s_nTexW = nW;
+        s_nTexH = nH;
+    }
+    return 1;
+}
+
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
+    if (s_pWin) return MfxReuseWindow(pszTitle, nW, nH, nScale);
     s_nScale = (nScale >= 1) ? nScale : 1;
     s_nW = nW;
     s_nH = nH;

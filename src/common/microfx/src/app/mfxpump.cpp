@@ -63,6 +63,90 @@ static DWORD g_tLastPresent = 0;
 static unsigned char *g_pComposedBuf = 0;
 static int g_nComposedCap = 0;
 
+// Presentation-only fade (MfxBeginPresentFade): scales the palette handed to the backend, never
+// the DIB's own color table, so game palette logic and pixels stay untouched.
+static int g_nFadeFrom = 100, g_nFadeTo = 100;
+static unsigned g_nFadeMs = 0;
+static DWORD g_tFadeStart = 0;
+
+static int MfxPresentFadeLevel(void)
+{
+    if (!g_nFadeMs) return g_nFadeTo;
+    DWORD elapsed = GetTickCount() - g_tFadeStart;
+    if (elapsed >= g_nFadeMs) return g_nFadeTo;
+    return g_nFadeFrom + (int)((g_nFadeTo - g_nFadeFrom) * (long)elapsed / (long)g_nFadeMs);
+}
+
+extern "C" void MfxBeginPresentFade(int nFromPct, int nToPct, unsigned nMs)
+{
+    g_nFadeFrom = nFromPct < 0 ? 0 : (nFromPct > 100 ? 100 : nFromPct);
+    g_nFadeTo = nToPct < 0 ? 0 : (nToPct > 100 ? 100 : nToPct);
+    g_nFadeMs = nMs;
+    g_tFadeStart = GetTickCount();
+}
+
+extern "C" int MfxPresentFadeDone(void)
+{
+    return !g_nFadeMs || GetTickCount() - g_tFadeStart >= g_nFadeMs;
+}
+
+// Window handoff (MfxHandOffWindow): the platform window outlives one application's Run() so
+// the next application can take it over without the window closing and reopening.
+static int g_bHandOffRequested = 0;
+static int g_bWindowRetained = 0;
+static unsigned g_nHandOffFadeInMs = 0;
+
+extern "C" void MfxHandOffWindow(unsigned nFadeInMs)
+{
+    g_bHandOffRequested = 1;
+    g_nHandOffFadeInMs = nFadeInMs;
+}
+
+extern "C" void MfxReleaseHandedOffWindow(void)
+{
+    g_bHandOffRequested = 0;
+    if (!g_bWindowRetained) return;
+    g_bWindowRetained = 0;
+    MfxPlatShutdown();
+}
+
+// debug oracle: YODA_RECORD=<prefix> writes every presented frame, as the window shows it
+// (presentation fades applied), to <prefix>NNNNN.bmp at most every 40ms — scripted recordings.
+static void MfxRecordPresent(const MFXDIB *pDib)
+{
+    const char *pszPrefix = getenv("YODA_RECORD");
+    if (!pszPrefix) return;
+    static int nFrames = 0;
+    static DWORD tLast = 0;
+    DWORD now = GetTickCount();
+    if (nFrames && now - tLast < 40) return;
+    tLast = now;
+    char szPath[512];
+    snprintf(szPath, sizeof szPath, "%s%05d.bmp", pszPrefix, nFrames++);
+    MfxWriteMFXDIBToBMP(pDib, szPath);
+}
+
+static void MfxPresentDib(const MFXDIB *pDib, int xCur, int yCur)
+{
+    int nLevel = MfxPresentFadeLevel();
+    if (nLevel >= 100) {
+        MfxRecordPresent(pDib);
+        MfxPlatPresent(pDib, xCur, yCur);
+        return;
+    }
+    RGBQUAD aFaded[256];
+    for (int i = 0; i < 256; i++) {
+        aFaded[i].rgbRed = (BYTE)(pDib->pPal[i].rgbRed * nLevel / 100);
+        aFaded[i].rgbGreen = (BYTE)(pDib->pPal[i].rgbGreen * nLevel / 100);
+        aFaded[i].rgbBlue = (BYTE)(pDib->pPal[i].rgbBlue * nLevel / 100);
+        aFaded[i].rgbReserved = 0;
+    }
+    MFXDIB faded = *pDib;
+    faded.pPal = aFaded;
+    MfxRecordPresent(&faded);
+    MfxPlatPresent(&faded, xCur, yCur);
+}
+
 // Fills *pOut with the menu-bar-plus-game-view buffer when the menu bar is ready; returns 0 (and
 // leaves *pOut untouched) if the caller should just present/dump the bare game DIB instead.
 static int MfxComposeWindowDib(MFXDIB *pOut)
@@ -102,10 +186,10 @@ static void MfxPresentFrame(void)
     MFXDIB dibComposed;
     if (MfxComposeWindowDib(&dibComposed)) {
         int nChromeH = dibComposed.nHeight - dib.nHeight;
-        MfxPlatPresent(&dibComposed, g_mfxCursorPos.x, g_mfxCursorPos.y + nChromeH);
+        MfxPresentDib(&dibComposed, g_mfxCursorPos.x, g_mfxCursorPos.y + nChromeH);
         return;
     }
-    MfxPlatPresent(&dib, g_mfxCursorPos.x, g_mfxCursorPos.y);
+    MfxPresentDib(&dib, g_mfxCursorPos.x, g_mfxCursorPos.y);
 }
 
 // present-on-screen-write hook target (MfxSetScreenWriteHook): fired by gdi for every write
@@ -127,7 +211,7 @@ static void MfxPresentOnScreenWrite(void)
 // draws show while the handler is still running.
 static void MfxFlushPendingPresent(void)
 {
-    if (!g_bPresentPending || !g_bMfxPlatUp) return;
+    if ((!g_bPresentPending && MfxPresentFadeDone()) || !g_bMfxPlatUp) return;
     if (GetTickCount() - g_tLastPresent < (DWORD)g_nPresentMs) return;
     MfxPresentFrame();
 }
@@ -138,17 +222,18 @@ static void MfxFlushPendingPresent(void)
 // Win32 fidelity rules (all neutral): before the game's first SetCursor the class arrow shows
 // (SYSTEM); SetCursor(NULL) hides; IDC_ARROW/system cursors keep the platform arrow. HOW a
 // cursor is displayed (software composite vs hardware) is the backend's business.
+static HCURSOR g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
+static int g_bLastMenuArrow = -1;
 static void MfxApplyCursor(void)
 {
     // The menu bar / an open popup owns the pointer → show the OS arrow, never the game's image
     // cursor (which the game keeps set while its own logic is idle). Folded into the change-cache
     // key so a hover on/off the bar re-applies even when g_mfxCursor itself hasn't changed.
     int bMenuArrow = g_bMenuBarHover || MfxMenuActive() || g_mfxModalDepth > 0;
-    static HCURSOR hLast = (HCURSOR)(ULONG_PTR)-1;
-    static int bLastMenuArrow = -1;
-    if (g_mfxCursor == hLast && bMenuArrow == bLastMenuArrow && g_mfxCursorEverSet) return;
-    hLast = g_mfxCursor;
-    bLastMenuArrow = bMenuArrow;
+    if (g_mfxCursor == g_hLastAppliedCursor && bMenuArrow == g_bLastMenuArrow && g_mfxCursorEverSet)
+        return;
+    g_hLastAppliedCursor = g_mfxCursor;
+    g_bLastMenuArrow = bMenuArrow;
 
     if (bMenuArrow) { // menu owns the pointer: OS arrow
         MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
@@ -348,6 +433,7 @@ static void MfxIdle(void)
 // so oracles that only ran in CWinThread::Run could never drive (or answer) a dialog — the v86
 // "headless dialog-trigger oracles fail" limitation. Per-phase statics make double-pumping safe.
 static void MfxDebugOracles(void);
+static void MfxEndPumpSession(void);
 
 BOOL WaitMessage(void)
 {
@@ -402,16 +488,19 @@ int MfxPumpIsUp(void) { return g_bMfxPlatUp; }
 // modal GetMessage loops (a modal dialog doesn't translate the frame's accelerators).
 extern "C" const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId, unsigned *pnSize);
 
+static const unsigned char *g_pAccel = 0;
+static unsigned g_nAccelSize = 0;
+static int g_bAccelLoaded = 0;
+
 static int MfxTranslateAccel(const MSG *pMsg, HWND hFrame)
 {
     if (pMsg->message != WM_KEYDOWN || !hFrame) return 0;
-    static const unsigned char *pAccel = 0;
-    static unsigned nAccelSize = 0;
-    static int bLoaded = 0;
-    if (!bLoaded) {
-        pAccel = MfxFindResourceData(9 /*RT_ACCELERATOR*/, 2, &nAccelSize);
-        bLoaded = 1;
+    if (!g_bAccelLoaded) {
+        g_pAccel = MfxFindResourceData(9 /*RT_ACCELERATOR*/, 2, &g_nAccelSize);
+        g_bAccelLoaded = 1;
     }
+    const unsigned char *pAccel = g_pAccel;
+    unsigned nAccelSize = g_nAccelSize;
     if (!pAccel) return 0;
     int vk = (int)pMsg->wParam;
     int bCtrl = (g_mfxKeyState[VK_CONTROL] & 0x80) != 0;
@@ -464,9 +553,14 @@ int CWinThread::Run()
     // the window is MFX_MENUBAR_H rows taller than the game's screen DC — the menu bar chrome
     // is composited above it at present time (MfxPresentFrame), never inside it (mfxmenu.cpp).
     int nUp = MfxPlatInit(pszTitle, nW, nH + MFX_MENUBAR_H, nScale);
+    g_bWindowRetained = 0;
     if (nUp < 0) return 1;  // backend error (it logged the cause)
     if (nUp == 0) return 0; // null backend: headless no-op, the M0 contract
     g_bMfxPlatUp = 1;
+    if (g_nHandOffFadeInMs) {
+        MfxBeginPresentFade(0, 100, g_nHandOffFadeInMs);
+        g_nHandOffFadeInMs = 0;
+    }
     g_tMfxRunStart = GetTickCount();
     MfxSetScreenWriteHook(MfxScreenDC(), MfxPresentOnScreenWrite);
     MfxSetClockHook(MfxFlushPendingPresent);
@@ -540,8 +634,36 @@ int CWinThread::Run()
         }
     }
 
+    const int nQuitCode = g_mfxQuitCode;
+    MfxEndPumpSession();
+    if (g_bHandOffRequested) {
+        g_bHandOffRequested = 0;
+        g_bWindowRetained = 1;
+        // The soft cursor aliases this application's resources, which are about to go away.
+        MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
+        return nQuitCode;
+    }
     MfxPlatShutdown();
-    return g_mfxQuitCode;
+    return nQuitCode;
+}
+
+// Forget everything one application taught the pump, menu bar and window layer, so the next
+// application in this process starts exactly like a fresh launch (including the CRT seed).
+static void MfxEndPumpSession(void)
+{
+    MfxMenuShutdown();
+    MfxResetWindowSession();
+    g_nMouseBtns = 0;
+    g_bMenuBarHover = 0;
+    g_nMfxQuitRequests = 0;
+    g_bPresentPending = 0;
+    g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
+    g_bLastMenuArrow = -1;
+    g_pAccel = 0;
+    g_nAccelSize = 0;
+    g_bAccelLoaded = 0;
+    if (!g_bHandOffRequested) MfxBeginPresentFade(100, 100, 0);
+    mfx_srand(1);
 }
 
 // the debug-oracle pump shared by CWinThread::Run and the modal GetMessageA wait (v86 — a
@@ -605,6 +727,37 @@ static void MfxDebugOracles(void)
             MfxRunMs() >= (DWORD)nStart) {
             bCmdSent = 1;
             PostMessageA(hFrameNow, WM_COMMAND, MAKELONG((WORD)nCmd, 0), 0);
+        }
+    }
+
+    // debug oracle: YODA_AUTOMOVE=<ms>:<x>:<y>[,<ms>:<x>:<y>...] (up to 32) moves the pointer
+    // to a WINDOW coordinate without clicking — hover effects for scripted recordings.
+    if (const char *pszMove = getenv("YODA_AUTOMOVE")) {
+        static int nPhase = 0, nCount = -1;
+        static int nStarts[32], nXs[32], nYs[32];
+        if (nCount < 0) {
+            nCount = 0;
+            const char *p = pszMove;
+            while (*p && nCount < 32) {
+                int nAdv = 0;
+                if (sscanf(p, "%d:%d:%d%n", &nStarts[nCount], &nXs[nCount], &nYs[nCount], &nAdv) !=
+                    3)
+                    break;
+                nCount++;
+                p += nAdv;
+                if (*p == ',') p++;
+            }
+        }
+        if (nPhase < nCount && MfxRunMs() >= (DWORD)nStarts[nPhase]) {
+            POINT pt = {nXs[nPhase], nYs[nPhase] - MFX_MENUBAR_H};
+            if (pt.y >= 0) {
+                g_mfxCursorPos = pt;
+                MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+                HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(pt);
+                MfxQueueInput(hTarget ? hTarget : hView, WM_MOUSEMOVE, MfxMouseFlags(),
+                              MAKELPARAM(pt.x, pt.y));
+            }
+            nPhase++;
         }
     }
 

@@ -60,6 +60,19 @@ void MfxSetRandomHook(void (*hook)(int seeded, DWORD state, int value));
 // 1 once MfxPlatInit has succeeded (the pump is live; modal GetMessageA waits can complete).
 int MfxPumpIsUp(void);
 
+// Presentation-only fade: the palette handed to the platform is scaled from nFromPct to nToPct
+// (0 = black, 100 = unchanged) over nMs, then held at nToPct. DIB pixels and color tables are
+// never modified, so no application-visible palette state changes.
+void MfxBeginPresentFade(int nFromPct, int nToPct, unsigned nMs);
+int MfxPresentFadeDone(void);
+
+// Application handoff (launcher → game): request before the running application's Run() ends.
+// The platform window then survives the session; the next Run() takes it over (retitled and
+// resized to its own frame) and fades its presents in from black over nFadeInMs.
+void MfxHandOffWindow(unsigned nFadeInMs);
+// Close a window retained by MfxHandOffWindow when no application took it over.
+void MfxReleaseHandedOffWindow(void);
+
 // In-window Win95-style message box (mfxdlg.cpp, same control kit as CDialog::DoModal).
 // Returns IDOK/IDCANCEL/IDYES/IDNO; -1 when no interactive platform is up — the caller
 // (AfxMessageBox / MessageBoxA in core/) then falls back to the headless auto-answer.

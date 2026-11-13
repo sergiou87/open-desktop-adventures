@@ -49,6 +49,9 @@ int MfxNextDueTimer(MSG *pMsg); // one due timer as a WM_TIMER MSG; 1 = got one
 void MfxPumpTimers();           // fire one due timer, then yield to queued input
 void MfxSetDirty();             // request a WM_PAINT on the next MfxPaintIfDirty
 void MfxPaintIfDirty();         // deliver WM_PAINT to the active view if invalidated
+// End of an application session (CWinThread::Run returned): destroy leftover windows and
+// clear per-application USER state so another application can run in the same process.
+void MfxResetWindowSession();
 
 // CN_UPDATE_COMMAND_UI query (mfxwnd.cpp): walk the same view→frame→app chain MfxDispatchCommand
 // uses for WM_COMMAND, but call the ON_UPDATE_COMMAND_UI handler for nID (real MFC's
@@ -64,6 +67,7 @@ void MfxMenuHandleMouse(UINT message, int x,
                         int y); // message: WM_MOUSEMOVE/WM_LBUTTONDOWN; bar-local
 int MfxMenuActive();            // 1 while a popup is tracking (Escape-key gate)
 void MfxMenuEscape();           // dismiss any open popup, no command fired
+void MfxMenuShutdown();         // free the chrome and forget the parsed menu (session end)
 
 // pump → USER state feeds (GetAsyncKeyState / GetCursorPos / capture read these)
 extern int g_mfxQuit; // set by PostQuitMessage / pump hard-quit
