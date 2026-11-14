@@ -195,6 +195,10 @@ full adventure replays are still required.
   IDs/values/text lengths. `DWORD` preserves 32-bit tile/puzzle flags. Native
   object pointers and `CString` use native alignment; original object packing
   is not mistaken for the individually serialized record layout.
+- Consume Indy's pending direction key at its declared `SHORT` width. A native
+  `UINT &` alias spans the adjacent `noEvt` field, corrupting it and causing later
+  keys to repeat the first direction. Real-SDL keyboard checks cover both engines
+  and editions, including cardinal/diagonal arrows and keypad equivalents.
 - The WinG calls used by Indy delegate to actual GDI DCs, DIB storage, color
   tables, and blits. The game's recommended format is top-down 8-bit RGB.
   `WinGGetDIBPointer` returns direct storage when its format-query parameter is

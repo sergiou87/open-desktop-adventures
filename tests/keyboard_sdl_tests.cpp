@@ -1,0 +1,210 @@
+#include "installations.h"
+#include "sdl_host.h"
+
+#include <array>
+#include <iostream>
+#include <stdexcept>
+
+#include <afxwin.h>
+#include <mfxfonts.h>
+#include <mfxresources.h>
+#include <mfxruntime.h>
+#include "DESKDOC.H"
+#include "DESKVIEW.H"
+#include "TILE.H"
+#include "ZENTITY.H"
+#include "mfxwnd.h"
+#ifndef ODA_LANGUAGE_INDY
+#include "DESKCPP.H"
+#endif
+
+namespace
+{
+#ifndef ODA_LANGUAGE_INDY
+using namespace oda::yoda;
+#endif
+
+void check(bool value, const std::string &message)
+{
+    if (!value) throw std::runtime_error(message);
+}
+
+void drain_input()
+{
+    for (int i = 0; i < 2048; ++i) {
+        MSG message{};
+        if (MfxGetPostedMsg(&message))
+            DispatchMessage(&message);
+        else if (!MfxPumpPlatformEvent())
+            return;
+    }
+    throw std::runtime_error("SDL input did not drain");
+}
+
+void key(SDL_Keycode code, bool down)
+{
+    SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+    event.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    event.key.keysym.sym = code;
+#else
+    event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    event.key.key = code;
+#endif
+    check(SDL_PushEvent(&event) == 1, "cannot queue SDL keyboard event");
+    drain_input();
+}
+
+bool completed = false;
+class Driver : public CWnd
+{
+  public:
+    CDeskcppView *view = nullptr;
+    void OnCheck()
+    {
+        auto *document = view->GetDocument();
+        check(document->resetWorld(0x1234, 0), "fixed-seed world generation");
+        for (int tick = 0; document->mode != GAME_MODE_IDLE && tick < 64; ++tick)
+            view->SendMessage(WM_TIMER, view->m_nTimer);
+        check(document->mode == GAME_MODE_IDLE, "world entry must complete");
+        view->KillTimer(view->m_nTimer);
+        drain_input();
+        Zone arena(ZONE_MAX_SIZE, ZONE_MAX_SIZE);
+        int floor = -1;
+        for (int i = 0; i < document->resources.GetSize(); ++i) {
+            auto *tile = static_cast<Tile *>(document->resources[i]);
+            if ((tile->flags & (TILE_FLAG_FLOOR | TILE_FLAG_FLOOR_NO_NPC)) == TILE_FLAG_FLOOR) {
+                floor = i;
+                break;
+            }
+        }
+        check(floor >= 0, "walkable original floor tile");
+        for (int y = 0; y < arena.height; ++y)
+            for (int x = 0; x < arena.width; ++x)
+                arena.setCell(x, y, 0, floor);
+        auto *originalZone = document->activeZone;
+        struct RestoreZone {
+            CDeskcppDoc &document;
+            Zone *zone;
+            ~RestoreZone() { document.activeZone = zone; }
+        } restoreZone{*document, originalZone};
+        document->activeZone = &arena;
+        document->actorGuard = document->hideHero = 0;
+        struct Direction {
+            SDL_Keycode code;
+            int x, y;
+        };
+        const std::array<Direction, 16> directions{{
+            {SDLK_UP, 0, -1},
+            {SDLK_RIGHT, 1, 0},
+            {SDLK_DOWN, 0, 1},
+            {SDLK_LEFT, -1, 0},
+            {SDLK_HOME, -1, -1},
+            {SDLK_PAGEUP, 1, -1},
+            {SDLK_END, -1, 1},
+            {SDLK_PAGEDOWN, 1, 1},
+            {SDLK_KP_6, 1, 0},
+            {SDLK_KP_2, 0, 1},
+            {SDLK_KP_4, -1, 0},
+            {SDLK_KP_8, 0, -1},
+            {SDLK_KP_7, -1, -1},
+            {SDLK_KP_9, 1, -1},
+            {SDLK_KP_1, -1, 1},
+            {SDLK_KP_3, 1, 1},
+        }};
+        for (const auto &direction : directions) {
+            document->actorX = document->actorY = 10 * TILE_PIXEL_SIZE;
+            document->mode = GAME_MODE_IDLE;
+            document->updateViewport();
+            view->steer = 0;
+            view->m_bBusy = 0;
+            const int startX = document->actorX, startY = document->actorY;
+#ifdef ODA_LANGUAGE_INDY
+            const auto noEvents = view->noEvt;
+#endif
+            key(direction.code, true);
+            for (int tick = 1; tick <= 2; ++tick) {
+                view->SendMessage(WM_TIMER, view->m_nTimer);
+                const int actualX = document->actorX - startX, actualY = document->actorY - startY;
+                check(actualX == direction.x * TILE_PIXEL_SIZE * tick &&
+                          actualY == direction.y * TILE_PIXEL_SIZE * tick,
+                      "SDL key " + std::to_string(direction.code) + " tick " +
+                          std::to_string(tick) + " moved " + std::to_string(actualX) + "," +
+                          std::to_string(actualY) + " instead of " +
+                          std::to_string(direction.x * TILE_PIXEL_SIZE * tick) + "," +
+                          std::to_string(direction.y * TILE_PIXEL_SIZE * tick));
+            }
+#ifdef ODA_LANGUAGE_INDY
+            check(view->noEvt == noEvents, "consuming direction key must not overwrite noEvt");
+#endif
+            key(direction.code, false);
+            check(document->mode == GAME_MODE_IDLE && !view->kbCtl,
+                  "SDL key-up must return keyboard movement to idle");
+            const int releasedX = document->actorX, releasedY = document->actorY;
+            view->SendMessage(WM_TIMER, view->m_nTimer);
+            check(document->actorX == releasedX && document->actorY == releasedY,
+                  "releasing SDL key " + std::to_string(direction.code) + " must stop walking; " +
+                      "position=" + std::to_string(document->actorX) + "," +
+                      std::to_string(document->actorY) + " expected=" +
+                      std::to_string(releasedX) + "," + std::to_string(releasedY) +
+                      " mode=" + std::to_string(document->mode) +
+                      " keyboard=" + std::to_string(view->kbCtl));
+        }
+        completed = true;
+        PostQuitMessage(0);
+    }
+    DECLARE_MESSAGE_MAP()
+};
+BEGIN_MESSAGE_MAP(Driver, CWnd)
+    ON_COMMAND(0x9ffe, OnCheck)
+END_MESSAGE_MAP()
+
+int run(int argc, char **argv)
+{
+    try {
+        check(argc == 3, "Usage: keyboard_sdl_tests ORIGINAL_FOLDER STATE_FOLDER");
+#ifdef ODA_LANGUAGE_INDY
+        constexpr auto game = oda::Game::indydesk;
+        constexpr const char *module = "DESKADV.EXE";
+#else
+        constexpr auto game = oda::Game::yodesk;
+        constexpr const char *module = "YODESK.EXE";
+#endif
+        auto installation = oda::verify_installation(game, std::filesystem::u8path(argv[1]));
+        const auto language = oda::installation_language(installation);
+        MfxRuntimeScope files(installation.directory, std::filesystem::u8path(argv[2]), module,
+                              language);
+        MfxResourceScope resources(std::move(installation.resources),
+                                   oda::resource_language(language));
+        MfxInitializeFonts();
+        CDeskcppApp app;
+        struct Lifetime {
+            CWinApp &app;
+            ~Lifetime() { app.ExitInstance(); }
+        } lifetime{app};
+        check(app.InitInstance(), "original game initialization");
+        app.m_pMainWnd->UpdateWindow();
+        auto *frame = static_cast<CFrameWnd *>(app.m_pMainWnd);
+        Driver driver;
+        driver.view = static_cast<CDeskcppView *>(frame->GetActiveView());
+        const RECT bounds{};
+        check(driver.Create(nullptr, nullptr, WS_CHILD, bounds, driver.view, 0x9ffd),
+              "keyboard test driver");
+        check(driver.PostMessage(WM_COMMAND, 0x9ffe), "keyboard test command");
+        const int result = app.Run();
+        check(completed, "SDL keyboard checks did not complete");
+        std::cout << "All SDL cardinal, diagonal and keypad directions passed\n";
+        return result;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
+} // namespace
+
+int main(int argc, char **argv)
+{
+    const int result = oda::sdl::run_app(argc, argv, run);
+    SDL_Quit();
+    return result;
+}

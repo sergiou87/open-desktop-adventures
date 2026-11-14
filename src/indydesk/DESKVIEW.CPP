@@ -954,39 +954,39 @@ void CDeskcppView::OnTimer(UINT id)
         this->updateEntities();
         this->walkF++;
         if (this->walkF > 3) this->walkF = 0;
-        if (this->keyDn && ((UINT &)this->m_nMoveKey) != -1) {
-            switch (((UINT &)this->m_nMoveKey)) {
+        if (this->keyDn && this->m_nMoveKey != -1) {
+            switch (this->m_nMoveKey) {
             case VK_PRIOR:
                 this->moveX = 1;
                 this->moveY = -1;
                 this->steer = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 break;
             case VK_NEXT:
                 this->moveX = 1;
                 this->moveY = 1;
                 this->steer = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 break;
             case VK_END:
                 this->moveX = -1;
                 this->moveY = 1;
                 this->steer = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 break;
             case VK_HOME:
                 this->moveX = -1;
                 this->moveY = -1;
                 this->steer = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 break;
             case VK_LEFT:
                 this->moveX = -1;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->steer = 0;
                 this->keyDn = 0;
                 this->moveY = 0;
@@ -994,7 +994,7 @@ void CDeskcppView::OnTimer(UINT id)
             case VK_UP:
                 this->moveX = 0;
                 this->moveY = -1;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 this->steer = 0;
                 break;
@@ -1002,19 +1002,19 @@ void CDeskcppView::OnTimer(UINT id)
                 this->moveX = 1;
                 this->moveY = 0;
                 this->steer = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 break;
             case VK_DOWN:
                 this->moveX = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 this->keyDn = 0;
                 this->steer = 0;
                 this->moveY = 1;
                 break;
             default:
                 this->keyDn = 0;
-                ((UINT &)this->m_nMoveKey) = -1;
+                this->m_nMoveKey = -1;
                 break;
             }
         }
