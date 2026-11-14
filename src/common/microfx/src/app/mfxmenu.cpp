@@ -30,11 +30,13 @@ extern "C" const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId
 
 // ── parsed menu tree (RT_MENU id 2: File/Options/Window/Help, standard MENUITEMTEMPLATE) ──────
 struct MfxMenuItem {
+    CString strCaption;
     CString strText;     // label, '&' mnemonic markers stripped; empty == separator
     CString strShortcut; // "Ctrl+A" etc (from the '\t' suffix), "" if none
     UINT nCmdId;
 };
 struct MfxMenuTop {
+    CString strCaption;
     CString strText;
     int nFirst, nCount;
     int nBarX, nBarW; // measured bar-strip geometry (MfxMenuMeasureBar)
@@ -67,27 +69,13 @@ static CString MfxMWideToCStr(const WORD *pw, int nLen)
     return CString(buf);
 }
 
-// drop '&' mnemonic markers (v1 has no underline draw, so the marker itself would just show up
-// as a literal ampersand otherwise); the character it marks is kept.
-static CString MfxMStripAmp(const CString &strIn)
-{
-    CString strOut;
-    int n = strIn.GetLength();
-    for (int i = 0; i < n; i++) {
-        char c = strIn[i];
-        if (c == '&' && i + 1 < n) continue;
-        strOut += c;
-    }
-    return strOut;
-}
-
 // "&New World\tCtrl+N" -> text="New World", shortcut="Ctrl+N"
 static void MfxMSplitShortcut(const CString &strIn, CString &strText, CString &strShort)
 {
     int nTab = strIn.Find('\t');
     CString strLabel = (nTab < 0) ? strIn : strIn.Left(nTab);
     strShort = (nTab < 0) ? CString("") : strIn.Mid(nTab + 1);
-    strText = MfxMStripAmp(strLabel);
+    strText = MfxStripMnemonic(strLabel);
 }
 
 static void MfxMenuParse()
@@ -112,7 +100,8 @@ static void MfxMenuParse()
         }
         p += 2;
         MfxMenuTop &top = g_aTop[g_nTop];
-        top.strText = MfxMStripAmp(MfxMWideToCStr(pText, nLen));
+        top.strCaption = MfxMWideToCStr(pText, nLen);
+        top.strText = MfxStripMnemonic(top.strCaption);
         top.nFirst = g_nItems;
         top.nCount = 0;
         top.nBarX = top.nBarW = 0;
@@ -134,6 +123,9 @@ static void MfxMenuParse()
             }
             p += 2;
             MfxMenuItem &it = g_aItems[g_nItems++];
+            it.strCaption = MfxMWideToCStr(pItemText, nItemLen);
+            const auto tab = it.strCaption.Find('\t');
+            if (tab >= 0) it.strCaption = it.strCaption.Left(tab);
             MfxMSplitShortcut(MfxMWideToCStr(pItemText, nItemLen), it.strText, it.strShortcut);
             it.nCmdId = nCmd;
             top.nCount++;
@@ -151,6 +143,8 @@ static HBITMAP g_hChromeDib = 0;
 static int g_nChromeW = 0; // logical width (hit-testing space)
 static HFONT g_hMenuFont = 0;
 static int g_nMenuOpenTop = -1;
+static int g_nBarFocus = -1;
+static bool g_bAltArmed = false;
 
 static void MfxMenuBevel(HDC hdc, RECT rc, int bSunken)
 {
@@ -217,7 +211,7 @@ static void MfxMenuPaintBar()
     ::GetTextMetricsA(hdc, &tm);
     int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
     for (int i = 0; i < g_nTop; i++) {
-        int bOpen = (i == g_nMenuOpenTop);
+        int bOpen = (i == g_nMenuOpenTop || i == g_nBarFocus);
         RECT rcItem = {g_aTop[i].nBarX - 4, 1, g_aTop[i].nBarX + g_aTop[i].nBarW - 4,
                        MFX_MENUBAR_H - 1};
         if (bOpen) {
@@ -227,8 +221,9 @@ static void MfxMenuPaintBar()
         COLORREF crOld = ::SetTextColor(hdc, bOpen ? GetSysColor(COLOR_HIGHLIGHTTEXT)
                                                    : GetSysColor(COLOR_WINDOWTEXT));
         int ty = (MFX_MENUBAR_H - 1 - tm.tmHeight) / 2;
-        ::TextOutA(hdc, g_aTop[i].nBarX, ty, (const char *)g_aTop[i].strText,
-                   g_aTop[i].strText.GetLength());
+        MfxDrawMnemonicText(hdc, g_aTop[i].nBarX, ty, g_aTop[i].strCaption,
+                            bOpen ? GetSysColor(COLOR_HIGHLIGHTTEXT)
+                                  : GetSysColor(COLOR_WINDOWTEXT));
         ::SetTextColor(hdc, crOld);
     }
     ::SetBkMode(hdc, nOldMode);
@@ -261,8 +256,9 @@ static int MfxMenuHitRow(MfxMenuPopup *pPopup, POINT pt)
     return -1;
 }
 
-static void MfxMenuCloseAll()
+static void MfxMenuCloseAll(bool keepBar = false)
 {
+    if (!keepBar) g_nBarFocus = -1;
     if (g_pPopup) {
         if (MfxIsWnd(g_pPopup->m_hWnd)) {
             ::ReleaseCapture();
@@ -287,6 +283,7 @@ static void MfxMenuOpenTop(int nTop)
     if (nTop < 0 || nTop >= g_nTop) return;
     MfxMenuCloseAll();
     g_nMenuOpenTop = nTop;
+    g_nBarFocus = nTop;
 
     MfxMenuTop &top = g_aTop[nTop];
     HWND hRoot = MfxRootWnd();
@@ -399,7 +396,7 @@ void MfxMenuPopup::MfxCtlPaint()
             ::SelectObject(hdc, hOldPen);
             ::DeleteObject((HGDIOBJ)hPen);
         }
-        ::TextOutA(hdc, rcRow.left + 20, ty, (const char *)it.strText, it.strText.GetLength());
+        MfxDrawMnemonicText(hdc, rcRow.left + 20, ty, it.strCaption, crText);
         if (it.strShortcut.GetLength()) {
             SIZE sz;
             ::GetTextExtentPoint32A(hdc, (const char *)it.strShortcut, it.strShortcut.GetLength(),
@@ -484,9 +481,14 @@ int MfxMenuGetChromeDib(MFXDIB *pOut)
     return MfxGetDCDib(g_hChromeDC, pOut);
 }
 
-void MfxMenuHandleMouse(UINT message, int x, int /*y*/)
+void MfxMenuHandleMouse(UINT message, int x, int y)
 {
     if (!g_bChromeReady) return;
+    if (y >= MFX_MENUBAR_H) {
+        if (!g_pPopup && (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN))
+            MfxMenuCloseAll();
+        return;
+    }
     int nHit = MfxMenuHitBar(x);
     if (message == WM_LBUTTONDOWN) {
         if (nHit < 0)
@@ -500,11 +502,136 @@ void MfxMenuHandleMouse(UINT message, int x, int /*y*/)
     }
 }
 
-int MfxMenuActive() { return g_pPopup != 0; }
-void MfxMenuEscape() { MfxMenuCloseAll(); }
+int MfxMenuActive() { return g_pPopup != 0 || g_nBarFocus >= 0; }
+void MfxMenuEscape()
+{
+    g_bAltArmed = false;
+    MfxMenuCloseAll();
+}
+
+static void MfxMenuSelect(int step, bool edge = false)
+{
+    if (!g_pPopup || !g_pPopup->m_nRows) return;
+    auto *popup = g_pPopup;
+    auto &top = g_aTop[popup->m_nTop];
+    int row = edge ? (step > 0 ? -1 : 0) : popup->m_nHot;
+    if (row < 0 && step < 0) row = 0;
+    for (int i = 0; i < popup->m_nRows; ++i) {
+        row = (row + step + popup->m_nRows) % popup->m_nRows;
+        if (popup->m_aEnabled[row] && g_aItems[top.nFirst + row].nCmdId &&
+            !g_aItems[top.nFirst + row].strText.IsEmpty()) {
+            popup->m_nHot = row;
+            popup->MfxCtlPaint();
+            return;
+        }
+    }
+}
+
+static void MfxMenuExecute()
+{
+    if (!g_pPopup || g_pPopup->m_nHot < 0) return;
+    auto *popup = g_pPopup;
+    const int row = popup->m_nHot;
+    if (!popup->m_aEnabled[row]) return;
+    const auto command = g_aItems[g_aTop[popup->m_nTop].nFirst + row].nCmdId;
+    const auto root = MfxRootWnd();
+    MfxMenuCloseAll();
+    if (command && root) ::PostMessageA(root, WM_COMMAND, command, 0);
+}
+
+bool MfxMenuKey(UINT message, UINT key)
+{
+    if (!g_bChromeReady || !g_nTop || g_mfxModalDepth) return false;
+    if (message == WM_CHAR) return MfxMenuActive() || (g_mfxKeyState[VK_MENU] & 0x80);
+    const bool down = message == WM_KEYDOWN;
+    if (key == VK_MENU) {
+        if (down)
+            g_bAltArmed = !(g_mfxKeyState[VK_CONTROL] & 0x80);
+        else {
+            if (g_bAltArmed) {
+                if (MfxMenuActive())
+                    MfxMenuCloseAll();
+                else
+                    g_nBarFocus = 0;
+            }
+            g_bAltArmed = false;
+        }
+        return true;
+    }
+    if (key == VK_F10 && !(g_mfxKeyState[VK_SHIFT] & 0x80)) {
+        if (down) {
+            if (MfxMenuActive())
+                MfxMenuCloseAll();
+            else
+                g_nBarFocus = 0;
+        }
+        return true;
+    }
+    if ((g_mfxKeyState[VK_MENU] & 0x80) && !(g_mfxKeyState[VK_CONTROL] & 0x80)) {
+        g_bAltArmed = false;
+        if (down)
+            for (int i = 0; i < g_nTop; ++i)
+                if (MfxMnemonic(g_aTop[i].strCaption) == (int)key) {
+                    MfxMenuOpenTop(i);
+                    MfxMenuSelect(1, true);
+                    return true;
+                }
+        if (!MfxMenuActive()) return true;
+    }
+    if (!MfxMenuActive()) return false;
+    if (!down) return true;
+    switch (key) {
+    case VK_ESCAPE: MfxMenuCloseAll(g_pPopup != nullptr); return true;
+    case VK_LEFT:
+    case VK_RIGHT: {
+        const auto top = (g_nBarFocus + (key == VK_LEFT ? g_nTop - 1 : 1)) % g_nTop;
+        if (g_pPopup) {
+            MfxMenuOpenTop(top);
+            MfxMenuSelect(1, true);
+        } else
+            g_nBarFocus = top;
+        return true;
+    }
+    case VK_UP:
+    case VK_DOWN:
+    case VK_RETURN:
+        if (!g_pPopup) {
+            MfxMenuOpenTop(g_nBarFocus);
+            MfxMenuSelect(key == VK_UP ? -1 : 1, true);
+        } else if (key == VK_RETURN)
+            MfxMenuExecute();
+        else
+            MfxMenuSelect(key == VK_UP ? -1 : 1);
+        return true;
+    case VK_HOME: MfxMenuSelect(1, true); return true;
+    case VK_END: MfxMenuSelect(-1, true); return true;
+    default: break;
+    }
+    if (g_pPopup) {
+        const auto &top = g_aTop[g_pPopup->m_nTop];
+        int found = -1, matches = 0;
+        for (int step = 1; step <= top.nCount; ++step) {
+            const auto row = (g_pPopup->m_nHot + step + top.nCount) % top.nCount;
+            if (g_pPopup->m_aEnabled[row] &&
+                MfxMnemonic(g_aItems[top.nFirst + row].strCaption) == (int)key) {
+                if (found < 0) found = row;
+                ++matches;
+            }
+        }
+        if (found >= 0) {
+            g_pPopup->m_nHot = found;
+            if (matches == 1)
+                MfxMenuExecute();
+            else
+                g_pPopup->MfxCtlPaint();
+        }
+    }
+    return true;
+}
 
 void MfxMenuShutdown()
 {
+    g_bAltArmed = false;
     MfxMenuCloseAll();
     if (g_hChromeDC) {
         ::DeleteDC(g_hChromeDC);

@@ -230,6 +230,28 @@ without both engines. Escape or Game ▸ Exit quits. `game_picker_core` (data
 reader, palette merge, resource overlay) and `microfx_window_handoff` (two
 applications sharing one SDL window) run without original files.
 
+### Keyboard support in dialogs and menus
+
+Original game controls are unchanged. The microfx UI also supports:
+
+- Tab / Shift+Tab between visible, enabled dialog controls; arrow keys between
+  buttons in the same control group. Focused buttons show a focus indicator.
+- Space presses the focused button and activates it on release. Enter activates
+  the focused push button or dialog default; Escape invokes Cancel where allowed.
+  Disabled buttons cannot be activated with these shortcuts.
+- Focused scrollbars/sliders use direction keys, Page Up/Down, and Home/End.
+  Original speech controls keep their own arrow-key handlers.
+- Alt plus an underlined letter activates a dialog or menu mnemonic from the
+  supplied edition's resource text. Alt or F10 focuses the menu bar; arrows
+  navigate, Enter selects, and Escape backs out. Duplicate menu mnemonics cycle
+  between matches instead of executing an ambiguous command.
+- The in-window fallback file picker supports Tab, arrows, Enter, and Space.
+  Native OS file pickers retain their own keyboard controls.
+
+Closing a modal restores the previous control's focus. Inventory drag/drop and
+other original mouse-only gameplay actions still require a mouse; this does not
+add keyboard-only gameplay or implement the original Windows Help viewer.
+
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.
 Spanish editions use `indydesk-es` and `yodesk-es` instead, isolating their saves,

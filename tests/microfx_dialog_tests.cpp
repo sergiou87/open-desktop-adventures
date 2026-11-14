@@ -92,6 +92,176 @@ BEGIN_MESSAGE_MAP(Dialog, CDialog)
     ON_WM_HSCROLL()
 END_MESSAGE_MAP()
 
+class ArrowButton : public CButton
+{
+  public:
+    int arrows = 0;
+    UINT OnGetDlgCode() { return DLGC_WANTARROWS; }
+    void OnKeyDown(UINT key, UINT, UINT)
+    {
+        if (key == VK_UP || key == VK_DOWN) ++arrows;
+    }
+    DECLARE_MESSAGE_MAP()
+};
+BEGIN_MESSAGE_MAP(ArrowButton, CButton)
+    ON_WM_GETDLGCODE()
+    ON_WM_KEYDOWN()
+END_MESSAGE_MAP()
+
+class KeyOwner : public CWnd
+{
+  public:
+    UINT code = DLGC_WANTTAB | DLGC_WANTARROWS;
+    int messages = 0;
+    LRESULT MfxCtlProc(UINT message, WPARAM, LPARAM) override
+    {
+        if (message == WM_GETDLGCODE) return code;
+        if (message == WM_KEYDOWN || message == WM_CHAR) ++messages;
+        return 0;
+    }
+};
+
+void keyboard_controls()
+{
+    CFrameWnd frame;
+    View view;
+    const RECT client{0, 0, 525, 200};
+    check(
+        frame.Create(nullptr, "Frame", WS_VISIBLE, client, nullptr, 1) &&
+            view.Create(nullptr, "View", WS_VISIBLE | WS_CHILD, client, &frame, AFX_IDW_PANE_FIRST),
+        "keyboard control owner");
+    frame.SetActiveView(&view, FALSE);
+    {
+        Dialog dialog;
+        check(dialog.CWnd::Create(nullptr, nullptr, WS_CHILD | WS_VISIBLE, client, &view, 100),
+              "keyboard dialog");
+        CButton first, disabled, hidden, last;
+        const RECT buttonBounds{10, 10, 110, 30};
+        check(first.Create("&First", WS_VISIBLE | WS_TABSTOP | WS_GROUP, buttonBounds, &dialog,
+                           101) &&
+                  disabled.Create("Disabled",
+                                  WS_VISIBLE | WS_TABSTOP | WS_DISABLED | BS_DEFPUSHBUTTON,
+                                  buttonBounds, &dialog, IDOK) &&
+                  hidden.Create("Hidden", WS_TABSTOP, buttonBounds, &dialog, 103) &&
+                  last.Create("&Last", WS_VISIBLE | WS_TABSTOP, buttonBounds, &dialog, 104),
+              "keyboard push buttons");
+        auto press = [&](UINT key, UINT message = WM_KEYDOWN) {
+            MSG input{};
+            input.hwnd = dialog.m_hWnd;
+            input.message = message;
+            input.wParam = key;
+            if (!MfxDialogKey(dialog.m_hWnd, &input)) DispatchMessage(&input);
+        };
+        ::SetFocus(first.m_hWnd);
+        press(VK_TAB);
+        check(g_mfxFocus == last.m_hWnd, "Tab skips disabled/hidden controls");
+        press(VK_TAB);
+        check(g_mfxFocus == first.m_hWnd, "Tab wraps in resource order");
+        g_mfxKeyState[VK_SHIFT] = 0x80;
+        press(VK_TAB);
+        g_mfxKeyState[VK_SHIFT] = 0;
+        check(g_mfxFocus == last.m_hWnd, "Shift+Tab traverses backwards");
+        press(VK_LEFT);
+        check(g_mfxFocus == first.m_hWnd, "button arrows stay in their control group");
+        press(VK_SPACE);
+        check(first.GetState() & BST_PUSHED, "Space visibly presses focused button");
+        press(VK_SPACE);
+        press(VK_SPACE, WM_KEYUP);
+        MSG clicked{};
+        check(MfxGetPostedMsg(&clicked) && clicked.message == WM_COMMAND &&
+                  LOWORD(clicked.wParam) == 101 && clicked.hwnd == dialog.m_hWnd &&
+                  !MfxGetPostedMsg(&clicked) && !(first.GetState() & BST_PUSHED),
+              "Space repeat emits one original BN_CLICKED on release");
+        press(VK_SPACE);
+        ::SetFocus(last.m_hWnd);
+        press(VK_SPACE, WM_KEYUP);
+        check(!(first.GetState() & BST_PUSHED) && !MfxGetPostedMsg(&clicked),
+              "losing focus cancels held keyboard button without click");
+        press(VK_RETURN);
+        check(MfxGetPostedMsg(&clicked) && LOWORD(clicked.wParam) == 104,
+              "Enter activates focused push button rather than default");
+        ::SetFocus(dialog.m_hWnd);
+        press(VK_RETURN);
+        check(!MfxGetPostedMsg(&clicked), "Enter must not bypass disabled default button");
+        disabled.EnableWindow(TRUE);
+        press(VK_RETURN);
+        check(MfxGetPostedMsg(&clicked) && LOWORD(clicked.wParam) == IDOK,
+              "enabled default button receives original command");
+        g_mfxKeyState[VK_MENU] = 0x80;
+        press('L');
+        g_mfxKeyState[VK_MENU] = 0;
+        check(g_mfxFocus == last.m_hWnd && MfxGetPostedMsg(&clicked) &&
+                  LOWORD(clicked.wParam) == 104,
+              "Alt mnemonic focuses and activates matching button");
+        check(MfxStripMnemonic("Rock && &Roll") == "Rock & Roll" &&
+                  MfxMnemonic("Rock && &Roll") == 'R',
+              "escaped ampersands are not mnemonic markers");
+        CScrollBar scroll;
+        const RECT scrollBounds{10, 40, 200, 56};
+        check(scroll.Create(WS_VISIBLE | WS_TABSTOP | WS_GROUP, scrollBounds, &dialog, 105),
+              "keyboard scrollbar");
+        ::SetFocus(scroll.m_hWnd);
+        for (const auto key : {VK_LEFT, VK_RIGHT, VK_PRIOR, VK_NEXT, VK_HOME, VK_END}) {
+            press(key);
+            check(g_mfxFocus == scroll.m_hWnd && dialog.sender == &scroll,
+                  "scrollbar receives keys through original parent handler");
+            const UINT expected = key == VK_LEFT    ? SB_LINEUP
+                                  : key == VK_RIGHT ? SB_LINEDOWN
+                                  : key == VK_PRIOR ? SB_PAGEUP
+                                  : key == VK_NEXT  ? SB_PAGEDOWN
+                                  : key == VK_HOME  ? SB_TOP
+                                                    : SB_BOTTOM;
+            check(dialog.scrollCode == expected, "scrollbar keyboard notification code");
+            press(key, WM_KEYUP);
+            check(dialog.scrollCode == SB_ENDSCROLL, "scrollbar release ends scrolling");
+        }
+        ArrowButton speech;
+        check(speech.Create("Speech", WS_VISIBLE | WS_TABSTOP, buttonBounds, &dialog, 106),
+              "original-style speech button");
+        ::SetFocus(speech.m_hWnd);
+        press(VK_UP);
+        press(VK_DOWN);
+        check(speech.arrows == 2 && g_mfxFocus == speech.m_hWnd,
+              "DLGC_WANTARROWS preserves original speech handlers");
+        KeyOwner keyOwner;
+        check(keyOwner.Create(nullptr, nullptr, WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP,
+                              buttonBounds, &dialog, 107),
+              "control-owned keyboard fixture");
+        keyOwner.SetFocus();
+        press(VK_TAB);
+        press(VK_TAB, WM_CHAR);
+        check(keyOwner.messages == 2 && g_mfxFocus == keyOwner.m_hWnd,
+              "DLGC_WANTTAB receives both key and character without dialog navigation");
+        keyOwner.code = DLGC_WANTALLKEYS;
+        press(VK_RETURN);
+        press(VK_ESCAPE);
+        check(keyOwner.messages == 4 && !MfxGetPostedMsg(&clicked),
+              "DLGC_WANTMESSAGE prevents default/cancel interception");
+        first.SetFocus();
+        press(VK_SPACE);
+        first.EnableWindow(FALSE);
+        check(!(first.GetState() & BST_PUSHED) && g_mfxFocus != first.m_hWnd,
+              "disabling focused keyboard button cancels press and moves focus");
+        press(VK_SPACE, WM_KEYUP);
+        check(!MfxGetPostedMsg(&clicked), "disabled Space release cannot activate button");
+        CButton cancel;
+        check(cancel.Create("Cancel", WS_VISIBLE | WS_DISABLED | WS_TABSTOP, buttonBounds, &dialog,
+                            IDCANCEL),
+              "disabled cancel fixture");
+        last.SetFocus();
+        press(VK_ESCAPE);
+        check(!MfxGetPostedMsg(&clicked), "Escape respects disabled cancel");
+        cancel.EnableWindow(TRUE);
+        press(VK_ESCAPE);
+        check(MfxGetPostedMsg(&clicked) && LOWORD(clicked.wParam) == IDCANCEL,
+              "Escape invokes enabled original cancel command");
+        dialog.DestroyWindow();
+    }
+    view.DestroyWindow();
+    frame.DestroyWindow();
+    MfxResetWindowSession();
+}
+
 void typed_controls()
 {
     const auto bitmap = button_bitmap();
@@ -306,6 +476,7 @@ void typed_controls()
 int main()
 {
     try {
+        keyboard_controls();
         typed_controls();
         std::cout << "Typed resource controls and bitmap-button ownership passed\n";
         return 0;

@@ -14,6 +14,9 @@
 #include "TILE.H"
 #include "ZENTITY.H"
 #include "mfxwnd.h"
+#include "DIFFDLG.H"
+#include "SPEEDDLG.H"
+#include "WORLDDLG.H"
 #ifndef ODA_LANGUAGE_INDY
 #include "DESKCPP.H"
 #endif
@@ -41,7 +44,7 @@ void drain_input()
     throw std::runtime_error("SDL input did not drain");
 }
 
-void key(SDL_Keycode code, bool down)
+void queue_key(SDL_Keycode code, bool down)
 {
     SDL_Event event{};
 #if ODA_SDL_VERSION == 2
@@ -52,6 +55,11 @@ void key(SDL_Keycode code, bool down)
     event.key.key = code;
 #endif
     check(SDL_PushEvent(&event) == 1, "cannot queue SDL keyboard event");
+}
+
+void key(SDL_Keycode code, bool down)
+{
+    queue_key(code, down);
     drain_input();
 }
 
@@ -60,6 +68,61 @@ class Driver : public CWnd
 {
   public:
     CDeskcppView *view = nullptr;
+    CDialog *dialog = nullptr;
+    int dialogStep = 0;
+    int dialogTabs = 0;
+    CScrollBar *slider = nullptr;
+    int minimum = 0, maximum = 0;
+    void OnTimer(UINT)
+    {
+        check(dialog && dialogStep < 4, "keyboard dialog driver stalled");
+        switch (dialogStep++) {
+        case 0:
+            slider = dynamic_cast<CScrollBar *>(CWnd::FromHandle(g_mfxFocus));
+            if (!slider || slider->GetParent() != dialog) {
+                check(++dialogTabs <= 8, "Tab must reach original dialog slider");
+                --dialogStep;
+                queue_key(SDLK_TAB, true);
+                queue_key(SDLK_TAB, false);
+                return;
+            }
+            slider->GetScrollRange(&minimum, &maximum);
+            queue_key(SDLK_END, true);
+            queue_key(SDLK_END, false);
+            break;
+        case 1:
+            check(slider->GetScrollPos() == maximum, "End reaches original slider maximum");
+            queue_key(SDLK_HOME, true);
+            queue_key(SDLK_HOME, false);
+            queue_key(SDLK_RIGHT, true);
+            queue_key(SDLK_RIGHT, false);
+            break;
+        case 2:
+            check(slider->GetScrollPos() == minimum + 1,
+                  "Home and Right update original slider value");
+            queue_key(SDLK_RETURN, true);
+            queue_key(SDLK_RETURN, false);
+            break;
+        default: throw std::runtime_error("Enter did not accept original options dialog");
+        }
+    }
+
+    template <class Dialog> void check_dialog(Dialog &options)
+    {
+        dialog = &options;
+        dialogStep = 0;
+        dialogTabs = 0;
+        view->SetFocus();
+        const auto focus = g_mfxFocus;
+        check(SetTimer(1, 10, nullptr) == 1, "options keyboard driver timer");
+        check(options.DoModal() == IDOK && dialogStep == 3,
+              "original options dialog accepts keyboard navigation and Enter");
+        KillTimer(1);
+        check(g_mfxFocus == focus, "options dialog restores original game focus");
+        dialog = nullptr;
+        drain_input();
+    }
+
     void OnCheck()
     {
         auto *document = view->GetDocument();
@@ -69,6 +132,20 @@ class Driver : public CWnd
         check(document->mode == GAME_MODE_IDLE, "world entry must complete");
         view->KillTimer(view->m_nTimer);
         drain_input();
+        CDifficultyDlg difficulty(view);
+        difficulty.m_nDifficulty = 50;
+        check_dialog(difficulty);
+        check(difficulty.m_nDifficulty == minimum + 1,
+              "original difficulty DDX preserves keyboard value");
+        CSpeedDlg speed(view);
+        speed.m_nSpeed = 45;
+        check_dialog(speed);
+        check(speed.m_nSpeed == minimum + 1, "original speed DDX preserves keyboard value");
+        CWorldSizeDlg world(view);
+        world.m_nWorldSize = 2;
+        check_dialog(world);
+        check(world.m_nWorldSize == minimum + 1,
+              "original world-size DDX preserves keyboard value");
         Zone arena(ZONE_MAX_SIZE, ZONE_MAX_SIZE);
         int floor = -1;
         for (int i = 0; i < document->resources.GetSize(); ++i) {
@@ -157,6 +234,7 @@ class Driver : public CWnd
 };
 BEGIN_MESSAGE_MAP(Driver, CWnd)
     ON_COMMAND(0x9ffe, OnCheck)
+    ON_WM_TIMER()
 END_MESSAGE_MAP()
 
 int run(int argc, char **argv)

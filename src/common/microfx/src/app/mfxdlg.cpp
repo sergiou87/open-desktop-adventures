@@ -65,6 +65,14 @@ static const int DLG_BORDER = 3;   // WS_DLGFRAME thickness
 static const int DLG_CAPTION = 18; // caption-bar height
 static const int DLG_SB_BTN = 15;  // horizontal-scrollbar arrow/thumb width
 
+struct MfxRestoreFocus {
+    HWND previous = g_mfxFocus;
+    ~MfxRestoreFocus()
+    {
+        if (MfxIsWnd(previous)) ::SetFocus(previous);
+    }
+};
+
 // ── the internal control window ────────────────────────────────────────────────────────────────
 class MfxDlgItem : public CWnd
 {
@@ -184,8 +192,9 @@ void MfxDlgItem::MfxCtlPaint()
         int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
         COLORREF crOld = ::SetTextColor(hdc, RGB(0, 0, 0));
         int nW = rc.right - rc.left;
-        const char *psz = (const char *)m_text;
-        int nLen = m_text.GetLength(), nStart = 0, y = rc.top;
+        const auto label = MfxStripMnemonic(m_text);
+        const char *psz = (const char *)label;
+        int nLen = label.GetLength(), nStart = 0, y = rc.top;
         for (int i = 0; i <= nLen; i++) { // split on hard newlines first
             if (i != nLen && psz[i] != '\n') continue;
             int nRun = i - nStart;
@@ -227,18 +236,19 @@ void MfxDlgItem::MfxCtlPaint()
     }
 
     if (m_kind == CK_GROUPBOX) {
+        const auto label = MfxStripMnemonic(m_text);
         RECT rcBox = {rc.left, rc.top + 4, rc.right, rc.bottom};
         MfxBevel(hdc, rcBox, 1); // etched groove
         if (m_text.GetLength()) {
             HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)m_hFont);
             SIZE sz;
-            ::GetTextExtentPoint32A(hdc, (const char *)m_text, m_text.GetLength(), &sz);
+            ::GetTextExtentPoint32A(hdc, label, label.GetLength(), &sz);
             RECT rcLbl = {rc.left + 6, rc.top, rc.left + 6 + (int)sz.cx + 4, rc.top + 10};
             CBrush brFace(GetSysColor(15));
             ::FillRect(hdc, &rcLbl, (HBRUSH)brFace.m_hObject); // gap in the groove
             int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
             COLORREF crOld = ::SetTextColor(hdc, RGB(0, 0, 0));
-            ::TextOutA(hdc, rc.left + 8, rc.top, (const char *)m_text, m_text.GetLength());
+            MfxDrawMnemonicText(hdc, rc.left + 8, rc.top, m_text, RGB(0, 0, 0));
             ::SetTextColor(hdc, crOld);
             ::SetBkMode(hdc, nOldMode);
             if (hOldF) ::SelectObject(hdc, hOldF);
@@ -248,6 +258,7 @@ void MfxDlgItem::MfxCtlPaint()
     }
 
     if (m_kind == CK_BUTTON || m_kind == CK_DEFBUTTON) {
+        const auto label = MfxStripMnemonic(m_text);
         RECT rcBtn = rc;
         if (m_kind == CK_DEFBUTTON) { // def button: black surround
             MfxFrameRect(hdc, rcBtn, RGB(0, 0, 0));
@@ -263,12 +274,17 @@ void MfxDlgItem::MfxCtlPaint()
         TEXTMETRIC tm;
         ::GetTextMetricsA(hdc, &tm);
         SIZE sz;
-        ::GetTextExtentPoint32A(hdc, (const char *)m_text, m_text.GetLength(), &sz);
+        ::GetTextExtentPoint32A(hdc, label, label.GetLength(), &sz);
         int tx = rcBtn.left + ((rcBtn.right - rcBtn.left) - (int)sz.cx) / 2 + (m_pushed ? 1 : 0);
         int ty = rcBtn.top + ((rcBtn.bottom - rcBtn.top) - tm.tmHeight) / 2 + (m_pushed ? 1 : 0);
         int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
-        COLORREF crOld = ::SetTextColor(hdc, RGB(0, 0, 0));
-        ::TextOutA(hdc, tx, ty, (const char *)m_text, m_text.GetLength());
+        const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
+        COLORREF crOld = ::SetTextColor(hdc, textColor);
+        MfxDrawMnemonicText(hdc, tx, ty, m_text, textColor);
+        if (g_mfxFocus == m_hWnd) {
+            const RECT focus{rcBtn.left + 3, rcBtn.top + 3, rcBtn.right - 3, rcBtn.bottom - 3};
+            MfxDrawFocusRect(hdc, focus);
+        }
         ::SetTextColor(hdc, crOld);
         ::SetBkMode(hdc, nOldMode);
         if (hOldF) ::SelectObject(hdc, hOldF);
@@ -317,8 +333,19 @@ LRESULT MfxDlgItem::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
     if (!MfxIsWnd(m_hWnd)) return 0;
 
     if (m_kind == CK_BUTTON || m_kind == CK_DEFBUTTON) {
+        if (MfxButtonKey(m_hWnd, message, wParam)) return 0;
         switch (message) {
+        case WM_GETDLGCODE:
+            return DLGC_BUTTON |
+                   (m_kind == CK_DEFBUTTON ? DLGC_DEFPUSHBUTTON : DLGC_UNDEFPUSHBUTTON);
+        case BM_GETSTATE: return m_pushed ? BST_PUSHED : 0;
+        case BM_SETSTATE:
+            m_pushed = wParam != 0;
+            MfxCtlPaint();
+            return 0;
         case WM_LBUTTONDOWN:
+            if (!m_hWnd->bEnabled) return 0;
+            SetFocus();
             ::SetCapture(m_hWnd);
             m_pushed = 1;
             MfxCtlPaint();
@@ -328,7 +355,7 @@ LRESULT MfxDlgItem::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
                 m_pushed = 0;
                 ::ReleaseCapture();
                 MfxCtlPaint();
-                POINT pt = g_mfxCursorPos;
+                const POINT pt{(short)LOWORD(lParam), (short)HIWORD(lParam)};
                 if (pt.x >= m_hWnd->rc.left && pt.x < m_hWnd->rc.right && pt.y >= m_hWnd->rc.top &&
                     pt.y < m_hWnd->rc.bottom)
                     ::PostMessageA(m_hWnd->hParent, WM_COMMAND, MAKELONG(m_hWnd->nId, BN_CLICKED),
@@ -345,6 +372,8 @@ LRESULT MfxDlgItem::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
     }
 
     if (m_kind == CK_HSCROLL) {
+        if (message == WM_GETDLGCODE) return DLGC_WANTARROWS;
+        if (MfxScrollKey(m_hWnd, message, wParam)) return 0;
         HWND hParent = m_hWnd->hParent;
         RECT rc = m_hWnd->rc;
         int nW = rc.right - rc.left;
@@ -356,6 +385,8 @@ LRESULT MfxDlgItem::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
                 : -1;
         switch (message) {
         case WM_LBUTTONDOWN: {
+            if (!m_hWnd->bEnabled) return 0;
+            SetFocus();
             int x = (int)(short)LOWORD(lParam) - rc.left;
             UINT nCode = (UINT)-1;
             if (x < DLG_SB_BTN)
@@ -395,6 +426,7 @@ LRESULT MfxDlgItem::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
+    if (message == WM_GETDLGCODE) return DLGC_STATIC;
     // statics / frames / group boxes: display-only, but honor WM_SETTEXT (DDX / SetDlgItemText)
     if (message == WM_SETTEXT) {
         m_text = lParam ? (LPCSTR)lParam : "";
@@ -705,7 +737,6 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
         pC->m_hFontBold = hFontBold;
         pC->m_align = 0;
         pC->m_iconId = 0;
-        int bVisible = 1;
         if (atom == ATOM_STATIC) {
             UINT ss = cst & SS_TYPEMASK;
             if (ss == SS_ICON) {
@@ -736,7 +767,7 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
             if (!bTxtOrd) pC->m_text = MfxWideToCString(pTxtSz);
         }
 
-        pC->Create(0, pC->m_text, bVisible ? WS_VISIBLE : 0, rcC, this, iid);
+        pC->Create(0, pC->m_text, cst, rcC, this, iid);
         aItems[nItems++] = pC;
     }
 
@@ -758,6 +789,7 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
 
 int CDialog::DoModal()
 {
+    MfxRestoreFocus focus;
     // Entering a modal dialog ends an owner's mouse drag, not just its input delivery.
     ::ReleaseCapture();
     if (!Create(m_nIDTemplate, m_pParentWnd)) return IDCANCEL;
@@ -772,16 +804,7 @@ int CDialog::DoModal()
             m_nModalResult = IDCANCEL;
             break;
         }
-        if (msg.message == WM_KEYDOWN && msg.wParam == VK_RETURN) {
-            OnOK();
-            continue;
-        }
-        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) {
-            OnCancel();
-            continue;
-        }
-        if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_CHAR)
-            msg.hwnd = MfxIsDlgOwned(g_mfxFocus, m_hWnd) ? g_mfxFocus : m_hWnd;
+        if (MfxDialogKey(m_hWnd, &msg)) continue;
         // modal: swallow input aimed at windows outside the dialog subtree
         if ((msg.message == WM_LBUTTONDOWN || msg.message == WM_LBUTTONUP ||
              msg.message == WM_RBUTTONDOWN || msg.message == WM_MOUSEMOVE ||
@@ -894,6 +917,7 @@ CString MfxFileDialogResolve(UINT nChosenId, UINT idNew, UINT idRow0, const CStr
 
 int CFileDialog::DoModal()
 {
+    MfxRestoreFocus focus;
     // Real Windows' common file dialog silently falls back to the working directory when
     // lpstrInitialDir names a directory that doesn't exist — which is exactly what it's handed
     // here: CDeskcppDoc::CDeskcppDoc's registry-Install-Path-else-scan-fixed-drives fallback
@@ -1009,10 +1033,13 @@ int CFileDialog::DoModal()
         MfxDlgItem *pBtn = new MfxDlgItem;
         pBtn->m_kind = CK_BUTTON;
         pBtn->m_hFont = hFont;
-        pBtn->m_text = aRow[i];
+        for (int letter = 0; letter < aRow[i].GetLength(); ++letter) {
+            if (aRow[i][letter] == '&') pBtn->m_text += '&';
+            pBtn->m_text += aRow[i][letter];
+        }
         RECT rc = {cliX + PAD, cliY + PAD + i * ROW_H, cliX + clientW - PAD,
                    cliY + PAD + i * ROW_H + ROW_H - 2};
-        pBtn->Create(0, 0, WS_VISIBLE, rc, this, aRowId[i]);
+        pBtn->Create(0, pBtn->m_text, WS_VISIBLE | WS_TABSTOP, rc, this, aRowId[i]);
         aItems[nItems++] = pBtn;
     }
     MfxDlgItem *pCancel = new MfxDlgItem;
@@ -1021,8 +1048,9 @@ int CFileDialog::DoModal()
     pCancel->m_text = "Cancel";
     RECT rcCancel = {cliX + clientW - PAD - BTN_W, cliY + clientH - PAD - BTN_H,
                      cliX + clientW - PAD, cliY + clientH - PAD};
-    pCancel->Create(0, 0, WS_VISIBLE, rcCancel, this, IDCANCEL);
+    pCancel->Create(0, pCancel->m_text, WS_VISIBLE | WS_TABSTOP, rcCancel, this, IDCANCEL);
     aItems[nItems++] = pCancel;
+    ::SetFocus(MfxFirstTabStop(m_hWnd));
 
     MfxSetDirty();
     MfxPaintIfDirty();
@@ -1037,10 +1065,7 @@ int CFileDialog::DoModal()
             m_nModalResult = IDCANCEL;
             break;
         }
-        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) {
-            m_nModalResult = IDCANCEL;
-            break;
-        }
+        if (MfxDialogKey(m_hWnd, &msg, 0, IDCANCEL)) continue;
         // msg.hwnd==m_hWnd scopes this to OUR row/Cancel buttons (they post WM_COMMAND to their
         // parent, i.e. this dialog) — a menu accelerator's WM_COMMAND(cmdId,0) to the FRAME
         // shares BN_CLICKED's HIWORD==0 and must NOT be mistaken for a row click (would index
@@ -1123,6 +1148,7 @@ extern "C" int MfxPumpIsUp(void);
 
 extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, unsigned nType)
 {
+    MfxRestoreFocus focus;
     if (!MfxPumpIsUp() || !MfxRootWnd()) return -1;
 
     // button row from the MB_ type (the game uses MB_OK — often with an icon flag — and
@@ -1162,7 +1188,8 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
         idEsc = IDOK;
         break;
     }
-    UINT idDef = aBtn[0].id;
+    const unsigned defaultIndex = (nType >> 8) & 3;
+    UINT idDef = aBtn[defaultIndex < (unsigned)nBtn ? defaultIndex : 0].id;
     // what a dead pump mid-loop must yield: the M-era stub's answer, never a surprise CANCEL
     int nQuitAnswer = (aBtn[0].id == IDYES) ? IDYES : IDOK;
 
@@ -1235,9 +1262,10 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
         pBtn->m_hFontBold = hFontBold;
         pBtn->m_text = aBtn[i].psz;
         RECT rc = {xBtn + i * (BTN_W + GAP), yBtn, xBtn + i * (BTN_W + GAP) + BTN_W, yBtn + BTN_H};
-        pBtn->Create(0, 0, WS_VISIBLE, rc, &wndDlg, aBtn[i].id);
+        pBtn->Create(0, pBtn->m_text, WS_VISIBLE | WS_TABSTOP, rc, &wndDlg, aBtn[i].id);
         aItems[nItems++] = pBtn;
     }
+    if (auto button = wndDlg.GetDlgItem(idDef)) button->SetFocus();
 
     MfxSetDirty();
     MfxPaintIfDirty();
@@ -1251,14 +1279,7 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
             nResult = nQuitAnswer;
             break;
         }
-        if (msg.message == WM_KEYDOWN && msg.wParam == VK_RETURN) {
-            nResult = (int)idDef;
-            break;
-        }
-        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE && idEsc) {
-            nResult = (int)idEsc;
-            break;
-        }
+        if (MfxDialogKey(wndDlg.m_hWnd, &msg, idDef, idEsc)) continue;
         // Y/N accelerators when those buttons exist (VK codes for letters == ASCII uppercase)
         if (msg.message == WM_KEYDOWN && msg.wParam == 'Y' && aBtn[0].id == IDYES) {
             nResult = IDYES;

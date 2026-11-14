@@ -26,6 +26,7 @@ static DWORD MfxRunMs(void) { return GetTickCount() - g_tMfxRunStart; }
 // mouse-button state tracked from backend events (WM_* wParam MK_ flags; Win32 semantics:
 // the DOWN message already carries its button, the UP message no longer does)
 static UINT g_nMouseBtns = 0;
+static BYTE g_aMenuKeys[256];
 
 // 1 while the pointer sits over the menu-bar chrome strip; combined with MfxMenuActive() (a popup
 // tracking) it makes MfxApplyCursor force the OS arrow — the game's image cursor (directional/wand)
@@ -315,6 +316,9 @@ int MfxPumpPlatformEvent()
                 MfxMenuHandleMouse(WM_LBUTTONDOWN, ev.x, ev.y);
             return 1;
         }
+        if (ev.nType == MFXPLAT_EV_LDOWN || ev.nType == MFXPLAT_EV_RDOWN)
+            MfxMenuHandleMouse(ev.nType == MFXPLAT_EV_LDOWN ? WM_LBUTTONDOWN : WM_RBUTTONDOWN, ev.x,
+                               ev.y);
         if (ev.nType == MFXPLAT_EV_MOUSEMOVE) g_bMenuBarHover = 0; // back in the game area
         ev.y -= MFX_MENUBAR_H;
     }
@@ -334,6 +338,10 @@ int MfxPumpPlatformEvent()
         break;
     case MFXPLAT_EV_UNFOCUS:
         g_bMfxPlatformFocused = 0;
+        MfxMenuEscape();
+        memset(g_aMenuKeys, 0, sizeof g_aMenuKeys);
+        g_mfxKeyState[VK_MENU] = 0;
+        MfxSendMsg(g_mfxFocus, WM_KILLFOCUS, 0, 0);
         // A drag that leaves the window and releases outside never delivers its button-up
         // (most visible under wasm: the browser stops sending events past the canvas edge),
         // so the game would stay stuck in its walk/inventory-drag capture. Synthesize the
@@ -352,11 +360,12 @@ int MfxPumpPlatformEvent()
         MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_INACTIVE, 0), 0);
         break;
     case MFXPLAT_EV_KEYDOWN:
-        if (ev.nVk == VK_ESCAPE && MfxMenuActive()) {
-            MfxMenuEscape();
+        if (ev.nVk == VK_F10 && g_aMenuKeys[VK_F10]) break;
+        g_mfxKeyState[ev.nVk & 0xff] |= 0x80;
+        if (MfxMenuKey(WM_KEYDOWN, ev.nVk)) {
+            g_aMenuKeys[ev.nVk & 0xff] = 1;
             break;
         }
-        g_mfxKeyState[ev.nVk & 0xff] |= 0x80;
         MfxQueueInput(hFocus, WM_KEYDOWN, (WPARAM)ev.nVk, 1);
         // Ctrl+D → the F8 debug-info dialog. The game opens it on Ctrl+F8
         // (CDeskcppView::OnKeyDown's VK_F8 case, gated on GetAsyncKeyState(VK_CONTROL)),
@@ -371,9 +380,16 @@ int MfxPumpPlatformEvent()
         break;
     case MFXPLAT_EV_KEYUP:
         g_mfxKeyState[ev.nVk & 0xff] &= (BYTE)~0x80;
+        MfxMenuKey(WM_KEYUP, ev.nVk);
+        if (g_aMenuKeys[ev.nVk & 0xff]) {
+            g_aMenuKeys[ev.nVk & 0xff] = 0;
+            break;
+        }
         MfxQueueInput(hFocus, WM_KEYUP, (WPARAM)ev.nVk, 1);
         break;
-    case MFXPLAT_EV_CHAR: MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1); break;
+    case MFXPLAT_EV_CHAR:
+        if (!MfxMenuKey(WM_CHAR, ev.nChar)) MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1);
+        break;
     case MFXPLAT_EV_MOUSEMOVE: {
         g_mfxCursorPos.x = ev.x;
         g_mfxCursorPos.y = ev.y;
@@ -510,13 +526,16 @@ static int MfxTranslateAccel(const MSG *pMsg, HWND hFrame)
     if (!pAccel) return 0;
     int vk = (int)pMsg->wParam;
     int bCtrl = (g_mfxKeyState[VK_CONTROL] & 0x80) != 0;
+    const bool alt = (g_mfxKeyState[VK_MENU] & 0x80) != 0;
+    const bool shift = (g_mfxKeyState[VK_SHIFT] & 0x80) != 0;
     for (unsigned off = 0; off + 8 <= nAccelSize; off += 8) {
         WORD fFlags, key, cmd;
         memcpy(&fFlags, pAccel + off, 2);
         memcpy(&key, pAccel + off + 2, 2);
         memcpy(&cmd, pAccel + off + 4, 2);
         int bWantCtrl = (fFlags & 0x08) != 0;                     // FCONTROL
-        if ((fFlags & 0x01) && key == vk && bWantCtrl == bCtrl) { // FVIRTKEY, chord or plain
+        if ((fFlags & 0x01) && key == vk && bWantCtrl == bCtrl && bool(fFlags & 0x10) == alt &&
+            bool(fFlags & 0x04) == shift) {
             PostMessageA(hFrame, WM_COMMAND, MAKELONG(cmd, 0), 0);
             return 1;
         }
@@ -672,6 +691,7 @@ static void MfxEndPumpSession(void)
     MfxMenuShutdown();
     MfxResetWindowSession();
     g_nMouseBtns = 0;
+    memset(g_aMenuKeys, 0, sizeof g_aMenuKeys);
     g_bMenuBarHover = 0;
     g_nMfxQuitRequests = 0;
     g_bPresentPending = 0;

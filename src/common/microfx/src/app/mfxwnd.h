@@ -28,10 +28,19 @@ struct HWND__ { // a window: an MFC object + a rect in root-client coords
     RECT clientInsets;
     HDC clientDC;
     RECT clientDCRect;
+    UINT keyboardKey;
 };
 
 int MfxIsWnd(HWND h);
 HWND MfxFirstTabStop(HWND parent);
+HWND MfxNextDialogControl(HWND parent, HWND current, bool backwards, bool tabOnly);
+bool MfxDialogKey(HWND dialog, MSG *message, UINT defaultId = IDOK, UINT cancelId = IDCANCEL);
+bool MfxButtonKey(HWND button, UINT message, WPARAM key);
+bool MfxScrollKey(HWND scroll, UINT message, WPARAM key);
+CString MfxStripMnemonic(const CString &text);
+int MfxMnemonic(const CString &text);
+void MfxDrawMnemonicText(HDC dc, int x, int y, const CString &text, COLORREF color);
+void MfxDrawFocusRect(HDC dc, const RECT &bounds);
 HWND MfxRootWnd();              // the first parentless window created (the main frame), or 0
 HDC MfxScreenDC();              // the shared screen DC (8bpp DIB attached when the root exists)
 HWND MfxWndFromPoint(POINT pt); // deepest visible child under pt (mouse routing), else 0
@@ -66,8 +75,9 @@ void MfxMenuInit();                    // parse RT_MENU id 2, create the chrome 
 int MfxMenuGetChromeDib(MFXDIB *pOut); // sync palette + fill *pOut; 0 if not initialized
 void MfxMenuHandleMouse(UINT message, int x,
                         int y); // message: WM_MOUSEMOVE/WM_LBUTTONDOWN; bar-local
-int MfxMenuActive();            // 1 while a popup is tracking (Escape-key gate)
+int MfxMenuActive();            // 1 while the menu bar or a popup owns keyboard input
 void MfxMenuEscape();           // dismiss any open popup, no command fired
+bool MfxMenuKey(UINT message, UINT key);
 void MfxMenuShutdown();         // free the chrome and forget the parsed menu (session end)
 
 // pump → USER state feeds (GetAsyncKeyState / GetCursorPos / capture read these)

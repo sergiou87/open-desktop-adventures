@@ -122,6 +122,11 @@ runtime parameters and require no runtime files or FreeType.
   are refused. Profile/file-picker paths use per-game user storage.
 - Shutdown destroys view/control HWNDs and then releases document-owned data
   while path/resource scopes still exist.
+- Dialog keyboard routing respects `WM_GETDLGCODE`, resource tab/group order,
+  visibility and enable state. Buttons use the original `BN_CLICKED` handlers,
+  scrollbars send original `WM_HSCROLL`/`WM_VSCROLL` notifications, and nested
+  modals restore prior focus. Menu mnemonics come from edition-specific EXE
+  captions. This compatibility behavior adds no game input bindings.
 - The launcher passes the selected, verified installation straight to the
   in-process runtime. `CDeskcppApp` is scoped to the call, not constructed
   globally before `main`; help/verification/selection do not activate it.

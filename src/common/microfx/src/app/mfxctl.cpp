@@ -129,6 +129,7 @@ void CEdit::MfxCtlPaint()
 LRESULT CEdit::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message) {
+    case WM_GETDLGCODE: return DLGC_WANTARROWS;
     case WM_SETTEXT:
         m_mfxText = lParam ? (LPCSTR)lParam : "";
         m_mfxFirstLine = 0;
@@ -256,13 +257,20 @@ void CScrollBar::MfxCtlPaint()
                 ? RECT{rc.left, rc.top + nThumbTop, rc.right, rc.top + nThumbTop + MFX_SB_BTN}
                 : RECT{rc.left + nThumbTop, rc.top, rc.left + nThumbTop + MFX_SB_BTN, rc.bottom};
         MfxSbBevelRect(hdc, rcThumb);
+        if (g_mfxFocus == m_hWnd) {
+            const RECT focus{rcThumb.left + 3, rcThumb.top + 3, rcThumb.right - 3,
+                             rcThumb.bottom - 3};
+            MfxDrawFocusRect(hdc, focus);
+        }
     }
     MfxTouchRelease(hdc);
 }
 
-LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM, LPARAM lParam)
+LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (!MfxIsWnd(m_hWnd)) return 0;
+    if (message == WM_GETDLGCODE) return DLGC_WANTARROWS;
+    if (MfxScrollKey(m_hWnd, message, wParam)) return 0;
     HWND hParent = m_hWnd->hParent;
     RECT rc = m_hWnd->rc;
     const bool vertical = m_hWnd->style & SBS_VERT;
@@ -363,15 +371,22 @@ void CButton::MfxCtlPaint()
     const auto font = m_mfxFont ? ::SelectObject(dc, m_mfxFont) : nullptr;
     CString caption;
     GetWindowText(caption);
+    const auto label = MfxStripMnemonic(caption);
     SIZE size{};
     TEXTMETRIC metrics{};
-    ::GetTextExtentPoint32A(dc, caption, caption.GetLength(), &size);
+    ::GetTextExtentPoint32A(dc, label, label.GetLength(), &size);
     ::GetTextMetricsA(dc, &metrics);
     const auto mode = ::SetBkMode(dc, TRANSPARENT);
-    const auto color = ::SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
-    ::TextOutA(dc, bounds.left + (bounds.right - bounds.left - size.cx) / 2 + m_mfxPushed,
-               bounds.top + (bounds.bottom - bounds.top - metrics.tmHeight) / 2 + m_mfxPushed,
-               caption, caption.GetLength());
+    const auto color =
+        ::SetTextColor(dc, GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
+    MfxDrawMnemonicText(dc, bounds.left + (bounds.right - bounds.left - size.cx) / 2 + m_mfxPushed,
+                        bounds.top + (bounds.bottom - bounds.top - metrics.tmHeight) / 2 +
+                            m_mfxPushed,
+                        caption, GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
+    if (g_mfxFocus == m_hWnd) {
+        const RECT focus{bounds.left + 3, bounds.top + 3, bounds.right - 3, bounds.bottom - 3};
+        MfxDrawFocusRect(dc, focus);
+    }
     ::SetTextColor(dc, color);
     ::SetBkMode(dc, mode);
     if (font) ::SelectObject(dc, font);
@@ -380,7 +395,12 @@ void CButton::MfxCtlPaint()
 
 LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM position)
 {
+    if (MfxButtonKey(m_hWnd, message, wParam)) return 0;
     switch (message) {
+    case WM_GETDLGCODE:
+        return DLGC_BUTTON |
+               ((m_hWnd->style & BS_TYPEMASK) == BS_DEFPUSHBUTTON ? DLGC_DEFPUSHBUTTON
+                                                                  : DLGC_UNDEFPUSHBUTTON);
     case WM_SETFONT: m_mfxFont = (HFONT)wParam; return 0;
     case WM_GETFONT: return (LRESULT)m_mfxFont;
     case WM_SETTEXT: MfxCtlPaint(); return TRUE;
@@ -395,6 +415,7 @@ LRESULT CButton::MfxCtlProc(UINT message, WPARAM wParam, LPARAM position)
         return 0;
     case WM_LBUTTONDOWN:
         if (MfxIsWnd(m_hWnd) && m_hWnd->bEnabled) {
+            SetFocus();
             ::SetCapture(m_hWnd);
             m_mfxPushed = 1;
             MfxCtlPaint();

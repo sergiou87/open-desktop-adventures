@@ -1,6 +1,9 @@
 #include "executable_resources.h"
 #include "resource_fixtures.h"
 #include "headless_picker.h"
+#include <fstream>
+#include <chrono>
+#include <mfxruntime.h>
 
 #include <iostream>
 #include <cstring>
@@ -239,15 +242,336 @@ void modal_routing()
     check(app.Run() == 0 && modalAccepted && !MfxRootWnd(),
           "main Run and nested GetMessage must both deliver clicks and clean up normally");
 }
+
+void keyboard(UINT key, bool down = true)
+{
+    MFXPLATEVENT event{};
+    event.nType = down ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP;
+    event.nVk = key;
+    oda::test::queue_platform_event(event);
+}
+
+void tap(UINT key)
+{
+    keyboard(key);
+    keyboard(key, false);
+}
+
+Bytes keyboard_template()
+{
+    Bytes bytes;
+    append_dword(bytes, 0x90000040);
+    bytes.push_back(4);
+    for (auto value : {0, 0, 150, 70})
+        append_word(bytes, value);
+    bytes.push_back(0);
+    bytes.push_back(0);
+    text(bytes, "Keyboard dialog");
+    append_word(bytes, 8);
+    text(bytes, "System");
+    const auto item = [&](int id, DWORD style, BYTE atom, const char *caption, int y) {
+        for (auto value : {10, y, 100, 12, id})
+            append_word(bytes, value);
+        append_dword(bytes, style | WS_VISIBLE | WS_CHILD | WS_TABSTOP);
+        bytes.push_back(atom);
+        text(bytes, caption);
+        bytes.push_back(0);
+    };
+    item(128, WS_GROUP, 0x81, "text", 3);
+    item(129, WS_GROUP, 0x84, "", 18);
+    item(IDOK, WS_GROUP | BS_DEFPUSHBUTTON | WS_DISABLED, 0x80, "&OK", 34);
+    item(130, BS_PUSHBUTTON, 0x80, "&Apply", 50);
+    return bytes;
+}
+
+class KeyboardDialog : public CDialog
+{
+  public:
+    int applies = 0;
+    explicit KeyboardDialog(CWnd *owner) : CDialog(112, owner) {}
+    void OnApply() { ++applies; }
+    BOOL OnInitDialog() override
+    {
+        CDialog::OnInitDialog();
+        GetDlgItem(129)->SetScrollRange(SB_CTL, 0, 10);
+        return TRUE;
+    }
+    void OnHScroll(UINT code, UINT, CScrollBar *scroll)
+    {
+        if (code == SB_LINEDOWN) scroll->SetScrollPos(scroll->GetScrollPos() + 1);
+    }
+    DECLARE_MESSAGE_MAP()
+};
+BEGIN_MESSAGE_MAP(KeyboardDialog, CDialog)
+    ON_COMMAND(130, OnApply)
+    ON_WM_HSCROLL()
+END_MESSAGE_MAP()
+
+KeyboardDialog *keyboardDialog = nullptr;
+int keyboardStep = 0;
+void modal_keyboard_probe()
+{
+    auto &dialog = *keyboardDialog;
+    switch (keyboardStep++) {
+    case 0:
+        check(g_mfxFocus == dialog.GetDlgItem(128)->m_hWnd, "resource first-tab-stop focus");
+        tap(VK_TAB);
+        break;
+    case 1:
+        check(g_mfxFocus == dialog.GetDlgItem(129)->m_hWnd, "modal Tab focuses scrollbar");
+        tap(VK_RIGHT);
+        tap(VK_RIGHT);
+        break;
+    case 2:
+        check(dialog.GetDlgItem(129)->GetScrollPos(SB_CTL) == 2,
+              "modal slider uses original notifications");
+        tap(VK_TAB);
+        break;
+    case 3:
+        check(g_mfxFocus == dialog.GetDlgItem(130)->m_hWnd, "modal skips disabled default");
+        keyboard(VK_SPACE);
+        break;
+    case 4:
+        check(dialog.GetDlgItem(130)->SendMessage(BM_GETSTATE) & BST_PUSHED,
+              "modal Space down presents pressed button");
+        keyboard(VK_SPACE, false);
+        break;
+    case 5:
+        check(dialog.applies == 1, "modal Space release dispatches button notification");
+        {
+            keyboard(VK_RETURN);
+            keyboard(VK_RETURN, false);
+            check(AfxMessageBox("Nested modal focus", MB_OK) == IDOK,
+                  "nested message box accepts Enter");
+            check(g_mfxFocus == dialog.GetDlgItem(130)->m_hWnd,
+                  "nested modal restores focused outer control");
+        }
+        dialog.GetDlgItem(128)->SetFocus();
+        tap(VK_RETURN);
+        break;
+    case 6:
+        check(dialog.m_nModalResult == -1, "disabled default must not close dialog");
+        dialog.GetDlgItem(IDOK)->EnableWindow(TRUE);
+        tap(VK_RETURN);
+        oda::test::platformIdleProbe = nullptr;
+        break;
+    default: throw std::runtime_error("modal keyboard probe stalled");
+    }
+}
+
+int menuActions = 0;
+class KeyboardView : public View
+{
+  public:
+    int gameKeys = 0;
+    void OnKeyDown(UINT, UINT, UINT) { ++gameKeys; }
+    DECLARE_MESSAGE_MAP()
+};
+BEGIN_MESSAGE_MAP(KeyboardView, View)
+    ON_WM_KEYDOWN()
+END_MESSAGE_MAP()
+
+class KeyboardFrame : public CFrameWnd
+{
+  public:
+    void OnAction() { ++menuActions; }
+    void OnCheck()
+    {
+        auto *view = static_cast<KeyboardView *>(GetActiveView());
+        view->SetFocus();
+        const auto previous = g_mfxFocus;
+        {
+            KeyboardDialog dialog(view);
+            keyboardDialog = &dialog;
+            oda::test::platformIdleProbe = modal_keyboard_probe;
+            check(dialog.DoModal() == IDOK && keyboardStep == 7 && dialog.applies == 1,
+                  "complete modal dialog with keyboard alone");
+            check(g_mfxFocus == previous, "modal restores original keyboard focus");
+            keyboardDialog = nullptr;
+        }
+        keyboardStep = 0;
+        oda::test::platformIdleProbe = [] {
+            if (keyboardStep++ == 0) {
+                tap(VK_RIGHT);
+                tap(VK_RETURN);
+                oda::test::platformIdleProbe = nullptr;
+            }
+        };
+        check(AfxMessageBox("Choose No with arrow and Enter", MB_YESNO) == IDNO,
+              "message-box arrows change focused answer");
+        check(g_mfxFocus == previous, "message box restores focus");
+        keyboardStep = 0;
+        oda::test::platformIdleProbe = [] {
+            if (keyboardStep++ == 0)
+                tap(VK_ESCAPE);
+            else {
+                tap('N');
+                oda::test::platformIdleProbe = nullptr;
+            }
+        };
+        check(AfxMessageBox("Escape must not choose Yes or No", MB_YESNO) == IDNO &&
+                  keyboardStep == 2,
+              "Yes/No message box ignores Escape");
+        keyboardStep = 0;
+        oda::test::platformIdleProbe = [] {
+            if (keyboardStep++ == 0) {
+                tap(VK_RETURN);
+                oda::test::platformIdleProbe = nullptr;
+            }
+        };
+        check(AfxMessageBox("Default No", MB_YESNO | 0x100) == IDNO,
+              "message box honors configured default button");
+        const auto directory = MfxStateDirectory();
+        std::ofstream(directory / "key&board.wld") << "world";
+        oda::test::pickerPath = directory / "key&board.wld";
+        oda::test::pickerOpen = true;
+        oda::test::pickerExtension = "wld";
+        oda::test::pickerStatus = MFXPLAT_FILE_DIALOG_UNAVAILABLE;
+        keyboardStep = 0;
+        oda::test::platformIdleProbe = [] {
+            if (keyboardStep++ == 0) {
+                CString caption;
+                CWnd::FromHandle(g_mfxFocus)->GetWindowText(caption);
+                check(MfxStripMnemonic(caption) == "key&board.wld",
+                      "filename ampersand stays literal rather than becoming mnemonic");
+                tap(VK_RETURN);
+                oda::test::platformIdleProbe = nullptr;
+            }
+        };
+        CFileDialog picker(TRUE, "wld", "key&board.wld", 0, nullptr, view);
+        check(picker.DoModal() == IDOK &&
+                  std::filesystem::u8path((LPCSTR)picker.GetPathName()) == oda::test::pickerPath,
+              "fallback file picker selects focused save using Enter");
+        check(g_mfxFocus == previous, "fallback picker restores focus");
+        const auto keysBefore = view->gameKeys;
+        tap(VK_F10);
+        tap(VK_DOWN);
+        tap(VK_END);
+        tap(VK_HOME);
+        tap(VK_DOWN);
+        tap(VK_RETURN);
+        oda::test::dispatch_platform_events();
+        check(menuActions == 1 && !MfxMenuActive() && view->gameKeys == keysBefore,
+              "menu navigation skips separators/disabled rows and never reaches game keys");
+        keyboard(VK_MENU);
+        tap('F');
+        keyboard(VK_MENU, false);
+        tap('O');
+        oda::test::dispatch_platform_events();
+        check(menuActions == 2 && !MfxMenuActive(), "resource menu mnemonics execute commands");
+        keyboard(VK_MENU);
+        tap('F');
+        keyboard(VK_MENU, false);
+        tap('D');
+        oda::test::dispatch_platform_events();
+        check(MfxMenuActive() && menuActions == 2,
+              "duplicate menu mnemonic selects without executing");
+        tap('D');
+        tap(VK_RETURN);
+        oda::test::dispatch_platform_events();
+        check(menuActions == 3 && !MfxMenuActive(), "duplicate menu mnemonics cycle before Enter");
+        tap(VK_F10);
+        tap(VK_RIGHT);
+        tap(VK_DOWN);
+        tap(VK_RETURN);
+        oda::test::dispatch_platform_events();
+        check(menuActions == 4 && !MfxMenuActive(), "Right switches to next top-level menu");
+        tap(VK_MENU);
+        tap(VK_RIGHT);
+        tap(VK_ESCAPE);
+        oda::test::dispatch_platform_events();
+        check(!MfxMenuActive(), "Alt menu-bar navigation and Escape");
+        tap(VK_F10);
+        tap(VK_DOWN);
+        tap(VK_ESCAPE);
+        tap(VK_ESCAPE);
+        oda::test::dispatch_platform_events();
+        check(!MfxMenuActive() && !g_mfxCapture && g_mfxFocus == previous,
+              "escaping popup then bar preserves game focus and releases capture");
+        tap(VK_F10);
+        pointer(MFXPLAT_EV_LDOWN, 490, 180);
+        pointer(MFXPLAT_EV_LUP, 490, 180);
+        oda::test::dispatch_platform_events();
+        check(!MfxMenuActive(), "mouse click outside keyboard-focused bar dismisses menu mode");
+        keyboard(VK_MENU);
+        tap('F');
+        MFXPLATEVENT unfocus{};
+        unfocus.nType = MFXPLAT_EV_UNFOCUS;
+        oda::test::queue_platform_event(unfocus);
+        oda::test::dispatch_platform_events();
+        check(!MfxMenuActive() && !g_mfxCapture && !g_mfxKeyState[VK_MENU],
+              "losing native focus cancels menu and held Alt state");
+        PostQuitMessage(0);
+    }
+    DECLARE_MESSAGE_MAP()
+};
+BEGIN_MESSAGE_MAP(KeyboardFrame, CFrameWnd)
+    ON_COMMAND(0x9001, OnAction)
+    ON_COMMAND(0x9002, OnCheck)
+END_MESSAGE_MAP()
+
+void keyboard_routing()
+{
+    Bytes menu(4);
+    append_word(menu, 0x10);
+    text(menu, "&File");
+    append_word(menu, 0);
+    append_word(menu, 0x9003);
+    text(menu, "&Disabled");
+    append_word(menu, 0);
+    append_word(menu, 0x9001);
+    text(menu, "&Open");
+    append_word(menu, 0);
+    append_word(menu, 0x9001);
+    text(menu, "&Duplicate one");
+    append_word(menu, 0);
+    append_word(menu, 0x9001);
+    text(menu, "&Duplicate two");
+    append_word(menu, 0x80);
+    append_word(menu, 0);
+    text(menu, "");
+    append_word(menu, 0x90);
+    text(menu, "&Options");
+    append_word(menu, 0x80);
+    append_word(menu, 0x9001);
+    text(menu, "&Other");
+    MfxResourceScope resources(
+        oda::ExecutableResources::parse(ne({{4, 2, {}, menu}, {5, 112, {}, keyboard_template()}})));
+    const auto root = std::filesystem::temp_directory_path() /
+                      ("mfx-keyboard-" +
+                       std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(root / "assets");
+    MfxRuntimeScope files(root / "assets", root / "state", "TEST.EXE");
+    CWinApp app("Synthetic keyboard routing");
+    auto *frame = new KeyboardFrame;
+    auto *view = new KeyboardView;
+    const RECT client{0, 0, 525, 240};
+    check(
+        frame->Create(nullptr, "Frame", WS_VISIBLE, client, nullptr, 1) &&
+            view->Create(nullptr, "View", WS_VISIBLE | WS_CHILD, client, frame, AFX_IDW_PANE_FIRST),
+        "keyboard input window graph");
+    frame->SetActiveView(view, FALSE);
+    app.m_pMainWnd = frame;
+    oda::test::interactivePlatform = true;
+    frame->PostMessage(WM_COMMAND, 0x9002);
+    check(app.Run() == 0 && menuActions == 4 && !MfxRootWnd(),
+          "keyboard-only compatibility sequence completes");
+    std::filesystem::remove(root / "state" / "key&board.wld");
+    std::filesystem::remove(root / "state");
+    std::filesystem::remove(root / "assets");
+    std::filesystem::remove(root);
+}
 } // namespace
 
 int main(int argc, char **argv)
 {
     try {
-        if (argc == 2 && !std::strcmp(argv[1], "--modal"))
+        if (argc == 2 && !std::strcmp(argv[1], "--keyboard"))
+            keyboard_routing();
+        else if (argc == 2 && !std::strcmp(argv[1], "--modal"))
             modal_routing();
         else {
-            check(argc == 1, "Usage: microfx_input_tests [--modal]");
+            check(argc == 1, "Usage: microfx_input_tests [--modal|--keyboard]");
             input_routing();
         }
         std::cout << "Platform click routing passed\n";

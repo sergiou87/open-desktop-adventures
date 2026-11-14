@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <ctype.h>
 
 // ── globals ──────────────────────────────────────────────────────────────────────────────────
 int g_mfxQuit = 0;
@@ -51,17 +52,240 @@ int MfxWndVisible(HWND h)
         if (!MfxIsWnd(window) || !window->bVisible) return FALSE;
     return TRUE;
 }
-int MfxWndEnabled(HWND h) { return MfxIsWnd(h) ? h->bEnabled : 0; }
-
-HWND MfxFirstTabStop(HWND parent)
+int MfxWndEnabled(HWND h)
 {
-    for (int i = 0; i < g_nWnds; ++i) {
-        HWND child = g_aWnds[i];
-        if (child->hParent == parent && (child->style & WS_TABSTOP) && MfxWndVisible(child) &&
-            child->bEnabled)
+    if (!MfxIsWnd(h)) return FALSE;
+    for (HWND window = h; window; window = window->hParent)
+        if (!MfxIsWnd(window) || !window->bEnabled) return FALSE;
+    return TRUE;
+}
+
+HWND MfxFirstTabStop(HWND parent) { return MfxNextDialogControl(parent, nullptr, false, true); }
+
+HWND MfxNextDialogControl(HWND parent, HWND current, bool backwards, bool tabOnly)
+{
+    HWND children[64];
+    int count = 0, index = -1;
+    for (int i = 0; i < g_nWnds; ++i)
+        if (g_aWnds[i]->hParent == parent) {
+            if (g_aWnds[i] == current) index = count;
+            children[count++] = g_aWnds[i];
+        }
+    if (!count) return nullptr;
+    int first = 0, end = count;
+    if (!tabOnly && index >= 0) {
+        first = index;
+        while (first > 0 && !(children[first]->style & WS_GROUP))
+            --first;
+        end = index + 1;
+        while (end < count && !(children[end]->style & WS_GROUP))
+            ++end;
+    }
+    if (index < first || index >= end) index = backwards ? first : end - 1;
+    for (int i = 0; i < end - first; ++i) {
+        index += backwards ? -1 : 1;
+        if (index < first) index = end - 1;
+        if (index >= end) index = first;
+        HWND child = children[index];
+        const auto code = MfxSendMsg(child, WM_GETDLGCODE, 0, 0);
+        if (MfxWndVisible(child) && MfxWndEnabled(child) && !(code & DLGC_STATIC) &&
+            (!tabOnly || (child->style & WS_TABSTOP)))
             return child;
     }
     return nullptr;
+}
+
+CString MfxStripMnemonic(const CString &text)
+{
+    CString result;
+    for (int i = 0; i < text.GetLength(); ++i) {
+        if (text[i] == '&' && i + 1 < text.GetLength()) {
+            if (text[i + 1] != '&') continue;
+            ++i;
+        }
+        result += text[i];
+    }
+    return result;
+}
+
+int MfxMnemonic(const CString &text)
+{
+    for (int i = 0; i + 1 < text.GetLength(); ++i)
+        if (text[i] == '&') {
+            if (text[i + 1] != '&') return toupper(static_cast<unsigned char>(text[i + 1]));
+            ++i;
+        }
+    return 0;
+}
+
+void MfxDrawMnemonicText(HDC dc, int x, int y, const CString &text, COLORREF color)
+{
+    const auto label = MfxStripMnemonic(text);
+    ::TextOutA(dc, x, y, label, label.GetLength());
+    int index = 0;
+    for (int i = 0; i + 1 < text.GetLength(); ++i, ++index)
+        if (text[i] == '&') {
+            if (text[i + 1] == '&') {
+                ++i;
+                continue;
+            }
+            SIZE before{}, letter{};
+            TEXTMETRIC metrics{};
+            ::GetTextExtentPoint32A(dc, label, index, &before);
+            ::GetTextExtentPoint32A(dc, (LPCSTR)label + index, 1, &letter);
+            ::GetTextMetricsA(dc, &metrics);
+            for (int pixel = 0; pixel < letter.cx; ++pixel)
+                ::SetPixel(dc, x + before.cx + pixel, y + metrics.tmAscent + 1, color);
+            break;
+        }
+}
+
+void MfxDrawFocusRect(HDC dc, const RECT &bounds)
+{
+    if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return;
+    const auto color = ::GetSysColor(COLOR_BTNTEXT);
+    for (int x = bounds.left; x < bounds.right; ++x) {
+        if (!((x + bounds.top) & 1)) ::SetPixel(dc, x, bounds.top, color);
+        if (!((x + bounds.bottom - 1) & 1)) ::SetPixel(dc, x, bounds.bottom - 1, color);
+    }
+    for (int y = bounds.top + 1; y + 1 < bounds.bottom; ++y) {
+        if (!((bounds.left + y) & 1)) ::SetPixel(dc, bounds.left, y, color);
+        if (!((bounds.right - 1 + y) & 1)) ::SetPixel(dc, bounds.right - 1, y, color);
+    }
+}
+
+bool MfxButtonKey(HWND button, UINT message, WPARAM key)
+{
+    if (!MfxIsWnd(button)) return false;
+    if (message == WM_KILLFOCUS) {
+        if (button->keyboardKey) MfxSendMsg(button, BM_SETSTATE, FALSE, 0);
+        button->keyboardKey = 0;
+        return false;
+    }
+    if (key != VK_SPACE || (message != WM_KEYDOWN && message != WM_KEYUP)) return false;
+    if (!MfxWndEnabled(button) || !MfxWndVisible(button) || g_mfxFocus != button) return true;
+    if (message == WM_KEYDOWN) {
+        button->keyboardKey = VK_SPACE;
+        MfxSendMsg(button, BM_SETSTATE, TRUE, 0);
+    } else if (button->keyboardKey == VK_SPACE) {
+        button->keyboardKey = 0;
+        MfxSendMsg(button, BM_SETSTATE, FALSE, 0);
+        ::PostMessageA(button->hParent, WM_COMMAND, MAKELONG(button->nId, BN_CLICKED),
+                       (LPARAM)button);
+    }
+    return true;
+}
+
+bool MfxScrollKey(HWND scroll, UINT message, WPARAM key)
+{
+    if (!MfxIsWnd(scroll) || (message != WM_KEYDOWN && message != WM_KEYUP)) return false;
+    UINT code;
+    const bool vertical = scroll->style & SBS_VERT;
+    switch (key) {
+    case VK_LEFT:
+        if (vertical) return false;
+        code = SB_LINEUP;
+        break;
+    case VK_RIGHT:
+        if (vertical) return false;
+        code = SB_LINEDOWN;
+        break;
+    case VK_UP:
+        if (!vertical) return false;
+        code = SB_LINEUP;
+        break;
+    case VK_DOWN:
+        if (!vertical) return false;
+        code = SB_LINEDOWN;
+        break;
+    case VK_PRIOR: code = SB_PAGEUP; break;
+    case VK_NEXT: code = SB_PAGEDOWN; break;
+    case VK_HOME: code = SB_TOP; break;
+    case VK_END: code = SB_BOTTOM; break;
+    default: return false;
+    }
+    if (MfxWndEnabled(scroll) && MfxWndVisible(scroll))
+        MfxSendMsg(scroll->hParent, vertical ? WM_VSCROLL : WM_HSCROLL,
+                   MAKELONG(message == WM_KEYUP ? SB_ENDSCROLL : code, 0), (LPARAM)scroll);
+    return true;
+}
+
+bool MfxDialogKey(HWND dialog, MSG *message, UINT defaultId, UINT cancelId)
+{
+    if (!MfxIsWnd(dialog) || (message->message != WM_KEYDOWN && message->message != WM_KEYUP &&
+                              message->message != WM_CHAR))
+        return false;
+    HWND focus = MfxIsWnd(g_mfxFocus) ? g_mfxFocus : nullptr;
+    HWND owner = focus;
+    while (MfxIsWnd(owner) && owner != dialog)
+        owner = owner->hParent;
+    if (owner != dialog) focus = nullptr;
+    message->hwnd = focus ? focus : dialog;
+    const auto code = MfxSendMsg(focus, WM_GETDLGCODE, message->wParam, (LPARAM)message);
+    if (code & DLGC_WANTMESSAGE) return false;
+    if (message->message == WM_CHAR) {
+        if (message->wParam == VK_TAB && (code & DLGC_WANTTAB)) return false;
+        return message->wParam == VK_TAB || message->wParam == VK_RETURN ||
+               message->wParam == VK_ESCAPE || (g_mfxKeyState[VK_MENU] & 0x80);
+    }
+    const auto key = message->wParam;
+    const bool down = message->message == WM_KEYDOWN;
+    if (key == VK_TAB && !(code & DLGC_WANTTAB)) {
+        if (down)
+            if (auto next =
+                    MfxNextDialogControl(dialog, focus, g_mfxKeyState[VK_SHIFT] & 0x80, true))
+                ::SetFocus(next);
+        return true;
+    }
+    if ((key == VK_UP || key == VK_DOWN || key == VK_LEFT || key == VK_RIGHT) &&
+        !(code & DLGC_WANTARROWS)) {
+        if (down)
+            if (auto next =
+                    MfxNextDialogControl(dialog, focus, key == VK_LEFT || key == VK_UP, false))
+                ::SetFocus(next);
+        return true;
+    }
+    HWND button = nullptr;
+    UINT command = 0;
+    if (key == VK_RETURN) {
+        if (code & DLGC_BUTTON)
+            button = focus;
+        else {
+            for (int i = 0; i < g_nWnds; ++i)
+                if (g_aWnds[i]->hParent == dialog &&
+                    (MfxSendMsg(g_aWnds[i], WM_GETDLGCODE, 0, 0) & DLGC_DEFPUSHBUTTON)) {
+                    button = g_aWnds[i];
+                    break;
+                }
+            if (!button)
+                if (auto control = dialog->pWnd->GetDlgItem(defaultId)) button = control->m_hWnd;
+        }
+        command = button ? button->nId : defaultId;
+    } else if (key == VK_ESCAPE) {
+        command = cancelId;
+        if (auto control = dialog->pWnd->GetDlgItem(cancelId)) button = control->m_hWnd;
+    } else if (down && (g_mfxKeyState[VK_MENU] & 0x80) && !(g_mfxKeyState[VK_CONTROL] & 0x80)) {
+        for (int i = 0; i < g_nWnds; ++i) {
+            auto child = g_aWnds[i];
+            if (child->hParent != dialog || !MfxWndVisible(child) || !MfxWndEnabled(child) ||
+                MfxMnemonic(CString(child->text ? child->text : "")) != (int)key)
+                continue;
+            const auto childCode = MfxSendMsg(child, WM_GETDLGCODE, 0, 0);
+            if (childCode & DLGC_BUTTON) {
+                ::SetFocus(child);
+                button = child;
+                command = child->nId;
+            } else if (auto next = MfxNextDialogControl(dialog, child, false, true))
+                ::SetFocus(next);
+            if (command) ::PostMessageA(dialog, WM_COMMAND, command, (LPARAM)button);
+            return true;
+        }
+        return true;
+    } else
+        return false;
+    if (down && command && (!button || (MfxWndVisible(button) && MfxWndEnabled(button))))
+        ::PostMessageA(dialog, WM_COMMAND, MAKELONG(command, BN_CLICKED), (LPARAM)button);
+    return true;
 }
 
 HWND MfxWndFromPoint(POINT pt)
@@ -223,6 +447,10 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
 static LRESULT MfxDispatchCommand(CWnd *pWnd, WPARAM wParam, LPARAM lParam)
 {
     UINT nID = LOWORD(wParam), nCode = HIWORD(wParam);
+    if (dynamic_cast<CDialog *>(pWnd)) {
+        const auto entry = MfxFindEntry(pWnd, WM_COMMAND, nCode, nID);
+        return entry ? MfxCallEntry(pWnd, entry, wParam, lParam) : 0;
+    }
     CWnd *pFrame = MfxRootWnd() ? MfxRootWnd()->pWnd : 0;
     CView *pView = pFrame ? ((CFrameWnd *)pFrame)->GetActiveView() : 0;
 
@@ -638,11 +866,13 @@ BOOL ReleaseCapture(void)
 HWND SetFocus(HWND h)
 {
     HWND hOld = g_mfxFocus;
+    if (h && (!MfxWndEnabled(h) || !MfxWndVisible(h))) return hOld;
+    if (hOld == h) return hOld;
     g_mfxFocus = h;
-    if (hOld != h) {
-        if (MfxWndVisible(hOld) && hOld->pWnd) hOld->pWnd->MfxCtlPaint();
-        if (MfxWndVisible(h) && h->pWnd) h->pWnd->MfxCtlPaint();
-    }
+    MfxSendMsg(hOld, WM_KILLFOCUS, (WPARAM)h, 0);
+    MfxSendMsg(h, WM_SETFOCUS, (WPARAM)hOld, 0);
+    if (MfxWndVisible(hOld)) hOld->pWnd->MfxCtlPaint();
+    if (MfxWndVisible(h)) h->pWnd->MfxCtlPaint();
     return hOld;
 }
 HWND GetActiveWindow(void) { return g_hRoot; }
@@ -652,6 +882,8 @@ BOOL ShowWindow(HWND hWnd, int nCmdShow)
     if (!MfxIsWnd(hWnd)) return FALSE;
     int bWas = hWnd->bVisible;
     hWnd->bVisible = (nCmdShow != SW_HIDE);
+    if (!hWnd->bVisible && g_mfxFocus == hWnd)
+        ::SetFocus(MfxNextDialogControl(hWnd->hParent, hWnd, false, true));
     if (hWnd->bVisible) {
         if (hWnd->hParent && hWnd->nId != AFX_IDW_PANE_FIRST) {
             (void)bWas;     // even a redundant show repaints (the game
@@ -668,6 +900,8 @@ BOOL EnableWindow(HWND hWnd, BOOL bEnable)
     if (!MfxIsWnd(hWnd)) return FALSE;
     int bWas = hWnd->bEnabled;
     hWnd->bEnabled = bEnable ? 1 : 0;
+    if (!hWnd->bEnabled && g_mfxFocus == hWnd)
+        ::SetFocus(MfxNextDialogControl(hWnd->hParent, hWnd, false, true));
     // NOT gated on m_mfxRedraw (unlike ShowWindow just above, same reasoning: an explicit
     // state-changing call always repaints). TextDialog::ScrollTextLine's keyboard-scroll path
     // calls btnDialogClose.EnableWindow(1) with no accompanying ShowWindow — the WM_SETREDRAW(0)
