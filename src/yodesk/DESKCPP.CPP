@@ -45,10 +45,8 @@ END_MESSAGE_MAP()
 
 CDeskcppApp::CDeskcppApp() {}
 
-#if !_SPANISH
 // English's constructor writes the App-side current-document pointer at0x4570cc.
 CDeskcppDoc *g_pDoc = NULL;
-#endif
 
 } // namespace oda::yoda
 #include "RESOURCE.H"

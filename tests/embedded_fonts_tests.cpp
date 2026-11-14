@@ -103,6 +103,15 @@ int main(int argc, char **argv)
         MfxInitializeFonts();
         MfxInitializeFonts();
         legacy_bitmap();
+        for (unsigned char character : {0xe1, 0xe9, 0xed, 0xf3, 0xfa, 0xf1, 0xa1, 0xbf}) {
+            if (MfxGetLegacyFontGlyph(character).mask == MfxGetLegacyFontGlyph('?').mask)
+                throw std::runtime_error("Spanish inventory glyph fell back to a question mark");
+            for (bool bold : {false, true})
+                for (int height : {13, 16})
+                    if (MfxGetFontGlyph(height, bold, character).mask ==
+                        MfxGetFontGlyph(height, bold, '?').mask)
+                        throw std::runtime_error("Spanish GUI glyph fell back to a question mark");
+        }
         for (unsigned char character : {'R', 'O'}) {
             const auto &glyph = MfxGetFontGlyph(16, false, character);
             if (glyph.height < 2 || std::equal(glyph.mask.begin(), glyph.mask.begin() + glyph.width,

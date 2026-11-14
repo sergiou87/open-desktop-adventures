@@ -11,17 +11,16 @@
 // fn_0040f980, fn_0040f9f0, fn_0040fac0, fn_0040fba0, fn_0040fd80, fn_0040fdf0, fn_0040ff00,
 // fn_0040ffc0, fn_00410010, fn_00410020
 #include <afxwin.h>
+#include <mfxruntime.h>
 #include <afxext.h>
 // Standard AppWizard stdafx set. Spanish ends its PCH at afxext.h;
 // English ends at afxcmn.h. Parsed inline volume places deferred SDK
 // COMDATs and FuncInfo records (see compiler-findings).
 #include <afxcmn.h>
 #include <afxpriv.h>
-#if !_SPANISH
 // Source-form hypothesis: the standard MFC collection include also used by
 // the supplied Scribble stdafx.h; its inline volume restores two SDK groups.
 #include <afxtempl.h>
-#endif
 #include "SCROLL.H"
 #include "DESKDOC.H"
 #include "ZENTITY.H"
@@ -464,14 +463,6 @@ namespace oda::yoda
 
 int CDeskcppView::runSequence(short first, short second)
 {
-#if _SPANISH
-    Tile *tile;
-    short y0;
-    short column, row, result, mode;
-    CDC *dc;
-    CPalette *oldPalette;
-    int firstTransition;
-#else
     // English source-form hypothesis (rs-model-1): model-chosen order.
     short y0;
     CDC *dc;
@@ -482,7 +473,6 @@ int CDeskcppView::runSequence(short first, short second)
     short row;
     short column;
     short mode;
-#endif
 
     TRY { tile = new Tile; }
     CATCH_ALL(e)
@@ -739,32 +729,19 @@ void CDeskcppView::drawTile(short y, short x, int layer, Tile *tile)
 
     short limit = m_pState->activeZone->width;
     if (x >= 0 && y >= 0 && x < limit && y < limit) {
-#if _SPANISH
-        short pixelX = x * TILE_PIXEL_SIZE;
-        short pixelY = y * TILE_PIXEL_SIZE;
-#else
         // English source-form hypothesis: convert the by-value coordinates
         // in place after clipping, without retaining separate pixel locals.
         x *= TILE_PIXEL_SIZE;
         y *= TILE_PIXEL_SIZE;
-#endif
 
         if (tile->flags & TILE_FLAG_TRANSPARENT) {
             m_pState->bitmap->copyTransparent(
-#if _SPANISH
-                tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY, 0);
-#else
                 tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, x, y, 0);
-#endif
             return;
         }
 
         m_pState->bitmap->copyPixels(
-#if _SPANISH
-            tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, pixelX, pixelY);
-#else
             tile->pixels, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, x, y);
-#endif
     }
 }
 
@@ -895,37 +872,21 @@ enum { TILE_ENEMY = TILE_FLAG_CHARACTER_ENEMY, TILE_FRIENDLY = TILE_FLAG_CHARACT
 
 void CDeskcppView::performActorAction(int mode)
 {
-#if _SPANISH
-    // Source form (round pa-exact-1): Indy's C-style declaration block with
-    // the statements in their original order; coordinate is declared after
-    // the frame pointers (one move; the recorded search fixes it there).
-    int actorX;
-    int actorY;
-#else
     // English source-form hypothesis (round paa-rc-1): a separate
     // rangeCoordinate for the later ranged sites; declaration order chosen
     // by the traced allocator model under calibrated operand-order rules.
     ActorAnimation *animation;
     int rangeCoordinate;
-#endif
     int limit;
     int adjacentY;
-#if _SPANISH
-    ActorAnimation *animation;
-    Tile *actorFrame;
-    Tile *adjacentFrame;
-    Tile *rangedFrame;
-#endif
     int coordinate;
     int weaponTileId;
     short tile;
-#if !_SPANISH
     int actorX;
     Tile *rangedFrame;
     Tile *adjacentFrame;
     int actorY;
     Tile *actorFrame;
-#endif
     Tile *target;
 
     actorX = m_pState->actorX / TILE_PIXEL_SIZE;
@@ -992,77 +953,42 @@ void CDeskcppView::performActorAction(int mode)
                 if (coordinate >= 0 && coordinate < limit)
                     drawCell((short)coordinate, (short)actorY, -1);
             } else if (atkDy != 0) {
-#if _SPANISH
-                coordinate = actorY + atkDy * mode;
-                if (coordinate >= 0 && coordinate < limit)
-                    drawCell((short)actorX, (short)coordinate, -1);
-#else
                 // English source-form hypothesis (round paa-rc-1): the y-direction
                 // and next-step ranged sites use their own coordinate local.
                 rangeCoordinate = actorY + atkDy * mode;
                 if (rangeCoordinate >= 0 && rangeCoordinate < limit)
                     drawCell((short)actorX, (short)rangeCoordinate, -1);
-#endif
             }
         }
         if (mode >= 0 && mode < 3) {
             if (atkDx != 0) {
-#if _SPANISH
-                coordinate = actorX + atkDx * (mode + 1);
-                if (coordinate >= 0 && coordinate < limit) {
-#else
                 rangeCoordinate = actorX + atkDx * (mode + 1);
                 if (rangeCoordinate >= 0 && rangeCoordinate < limit) {
-#endif
                     if (animation->slots[7] == TILE_ID_FORCE) {
                         tile = m_pState->activeZone->cell(
-#if _SPANISH
-                            coordinate - atkDx, actorY, 1);
-#else
                             rangeCoordinate - atkDx, actorY, 1);
-#endif
                         if (tile == -1) {
-#if _SPANISH
-                            drawCell((short)coordinate, (short)actorY, 0);
-                            drawCell((short)coordinate, (short)actorY, 1);
-                            drawTile((short)actorY, (short)coordinate, 1, rangedFrame);
-                            drawCell((short)coordinate, (short)actorY, 2);
-                            m_pState->actionX = coordinate;
-#else
                             drawCell((short)rangeCoordinate, (short)actorY, 0);
                             drawCell((short)rangeCoordinate, (short)actorY, 1);
                             drawTile((short)actorY, (short)rangeCoordinate, 1, rangedFrame);
                             drawCell((short)rangeCoordinate, (short)actorY, 2);
                             m_pState->actionX = rangeCoordinate;
-#endif
                             m_pState->actionY = actorY;
                         } else if (!(((target = (Tile *)m_pState->resourceAt(tile))->flags &
                                           TILE_ENEMY ||
                                       target->flags & TILE_FRIENDLY))) {
-#if _SPANISH
-                            drawCell((short)coordinate, (short)actorY, 0);
-                            drawCell((short)coordinate, (short)actorY, 1);
-                            drawTile((short)actorY, (short)coordinate, 1, rangedFrame);
-                            drawCell((short)coordinate, (short)actorY, 2);
-                            m_pState->actionX = coordinate;
-#else
                             drawCell((short)rangeCoordinate, (short)actorY, 0);
                             drawCell((short)rangeCoordinate, (short)actorY, 1);
                             drawTile((short)actorY, (short)rangeCoordinate, 1, rangedFrame);
                             drawCell((short)rangeCoordinate, (short)actorY, 2);
                             m_pState->actionX = rangeCoordinate;
-#endif
                             m_pState->actionY = actorY;
                         } else {
                             aStep = 4;
                         }
                     } else {
                         flagged = FALSE;
-#if _SPANISH
-                        tile = m_pState->activeZone->cell(coordinate, actorY, 1);
-#else
                         tile = m_pState->activeZone->cell(rangeCoordinate, actorY, 1);
-#endif
                         if (tile != -1) {
                             if (((target = (Tile *)m_pState->resourceAt(tile))->flags &
                                      TILE_ENEMY ||
@@ -1071,120 +997,60 @@ void CDeskcppView::performActorAction(int mode)
                             if (IsActionBlockingTile(tile) && !flagged) {
                                 aStep = 4;
                             } else {
-#if _SPANISH
-                                drawCell((short)coordinate, (short)actorY, 0);
-                                drawCell((short)coordinate, (short)actorY, 1);
-                                drawTile((short)actorY, (short)coordinate, 1, rangedFrame);
-                                drawCell((short)coordinate, (short)actorY, 2);
-#else
                                 drawCell((short)rangeCoordinate, (short)actorY, 0);
                                 drawCell((short)rangeCoordinate, (short)actorY, 1);
                                 drawTile((short)actorY, (short)rangeCoordinate, 1, rangedFrame);
                                 drawCell((short)rangeCoordinate, (short)actorY, 2);
-#endif
                             }
                         } else {
                             tile = m_pState->activeZone->cell(
-#if _SPANISH
-                                coordinate - atkDx, actorY, 1);
-#else
                                 rangeCoordinate - atkDx, actorY, 1);
-#endif
                             if (tile != -1) {
                                 if (!IsActionBlockingTile(tile)) {
-#if _SPANISH
-                                    drawCell((short)coordinate, (short)actorY, 0);
-                                    drawCell((short)coordinate, (short)actorY, 1);
-                                    drawTile((short)actorY, (short)coordinate, 1, rangedFrame);
-                                    drawCell((short)coordinate, (short)actorY, 2);
-#else
                                     drawCell((short)rangeCoordinate, (short)actorY, 0);
                                     drawCell((short)rangeCoordinate, (short)actorY, 1);
                                     drawTile((short)actorY, (short)rangeCoordinate, 1, rangedFrame);
                                     drawCell((short)rangeCoordinate, (short)actorY, 2);
-#endif
                                 } else {
                                     aStep = 4;
                                 }
                             } else {
-#if _SPANISH
-                                drawCell((short)coordinate, (short)actorY, 0);
-                                drawCell((short)coordinate, (short)actorY, 1);
-                                drawTile((short)actorY, (short)coordinate, 1, rangedFrame);
-                                drawCell((short)coordinate, (short)actorY, 2);
-#else
                                 drawCell((short)rangeCoordinate, (short)actorY, 0);
                                 drawCell((short)rangeCoordinate, (short)actorY, 1);
                                 drawTile((short)actorY, (short)rangeCoordinate, 1, rangedFrame);
                                 drawCell((short)rangeCoordinate, (short)actorY, 2);
-#endif
                             }
                         }
                     }
                 }
             } else if (atkDy != 0) {
-#if _SPANISH
-                coordinate = actorY + atkDy * (mode + 1);
-                if (coordinate >= 0 && coordinate < limit) {
-#else
                 rangeCoordinate = actorY + atkDy * (mode + 1);
                 if (rangeCoordinate >= 0 && rangeCoordinate < limit) {
-#endif
                     if (animation->slots[7] == TILE_ID_FORCE) {
                         tile = m_pState->activeZone->cell(
-#if _SPANISH
-                            actorX, coordinate - atkDy, 1);
-#else
                             actorX, rangeCoordinate - atkDy, 1);
-#endif
                         if (tile == -1) {
-#if _SPANISH
-                            drawCell((short)actorX, (short)coordinate, 0);
-                            drawCell((short)actorX, (short)coordinate, 1);
-                            drawTile((short)coordinate, (short)actorX, 1, rangedFrame);
-                            drawCell((short)actorX, (short)coordinate, 2);
-#else
                             drawCell((short)actorX, (short)rangeCoordinate, 0);
                             drawCell((short)actorX, (short)rangeCoordinate, 1);
                             drawTile((short)rangeCoordinate, (short)actorX, 1, rangedFrame);
                             drawCell((short)actorX, (short)rangeCoordinate, 2);
-#endif
                             m_pState->actionX = actorX;
-#if _SPANISH
-                            m_pState->actionY = coordinate;
-#else
                             m_pState->actionY = rangeCoordinate;
-#endif
                         } else if (!(((target = (Tile *)m_pState->resourceAt(tile))->flags &
                                           TILE_ENEMY ||
                                       target->flags & TILE_FRIENDLY))) {
-#if _SPANISH
-                            drawCell((short)actorX, (short)coordinate, 0);
-                            drawCell((short)actorX, (short)coordinate, 1);
-                            drawTile((short)coordinate, (short)actorX, 1, rangedFrame);
-                            drawCell((short)actorX, (short)coordinate, 2);
-#else
                             drawCell((short)actorX, (short)rangeCoordinate, 0);
                             drawCell((short)actorX, (short)rangeCoordinate, 1);
                             drawTile((short)rangeCoordinate, (short)actorX, 1, rangedFrame);
                             drawCell((short)actorX, (short)rangeCoordinate, 2);
-#endif
                             m_pState->actionX = actorX;
-#if _SPANISH
-                            m_pState->actionY = coordinate;
-#else
                             m_pState->actionY = rangeCoordinate;
-#endif
                         } else {
                             aStep = 4;
                         }
                     } else {
                         flagged = FALSE;
-#if _SPANISH
-                        tile = m_pState->activeZone->cell(actorX, coordinate, 1);
-#else
                         tile = m_pState->activeZone->cell(actorX, rangeCoordinate, 1);
-#endif
                         if (tile != -1) {
                             if (((target = (Tile *)m_pState->resourceAt(tile))->flags &
                                      TILE_ENEMY ||
@@ -1194,42 +1060,24 @@ void CDeskcppView::performActorAction(int mode)
                             // The original Y branch skips flagged tiles entirely.
                             if (!flagged) {
                                 if (!blocked) {
-#if _SPANISH
-                                    drawCell((short)actorX, (short)coordinate, 0);
-                                    drawCell((short)actorX, (short)coordinate, 1);
-                                    drawTile((short)coordinate, (short)actorX, 1, rangedFrame);
-                                    drawCell((short)actorX, (short)coordinate, 2);
-#else
                                     drawCell((short)actorX, (short)rangeCoordinate, 0);
                                     drawCell((short)actorX, (short)rangeCoordinate, 1);
                                     drawTile((short)rangeCoordinate, (short)actorX, 1, rangedFrame);
                                     drawCell((short)actorX, (short)rangeCoordinate, 2);
-#endif
                                 } else {
                                     aStep = 4;
                                 }
                             }
                         } else {
                             tile = m_pState->activeZone->cell(
-#if _SPANISH
-                                actorX, coordinate - atkDy, 1);
-#else
                                 actorX, rangeCoordinate - atkDy, 1);
-#endif
                             if (tile != -1 && IsActionBlockingTile(tile)) {
                                 aStep = 4;
                             } else {
-#if _SPANISH
-                                drawCell((short)actorX, (short)coordinate, 0);
-                                drawCell((short)actorX, (short)coordinate, 1);
-                                drawTile((short)coordinate, (short)actorX, 1, rangedFrame);
-                                drawCell((short)actorX, (short)coordinate, 2);
-#else
                                 drawCell((short)actorX, (short)rangeCoordinate, 0);
                                 drawCell((short)actorX, (short)rangeCoordinate, 1);
                                 drawTile((short)rangeCoordinate, (short)actorX, 1, rangedFrame);
                                 drawCell((short)actorX, (short)rangeCoordinate, 2);
-#endif
                             }
                         }
                     }
@@ -1249,9 +1097,7 @@ void CDeskcppView::performActorAction(int mode)
         int count;
         int found;
         Tile *resource;
-#if !_SPANISH
         int animationCount;
-#endif
         int i;
         m_pState->weapon = NULL;
         drawWeapon(NULL);
@@ -1316,13 +1162,8 @@ void CDeskcppView::performActorAction(int mode)
             }
         }
         if (!found) {
-#if _SPANISH
-            count = m_pState->animations.GetSize();
-            for (i = 0; i < count; i++) {
-#else
             animationCount = m_pState->animations.GetSize();
             for (i = 0; i < animationCount; i++) {
-#endif
                 animation = (ActorAnimation *)m_pState->animations.GetAt(i);
                 // Source form (round pa-exact-1): each fallback weapon has its
                 // own copy of the equip steps; VC4.2 cross-jumps the identical
@@ -1415,58 +1256,28 @@ void CDeskcppView::updateEntities()
     // by symbol index, so the order sets register tie-breaks.
     // resourceIndex keeps findTile's result, as Indy's ZENTITY hit
     // handler does (round ue-residx-1).
-#if _SPANISH
-    Tile *resource;
-    int resourceIndex;
-    Zone *zone = m_pState->activeZone;
-    int actorX;
-    int i;
-    int dx;
-    int detourResult;
-    int actorY;
-    int dy;
-    short tileId;
-    int count;
-    // Source-form hypothesis (round ue-exact-1): Indy's aiStyle-5 phase
-    // locals, still declared after Yoda dropped that movement table.
-    int phaseDy;
-    int phaseDx;
-    int waypointX;
-    int moved;
-    int followActor;
-#endif
     ActorAnimation *animation;
     ZoneEntity *entity;
-#if _SPANISH
-    int shotRoll;
-#else
     int count;
     int phaseDx;
     short tileId;
     int actorY;
     int followActor;
-#endif
     ActorAnimation *secondary;
-#if !_SPANISH
     int i;
     int waypointX;
     int dx;
     int resourceIndex;
     int shotRoll;
     int moved;
-#endif
     int launched;
-#if !_SPANISH
     Zone *zone = m_pState->activeZone;
     int phaseDy;
     int dy;
-#endif
     int waypointY;
-#if !_SPANISH
     Tile *resource;
     int detourResult;
     int actorX;
-#endif
 
     ++ticks;
     count = zone->entities.GetSize();
@@ -2960,14 +2771,9 @@ int CDeskcppView::useAlternateExit(ZoneHotspot *object)
         Zone *zone = m_pState->zoneAtIndex(zoneIndex);
         if (zone != NULL) {
             int count = zone->objects.GetSize();
-#if _SPANISH
-            int i;
-#endif
             int x = 0, y = 0, found = 0;
-#if !_SPANISH
             // Source-order hypothesis: English's counter follows the defaults.
             int i;
-#endif
             for (i = 0; i < count; ++i) {
                 ZoneHotspot *entry = (ZoneHotspot *)zone->objects.GetAt(i);
                 if (entry->type == ZOBJ_XWING_FROM_DAGOBAH) {
@@ -2993,20 +2799,14 @@ int CDeskcppView::useAlternateExit(ZoneHotspot *object)
             return 1;
         }
     } else if (object->type == ZOBJ_XWING_FROM_DAGOBAH) {
-#if !_SPANISH
         int i; // Source-order hypothesis: English declares the counter first.
-#endif
         int zoneIndex = object->param;
         Zone *zone = m_pState->zoneAtIndex(zoneIndex);
         if (zone != NULL) {
             int count = zone->objects.GetSize();
             int x = 0, y = 0, found = 0;
             ZoneHotspot *entry;
-#if _SPANISH
-            for (int i = 0; i < count; ++i) {
-#else
             for (i = 0; i < count; ++i) {
-#endif
                 entry = (ZoneHotspot *)zone->objects.GetAt(i);
                 if (entry->type == ZOBJ_XWING_TO_DAGOBAH) {
                     found = 1;
@@ -3109,19 +2909,12 @@ void CDeskcppView::usePortal(ZoneHotspot *hotspot)
 
 void CDeskcppView::enableZoneHotspots()
 {
-#if !_SPANISH
     ULONG type;
     ZoneHotspot *object;
-#endif
     int count = m_pState->activeZone->objects.GetSize();
     for (int i = 0; i < count; ++i) {
-#if _SPANISH
-        ZoneHotspot *object = (ZoneHotspot *)m_pState->activeZone->objects.GetAt(i);
-        ULONG type = object->type;
-#else
         object = (ZoneHotspot *)m_pState->activeZone->objects.GetAt(i);
         type = object->type;
-#endif
         if (type == ZOBJ_VEHICLE_TO || type == ZOBJ_VEHICLE_BACK) object->enabled = 1;
     }
 }
@@ -3256,11 +3049,9 @@ void CDeskcppView::processCellObjects()
 
 void CDeskcppView::drawInformation(CDC *dc)
 {
-#if !_SPANISH
     // Source-form hypothesis: snapshot TextOut's two coordinates in read order.
     int textX;
     int textY;
-#endif
     BOOL ownDC = FALSE;
     CPalette *oldPalette;
 
@@ -3312,15 +3103,11 @@ void CDeskcppView::drawInformation(CDC *dc)
         dc->SelectObject(oldBrush);
         m_pState->drawBevel(dc, &rect, 1, 1);
         if (first + i < count)
-#if _SPANISH
-            dc->TextOut(rect.left + 4, rect.top + 8, item->name);
-#else
         {
             textY = rect.top + 8;
             textX = rect.left + 4;
             dc->TextOut(textX, textY, item->name);
         }
-#endif
     }
     rect.top = m_pState->itemsBox.top;
     rect.left = m_pState->itemsBox.left;
@@ -3343,7 +3130,6 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
     // order; targetY declared after selectedTile (one move from Indy's
     // order; recorded sweep of all 120 orders) gives the original head
     // registers.
-#if !_SPANISH
     // English source-form hypothesis (round ia-knob-1): the 2034/189 arm and
     // the cell arm cache the document pointer before each record lookup,
     // read the text records through CString pointers and name the arm-B
@@ -3358,7 +3144,6 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
     int requestY;
     int objectiveX;
     int objectiveY;
-#endif
     int targetX;
     Tile *selectedTile;
     int targetY;
@@ -3432,33 +3217,18 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
         if (m_pState->worldCells[mapRow][mapColumn].type == 16) {
             if (m_pState->worldCells[mapRow][mapColumn].objectiveComplete == 0) {
                 int recordId;
-#if _SPANISH
-                if (m_pState->worldCells[mapRow][mapColumn].questSource == 1)
-                    recordId = m_pState->questIds.GetAt(m_pState->questIds.GetSize() - 1);
-#else
                 state = m_pState;
                 if (state->worldCells[mapRow][mapColumn].questSource == 1)
                     recordId = state->questIds.GetAt(state->questIds.GetSize() - 1);
-#endif
                 else
-#if _SPANISH
-                    recordId = m_pState->usedRecs.GetAt(m_pState->usedRecs.GetSize() - 1);
-                CString text(((Puzzle *)m_pState->puzzles[recordId])->briefingText);
-#else
                     recordId = state->usedRecs.GetAt(state->usedRecs.GetSize() - 1);
                 briefing = &((Puzzle *)m_pState->puzzles[recordId])->briefingText;
                 CString text(*briefing);
-#endif
                 m_pState->redrawActor();
                 present(NULL);
-#if _SPANISH
-                showConversation(text, m_pState->actorX + TILE_PIXEL_SIZE / 2,
-                                 m_pState->actorY + TILE_PIXEL_SIZE / 2, FALSE);
-#else
                 requestY = m_pState->actorY + TILE_PIXEL_SIZE / 2;
                 requestX = m_pState->actorX + TILE_PIXEL_SIZE / 2;
                 showConversation(text, requestX, requestY, FALSE);
-#endif
                 m_pState->worldCells[mapRow][mapColumn].objectiveComplete = 1;
                 // Source form (round ia-arm-1): the record is looked up in each
                 // arm, as arm C does; VC4.2 cross-jumps the shared tail.
@@ -3481,34 +3251,19 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
                 m_pState->worldCells[mapRow][mapColumn].rewardComplete = 1;
             } else {
                 int recordId;
-#if _SPANISH
-                if (m_pState->worldCells[mapRow][mapColumn].questSource == 1)
-                    recordId = m_pState->questIds.GetAt(m_pState->questIds.GetSize() - 1);
-#else
                 state = m_pState;
                 if (state->worldCells[mapRow][mapColumn].questSource == 1)
                     recordId = state->questIds.GetAt(state->questIds.GetSize() - 1);
-#endif
                 else
-#if _SPANISH
-                    recordId = m_pState->usedRecs.GetAt(m_pState->usedRecs.GetSize() - 1);
-                CString text(((Puzzle *)m_pState->puzzles[recordId])->objectiveText);
-#else
                     recordId = state->usedRecs.GetAt(state->usedRecs.GetSize() - 1);
                 objective = &((Puzzle *)m_pState->puzzles[recordId])->objectiveText;
                 CString text(*objective);
-#endif
                 m_pState->redrawActor();
                 present(NULL);
                 if (m_pState->result == 1) text.LoadString(IDS_VICTORY_GREETING);
-#if _SPANISH
-                showConversation(text, m_pState->actorX + TILE_PIXEL_SIZE / 2,
-                                 m_pState->actorY + TILE_PIXEL_SIZE / 2, FALSE);
-#else
                 objectiveY = m_pState->actorY + TILE_PIXEL_SIZE / 2;
                 objectiveX = m_pState->actorX + TILE_PIXEL_SIZE / 2;
                 showConversation(text, objectiveX, objectiveY, FALSE);
-#endif
                 if (m_state364 == 0) {
                     m_state360 = 1;
                     inMov = 1;
@@ -3518,23 +3273,12 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
                 }
             }
         }
-#if _SPANISH
-    } else if (m_pState->worldCells[mapRow][mapColumn].questStep >= 0 &&
-               // Source form (round ia-cse-1, as in Indy's interactAt): the
-               // quest record id is tested ">= 0" (always true for a WORD);
-               // its load stays as the common subexpression that the record
-               // lookups below reuse (the original's spilled 16-bit temporary).
-               m_pState->questIds.GetAt(m_pState->worldCells[mapRow][mapColumn].questStep) >= 0 &&
-               m_pState->worldCells[mapRow][mapColumn].interactionTileId >= 0 &&
-               m_pState->resources.GetAt(m_pState->worldCells[mapRow][mapColumn].interactionTileId)
-#else
     } else {
         state = m_pState;
         if (state->worldCells[mapRow][mapColumn].questStep >= 0 &&
             state->questIds.GetAt(state->worldCells[mapRow][mapColumn].questStep) >= 0 &&
             state->worldCells[mapRow][mapColumn].interactionTileId >= 0 &&
             state->resources.GetAt(state->worldCells[mapRow][mapColumn].interactionTileId)
-#endif
                    == selectedTile) {
         int screenX = targetX * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2;
         int screenY = targetY * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2;
@@ -3549,52 +3293,25 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
             int index;
             Puzzle *record;
             int recordId;
-#if _SPANISH
-            if (m_pState->worldCells[mapRow][mapColumn].questSource != 1)
-                recordId =
-                    m_pState->usedRecs.GetAt(m_pState->worldCells[mapRow][mapColumn].questStep);
-#else
                 state = m_pState;
                 if (state->worldCells[mapRow][mapColumn].questSource == 1)
                     record = (Puzzle *)state->puzzles[state->questIds.GetAt(
                         state->worldCells[mapRow][mapColumn].questStep)];
-#endif
             else
-#if _SPANISH
-                recordId =
-                    m_pState->questIds.GetAt(m_pState->worldCells[mapRow][mapColumn].questStep);
-            record = (Puzzle *)m_pState->puzzles[recordId];
-#else
                     record = (Puzzle *)state->puzzles[state->usedRecs.GetAt(
                         state->worldCells[mapRow][mapColumn].questStep)];
-#endif
             if (record != NULL) {
-#if _SPANISH
-                CString text(record->requestText);
-#else
                     request = &record->requestText;
                     CString text(*request);
-#endif
                 text += " ";
-#if _SPANISH
-                if (m_pState->worldCells[mapRow][mapColumn].questSource != 1)
-                    recordId = m_pState->usedRecs.GetAt(
-                        m_pState->worldCells[mapRow][mapColumn].questStep + 1);
-#else
                     state = m_pState;
                     if (state->worldCells[mapRow][mapColumn].questSource != 1)
                         recordId = state->usedRecs.GetAt(
                             state->worldCells[mapRow][mapColumn].questStep + 1);
-#endif
                 else
-#if _SPANISH
-                    recordId = m_pState->questIds.GetAt(
-                        m_pState->worldCells[mapRow][mapColumn].questStep + 1);
-#else
                         recordId =
                             state->questIds
                                 .GetData()[state->worldCells[mapRow][mapColumn].questStep + 1];
-#endif
                 text += ((Puzzle *)m_pState->puzzles.GetAt(recordId))->objectiveText;
                 m_pState->redrawActor();
                 present(NULL);
@@ -3630,9 +3347,7 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
             }
         }
     }
-#if !_SPANISH
 }
-#endif
 m_pState->activeUse = 0;
 }
 
@@ -3662,30 +3377,24 @@ int CDeskcppView::classifyInteraction(int x, int y)
     if (m_pState->actorX / TILE_PIXEL_SIZE == x && m_pState->actorY / TILE_PIXEL_SIZE == y)
         return 14;
     int tile = m_pState->activeZone->cell(x, y, 1);
-    if (tile < 0)
-#if _SPANISH
-    {
+    if (tile < 0) {
+        if (MfxIsSpanish()) {
+            int base = m_pState->activeZone->cell(x, y, 0);
+            if (base == 536) return 16;
+            return base == 537 ? 15 : -1;
+        }
+        return -1;
+    }
+        if (((Tile *)m_pState->resources.GetAt(tile))->flags & TILE_FLAG_DRAGGABLE)
+        return 7;
+    if (!MfxIsSpanish()) {
         int base = m_pState->activeZone->cell(x, y, 0);
         if (base == 536) return 16;
-        return base == 537 ? 15 : -1;
+        if (base == 537) return 15;
+        tile = m_pState->activeZone->cell(x, y, 1);
     }
-    DWORD flags = ((Tile *)m_pState->resources.GetAt(tile))->flags;
-    if (flags & TILE_FLAG_DRAGGABLE)
-#else
-            return -1;
-        if (((Tile *)m_pState->resources.GetAt(tile))->flags & TILE_FLAG_DRAGGABLE)
-#endif
-        return 7;
-#if !_SPANISH
-    int base = m_pState->activeZone->cell(x, y, 0);
-    if (base == 536) return 16;
-    if (base == 537) return 15;
-    tile = m_pState->activeZone->cell(x, y, 1);
-#endif
     if (tile <= 0 || tile == TILE_ID_YODA_MESSAGE) return -1;
-#if !_SPANISH
     Tile *resource = (Tile *)m_pState->resources.GetAt(tile);
-#endif
     switch (tile) {
     case TILE_ID_YODA: return 6;
     case TILE_ID_BLASTER:
@@ -3714,9 +3423,7 @@ int CDeskcppView::classifyInteraction(int x, int y)
     case 1776:
     case 1777: return 13;
     }
-#if !_SPANISH
     DWORD flags = resource->flags;
-#endif
     if (flags & TILE_FLAG_CHARACTER_ENEMY) return 0;
     if (flags & TILE_FLAG_CHARACTER_NPC) return 5;
     switch (tile) {
@@ -3796,9 +3503,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
     int tile;
     int done;
     int oldMode;
-#if !_SPANISH
     int found; // English C-style counter for both disjoint scans (dropitem-model-1)
-#endif
     m_pState->selectedResource = item;
     int cx = x / TILE_PIXEL_SIZE;
     int cy = y / TILE_PIXEL_SIZE;
@@ -3822,11 +3527,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
     if (cx == ax && cy == ay && itemId != TILE_ID_THERMAL_DETONATOR && itemId != TILE_ID_R2D2) {
         if (item->flags & TILE_FLAG_WEAPON) {
             int count = m_pState->animations.GetSize();
-#if _SPANISH
-            int found = FALSE;
-#else
                 found = FALSE;
-#endif
             for (int i = 0; i < count; i++) {
                 ActorAnimation *animation = (ActorAnimation *)m_pState->animations[i];
                 if (animation != NULL) {
@@ -4048,11 +3749,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                     }
                     case PUZZLE_TYPE_TRADE: {
                         int count = m_pState->activeZone->objects.GetSize();
-#if _SPANISH
-                        int found = 0;
-#else
                             found = 0;
-#endif
                         int i = 0;
                         for (; i < count && !found; i++) {
                             ZoneHotspot *object = (ZoneHotspot *)m_pState->activeZone->objects[i];
@@ -4697,73 +4394,33 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                                         break;
                                     }
                                     case TILE_ID_BLASTER: {
-#if _SPANISH
-                                        short &charge = m_pState->blasterCharge;
-                                        short value = charge;
-                                        if (value <= 0) {
-                                            charge = 30;
-                                            value = m_pState->blasterCharge;
-                                        }
-                                        animation->runtimeWord = value;
-#else
                                         animation->runtimeWord =
                                             m_pState->blasterCharge > 0
                                                 ? m_pState->blasterCharge
                                                 : (m_pState->blasterCharge = 30);
-#endif
                                         playSound(SOUND_ID_WEAPON_READY);
                                         break;
                                     }
                                     case TILE_ID_BLASTER_RIFLE: {
-#if _SPANISH
-                                        short &charge = m_pState->blasterRifleCharge;
-                                        short value = charge;
-                                        if (value <= 0) {
-                                            charge = 10;
-                                            value = m_pState->blasterRifleCharge;
-                                        }
-                                        animation->runtimeWord = value;
-#else
                                         animation->runtimeWord =
                                             m_pState->blasterRifleCharge > 0
                                                 ? m_pState->blasterRifleCharge
                                                 : (m_pState->blasterRifleCharge = 10);
-#endif
                                         playSound(SOUND_ID_WEAPON_READY);
                                         break;
                                     }
                                     case TILE_ID_ORANGE_KEY_CARD: {
-#if _SPANISH
-                                        short &charge = m_pState->legacyWeaponCharge1;
-                                        short value = charge;
-                                        if (value <= 0) {
-                                            charge = 15;
-                                            value = m_pState->legacyWeaponCharge1;
-                                        }
-                                        animation->runtimeWord = value;
-#else
                                         animation->runtimeWord =
                                             m_pState->legacyWeaponCharge1 > 0
                                                 ? m_pState->legacyWeaponCharge1
                                                 : (m_pState->legacyWeaponCharge1 = 15);
-#endif
                                         break;
                                     }
                                     case TILE_ID_LEGACY_WEAPON_CASE: {
-#if _SPANISH
-                                        short &charge = m_pState->legacyWeaponCharge2;
-                                        short value = charge;
-                                        if (value <= 0) {
-                                            charge = 15;
-                                            value = m_pState->legacyWeaponCharge2;
-                                        }
-                                        animation->runtimeWord = value;
-#else
                                         animation->runtimeWord =
                                             m_pState->legacyWeaponCharge2 > 0
                                                 ? m_pState->legacyWeaponCharge2
                                                 : (m_pState->legacyWeaponCharge2 = 15);
-#endif
                                         break;
                                     }
                                     }
@@ -6102,13 +5759,9 @@ void CDeskcppView::cyclePalette()
     previousPalette = dc->SelectPalette(m_pState->palette, FALSE);
     PALETTEENTRY *entries = &m_pState->palEntries[10];
     m_pState->palette->AnimatePalette(10, 5, entries);
-#if _SPANISH
-    m_pState->palette->AnimatePalette(160, 86, &m_pState->palEntries[160]);
-#else
     // English source-form hypothesis: reuse the borrowed range pointer.
     entries = &m_pState->palEntries[160];
     m_pState->palette->AnimatePalette(160, 86, entries);
-#endif
     dc->RealizePalette();
     dc->SelectPalette(previousPalette, FALSE);
     ReleaseDC(dc);
@@ -6330,10 +5983,6 @@ class CGotoZoneDlg : public CDialog
 BEGIN_MESSAGE_MAP(CGotoZoneDlg, CDialog)
 END_MESSAGE_MAP()
 
-#if _SPANISH
-BEGIN_MESSAGE_MAP(CStatisticsDlg, CDialog)
-END_MESSAGE_MAP()
-#endif
 
 CStatisticsDlg::CStatisticsDlg(CWnd *parent, CDeskcppDoc *document)
     : CDialog(CStatisticsDlg::IDD, parent)
@@ -6354,10 +6003,8 @@ void CStatisticsDlg::DoDataExchange(CDataExchange *pDX)
     DDX_Text(pDX, 150, m_strLastScore);
 }
 
-#if !_SPANISH
 BEGIN_MESSAGE_MAP(CStatisticsDlg, CDialog)
 END_MESSAGE_MAP()
-#endif
 
 BOOL CStatisticsDlg::OnInitDialog()
 {

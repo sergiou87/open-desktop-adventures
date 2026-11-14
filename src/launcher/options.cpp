@@ -36,6 +36,7 @@ const char *usage()
     return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--verify]\n"
            "\n"
            "Provide at least one original game installation; quote paths containing spaces.\n"
+           "English/Spanish editions are detected automatically; either can be supplied per game.\n"
            "  --indydesk FOLDER   Original DESKADV.EXE, DESKTOP.DAW, and referenced audio\n"
            "  --yodesk FOLDER     Original YODESK.EXE, YODESK.DTA, and referenced SFX audio\n"
            "  --verify           Verify known English/Spanish files and resources, without GUI\n"

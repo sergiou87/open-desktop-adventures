@@ -153,6 +153,7 @@ struct Scene {
     PaletteBuilder::Result palette;
     SideArt sides[2];
     Choice choice = Choice::quit;
+    Language language = Language::english;
 };
 
 Scene *g_scene = nullptr;
@@ -191,6 +192,8 @@ void require_frames(const Character &character, std::initializer_list<int> slots
 std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
 {
     auto scene = std::make_unique<Scene>();
+    if (setup.indy_language == Language::spanish && setup.yoda_language == Language::spanish)
+        scene->language = Language::spanish;
     scene->indy =
         load_game_data(oda::resolve_file(setup.indy_directory, "DESKTOP.DAW"), DataFormat::indy);
     scene->yoda =
@@ -215,6 +218,12 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     indy.companion_column = 0;
     indy.companion_row = 5;
     indy.ambient = {{optional_file(setup.indy_directory, "ROAR.WAV"), 4, true}};
+    if (setup.indy_language == Language::spanish) {
+        indy.title[0] = "Indiana Jones y sus";
+        indy.title[1] = "Aventuras de Despacho";
+        indy.refusal[0] = "Gracias, pero prefiero";
+        indy.refusal[1] = "mi l\xE1tigo.";
+    }
 
     auto &yoda = scene->sides[side_yoda];
     yoda.data = &scene->yoda;
@@ -239,6 +248,10 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     yoda.companion_row = 5;
     yoda.ambient = {{optional_file(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
                     {optional_file(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true}};
+    if (setup.yoda_language == Language::spanish) {
+        yoda.refusal[0] = "Prefiero quedarme";
+        yoda.refusal[1] = "con mi espada de luz.";
+    }
 
     for (const auto &side : scene->sides) {
         require_frames(*side.hero,
@@ -667,6 +680,14 @@ void PickerView::quit()
 
 void PickerView::OnAbout()
 {
+    if (g_scene->language == Language::spanish) {
+        AfxMessageBox("Open Desktop Adventures\n\n"
+                      "Elige un juego pulsando sobre su personaje o su objeto, con las flechas "
+                      "del localizador, o con las teclas Izquierda/Derecha e Intro.\n\n"
+                      "Los recursos proceden de tus copias de los juegos originales.",
+                      MB_OK | MB_ICONINFORMATION);
+        return;
+    }
     AfxMessageBox("Open Desktop Adventures\n\n"
                   "Pick a hero to start their adventure: click a hero or an inventory item, "
                   "use the locator arrows, or press Left/Right and Enter.\n\n"
@@ -1026,7 +1047,10 @@ void PickerView::draw_view(HDC dc)
 void PickerView::draw_label(HDC dc)
 {
     if (chosen_ != side_none) return;
-    const char *lines[2] = {"Choose your adventure!", nullptr};
+    const char *lines[2] = {g_scene->language == Language::spanish ? "\xA1"
+                                                                     "Elige tu aventura!"
+                                                                   : "Choose your adventure!",
+                            nullptr};
     int anchor = seam_center;
     int speaker = hover_;
     const char *const *text = nullptr;
@@ -1229,11 +1253,13 @@ Choice run_game_picker(const PickerSetup &setup)
     struct SceneBinding {
         ~SceneBinding() { g_scene = nullptr; }
     } binding;
-    MfxResourceScope resources(picker_resources(*setup.yoda_resources));
+    MfxResourceScope resources(picker_resources(*setup.yoda_resources, scene->language),
+                               resource_language(setup.yoda_language));
     // Indy's folder is the picker's file root so MCI can open its MIDI by a space-free name.
     std::optional<MfxRuntimeScope> files;
     if (!setup.state_directory.empty())
-        files.emplace(setup.indy_directory, setup.state_directory, "PICKER.EXE");
+        files.emplace(setup.indy_directory, setup.state_directory, "PICKER.EXE",
+                      setup.indy_language);
     PickerApp app;
     struct Lifetime {
         CWinApp &app;

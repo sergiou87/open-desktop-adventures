@@ -136,9 +136,7 @@ class CDeskcppDoc : public CDocument
     int readAnimationFlags(CFile *file);
     int readAnimationState(CFile *file);
     int readTileNames(CFile *file);
-#if _SPANISH
     int readTileRecordWords(CFile *file);
-#endif
     int readSounds(CFile *file);
     int readActions(CFile *file);
     int readHotspots(CFile *file);

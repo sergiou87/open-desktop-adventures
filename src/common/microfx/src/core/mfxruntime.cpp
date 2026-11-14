@@ -10,6 +10,7 @@ namespace
 namespace fs = std::filesystem;
 struct Paths {
     fs::path assets, state, module, profile;
+    oda::Language language;
 };
 std::unique_ptr<Paths> paths;
 
@@ -57,12 +58,14 @@ fs::path denied(const fs::path &path)
 } // namespace
 
 MfxRuntimeScope::MfxRuntimeScope(const std::filesystem::path &assets,
-                                 const std::filesystem::path &state, const std::string &module_name)
+                                 const std::filesystem::path &state, const std::string &module_name,
+                                 oda::Language language)
 {
     if (paths) throw std::logic_error("A microfx runtime is already configured");
     if (!std::filesystem::is_directory(assets))
         throw std::runtime_error("Game asset folder is not a directory");
     auto result = std::make_unique<Paths>();
+    result->language = language;
     result->assets = std::filesystem::canonical(assets);
     result->state = std::filesystem::weakly_canonical(std::filesystem::absolute(state));
     if (within(result->assets, result->state) || within(result->state, result->assets))
@@ -105,3 +108,4 @@ std::filesystem::path MfxResolvePath(const std::string &value, bool write)
 std::filesystem::path MfxModulePath() { return paths ? paths->module : std::filesystem::path{}; }
 std::filesystem::path MfxProfilePath() { return paths ? paths->profile : std::filesystem::path{}; }
 std::filesystem::path MfxStateDirectory() { return paths ? paths->state : std::filesystem::path{}; }
+oda::Language MfxLanguage() { return paths ? paths->language : oda::Language::english; }

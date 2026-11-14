@@ -1,6 +1,7 @@
 #pragma once
 
 #include "executable_resources.h"
+#include "../../common/game_language.h"
 
 #include <cstdint>
 
@@ -18,6 +19,7 @@ enum : std::uint16_t {
 
 inline constexpr const char *picker_title = "Desktop Adventures";
 
-oda::ExecutableResources picker_resources(const oda::ExecutableResources &base);
+oda::ExecutableResources picker_resources(const oda::ExecutableResources &base,
+                                          Language language = Language::english);
 
 } // namespace oda::picker

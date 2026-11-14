@@ -19,6 +19,7 @@
 #include <afxwin.h>
 #include <microfx.h>
 #include <mfxplat.h>
+#include "windows_text.h"
 #include "mfxwnd.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -457,7 +458,7 @@ static const BYTE *MfxSkipName(const BYTE *p, int *pIsOrd, UINT *pOrd, const WOR
     return p + 2;
 }
 
-static CString MfxWideToCString(const WORD *pw) // ASCII subset (the game's dialog strings)
+static CString MfxWideToCString(const WORD *pw)
 {
     CString r;
     if (!pw) return r;
@@ -466,7 +467,7 @@ static CString MfxWideToCString(const WORD *pw) // ASCII subset (the game's dial
         n++;
     char *s = (char *)malloc(n + 1);
     for (int i = 0; i < n; i++)
-        s[i] = (pw[i] && pw[i] < 0x100) ? (char)pw[i] : '?';
+        s[i] = oda::encode_windows_1252(static_cast<char16_t>(pw[i]));
     s[n] = 0;
     r = s;
     free(s);

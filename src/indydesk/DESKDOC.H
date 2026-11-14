@@ -154,9 +154,7 @@ class CDeskcppDoc : public CDocument
     int readActions(CFile *file);
     int readPuzzles(CFile *file);
     int readTileNames(CFile *file);
-#if _SPANISH
     int readTileGenders(CFile *file);
-#endif
     int readSounds(CFile *file);
     int loadGameData();
     // TILE records store DWORD flags followed by 32x32 indexed pixels.

@@ -10,6 +10,7 @@
 // fn_00427300, fn_004273c0, fn_00427470, fn_004274a0, fn_004277a0, fn_00427a40, fn_00427a70,
 // fn_00427aa0, fn_00427ae0, fn_00427c80
 #include <afxwin.h>
+#include <mfxruntime.h>
 #include <afxcoll.h>
 #include <afxcmn.h>
 #include <afxdlgs.h>
@@ -80,9 +81,7 @@ Tile::Tile()
 {
     flags = 0;
     name = "";
-#if _SPANISH
     recordWord = 0;
-#endif
 }
 // ---- 0x421fc0 ZENTITY.CPP
 
@@ -418,11 +417,7 @@ void Zone::read(CFile *file)
 
 void Zone::readZone(CFile *file, int includeFullState)
 {
-#if _SPANISH
-    int count;
-#endif
     int index;
-#if !_SPANISH
     int count;
     // Source-form hypothesis: C-style locals, initialized at their original uses.
     // Bounded move-one refinement; the Read buffers and object pointers stay fixed.
@@ -433,7 +428,6 @@ void Zone::readZone(CFile *file, int includeFullState)
     ZoneEntity *entity;
     int row;
     ZoneAction *action;
-#endif
 
     if (includeFullState) {
         file->Read(&savedState[0], sizeof(savedState[0]));
@@ -443,11 +437,7 @@ void Zone::readZone(CFile *file, int includeFullState)
         file->Read(&trailingStateA, sizeof(trailingStateA));
         file->Read(&trailingStateB, sizeof(trailingStateB));
 
-#if _SPANISH
-        for (int row = 0; row < width; row++)
-#else
         for (row = 0; row < width; row++)
-#endif
             file->Read(tiles[row], height * ZoneTileLayers * sizeof(short));
     }
 
@@ -455,21 +445,12 @@ void Zone::readZone(CFile *file, int includeFullState)
     file->Read(&count, sizeof(count));
     index = objects.GetSize();
     if (index < count) {
-#if _SPANISH
-        int missing = count - index;
-        for (int added = 0; added < missing; added++)
-#else
         missing = count - index;
         for (added = 0; added < missing; added++)
-#endif
             objects.Add(new ZoneHotspot);
     }
     for (index = 0; index < count; index++) {
-#if _SPANISH
-        ZoneHotspot *object = (ZoneHotspot *)objects[index];
-#else
         object = (ZoneHotspot *)objects[index];
-#endif
         file->Read(&object->enabled, sizeof(object->enabled));
         file->Read(&object->param, sizeof(object->param));
         file->Read(&object->type, sizeof(object->type));
@@ -480,11 +461,7 @@ void Zone::readZone(CFile *file, int includeFullState)
     if (includeFullState) {
         file->Read(&count, sizeof(count));
         for (index = 0; index < count; index++) {
-#if _SPANISH
-            ZoneEntity *entity = (ZoneEntity *)entities[index];
-#else
             entity = (ZoneEntity *)entities[index];
-#endif
             file->Read(&entity->id, sizeof(entity->id));
             file->Read(&entity->x, sizeof(entity->x));
             file->Read(&entity->y, sizeof(entity->y));
@@ -508,11 +485,7 @@ void Zone::readZone(CFile *file, int includeFullState)
             file->Read(&entity->dropsEnabled, sizeof(entity->dropsEnabled));
             file->Read(&entity->moveDelay, sizeof(entity->moveDelay));
             file->Read(&entity->wanderDirection, sizeof(entity->wanderDirection));
-#if _SPANISH
-            for (int pairIndex = 0; pairIndex < 4; pairIndex++) {
-#else
             for (pairIndex = 0; pairIndex < 4; pairIndex++) {
-#endif
                 file->Read(&entity->pairs[pairIndex].first, sizeof(entity->pairs[pairIndex].first));
                 file->Read(&entity->pairs[pairIndex].second,
                            sizeof(entity->pairs[pairIndex].second));
@@ -520,14 +493,9 @@ void Zone::readZone(CFile *file, int includeFullState)
         }
 
         file->Read(&count, sizeof(count));
-#if _SPANISH
-        for (index = 0; index < count; index++) {
-            ZoneAction *action = (ZoneAction *)actions[index];
-#else
         // The earlier tile-row scan has ended; reuse its existing iterator.
         for (row = 0; row < count; row++) {
             action = (ZoneAction *)actions[row];
-#endif
             file->Read(&action->state, sizeof(action->state));
         }
     }
@@ -538,13 +506,11 @@ void Zone::writeZone(CFile *file, int includeFullState)
 {
     int count;
     int index;
-#if !_SPANISH
     // Source-form hypothesis: C-style locals, initialized at their original uses.
     ZoneHotspot *object;
     ZoneEntity *entity;
     int row;
     int pairIndex;
-#endif
 
     if (includeFullState) {
         file->Write(&savedState[0], sizeof(savedState[0]));
@@ -554,11 +520,7 @@ void Zone::writeZone(CFile *file, int includeFullState)
         file->Write(&trailingStateA, sizeof(trailingStateA));
         file->Write(&trailingStateB, sizeof(trailingStateB));
 
-#if _SPANISH
-        for (int row = 0; row < width; row++)
-#else
         for (row = 0; row < width; row++)
-#endif
             file->Write(tiles[row], height * ZoneTileLayers * sizeof(short));
     }
 
@@ -566,11 +528,7 @@ void Zone::writeZone(CFile *file, int includeFullState)
     count = objects.GetSize();
     file->Write(&count, sizeof(count));
     for (index = 0; index < count; index++) {
-#if _SPANISH
-        ZoneHotspot *object = (ZoneHotspot *)objects[index];
-#else
         object = (ZoneHotspot *)objects[index];
-#endif
         file->Write(&object->enabled, sizeof(object->enabled));
         file->Write(&object->param, sizeof(object->param));
         file->Write(&object->type, sizeof(object->type));
@@ -582,11 +540,7 @@ void Zone::writeZone(CFile *file, int includeFullState)
         count = entities.GetSize();
         file->Write(&count, sizeof(count));
         for (index = 0; index < count; index++) {
-#if _SPANISH
-            ZoneEntity *entity = (ZoneEntity *)entities[index];
-#else
             entity = (ZoneEntity *)entities[index];
-#endif
             file->Write(&entity->id, sizeof(entity->id));
             file->Write(&entity->x, sizeof(entity->x));
             file->Write(&entity->y, sizeof(entity->y));
@@ -610,11 +564,7 @@ void Zone::writeZone(CFile *file, int includeFullState)
             file->Write(&entity->dropsEnabled, sizeof(entity->dropsEnabled));
             file->Write(&entity->moveDelay, sizeof(entity->moveDelay));
             file->Write(&entity->wanderDirection, sizeof(entity->wanderDirection));
-#if _SPANISH
-            for (int pairIndex = 0; pairIndex < 4; pairIndex++) {
-#else
             for (pairIndex = 0; pairIndex < 4; pairIndex++) {
-#endif
                 file->Write(&entity->pairs[pairIndex].first,
                             sizeof(entity->pairs[pairIndex].first));
                 file->Write(&entity->pairs[pairIndex].second,
@@ -830,43 +780,22 @@ int Zone::detour(int x, int y, int dx, int dy, CObArray *resources, int allowOcc
 int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, CDC *dc,
                           CDeskcppDoc *state, CDeskcppView *view)
 {
-#if _SPANISH
-    int resultFlags = 0;
-    int actionCount = actions.GetSize();
-    int savedMode;
-    int actionIndex;
-    ZoneAction *action;
-    BOOL matches;
-    int conditionCount;
-#endif
     int conditionIndex;
     int activeCount;
-#if _SPANISH
-    int entityCount;
-#else
     int found;
     int objectIndex;
     ZoneAction *action;
     BOOL matches;
     int resultFlags = 0;
     ZoneHotspot *object;
-#endif
     int entityIndex;
     CObject *resource;
-#if _SPANISH
-    int found;
-#endif
     int objectCount;
-#if _SPANISH
-    int objectIndex;
-    ZoneHotspot *object;
-#else
     int actionIndex;
     int actionCount = actions.GetSize();
     int conditionCount;
     int savedMode;
     int entityCount;
-#endif
     if (actionCount == 0) return 0;
     savedMode = state->mode;
     state->mode = GAME_MODE_SCRIPT;
@@ -1170,11 +1099,6 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
 int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppView *view)
 {
     // VC4.2 needs this borrow among the original function-top declarations.
-#if _SPANISH
-    Tile *resource;
-    Tile *itemResource;
-    Tile *requiredItemResource;
-#endif
     int resultFlags = 0;
     int tileX = state->actorX / TILE_PIXEL_SIZE;
     int tileY = state->actorY / TILE_PIXEL_SIZE;
@@ -1239,49 +1163,41 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
                 short resourceId =
                     state->worldCells[state->mapRow][state->mapColumn].requiredTileId;
                 if (resourceId >= 0) {
-#if _SPANISH
-                    Tile *resource = (Tile *)state->resources[resourceId];
-                    CString resourceName(resource->name);
-#else
                     CString resourceName(((Tile *)state->resources[resourceId])->name);
-#endif
                     CString prefix = speechText.Left(marker);
-#if _SPANISH
-                    initial = resourceName[0];
-#else
                     initial = *(LPCTSTR)resourceName;
-#endif
                     if (initial >= 'A') initial = toupper(initial);
-#if _SPANISH
-                    // The original tests the uppercased initial against
-                    // these letters and never uses the result.
-                    BOOL vowel = FALSE;
-#endif
-                    if (initial == 'A' || initial == 'E' || initial == 'I' ||
-#if _SPANISH
-                        initial == 'O' || initial == 'U' || initial == 'H')
-                        vowel = TRUE;
-                    if (prefix[marker - 2] == 'n') {
-                        if (resource->recordWord == 1) {
-                            prefix.SetAt(marker - 1, 'a');
-#else
-                        initial == 'O' || initial == 'U') {
-                        if (prefix[marker - 2] == 'A' || prefix[marker - 2] == 'a') {
-                            prefix.SetAt(marker - 1, 'n');
-#endif
-                            prefix += " ";
+                    if (MfxIsSpanish()) {
+                        Tile *resource = (Tile *)state->resources[resourceId];
+                        // The original tests the uppercased initial against
+                        // these letters and never uses the result.
+                        BOOL vowel = FALSE;
+                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
+                            initial == 'O' || initial == 'U' || initial == 'H')
+                            vowel = TRUE;
+                        if (prefix[marker - 2] == 'n') {
+                            if (resource->recordWord == 1) {
+                                prefix.SetAt(marker - 1, 'a');
+                                prefix += " ";
+                            }
+                        } else if (prefix[marker - 2] == 'l') {
+                            if (resource->recordWord == 1) {
+                                prefix.SetAt(marker - 3, 'l');
+                                prefix.SetAt(marker - 2, 'a');
+                            }
+                        } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 't') {
+                            if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
+                        } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 's') {
+                            if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
                         }
-#if _SPANISH
-                    } else if (prefix[marker - 2] == 'l') {
-                        if (resource->recordWord == 1) {
-                            prefix.SetAt(marker - 3, 'l');
-                            prefix.SetAt(marker - 2, 'a');
+                    } else {
+                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
+                            initial == 'O' || initial == 'U') {
+                            if (prefix[marker - 2] == 'A' || prefix[marker - 2] == 'a') {
+                                prefix.SetAt(marker - 1, 'n');
+                                prefix += " ";
+                            }
                         }
-                    } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 't') {
-                        if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
-                    } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 's') {
-                        if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
-#endif
                     }
                     prefix += resourceName;
                     prefix += speechText.Right(speechText.GetLength() - marker - 1);
@@ -1292,49 +1208,41 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
             if (marker >= 0) {
                 short resourceId = state->worldCells[state->mapRow][state->mapColumn].rewardTileId;
                 if (resourceId >= 0) {
-#if _SPANISH
-                    Tile *resource = (Tile *)state->resources[resourceId];
-                    CString resourceName(resource->name);
-#else
                     CString resourceName(((Tile *)state->resources[resourceId])->name);
-#endif
                     CString prefix = speechText.Left(marker);
-#if _SPANISH
-                    initial = resourceName[0];
-#else
                     initial = *(LPCTSTR)resourceName;
-#endif
                     if (initial >= 'A') initial = toupper(initial);
-#if _SPANISH
-                    // The original tests the uppercased initial against
-                    // these letters and never uses the result.
-                    BOOL vowel = FALSE;
-#endif
-                    if (initial == 'A' || initial == 'E' || initial == 'I' ||
-#if _SPANISH
-                        initial == 'O' || initial == 'U' || initial == 'H')
-                        vowel = TRUE;
-                    if (prefix[marker - 2] == 'n') {
-                        if (resource->recordWord == 1) {
-                            prefix.SetAt(marker - 1, 'a');
-#else
-                        initial == 'O' || initial == 'U') {
-                        if (prefix[marker - 2] == 'A' || prefix[marker - 2] == 'a') {
-                            prefix.SetAt(marker - 1, 'n');
-#endif
-                            prefix += " ";
+                    if (MfxIsSpanish()) {
+                        Tile *resource = (Tile *)state->resources[resourceId];
+                        // The original tests the uppercased initial against
+                        // these letters and never uses the result.
+                        BOOL vowel = FALSE;
+                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
+                            initial == 'O' || initial == 'U' || initial == 'H')
+                            vowel = TRUE;
+                        if (prefix[marker - 2] == 'n') {
+                            if (resource->recordWord == 1) {
+                                prefix.SetAt(marker - 1, 'a');
+                                prefix += " ";
+                            }
+                        } else if (prefix[marker - 2] == 'l') {
+                            if (resource->recordWord == 1) {
+                                prefix.SetAt(marker - 3, 'l');
+                                prefix.SetAt(marker - 2, 'a');
+                            }
+                        } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 't') {
+                            if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
+                        } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 's') {
+                            if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
                         }
-#if _SPANISH
-                    } else if (prefix[marker - 2] == 'l') {
-                        if (resource->recordWord == 1) {
-                            prefix.SetAt(marker - 3, 'l');
-                            prefix.SetAt(marker - 2, 'a');
+                    } else {
+                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
+                            initial == 'O' || initial == 'U') {
+                            if (prefix[marker - 2] == 'A' || prefix[marker - 2] == 'a') {
+                                prefix.SetAt(marker - 1, 'n');
+                                prefix += " ";
+                            }
                         }
-                    } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 't') {
-                        if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
-                    } else if (prefix[marker - 2] == 'e' && prefix[marker - 3] == 's') {
-                        if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
-#endif
                     }
                     prefix += resourceName;
                     prefix += speechText.Right(speechText.GetLength() - marker - 1);
@@ -1528,11 +1436,7 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
             break;
         case ZCMD_ADD_ITEM:
             if (state != NULL && command->operands[0] >= 0) {
-#if _SPANISH
-                resource = (Tile *)state->resources[command->operands[0]];
-#else
                 Tile *resource = (Tile *)state->resources[command->operands[0]];
-#endif
                 if (view != NULL) {
                     view->activateTile(resource);
                     resultFlags |= ACTION_RESULT_INVENTORY;
@@ -1543,36 +1447,19 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
             if (state == NULL) break;
             int resourceId = command->operands[0];
             if (resourceId >= 0) {
-#if _SPANISH
-                itemResource = (Tile *)state->resources[resourceId];
-#else
                 Tile *resource = (Tile *)state->resources[resourceId];
-#endif
                 if (view != NULL) {
-#if _SPANISH
-                    view->removeInventoryItem(itemResource);
-#else
                     view->removeInventoryItem(resource);
-#endif
                     resultFlags |= ACTION_RESULT_INVENTORY;
                 }
             } else {
                 short cellResource =
                     state->worldCells[state->mapRow][state->mapColumn].requiredTileId;
                 if (cellResource >= 0) {
-#if _SPANISH
-                    requiredItemResource = (Tile *)state->resources[cellResource];
-                    if (requiredItemResource != NULL) {
-#else
                     Tile *resource = (Tile *)state->resources[cellResource];
                     if (resource != NULL) {
-#endif
                         // Original fallback does not check view for NULL.
-#if _SPANISH
-                        view->removeInventoryItem(requiredItemResource);
-#else
                         view->removeInventoryItem(resource);
-#endif
                         resultFlags |= ACTION_RESULT_INVENTORY;
                     }
                 }
@@ -1617,10 +1504,4 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
     return resultFlags;
 }
 // English retains the separate Indy-style item/world translation unit.
-#if _SPANISH
-} // namespace oda::yoda
-#include "ITEMS.INL"
-namespace oda::yoda
-{
-#endif
 } // namespace oda::yoda

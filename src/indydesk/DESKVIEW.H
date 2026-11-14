@@ -180,9 +180,7 @@ inline CDeskcppDoc *CDeskcppView::GetDocument() { return (CDeskcppDoc *)m_pDocum
 #endif
 
 // Game tick counter of the view (deskcvw.cpp).
-#if !_SPANISH
 extern DWORD viewTicks;
-#endif
 
 #define SOUND_ID_ITEM_USE 0
 #define SOUND_ID_PUSH 1

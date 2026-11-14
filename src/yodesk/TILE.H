@@ -65,9 +65,7 @@ class Tile : public CObject
     unsigned char pixels[TILE_PIXEL_SIZE * TILE_PIXEL_SIZE];
     ULONG flags;
     CString name;
-#if _SPANISH
     short recordWord; // Spanish grammatical gender: 1 selects feminine forms.
-#endif
 };
 
 // Low bits identify drawing/storage categories; draggable modifies objects.

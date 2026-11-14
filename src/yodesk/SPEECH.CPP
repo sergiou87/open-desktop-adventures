@@ -3,12 +3,10 @@
 // fn_00413dd0, fn_00413e40, fn_00413eb0, fn_00413ec0, fn_00413ed0, fn_00413f20, fn_004140b0,
 // fn_00414120, fn_00414190, fn_004141a0, fn_004141b0, fn_00414200, fn_00414380
 #include <afxwin.h>
-#if !_SPANISH
 #include <afxext.h>
 // English paint/speech/slider family; Spanish retains its separate units.
 #include "PAINTMAP.CPP"
 #include "CONVERSE.CPP"
-#endif
 #include "DIFFDLG.H"
 #include "SPEEDDLG.H"
 #include "WORLDDLG.H"
@@ -42,18 +40,12 @@ void CDifficultyDlg::OnHScroll(UINT scrollCode, UINT thumbPosition, CScrollBar *
 {
     if (GetDlgItem(IDC_DIFFICULTY) != pScrollBar) return;
 
-#if !_SPANISH
     int pageStep;
-#endif
     int difficulty = m_nDifficulty;
     int minimum = 1;
     int maximum = 100;
     ::GetScrollRange(pScrollBar->m_hWnd, SB_CTL, &minimum, &maximum);
-#if _SPANISH
-    int pageStep = (maximum - minimum + 1) / 10;
-#else
     pageStep = (maximum - minimum + 1) / 10;
-#endif
 
     switch (scrollCode) {
     case SB_LINELEFT:

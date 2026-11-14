@@ -207,10 +207,8 @@ short CDeskcppDoc::mapZoneAt(int column, int row)
 
 void CDeskcppDoc::readGoalHistory()
 {
-#if !_SPANISH
     int entryIndex;
     int entryCount;
-#endif
     CWinApp *app = AfxGetApp();
     CString keyPrefix("Nevada");
     CString key;
@@ -236,18 +234,10 @@ void CDeskcppDoc::readGoalHistory()
             remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
             recordText = remainingText;
             field = recordText.Left(recordText.Find(","));
-#if _SPANISH
-            int entryCount = atoi(field);
-#else
             entryCount = atoi(field);
-#endif
             remainingText = recordText.Right(recordText.GetLength() - recordText.Find(",") - 1);
             recordText = remainingText;
-#if _SPANISH
-            for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
-#else
             for (entryIndex = 0; entryIndex < entryCount; entryIndex++) {
-#endif
                 if (recordText.Find(",") > 0)
                     field = recordText.Left(recordText.Find(","));
                 else
@@ -379,7 +369,6 @@ void CDeskcppDoc::prepareWorldRecords() {}
 void CDeskcppDoc::writeGoalHistory()
 {
     CWinApp *app = AfxGetApp();
-#if !_SPANISH
     // English source-form hypothesis: C-style counter declarations.
     int entryIndex;
     int idOffset;
@@ -387,31 +376,18 @@ void CDeskcppDoc::writeGoalHistory()
     int fullGroups;
     int remainingCount;
     int groupIndex;
-#endif
     CString recordText;
     CString keyPrefix("Nevada");
     char fieldText[30];
-#if _SPANISH
-    int entryIndex;
-    int idOffset = rand() % 255 + 1;
-    int entryCount = DOC_THIS->goalLog.GetSize();
-#else
     idOffset = rand() % 255 + 1;
     entryCount = DOC_THIS->goalLog.GetSize();
-#endif
     if (entryCount > 3) {
         DOC_THIS->goalLog.RemoveAt(0);
         entryCount = DOC_THIS->goalLog.GetSize();
     }
     if (entryCount >= 0) {
-#if _SPANISH
-        int fullGroups = entryCount / 10;
-        int remainingCount = entryCount % 10;
-        int groupIndex;
-#else
         fullGroups = entryCount / 10;
         remainingCount = entryCount % 10;
-#endif
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
             sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
@@ -470,14 +446,9 @@ void CDeskcppDoc::writeWorldAHistory()
         entryCount = DOC_THIS->words298.GetSize();
     }
     if (entryCount >= 0) {
-#if !_SPANISH
         int groupIndex;
-#endif
         int fullGroups = entryCount / 10;
         int remainingCount = entryCount % 10;
-#if _SPANISH
-        int groupIndex;
-#endif
         for (groupIndex = 0; groupIndex < fullGroups; groupIndex++) {
             sprintf(fieldText, "%ld,", (long)DOC_THIS->seed);
             recordText = fieldText;
@@ -526,16 +497,11 @@ void CDeskcppDoc::writeWorldOregonHistory()
 {
     CWinApp *app = AfxGetApp();
     int entryIndex;
-#if _SPANISH
-    int idOffset;
-#endif
     int entryCount;
     int fullGroups;
     int remainingCount;
-#if !_SPANISH
     // English source-form hypothesis: ID offset follows loop counts.
     int idOffset;
-#endif
     int groupIndex;
     CString recordText;
     CString keyPrefix("Oregon");
@@ -715,21 +681,11 @@ void CDeskcppDoc::writeLinkedZones(CFile *file, short zoneIndex, int includeTile
 
 void CDeskcppDoc::readLinkedZones(CFile *file, short zoneIndex, int includeTiles)
 {
-#if _SPANISH
-    Zone *zone = reinterpret_cast<Zone *>(zones[zoneIndex]);
-    zone->readZone(file, includeTiles);
-    int objectCount = zone->objects.GetSize();
-#else
     // Source-form hypothesis: C-style declarations, stream-buffer slots fixed.
     // Same seven meaningful locals; no new storage or reconstruction credit.
     int objectCount;
     int objectIndex;
-#endif
     int loadedIncludeTiles;
-#if _SPANISH
-    for (int objectIndex = 0; objectIndex < objectCount; objectIndex++) {
-        ZoneHotspot *object =
-#else
     ZoneHotspot *object;
     short expectedIndex;
     Zone *zone;
@@ -740,18 +696,10 @@ void CDeskcppDoc::readLinkedZones(CFile *file, short zoneIndex, int includeTiles
     objectCount = zone->objects.GetSize();
     for (objectIndex = 0; objectIndex < objectCount; objectIndex++) {
         object =
-#endif
             (ZoneHotspot *)zone->objects[objectIndex];
         if (object->type == ZOBJ_DOOR_IN) {
-#if _SPANISH
-            short expectedIndex = object->param;
-#else
             expectedIndex = object->param;
-#endif
             if (expectedIndex >= 0) {
-#if _SPANISH
-                short loadedIndex;
-#endif
                 file->Read(&loadedIndex, sizeof(loadedIndex));
                 file->Read(&loadedIncludeTiles, sizeof(loadedIncludeTiles));
                 if (loadedIndex != expectedIndex) return;
@@ -1109,48 +1057,20 @@ void CDeskcppDoc::redrawZone()
 int CDeskcppDoc::adjustGrid(short *grid, short *placementIds)
 {
     // The rightward run scan uses its own position local.
-#if _SPANISH
-    int rightEnd;
-    int row;
-    int placementAttempts;
-    int baseCount;
-    int found;
-    int column;
-    int lastRow;
-    int rowBase;
-#endif
     int upClear;
-#if !_SPANISH
     int placementAttempts;
     int rowBase;
     int found;
     int row;
-#endif
     int placementCount;
-#if _SPANISH
-    int swappedPlacementId;
-    int leftClear;
-    int downClear;
-    int rightClear;
-    int stopPlacement;
-    int lastColumn;
-    int scanFinished;
-    int scanPosition;
-    int singleCount;
-#endif
     int lastPlacementId;
-#if _SPANISH
-    int placementQuota;
-#else
     int scanFinished;
     int leftClear;
     int swappedPlacementId;
     int rightClear;
     int downClear;
     int baseCount;
-#endif
     int directionalCount;
-#if !_SPANISH
     int placementQuota;
     int column;
     int singleCount;
@@ -1159,7 +1079,6 @@ int CDeskcppDoc::adjustGrid(short *grid, short *placementIds)
     int rightEnd;
     int lastRow;
     int scanPosition;
-#endif
 
     singleCount = 0;
     directionalCount = 0;

@@ -4,7 +4,6 @@
 // fn_00426130, fn_00426510, fn_00426520, fn_00426870, fn_00426bc0, fn_00426f10, fn_00426f20,
 // fn_00426ff0, fn_00427100, fn_00427170, fn_00427260, fn_00427300, fn_004273c0, fn_00427470,
 // fn_004274a0, fn_004277a0, fn_00427a40, fn_00427a70, fn_00427aa0, fn_00427ae0, fn_00427c80
-#if !_SPANISH
 #include <afxwin.h>
 #include <afxcoll.h>
 #include <afxcmn.h>
@@ -32,4 +31,3 @@
 #include "ZONETYPE.H"
 
 #include "ITEMS.INL"
-#endif

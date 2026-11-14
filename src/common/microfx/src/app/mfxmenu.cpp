@@ -23,6 +23,7 @@
 #include "mfxwnd.h"
 #include <string.h>
 #include <stdlib.h>
+#include "windows_text.h"
 
 extern "C" const unsigned char *MfxFindResourceData(unsigned nType, unsigned nId, unsigned *pnSize);
 #define RT_MENU_ID 4
@@ -59,7 +60,7 @@ static CString MfxMWideToCStr(const WORD *pw, int nLen)
     int n = 0;
     while (n < nLen && n < 127) {
         WORD c = pw[n];
-        buf[n] = (c < 128) ? (char)c : '?';
+        buf[n] = oda::encode_windows_1252(static_cast<char16_t>(c));
         n++;
     }
     buf[n] = 0;

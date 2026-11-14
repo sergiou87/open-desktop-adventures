@@ -23,9 +23,7 @@
 #define TILE_ID_MARCUS_DESK 0x31A
 #define TILE_ID_MARCUS_BRODY 0x317
 
-#if !_SPANISH
 DWORD viewTicks;
-#endif
 LPMIXWAVE LoadedWaves[WAVE_SLOT_COUNT];
 
 // Inventory-panel font.
@@ -108,9 +106,7 @@ CDeskcppView::CDeskcppView()
     m_nMoveKey = -1;
     iDrag = -1;
     m_hWaveMix = 0;
-#if !_SPANISH
     viewTicks = 0;
-#endif
     mapGo = 0;
     curOn = 0;
 

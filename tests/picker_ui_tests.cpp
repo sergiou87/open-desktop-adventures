@@ -216,6 +216,8 @@ int main(int argc, char **argv)
         auto yoda = oda::verify_installation(oda::Game::yodesk, std::filesystem::u8path(argv[2]));
         oda::picker::PickerSetup setup{indy.directory, yoda.directory, &yoda.resources,
                                        std::filesystem::u8path(argv[3])};
+        setup.indy_language = oda::installation_language(indy);
+        setup.yoda_language = oda::installation_language(yoda);
         MfxInitializeFonts();
         oda::test::interactivePlatform = true;
         if (argc == 5) {

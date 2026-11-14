@@ -2,16 +2,11 @@
 // fn_00429380, fn_004293f0, fn_00429460, fn_004292d0, fn_00429300, fn_00428f90, fn_00429000,
 // fn_00429010, fn_004294d0, fn_00429100, fn_00429650 Source-form hypothesis: English CRT
 // declarations follow the MFC headers.
-#if _SPANISH
-#include <stdlib.h>
-#endif
 #include "MAINFRM.H"
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 #include <time.h>
-#if !_SPANISH
 #include <stdlib.h>
-#endif
 
 #define FRAME_CLIENT_WIDTH 525
 #define FRAME_CLIENT_HEIGHT 310

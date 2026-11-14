@@ -6,13 +6,8 @@
 // Each command takes its own CString copy of this shared scratch space.
 namespace oda::yoda
 {
-#if _SPANISH
 // Spanish leaves 0x801 bytes: 2048-byte text plus its terminator.
 char commandTextBuffer[ACTION_TEXT_BUFFER_SIZE];
-#else
-// English's buffer-to-App interval is 0x800; retain its unbounded terminator write.
-char commandTextBuffer[ACTION_TEXT_BUFFER_SIZE];
-#endif
 
 ZoneAction::ZoneAction()
 {

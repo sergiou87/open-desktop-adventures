@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include "../../common/game_language.h"
 
 namespace oda
 {
@@ -18,6 +19,8 @@ struct PickerSetup {
     const ExecutableResources *yoda_resources = nullptr;
     // Writable picker storage; enables Indy's MIDI flourish when set.
     std::filesystem::path state_directory;
+    Language indy_language = Language::english;
+    Language yoda_language = Language::english;
 };
 
 // Runs the in-window game picker, drawn with both games' own data and UI conventions. When a

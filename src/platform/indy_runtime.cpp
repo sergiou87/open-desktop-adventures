@@ -21,12 +21,13 @@ struct ApplicationLifetime {
 int oda::run_indy(Installation installation, const std::filesystem::path &state)
 {
     try {
-        if (installation.game != Game::indydesk || installation.language != "en")
-            throw std::runtime_error("Indy runtime requires a verified English Indy installation");
+        if (installation.game != Game::indydesk)
+            throw std::runtime_error("Indy runtime requires a verified Indy installation");
         if (AfxGetApp())
             throw std::runtime_error("Cannot start Indy while another application is active");
-        MfxRuntimeScope files(installation.directory, state, "DESKADV.EXE");
-        MfxResourceScope resources(std::move(installation.resources));
+        const auto language = installation_language(installation);
+        MfxRuntimeScope files(installation.directory, state, "DESKADV.EXE", language);
+        MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
         CDeskcppApp app;
         ApplicationLifetime lifetime{app};

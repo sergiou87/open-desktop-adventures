@@ -27,12 +27,11 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
     try {
         if (installation.game != Game::yodesk)
             throw std::runtime_error("Yoda runtime requires a Yoda installation");
-        if (installation.language != "en")
-            throw std::runtime_error("Only English Yoda gameplay is currently supported");
         if (AfxGetApp())
             throw std::runtime_error("Cannot start Yoda while another application is active");
-        MfxRuntimeScope files(installation.directory, state, "YODESK.EXE");
-        MfxResourceScope resources(std::move(installation.resources));
+        const auto language = installation_language(installation);
+        MfxRuntimeScope files(installation.directory, state, "YODESK.EXE", language);
+        MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
         yoda::CDeskcppApp app;
         ApplicationLifetime application{app};

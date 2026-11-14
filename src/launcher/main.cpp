@@ -60,9 +60,11 @@ std::filesystem::path user_state(const char *name)
     return std::filesystem::u8path(preference.get());
 }
 
-std::filesystem::path game_state(oda::Game game)
+std::filesystem::path game_state(const oda::Installation &installation)
 {
-    return user_state(game == oda::Game::indydesk ? "indydesk" : "yodesk");
+    std::string name = installation.game == oda::Game::indydesk ? "indydesk" : "yodesk";
+    if (installation.language != "en") name += "-" + installation.language;
+    return user_state(name.c_str());
 }
 
 #ifdef ODA_HAS_GAME_PICKER
@@ -76,10 +78,14 @@ int pick_game(const std::vector<oda::Installation> &installations)
 {
     oda::picker::PickerSetup setup;
     for (const auto &installation : installations) {
-        if (installation.game == oda::Game::indydesk) setup.indy_directory = installation.directory;
+        if (installation.game == oda::Game::indydesk) {
+            setup.indy_directory = installation.directory;
+            setup.indy_language = oda::installation_language(installation);
+        }
         if (installation.game == oda::Game::yodesk) {
             setup.yoda_directory = installation.directory;
             setup.yoda_resources = &installation.resources;
+            setup.yoda_language = oda::installation_language(installation);
         }
     }
     oda::picker::Choice choice;
@@ -117,8 +123,9 @@ int run_launcher(int argc, char **argv)
         if (options.yodesk)
             installations.push_back(oda::verify_installation(oda::Game::yodesk, *options.yodesk));
         for (const auto &installation : installations) {
-            MfxResourceScope resources(installation.resources,
-                                       installation.language == "en" ? 0x0409 : 0x040a);
+            MfxResourceScope resources(
+                installation.resources,
+                oda::resource_language(oda::installation_language(installation)));
             auto consumed = MfxCheckResources();
             std::cout << oda::game_title(installation.game) << " ["
                       << (installation.language == "en" ? "English" : "Spanish") << "]: verified "
@@ -133,15 +140,9 @@ int run_launcher(int argc, char **argv)
                       << " bitmaps.\n";
         }
         if (options.verify) {
-            std::cout
-                << "Verification only; no engine launched. Spanish gameplay remains deferred.\n";
+            std::cout << "Verification only; no engine launched.\n";
             return 0;
         }
-        for (const auto &installation : installations)
-            if (installation.language != "en")
-                throw std::runtime_error(
-                    "Spanish edition recognized, but Spanish gameplay support is deferred. "
-                    "Use --verify to check its files; select English installations for this preview.");
         if (!oda::sdl::initialize_video())
             throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
         SdlLifetime sdl;
@@ -153,15 +154,16 @@ int run_launcher(int argc, char **argv)
 #endif
         if (selected < 0) return 0;
         auto &installation = installations.at(static_cast<std::size_t>(selected));
+        const auto state = game_state(installation);
         if (installation.game == oda::Game::yodesk) {
 #ifdef ODA_HAS_YODA_ENGINE
-            return oda::run_yoda(std::move(installation), game_state(oda::Game::yodesk));
+            return oda::run_yoda(std::move(installation), state);
 #else
             throw std::runtime_error("Yoda engine was disabled at build time");
 #endif
         }
 #ifdef ODA_HAS_INDY_ENGINE
-        return oda::run_indy(std::move(installation), game_state(oda::Game::indydesk));
+        return oda::run_indy(std::move(installation), state);
 #else
         throw std::runtime_error("Indy engine was disabled at build time");
 #endif

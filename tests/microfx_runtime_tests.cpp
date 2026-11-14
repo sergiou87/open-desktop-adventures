@@ -36,6 +36,7 @@ int main()
         const auto cwd = fs::current_path();
         {
             MfxRuntimeScope runtime(root / "assets", root / "state", "YODESK.EXE");
+            check(MfxLanguage() == oda::Language::english, "runtime defaults to English");
             CWinApp app("Runtime path fixture");
             CFile file;
             CFileException error;
@@ -77,6 +78,12 @@ int main()
         }
         check(fs::current_path() == cwd && MfxStateDirectory().empty(),
               "runtime scope must not change process cwd");
+        {
+            MfxRuntimeScope spanish(root / "assets", root / "spanish-state", "YODESK.EXE",
+                                    oda::Language::spanish);
+            check(MfxIsSpanish(), "runtime selects Spanish from its installation");
+        }
+        check(MfxLanguage() == oda::Language::english, "runtime restores English after Spanish");
         fs::remove_all(root);
         std::cout << "Runtime asset/state isolation passed\n";
         return 0;

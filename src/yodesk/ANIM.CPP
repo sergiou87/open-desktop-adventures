@@ -1,9 +1,7 @@
 // Origin: fn_00428980, fn_004289f0, fn_00428a10, fn_00428a60, fn_00428ab0, fn_00428b40,
 // fn_00428b60, fn_00428c20
 #include "ANIM.H"
-#if !_SPANISH
 #include "TILE.H"
-#endif
 
 namespace oda::yoda
 {

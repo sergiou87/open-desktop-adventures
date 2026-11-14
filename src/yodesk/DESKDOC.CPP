@@ -12,15 +12,14 @@
 // fn_0041f4d0, fn_0041f5a0, fn_0041f690, fn_00420100, fn_00420110, fn_00420f60, fn_00421220,
 // fn_004214c0, fn_004217d0, fn_00421ae0, fn_00421b40
 #include <afxwin.h>
+#include <mfxruntime.h>
 #include <afxcoll.h>
 #include <afxdlgs.h>
-#if !_SPANISH
 // Source-form hypothesis (English, zero-credit): the MFC extensions header
 // sits in the precompiled include list, in AppWizard STDAFX order before
 // afxcmn.h, instead of first arriving through DESKVIEW.H. Its inline
 // bodies then add no front-end volume before the deferred COMDAT flushes.
 #include <afxext.h>
-#endif
 #include <afxcmn.h>
 #include <stdlib.h>
 #include <time.h>
@@ -99,9 +98,7 @@ enum {
     RegionRight = 5,
     RegionCorner = 99
 };
-#if _SPANISH
 inline BOOL isTileGenTag(const char *tag);
-#endif
 
 // ==== ITEMS.CPP prelude
 // ---- 0x414fd0 GRIDALGO.CPP
@@ -163,11 +160,9 @@ int CDeskcppDoc::mapDisplay(int column, int row, int mapMode)
 {
     short zoneId = worldCells[row][column].zoneId;
     int zoneType = worldCells[row][column].type;
-#if !_SPANISH
     // English source-form hypothesis (md-model-1): the case-1 loop counter is
     // a C-style function-top local (for-init assignment below).
     int i;
-#endif
 
     switch (zoneId) {
     case ZONE_ID_CITY_SOUTHWEST:
@@ -195,11 +190,7 @@ int CDeskcppDoc::mapDisplay(int column, int row, int mapMode)
 
             Zone *zone = reinterpret_cast<Zone *>(zones[zoneId]);
             if (zone->objects.GetSize() > 0) {
-#if _SPANISH
-                for (int i = 0; i < zone->objects.GetSize(); ++i) {
-#else
                 for (i = 0; i < zone->objects.GetSize(); ++i) {
-#endif
                     ZoneHotspot *object = (ZoneHotspot *)zone->objects.GetAt(i);
                     if (object->type == ZOBJ_MAP_TRAVEL && (revealMap != 0 || object->enabled == 1))
                         return mapMode != 0 ? MAP_ICON_TRAVEL_TARGET : MAP_ICON_TRAVEL_POINT;
@@ -793,22 +784,14 @@ BOOL CDeskcppDoc::OnNewDocument()
 
 int CDeskcppDoc::hasRequiredTile(short zoneIndex, short id, int useOutput)
 {
-#if _SPANISH
-    int i;
-    Zone *zone;
-    int idCount;
-#else
     // English source-form hypothesis: loop count precedes its index.
     Zone *zone;
     int idCount;
     int i;
-#endif
     int result = 0;
     int index;
-#if !_SPANISH
     // C-style declaration; the getter remains at its original execution point.
     int objectCount;
-#endif
     zone = zoneAtIndex(zoneIndex);
     if (zone == NULL) return 0;
 
@@ -830,11 +813,7 @@ int CDeskcppDoc::hasRequiredTile(short zoneIndex, short id, int useOutput)
         }
     }
     if (result == 0) {
-#if _SPANISH
-        int objectCount = zone->objects.GetSize();
-#else
         objectCount = zone->objects.GetSize();
-#endif
         for (index = 0; index < objectCount; ++index) {
             ZoneHotspot *object;
             object = (ZoneHotspot *)zone->objects[index];
@@ -925,10 +904,8 @@ int CDeskcppDoc::containsTargetTile(short zoneIndex, short id)
 {
     int result = 0;
     Zone *zone = zoneAtIndex(zoneIndex);
-#if !_SPANISH
     // English source-form hypothesis (f0-model-1): C-style opening counter.
     int objectCount;
-#endif
     if (zone == NULL) return 0;
     int idCount = zone->auxiliaryIds.GetSize();
     if (id == -1) {
@@ -942,11 +919,7 @@ int CDeskcppDoc::containsTargetTile(short zoneIndex, short id)
             }
         }
         if (result == 0) {
-#if _SPANISH
-            int objectCount = zone->objects.GetSize();
-#else
             objectCount = zone->objects.GetSize();
-#endif
             for (int objectIndex = 0; objectIndex < objectCount; objectIndex++) {
                 ZoneHotspot *object = (ZoneHotspot *)zone->objects[objectIndex];
                 if (object != NULL && object->type == ZOBJ_DOOR_IN) {
@@ -964,27 +937,19 @@ int CDeskcppDoc::findReqId(short zoneIndex, short id, int useOutput)
 {
     int idCount;
     int idIndex;
-#if !_SPANISH
     // Source-form hypothesis: one candidate shared by the two exclusive searches.
     short candidateId;
-#endif
     int result = -1;
     Zone *zone = zoneAtIndex(zoneIndex);
-#if !_SPANISH
     // English source-form hypothesis (fl-model-1): the object scan's counter
     // is a C-style function-top local.
     int objectCount;
-#endif
     if (zone == NULL) return -1;
 
     if (useOutput) {
         idCount = zone->outIds.GetSize();
         for (idIndex = 0; idIndex < idCount; ++idIndex) {
-#if _SPANISH
-            short candidateId = (short)zone->outIds[idIndex];
-#else
             candidateId = (short)zone->outIds[idIndex];
-#endif
             if (candidateId == id) {
                 result = candidateId;
                 break;
@@ -993,11 +958,7 @@ int CDeskcppDoc::findReqId(short zoneIndex, short id, int useOutput)
     } else {
         idCount = zone->reqIds.GetSize();
         for (idIndex = 0; idIndex < idCount; ++idIndex) {
-#if _SPANISH
-            short candidateId = (short)zone->reqIds[idIndex];
-#else
             candidateId = (short)zone->reqIds[idIndex];
-#endif
             if (candidateId == id) {
                 result = candidateId;
                 break;
@@ -1005,12 +966,7 @@ int CDeskcppDoc::findReqId(short zoneIndex, short id, int useOutput)
         }
     }
     if (result < 0) {
-#if _SPANISH
         int objectIndex;
-        int objectCount;
-#else
-        int objectIndex;
-#endif
         ZoneHotspot *object;
         short linkedZoneIndex;
         objectCount = zone->objects.GetSize();
@@ -1091,16 +1047,10 @@ int CDeskcppDoc::setUseId(short zoneIndex, short id)
     int result = -1;
     Zone *zone;
     int index;
-#if _SPANISH
-    int objectIndex;
-    short matchedId;
-    int objectCount;
-#else
     // English source-order hypothesis: the object count precedes its iterator.
     int objectCount;
     int objectIndex;
     short matchedId;
-#endif
     int idCount;
     short linkedZoneIndex;
     CWordArray candidates;
@@ -1309,13 +1259,6 @@ int CDeskcppDoc::configureUseZone(short zoneIndex, short selectionIndex, short a
 int CDeskcppDoc::assignRequiredTile(short zoneIndex, int recordIndex, short auxiliary, short id,
                                     int useOutput)
 {
-#if _SPANISH
-    int result = 0;
-    int idFound = 0;
-    Zone *zone;
-    ZoneHotspot *object;
-    int objectIndex;
-#else
     // English source-form hypothesis (ali-model-1, ali-indy-1): C-style
     // function-top declarations with Indy's separate id-loop counter and
     // linked-object pointer; order chosen by the traced allocator model.
@@ -1328,45 +1271,28 @@ int CDeskcppDoc::assignRequiredTile(short zoneIndex, int recordIndex, short auxi
     int objectCount;
     Zone *zone;
     int result = 0;
-#endif
 
     if (zoneIndex < 0) return 0;
     zone = (Zone *)DOC_THIS->zones.GetAt(zoneIndex);
     if (useOutput) {
-#if _SPANISH
-        int idCount = zone->outIds.GetSize();
-        for (objectIndex = 0; objectIndex < idCount; ++objectIndex) {
-            if (zone->outIds.GetAt(objectIndex) == (WORD)id) {
-#else
         idCount = zone->outIds.GetSize();
         for (idIndex = 0; idIndex < idCount; ++idIndex) {
             if (zone->outIds.GetAt(idIndex) == (WORD)id) {
-#endif
                 idFound = 1;
                 break;
             }
         }
     } else {
-#if _SPANISH
-        int idCount = zone->reqIds.GetSize();
-        for (objectIndex = 0; objectIndex < idCount; ++objectIndex) {
-            if (zone->reqIds.GetAt(objectIndex) == (WORD)id) {
-#else
         idCount = zone->reqIds.GetSize();
         for (idIndex = 0; idIndex < idCount; ++idIndex) {
             if (zone->reqIds.GetAt(idIndex) == (WORD)id) {
-#endif
                 idFound = 1;
                 break;
             }
         }
     }
     if (idFound) {
-#if _SPANISH
-        int objectCount = zone->objects.GetSize();
-#else
         objectCount = zone->objects.GetSize();
-#endif
         for (objectIndex = 0; objectIndex < objectCount; ++objectIndex) {
             object = (ZoneHotspot *)zone->objects.GetAt(objectIndex);
             if (object->type == ZOBJ_ITEM_LOCK) {
@@ -1383,20 +1309,12 @@ int CDeskcppDoc::assignRequiredTile(short zoneIndex, int recordIndex, short auxi
         }
     }
     if (result == 0) {
-#if _SPANISH
-        int objectCount = zone->objects.GetSize();
-        for (objectIndex = 0; objectIndex < objectCount; ++objectIndex) {
-            object = (ZoneHotspot *)zone->objects.GetAt(objectIndex);
-            if (object->type == ZOBJ_DOOR_IN) {
-                result = assignRequiredTile(object->param, recordIndex, auxiliary, id, useOutput);
-#else
         objectCount = zone->objects.GetSize();
         for (objectIndex = 0; objectIndex < objectCount; ++objectIndex) {
             linkedObject = (ZoneHotspot *)zone->objects.GetAt(objectIndex);
             if (linkedObject->type == ZOBJ_DOOR_IN) {
                 result =
                     assignRequiredTile(linkedObject->param, recordIndex, auxiliary, id, useOutput);
-#endif
                 if (result == 1) break;
             }
         }
@@ -1519,13 +1437,6 @@ int CDeskcppDoc::setupTradeZone(short zoneIndex, short selectionIndex, short aux
 int CDeskcppDoc::placeZoneChain(short zoneIndex, short tileId, short auxiliary)
 {
     int result = 0;
-#if _SPANISH
-    int index;
-    int objectIndex;
-    int count;
-    Zone *zone;
-    ZoneHotspot *object;
-#else
     // English source-order hypothesis (pzc-model-1): order chosen by the traced
     // allocator model and the record-chunk operand lattice.
     Zone *zone;
@@ -1533,7 +1444,6 @@ int CDeskcppDoc::placeZoneChain(short zoneIndex, short tileId, short auxiliary)
     int index;
     int count;
     ZoneHotspot *object;
-#endif
     int idFound = 0;
 
     if (zoneIndex < 0) return 0;
@@ -1642,14 +1552,9 @@ int CDeskcppDoc::placeZoneObject(short zoneIndex, short auxiliary, int useOutput
 
     if (zone->useIds.GetSize() == 1) {
         idE2 = zone->useIds[0];
-#if _SPANISH
-        found = 0;
-#endif
         // Original award-list data is at Doc+0x238, named diffHist in this prefix.
         placedCount = DOC_THIS->diffHist.GetSize();
-#if !_SPANISH
         found = 0; // English statement-order hypothesis (VC4.1 schedule).
-#endif
         for (placedIndex = 0; placedIndex < placedCount; ++placedIndex) {
             if (DOC_THIS->diffHist[placedIndex] == idE2) found = 1;
         }
@@ -1716,35 +1621,22 @@ void CDeskcppDoc::removeInventoryId(short id)
 
 void CDeskcppDoc::addId(short id, short auxiliary)
 {
-#if !_SPANISH
     int count;
     int found;
     CObject *object;
     ItemPlacement *entry;
     int index;
-#endif
-#if _SPANISH
-    int count = itemLedger.GetSize();
-    int found = 0;
-    for (int index = 0; index < count; ++index) {
-        CObject *object = itemLedger.GetAt(index);
-#else
     count = itemLedger.GetSize();
     found = 0;
     for (index = 0; index < count; ++index) {
         object = itemLedger.GetAt(index);
-#endif
         if (((ItemPlacement *)object)->tileId == id) {
             found = 1;
             break;
         }
     }
     if (!found) {
-#if _SPANISH
-        ItemPlacement *entry = new ItemPlacement(id, auxiliary);
-#else
         entry = new ItemPlacement(id, auxiliary);
-#endif
         if (entry != NULL) itemLedger.Add(entry);
     }
 }
@@ -1752,24 +1644,16 @@ void CDeskcppDoc::addId(short id, short auxiliary)
 
 int CDeskcppDoc::isZoneExcluded(short zoneIndex)
 {
-#if !_SPANISH
     // English source-form hypothesis: existing counters use a C-style opening
     // block; this order keeps the function exact after addid-model-1.
     int count;
     int index;
     int found;
-#endif
     if (zones[zoneIndex] == NULL) return 1;
 
-#if _SPANISH
-    int count = awardIds.GetSize();
-    int found = 0;
-    for (int index = 0; index < count; ++index) {
-#else
     count = awardIds.GetSize();
     found = 0;
     for (index = 0; index < count; ++index) {
-#endif
         if (awardIds[index] == (WORD)zoneIndex) {
             found = 1;
             break;
@@ -2210,16 +2094,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
             success = 0;
             switch (edge) {
             case 0: {
-#if _SPANISH
-                short *cell;
-                int currentLength;
-                int fillIndex;
-                int leftLength;
-                int bestLength;
-                int start;
-                int position;
-                int startAtLowEnd;
-#else
                 // English source-order hypothesis (round edge-model-1);
                 // same uninitialized locals.
                 int leftLength;
@@ -2230,7 +2104,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
                 int bestLength;
                 int position;
                 int startAtLowEnd;
-#endif
 
                 currentLength = 0;
                 bestLength = 0;
@@ -2275,16 +2148,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
             } break;
 
             case 1: {
-#if _SPANISH
-                int startAtLowEnd;
-                int fillIndex;
-                int currentLength;
-                int topLength;
-                int bestLength;
-                int start;
-                int position;
-                short *cell;
-#else
                 // English source-order hypothesis (round edge-model-1);
                 // same uninitialized locals.
                 short *cell;
@@ -2295,7 +2158,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
                 int start;
                 int currentLength;
                 int bestLength;
-#endif
 
                 currentLength = 0;
                 bestLength = 0;
@@ -2341,16 +2203,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
             } break;
 
             case 2: {
-#if _SPANISH
-                int start;
-                int bottomLength;
-                int currentLength;
-                int fillIndex;
-                int bestLength;
-                short *cell;
-                int position;
-                int startAtLowEnd;
-#else
                 // English source-order hypothesis (round edge-model-1;
                 // replaces ct-edge-1): same uninitialized locals.
                 int bottomLength;
@@ -2361,7 +2213,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
                 int start;
                 int fillIndex;
                 int bestLength;
-#endif
 
                 currentLength = 0;
                 bestLength = 0;
@@ -2407,16 +2258,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
             } break;
 
             case 3: {
-#if _SPANISH
-                int fillIndex;
-                int rightLength;
-                int startAtLowEnd;
-                int bestLength;
-                short *cell;
-                int position;
-                int start;
-                int currentLength;
-#else
                 // English source-order hypothesis (round edge-model-1);
                 // same uninitialized locals.
                 int bestLength;
@@ -2427,7 +2268,6 @@ void CDeskcppDoc::placeEdgeRuns(int count, short *grid)
                 int currentLength;
                 int fillIndex;
                 int rightLength;
-#endif
 
                 currentLength = 0;
                 bestLength = 0;
@@ -2723,9 +2563,7 @@ short CDeskcppDoc::generateZone(short zoneType, short selectionIndex, short outp
                                 short requiredId, short outputId, short placementDepth,
                                 short useQuestList)
 {
-#if !_SPANISH
     int selectionSlot;
-#endif
     int zoneCount;
     short zoneIndex;
     short candidateCount;
@@ -2869,32 +2707,17 @@ short CDeskcppDoc::generateZone(short zoneType, short selectionIndex, short outp
                         if (recordIndex >= 0) {
                             // Source-form hypothesis (round gz-arm-1): the target list, its
                             // slot and the record value are chosen per list, then stored once.
-#if _SPANISH
-                            WORD *ids;
-                            int slot;
-#else
                             // English source-form hypothesis: index before base.
                             int slot;
                             WORD *ids;
-#endif
                             WORD record;
                             if (!useQuestList) {
-#if _SPANISH
-                                ids = &DOC_THIS->usedRecs[0];
-                                slot = selectionIndex;
-#else
                                 slot = selectionIndex;
                                 ids = &DOC_THIS->usedRecs[0];
-#endif
                                 record = (WORD)recordIndex;
                             } else {
-#if _SPANISH
-                                ids = &DOC_THIS->questIds[0];
-                                slot = selectionIndex;
-#else
                                 slot = selectionIndex;
                                 ids = &DOC_THIS->questIds[0];
-#endif
                                 record = (WORD)recordIndex;
                             }
                             ids[slot] = record;
@@ -2918,17 +2741,11 @@ short CDeskcppDoc::generateZone(short zoneType, short selectionIndex, short outp
                         if (recordIndex >= 0) {
                             // Source-form hypothesis (round gz-ptr-1): the selected list's
                             // data pointer is advanced to the slot in its own statement.
-#if !_SPANISH
                             // English promotes the immutable index before choosing the list.
                             selectionSlot = selectionIndex;
-#endif
                             WORD *ids =
                                 useQuestList ? &DOC_THIS->questIds[0] : &DOC_THIS->usedRecs[0];
-#if _SPANISH
-                            ids += selectionIndex;
-#else
                             ids += selectionSlot;
-#endif
                             *ids = (WORD)recordIndex;
                             if (configureUseZone(zoneIndex, selectionIndex, placementDepth,
                                                  useQuestList) == 1) {
@@ -3050,76 +2867,6 @@ int CDeskcppDoc::generateWorld(LONG seed)
     // English source-order hypothesis: bounded move-one search inside this
     // uninitialized block. Fixed phase locals and address-passed buffers stay
     // in their original slots; all initializations and operations stay put.
-#if _SPANISH
-    int dy;
-    int extraLimit;
-    int objectIndex;
-    int zoneCount;
-    short zoneId;
-    int minRing3;
-    int maxRing4;
-    int row;
-    int countA;
-    int dx;
-    int minRing5;
-    int column;
-    int j;
-    int maxRing3;
-    CDeskcppView *view;
-    int pairedZoneIndex;
-    int selectionCount;
-    // Source form (round gw-id-1): the ring walk's remaining-cell count is
-    // reused as the quest loops' selection ordinal; the original frame
-    // packing treats them as one variable.
-    int remainingCells;
-    int x;
-    int borderCellFound;
-    int requestedCells;
-    int verticalEdge;
-    int startY;
-    int selectionPlaced;
-    int outputCount;
-    int finalRecordIndex;
-    int i;
-    int y;
-    int selectionIndex;
-    int questCount;
-    int n;
-    int extraCount;
-    int limitB;
-    short useQuestList;
-    int minRing4;
-    int oldExcludedCount;
-    int k;
-    int placementAttempts;
-    ZoneHotspot *object;
-    POSITION pos;
-    int startX;
-    int maxRing5;
-    int maxRing2;
-    int zoneIndex;
-    int px;
-    int linkedZoneIndex;
-    // Source form (round gw-id-1): the ring placement's finished flag,
-    // reused as quest loop A's output counter (one variable in the
-    // original frame).
-    int remainingOutput;
-    int selectionCellFound;
-    int py;
-    int value;
-    Zone *zone;
-    int outputId;
-    int countB;
-    int minRing2;
-    // The quest loops' puzzle index (its own frame slot in the original).
-    int puzzleIndex;
-    short mapCodes[WORLD_GRID_SIZE][WORLD_GRID_SIZE];
-    short selectionOrder[WORLD_GRID_SIZE][WORLD_GRID_SIZE];
-    int handled;
-    int horizontalEdge;
-    Puzzle *puzzle;
-
-#else
     int i;
     int value;
     int selectionIndex;
@@ -3180,7 +2927,6 @@ int CDeskcppDoc::generateWorld(LONG seed)
     int extraCount;
     int pairedZoneIndex;
     int remainingOutput;
-#endif
     pos = DOC_THIS->GetFirstViewPosition();
     view = NULL;
     if (pos != NULL) view = (CDeskcppView *)DOC_THIS->GetNextView(pos);
@@ -3949,21 +3695,13 @@ void CDeskcppDoc::restoreWorld()
 
 int CDeskcppDoc::containsId(int id)
 {
-#if !_SPANISH
     // English source-form hypothesis: existing lookup counters use a C-style block.
     int count;
     int i;
     int found;
-#endif
-#if _SPANISH
-    int found = 0;
-    int count = DOC_THIS->excludedZones.GetSize();
-    for (int i = 0; i < count; ++i) {
-#else
     found = 0;
     count = DOC_THIS->excludedZones.GetSize();
     for (i = 0; i < count; ++i) {
-#endif
         if (DOC_THIS->excludedZones.GetAt(i) == id) {
             found = 1;
             break;
@@ -4519,12 +4257,10 @@ int CDeskcppDoc::loadGameData()
                 result = readTileNames(file);
                 if (!result) break;
             }
-#if _SPANISH
-            else if (isTileGenTag(chunkTag)) {
+            else if (MfxIsSpanish() && isTileGenTag(chunkTag)) {
                 result = readTileRecordWords(file);
                 if (!result) break;
             }
-#endif
             else if (strcmp(chunkTag, "ZONE") == 0) {
                 result = readZones(file);
                 if (!result) break;
@@ -4734,7 +4470,6 @@ int CDeskcppDoc::readTileNames(CFile *file)
 }
 // ---- 0x41e4e0 DESKDOC.CPP
 
-#if _SPANISH
 int CDeskcppDoc::readTileRecordWords(CFile *file)
 {
     Tile *tile;
@@ -4748,7 +4483,6 @@ int CDeskcppDoc::readTileRecordWords(CFile *file)
     }
     return 1;
 }
-#endif
 // ---- 0x41e540 DESKDOC.CPP
 
 int CDeskcppDoc::readSounds(CFile *file)
@@ -5065,17 +4799,10 @@ void CDeskcppDoc::drawBevel(CDC *dc, const RECT *bounds, int style, int thicknes
     COLORREF shadow;
     CPen *bottomRight;
     CPen *topLeft;
-#if _SPANISH
-    int x1;
-    int y1;
-    int x2;
-    int y2;
-#else
     int x1;
     int y1;
     int y2;
     int x2;
-#endif
     int i;
     CPen *previous;
     COLORREF highlight;
@@ -5496,31 +5223,6 @@ void CDeskcppDoc::loadSavedWorld() { OnLoadGame(); }
 // Original primary excludes separately inventoried SDK/compiler support.
 void CDeskcppDoc::OnLoadGame()
 {
-#if _SPANISH
-    Tile *tile;
-    CFileDialog *fileDlg;
-    int savedMode;
-    int done;
-    UINT answer;
-    CDeskcppView *view;
-    CFile *file;
-    short count;
-    int mapColumn;
-    short tileId;
-    InventoryEntry *item;
-    short zoneTarget;
-    short animationIndex;
-    // Declaration-order hypothesis (round olg-5): index after the shorts
-    // (class-1 numbering of the worldType case-2 loop; same code).
-    int index;
-    short runtimeWord;
-    LONG savedElapsed;
-    int sampleShare;
-    int sample;
-    POSITION pos;
-    CString fileName;
-    int inventoryCount;
-#else
     // English source-form hypothesis: opening declaration order selected by the
     // traced VC4.1 allocator model (olg-model-1); same declarators, the
     // CString object keeps its place among the block's class objects.
@@ -5545,7 +5247,6 @@ void CDeskcppDoc::OnLoadGame()
     CString fileName;
     POSITION pos;
     int savedMode;
-#endif
     fileDlg = NULL;
 
     if (result != 0 || g_bOpenWld)
@@ -5981,17 +5682,6 @@ int CDeskcppDoc::initializeWorld()
 
 int CDeskcppDoc::configureStartingZone(short zoneIndex, short itemId)
 {
-#if _SPANISH
-    int j;
-    int found = -1;
-    Zone *zone;
-    int itemCount;
-    int objectIndex;
-    short selectedId;
-    ZoneHotspot *object;
-    int objectCount;
-    int i;
-#else
     // English source-form hypothesis: opening declaration order selected by the
     // traced VC4.1 allocator model (csz-model-1); same declarators/initializer.
     Zone *zone;
@@ -6003,7 +5693,6 @@ int CDeskcppDoc::configureStartingZone(short zoneIndex, short itemId)
     int itemCount;
     int objectCount;
     int i;
-#endif
     CWordArray candidates;
     zone = zoneAtIndex(zoneIndex);
     if (zone == NULL) return -1;
@@ -6283,7 +5972,5 @@ Zone *CDeskcppDoc::readZone(CFile *file, int zoneIndex)
 
 // Defined after loadGameData: its "TGEN" literal is emitted first in that
 // function's literal group, matching the original .data order.
-#if _SPANISH
 inline BOOL isTileGenTag(const char *tag) { return strcmp(tag, "TGEN") == 0; }
-#endif
 } // namespace oda::yoda

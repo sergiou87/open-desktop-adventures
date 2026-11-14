@@ -28,9 +28,6 @@
 namespace oda::yoda
 {
 const char *conversationFontFace = "MS Sans Serif";
-#if _SPANISH
-CDeskcppDoc *g_pDoc = NULL;
-#endif
 
 ConversationController::ConversationController(CDeskcppView *view)
 {
@@ -46,12 +43,6 @@ ConversationController::ConversationController(CDeskcppView *view)
     m_bAtEnd = 0;
 }
 
-#if _SPANISH
-} // namespace oda::yoda
-#include "CONVLAY.INL"
-namespace oda::yoda
-{
-#endif
 
 // Preserve the original font/DC ownership quirks and message filtering.
 // Complete native/EH/switch extents are provisional, not padded to fit.
@@ -231,21 +222,17 @@ BOOL ConversationController::RunModal()
     return TRUE;
 }
 
-#if !_SPANISH
 } // namespace oda::yoda
 #include "CONVLAY.INL"
 namespace oda::yoda
 {
-#endif
 
 // The original primary excludes trailing compiler-generated switch data.
 
 void ConversationController::drawBubble(int x, int y, int unused)
 {
-#if !_SPANISH
     // English source-form hypothesis: accumulate the text rectangle's right edge.
     int textRight;
-#endif
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
     HFONT font =
         ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
@@ -262,13 +249,9 @@ void ConversationController::drawBubble(int x, int y, int unused)
         m_textBounds.left = x + 15;
         m_textBounds.top = y + 12;
     }
-#if _SPANISH
-    m_textBounds.right = m_textBounds.left + m_nEditWidth;
-#else
     textRight = m_textBounds.left;
     textRight += m_nEditWidth;
     m_textBounds.right = textRight;
-#endif
     m_textBounds.bottom = m_textBounds.top + m_nTextHeight;
 
     CDC *screenDC = CDC::FromHandle(::GetDC(m_pView->m_hWnd));

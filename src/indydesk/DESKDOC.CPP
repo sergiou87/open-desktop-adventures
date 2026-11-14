@@ -1,4 +1,5 @@
 #include "DESKDOC.H"
+#include <mfxruntime.h>
 #include "RESOURCE.H"
 
 #define ID_OPTIONS_SOUND 0x8000

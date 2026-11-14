@@ -2,6 +2,7 @@
 // fn_00410620, fn_00410840, fn_004109c0, fn_00410bc0, fn_00410dd0, fn_00411250, fn_00411c70,
 // fn_00412090, fn_004120b0, fn_00412230, fn_00412420, fn_00412520, fn_00412540, fn_00412740
 #include <afxwin.h>
+#include <mfxruntime.h>
 #include <afxext.h>
 #include <afxcmn.h>
 #include "SCROLL.H"
@@ -169,11 +170,8 @@ void CDeskcppView::OnInitialUpdate()
         editRect.left = 0;
         editRect.right = 130;
         editRect.bottom = 13;
-#if _SPANISH
-        m_edit.Create(WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_NOHIDESEL,
-#else
-        m_edit.Create(WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_NOHIDESEL | ES_OEMCONVERT,
-#endif
+        m_edit.Create(WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_NOHIDESEL |
+                          (MfxIsSpanish() ? 0 : ES_OEMCONVERT),
                       editRect, this, IDC_CONVERSATION_TEXT);
         CFont *font = CFont::FromHandle(::CreateFont(
             -8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
@@ -851,12 +849,6 @@ void CDeskcppView::drawWeapon(CDC *dc)
 // Historical extent probe: native466/original484; current reviewed extent484, no padding.
 
 // The shared include consumes one existing slot; the rest split around its body.
-#if _SPANISH
-} // namespace oda::yoda
-#include "CHECKER.INL"
-namespace oda::yoda
-{
-#endif
 
 void CDeskcppView::drawWeaponCharge(CDC *dc)
 {
@@ -910,12 +902,10 @@ void CDeskcppView::drawWeaponCharge(CDC *dc)
 }
 
 // The shared include consumes one existing English checkerboard slot.
-#if !_SPANISH
 } // namespace oda::yoda
 #include "CHECKER.INL"
 namespace oda::yoda
 {
-#endif
 
 BOOL CDeskcppView::PreCreateWindow(CREATESTRUCT &cs)
 {

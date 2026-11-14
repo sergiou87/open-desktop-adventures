@@ -1,4 +1,5 @@
 #include "ZENTITY.H"
+#include <mfxruntime.h>
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 #include "ZACTION.H"
@@ -842,41 +843,37 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
             if (markerPos >= 0) {
                 int resourceIndex = CELL.requiredTileId;
                 if (resourceIndex >= 0) {
-#if _SPANISH
-                    Tile *resourceTile = (Tile *)state->resources[CELL.requiredTileId];
-                    CString resourceName(resourceTile->name);
-#else
                     CString resourceName(((Tile *)state->resources[CELL.requiredTileId])->name);
-#endif
                     CString prefix = speechText.Left(markerPos);
                     char initial = resourceName[0];
                     if (initial >= 'A') initial = toupper(initial);
-#if _SPANISH
-                    if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
-                        initial == 'U') {
-                        TRACE("Vowel-starting item: %s\n", (LPCSTR)resourceName);
-                    }
-                    if (prefix[markerPos - 2] == 'n') {
-                        if (resourceTile->gender == 1) {
-                            prefix.SetAt(markerPos - 1, 'a');
-                            prefix += " ";
+                    if (MfxIsSpanish()) {
+                        Tile *resourceTile = (Tile *)state->resources[CELL.requiredTileId];
+                        if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                            initial == 'U') {
+                            TRACE("Vowel-starting item: %s\n", (LPCSTR)resourceName);
                         }
-                    } else if (prefix[markerPos - 2] == 'l') {
-                        if (resourceTile->gender == 1) {
-                            prefix.SetAt(markerPos - 3, 'l');
-                            prefix.SetAt(markerPos - 2, 'a');
+                        if (prefix[markerPos - 2] == 'n') {
+                            if (resourceTile->gender == 1) {
+                                prefix.SetAt(markerPos - 1, 'a');
+                                prefix += " ";
+                            }
+                        } else if (prefix[markerPos - 2] == 'l') {
+                            if (resourceTile->gender == 1) {
+                                prefix.SetAt(markerPos - 3, 'l');
+                                prefix.SetAt(markerPos - 2, 'a');
+                            }
+                        }
+                    } else {
+                        if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                            initial == 'U') {
+                            // Original article check assumes two preceding characters.
+                            if (prefix[markerPos - 2] == 'A' || prefix[markerPos - 2] == 'a') {
+                                prefix.SetAt(markerPos - 1, 'n');
+                                prefix += " ";
+                            }
                         }
                     }
-#else
-                    if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
-                        initial == 'U') {
-                        // Original article check assumes two preceding characters.
-                        if (prefix[markerPos - 2] == 'A' || prefix[markerPos - 2] == 'a') {
-                            prefix.SetAt(markerPos - 1, 'n');
-                            prefix += " ";
-                        }
-                    }
-#endif
                     prefix += resourceName;
                     prefix += speechText.Right(speechText.GetLength() - markerPos - 1);
                     speechText = prefix;

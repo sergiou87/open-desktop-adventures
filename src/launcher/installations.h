@@ -1,6 +1,7 @@
 #pragma once
 
 #include "executable_resources.h"
+#include "../common/game_language.h"
 
 #include <filesystem>
 #include <string>
@@ -33,6 +34,7 @@ struct Installation {
 };
 
 const char *game_title(Game game);
+Language installation_language(const Installation &installation);
 const char *executable_name(Game game);
 const std::vector<Edition> &known_editions();
 std::string sha256_file(const std::filesystem::path &path);

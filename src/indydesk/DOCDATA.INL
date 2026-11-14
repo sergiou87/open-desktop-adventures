@@ -206,12 +206,10 @@ int CDeskcppDoc::loadGameData()
                 result = readTileNames(file);
                 if (!result) break;
             }
-#if _SPANISH
-            else if (strcmp(chunkTag, "TGEN") == 0) {
+            else if (MfxIsSpanish() && strcmp(chunkTag, "TGEN") == 0) {
                 result = readTileGenders(file);
                 if (!result) break;
             }
-#endif
             else if (strcmp(chunkTag, "ZONE") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readZones(file);
@@ -297,7 +295,6 @@ int CDeskcppDoc::loadGameData()
     return 1;
 }
 
-#if _SPANISH
 #include "TILE.H"
 
 // TGEN has one gender word per tile, in resource collection order.
@@ -315,7 +312,6 @@ int CDeskcppDoc::readTileGenders(CFile *file)
     }
     return 1;
 }
-#endif
 
 #include "DESKDOC.H"
 #include "PUZZLE.H"

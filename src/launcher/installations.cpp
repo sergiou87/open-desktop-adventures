@@ -49,6 +49,13 @@ const char *game_title(Game game)
                                   : "Star Wars: Yoda Stories";
 }
 
+Language installation_language(const Installation &installation)
+{
+    if (installation.language == "en") return Language::english;
+    if (installation.language == "es") return Language::spanish;
+    throw std::invalid_argument("Unsupported installation language: " + installation.language);
+}
+
 const char *executable_name(Game game)
 {
     return game == Game::indydesk ? "DESKADV.EXE" : "YODESK.EXE";
