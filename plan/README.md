@@ -19,8 +19,11 @@ gameplay adaptations in the project from which microfx was borrowed.
 - Support SDL2 and SDL3 through a version-matched backend per build. SDL1.x remains
   exploratory. Native MIDI starts without an application-supplied SoundFont;
   SDK-specific support and instrument sounds must not be presented as universal.
-- Keep `_SPANISH` branches. English gameplay integration comes first; recognizing
-  and hashing a Spanish edition does not mean its gameplay is supported.
+- Keep edition-specific behavior at runtime, detected from the verified originals.
+  Prefer the English implementation wherever Spanish code is equivalent; retain
+  only the minimal Spanish language/data differences, not a second engine build.
+  Keep original function bodies and placement; do not clean up or extract game code
+  while integrating language support.
 - Original EXEs, data, audio, extracted resources, and Windows DLLs must not be
   committed or bundled. Fingerprints and synthetic test fixtures are permitted.
 - Original installation directories must remain read-only.
@@ -33,11 +36,11 @@ gameplay adaptations in the project from which microfx was borrowed.
    The asset-free microfx core and runtime resource bridge now build as well;
    the launcher's verification mode exercises actual MFC resource consumers.
    GDI and the headless window layer now build with compile-time embedded
-   [MS W98 UI bitmap conversion](fonts.md). Both English engines are wired;
+   [MS W98 UI bitmap conversion](fonts.md). Both engines and runtime languages are wired;
    replay-backed gameplay equivalence remains pending.
 2. [Native engine integration](native-engines.md): microfx API/ABI bring-up,
    platform paths, scoped engine state, drawing, sound, and writable user data.
-   Both English engines now start in-process through their real engine/SDL runtimes.
+   Both engines now start in-process through their real engine/SDL runtimes.
    Full replay-backed equivalence remains open. The
    [single-executable migration](native-engines.md#single-executable-target)
    has removed Yoda's worker, scoped application startup, and isolated its

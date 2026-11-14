@@ -8,7 +8,7 @@ and [yodesk-decomp](https://github.com/sergiou87/yodesk-decomp).
 Portable sources omit decompilation-only symbol-phase reservations and volume
 fillers; the linked repositories remain the byte-matching references.
 
-**Current milestone: both English engines in one executable.** The launcher verifies
+**Current milestone: both engines, English and Spanish, in one executable.** The launcher verifies
 original installations, offers an in-window game picker, and runs the selected original
 engine in-process. Original application startup, title rendering, data loading,
 world generation, SDL display/input, WAV support, and normal exit are wired.
@@ -19,7 +19,8 @@ without a bundled SoundFont, verified on macOS.
 
 Game mechanics are unchanged; game source edits are platform/ABI adaptations
 (Win16/Win32 field widths, native object lifetimes, legacy C++ scope, raw sentinels, and equivalent grid
-addressing). `_SPANISH` branches are retained but Spanish gameplay is not enabled. The
+addressing). Edition-specific language/data handling is selected at runtime from
+the verified originals; equivalent English/Spanish source uses the English baseline. The
 microfx core now builds independently, with Windows scalar/DIB layout assertions
 and raw binary I/O, MSVC RNG, and millisecond clock contract checks. Its MFC
 resource consumers now use runtime EXE archives instead of embedded game assets.
@@ -161,12 +162,31 @@ repository, embedded in binaries, or executed. At least one folder is required:
 ./build/desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
 
-Two English installations open the game picker. A single installation skips
+Two installations open the game picker. A single installation skips
 selection. Both engines run directly in `desktop-adventures`; no sibling
 game executable is needed. Only the selected application's instance is constructed,
 using the already verified EXE resource snapshot.
 `ODA_BUILD_YODA=OFF` or `ODA_BUILD_INDY=OFF` disables that engine and its checks;
 attempting to launch a disabled engine reports an error.
+
+### English and Spanish editions
+
+The same executable accepts either catalogued language for each game, detected
+from the original EXE/data fingerprints rather than the folder name or OS locale.
+No language flag or language-specific engine build is needed:
+
+```sh
+./build/desktop-adventures --indydesk "/games/original-game-spa"
+./build/desktop-adventures --yodesk "/games/Yoda Spanish"
+./build/desktop-adventures --indydesk "/games/Indy English" --yodesk "/games/Yoda Spanish"
+```
+
+Resources, speech and item names come from that edition's EXE and data. Spanish
+gender tables drive the original article/adjective substitutions. Shared gameplay
+uses the English implementation; only genuinely different edition behavior is
+conditional. The launcher accepts mixed languages; each hero uses its own
+edition's labels, while shared picker text is Spanish when both games are Spanish
+and English otherwise. Full original-game replay parity remains a separate goal.
 
 ### Game picker
 
@@ -211,8 +231,10 @@ reader, palette merge, resource overlay) and `microfx_window_handoff` (two
 applications sharing one SDL window) run without original files.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
-(`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation. File dialogs
-start there. Asset filenames are resolved case-insensitively without changing
+(`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.
+Spanish editions use `indydesk-es` and `yodesk-es` instead, isolating their saves,
+profiles and generation history from English data. The picker uses `picker`.
+File dialogs start there. Asset filenames are resolved case-insensitively without changing
 the process working directory; writes to original files are refused.
 
 Native file-picker completion is synchronized even when SDL calls back on another
@@ -235,8 +257,7 @@ reporting decoded string/icon/cursor/bitmap counts. Indexed 1/4/8-bit DIBs,
 OS/2 core bitmaps, and the RLE4 bitmap found in Indy are handled in memory.
 This checks resource consumption, not original UI rendering or gameplay.
 
-Verification recognizes the catalogued English and Spanish editions. Spanish
-is fingerprinted for later work, not enabled in the graphical preview. Unknown
+Verification recognizes and gameplay accepts the catalogued English and Spanish editions. Unknown
 EXEs, mixed-language data, modified files, missing audio, ambiguous filename
 casing, and symlinks escaping the game folder are rejected with an error.
 Filename matching is case-insensitive on all hosts; original files remain
@@ -327,7 +348,7 @@ EXE archive and decoded shared handles for one runtime; ending its lifetime
 clears the game resource cache. Most text uses build-generated MS W98 UI bitmap
 strikes; both inventories use the original bitmap dataset restored from initial
 microfx. Core, GDI,
-and portable window/control/pump libraries build separately. Both English engines
+and portable window/control/pump libraries build separately. Both engines
 link the selected SDL display/input/WAV backend and their original MFC lifecycles.
 
 SDL3 software cursors apply the original AND/XOR mask against the converted RGB
@@ -354,6 +375,14 @@ cmake -S . -B build -DODA_TEST_YODESK_DIR="/games/Yoda Stories"
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+For bilingual integration, additionally set `ODA_TEST_INDY_DIR`,
+`ODA_TEST_INDY_SPANISH_DIR`, and `ODA_TEST_YODA_SPANISH_DIR` alongside
+`ODA_TEST_YODESK_DIR`. Then run
+`ctest --test-dir build -R 'runtime_languages|game_picker_(spanish|mixed_)' --output-on-failure`.
+The language tests switch English → Spanish → English in one process, generate
+fixed-seed worlds, exercise original input and inventory handlers, and save/load
+within each edition. Captures and saves remain in the build's `test-state` directory.
 
 For focused, asset-free cursor checks, use
 `ctest --test-dir build -R '^sdl3_cursor_' --output-on-failure`. These read back

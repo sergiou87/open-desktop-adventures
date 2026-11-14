@@ -2,7 +2,8 @@
 
 ## First audit
 
-The current build links both English engines into `desktop-adventures` and
+The current build links both engines into `desktop-adventures`, with runtime
+English/Spanish edition selection, and
 dispatches the selected engine directly using SDL3 display/input and core WAV streams.
 Original application startup, data loading/title rendering, world generation,
 and exit are wired. Yoda's first scene/briefing and WAV playback also work.
@@ -51,7 +52,29 @@ selection and lifetime cleanup. `CString::LoadString`, numeric/named
 `LoadIconA`/`LoadCursorA`/`LoadBitmapA`, and raw `MfxFindResourceData` now use that
 archive; no embedded `.res` array or fake string-table fallback remains.
 The launcher exercises these consumers during verification, including both
-catalogued Spanish editions without enabling Spanish gameplay.
+catalogued Spanish editions. Both languages now use the same linked engines.
+
+### Runtime language integration
+
+`MfxRuntimeScope` owns the detected `oda::Language`; ending the scope restores
+the default English state. Engine runtimes bind the corresponding EXE resource
+language. English state paths remain unchanged; Spanish uses per-game `-es`
+directories so saves and generation history cannot silently cross editions.
+
+The `_SPANISH` audit retained English declarations, temporaries, statement order,
+and translation-unit composition wherever the branches were equivalent. Runtime
+differences are limited to `TGEN` grammatical gender data, article/adjective
+agreement, Yoda's speech edit style, and Yoda's edition-specific floor-interaction
+classification. Both editions share a command-text buffer large enough for 2048
+bytes plus a terminator. Windows-1252 menu/dialog conversion preserves Spanish
+accents; the already checked-in font bitmaps contain those glyphs.
+
+`indy_runtime_languages` and `yoda_runtime_languages` load English, then Spanish,
+then English again in one process. They cover original startup and gender tables,
+fixed-seed world generation, keyboard movement, inventory, original save/load
+handlers, and item-name agreement through the original script and speech handlers.
+Picker tests cover both Spanish and both mixed-language combinations.
+These are port conformance checks, not proof of complete original-game parity.
 
 GDI now draws embedded, build-generated MS W98 UI glyph bitmaps and composes indexed
 images using their AND/XOR planes, preserving palette indices for transparent
