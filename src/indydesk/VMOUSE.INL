@@ -6,11 +6,6 @@
 
 #define ZONE_ID_NO_VICTORY_RESUME 0x152
 
-#define TILE_ID_BAMBOO_POLE 0x213
-#define TILE_ID_PLANK 0x285
-#define TILE_ID_TREE_BRANCH 0x43F
-#define TILE_ID_PADDLE 0x433
-
 #define LB_STATE (this->m_pState)
 #define LB_CELL (LB_STATE->worldCells[row][column])
 

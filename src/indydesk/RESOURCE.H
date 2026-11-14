@@ -60,8 +60,4 @@
 #define IDS_HINT_REQUIRED_KEY 0xE019
 #define IDS_HINT_OPEN 0xE01A
 
-// View-only DESKTOP.DAW consumables, not Windows resource IDs.
-#define TILE_ID_FIRST_AID_KIT 0x43D
-#define TILE_ID_BANANAS 0x46D
-
 #endif

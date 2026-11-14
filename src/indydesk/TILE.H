@@ -21,10 +21,22 @@ class Tile : public CObject
 // Named entries in the DESKTOP.DAW tile table, not Windows resource IDs.
 #define TILE_ID_MACHETE 0x1B6
 #define TILE_ID_MAP 0x1BB
+#define TILE_ID_WHIP 0x1C1
 #define TILE_ID_LUGER 0x1C2
 #define TILE_ID_SPEAR 0x1C6
 #define TILE_ID_BOW 0x203
+#define TILE_ID_BAMBOO_POLE 0x213
+#define TILE_ID_PLANK 0x285
 #define TILE_ID_YERBA_BUENA 0x2B8
+#define TILE_ID_AZTEC_SWORD 0x42A
+#define TILE_ID_PADDLE 0x433
+#define TILE_ID_FIRST_AID_KIT 0x43D
+#define TILE_ID_TREE_BRANCH 0x43F
+#define TILE_ID_BANANAS 0x46D
+
+// Marcus interaction sprites.
+#define TILE_ID_MARCUS_DESK 0x31A
+#define TILE_ID_MARCUS_BRODY 0x317
 
 // Overview graphics indexed by the document's MAP_ICON_* cache.
 #define TILE_ID_MAP_PLAIN 0x179

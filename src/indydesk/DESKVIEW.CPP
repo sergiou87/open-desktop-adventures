@@ -19,10 +19,6 @@
 
 #define KEY_STATE_DOWN_MASK 0x8000
 
-// Marcus interaction sprites from DESKTOP.DAW, not Windows resources.
-#define TILE_ID_MARCUS_DESK 0x31A
-#define TILE_ID_MARCUS_BRODY 0x317
-
 DWORD viewTicks;
 LPMIXWAVE LoadedWaves[WAVE_SLOT_COUNT];
 

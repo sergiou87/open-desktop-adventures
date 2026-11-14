@@ -22,9 +22,6 @@
 #define IDI_MAP_UP_ABSENT 202U
 #define IDI_MAP_UP_PRESENT 203U
 
-#define TILE_ID_WHIP 0x1C1
-#define TILE_ID_AZTEC_SWORD 0x42A
-
 #define INVENTORY_VISIBLE_ITEMS 7
 
 // Display assigned map neighbors; a supplied DC retains its caller's palette.
