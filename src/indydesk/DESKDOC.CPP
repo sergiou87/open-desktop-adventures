@@ -1,6 +1,7 @@
 #include "DESKDOC.H"
 #include <mfxruntime.h>
 #include "RESOURCE.H"
+#include "WORLDDLG.H"
 
 #define ID_OPTIONS_SOUND 0x8000
 #define ID_OPTIONS_MUSIC 0x8004
@@ -9,6 +10,8 @@
 #define ID_REPLAY_WORLD 0x800B
 
 // Intermediate world-map codes, before cells receive actual zone IDs.
+#define LOGICAL_PALETTE_VERSION 0x300
+
 #define SELECT_FINAL_RECORD 9999
 
 // Default 256-color game palette.
@@ -384,7 +387,7 @@ CDeskcppDoc::CDeskcppDoc()
     difficulty = 50;
     winCount = 0;
     gameSpeed = 140;
-    worldSize = 2;
+    worldSize = WORLD_SIZE_MEDIUM;
     questPick = -1;
 
     CWinApp *pApp = AfxGetApp();
@@ -394,7 +397,7 @@ CDeskcppDoc::CDeskcppDoc()
         difficulty = pApp->GetProfileInt("OPTIONS", "Difficulty", 50);
         gameSpeed = pApp->GetProfileInt("OPTIONS", "GameSpeed", 140);
         winCount = pApp->GetProfileInt("OPTIONS", "Count", 0);
-        worldSize = pApp->GetProfileInt("OPTIONS", "WorldSize", 2);
+        worldSize = pApp->GetProfileInt("OPTIONS", "WorldSize", WORLD_SIZE_MEDIUM);
         if (gameSpeed < 95) gameSpeed = 95;
         if (gameSpeed > 185) gameSpeed = 185;
         mciMode = ((CDeskcppApp *)pApp)->m_mci;
@@ -444,7 +447,7 @@ CDeskcppDoc::CDeskcppDoc()
     selectedResource = NULL;
     colors = gamePalette;
     palette = new CPalette;
-    logicalPaletteVersion = 0x300;
+    logicalPaletteVersion = LOGICAL_PALETTE_VERSION;
     palNumEntries = sizeof(palEntries) / sizeof(palEntries[0]);
     bitmap = NULL;
     activeZone = NULL;

@@ -329,14 +329,14 @@ void CDeskcppDoc::finishWorldA()
     }
 }
 
-// Remove type-1 zones from the exclusion list without reordering survivors.
+// Remove empty-zone kinds from the exclusion list without reordering survivors.
 void CDeskcppDoc::filterExcludedZones()
 {
     int entryCount = this->excludedZones.GetSize();
     CWordArray keptIds;
     int entryIndex;
     for (entryIndex = 0; entryIndex < entryCount; entryIndex++) {
-        if (((Zone *)this->zones[this->excludedZones[entryIndex]])->type != 1)
+        if (((Zone *)this->zones[this->excludedZones[entryIndex]])->type != ZONE_TYPE_EMPTY)
             keptIds.Add(this->excludedZones[entryIndex]);
     }
     this->excludedZones.RemoveAll();
@@ -511,7 +511,7 @@ void CDeskcppDoc::OnUpdateNewWorld(CCmdUI *pCmdUI)
     case GAME_MODE_PICKUP:
     case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
-        if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == 1)
+        if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == SCREEN_KIND_LOADING)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
@@ -530,7 +530,7 @@ void CDeskcppDoc::OnUpdateLoadGame(CCmdUI *pCmdUI)
     case GAME_MODE_PICKUP:
     case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
-        if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == 1)
+        if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == SCREEN_KIND_LOADING)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
@@ -549,7 +549,7 @@ void CDeskcppDoc::OnUpdateReplayWorld(CCmdUI *pCmdUI)
     case GAME_MODE_PICKUP:
     case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
-        if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == 1)
+        if (this->transition == SCREEN_KIND_OVERVIEW || this->transition == SCREEN_KIND_LOADING)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
@@ -608,7 +608,7 @@ int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
     this->status = this->band = 1;
     this->endState = this->result = 0;
     this->mode = GAME_MODE_SCREEN;
-    this->transition = 1;
+    this->transition = SCREEN_KIND_LOADING;
 
     POSITION viewPosition = this->GetFirstViewPosition();
     CView *view = this->GetNextView(viewPosition);
@@ -616,7 +616,7 @@ int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
         clock_t frameDelay = 100;
         clock_t frameStart;
         for (transitionStep = 0; transitionStep < 5; transitionStep++) {
-            ((CDeskcppView *)view)->runSequence(120, transitionStep);
+            ((CDeskcppView *)view)->runSequence(ZONE_ID_START, transitionStep);
             frameStart = clock();
             while (clock() < frameStart + frameDelay)
                 ;
@@ -631,10 +631,10 @@ int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
     this->updateViewport();
     this->actorGuard = 1;
     this->mode = GAME_MODE_SCREEN;
-    this->transition = 1;
+    this->transition = SCREEN_KIND_LOADING;
     // Remaining setup assumes an attached view, even after the null test above.
     ((CDeskcppView *)view)->present(NULL);
-    if (loadingGame == 0) ((CDeskcppView *)view)->nZone = 120;
+    if (loadingGame == 0) ((CDeskcppView *)view)->nZone = ZONE_ID_START;
 
     inventoryCount = this->inventory.GetSize();
     for (index = 0; index < inventoryCount; index++)

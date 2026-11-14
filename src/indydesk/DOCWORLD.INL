@@ -116,14 +116,14 @@ int CDeskcppDoc::generateWorld(LONG seed)
         maxRing5 = 11;
         minRing5 = 4;
         break;
-    case 1:
+    case WORLD_SIZE_SMALL:
         maxRing2 = 8;
         minRing2 = 5;
         maxRing3 = 6;
         minRing3 = 4;
         minRing5 = maxRing5 = minRing4 = maxRing4 = 1;
         break;
-    case 3:
+    case WORLD_SIZE_LARGE:
         maxRing3 = 14;
         minRing2 = minRing3 = 7;
         maxRing4 = 17;
@@ -575,9 +575,9 @@ int CDeskcppDoc::generateWorld(LONG seed)
         this->questPick = -1;
         this->scale = (countB + extraCount) * 2 + this->questIds.GetSize();
         this->startSec = time(NULL);
-        view->nZone = 0x78;
+        view->nZone = ZONE_ID_START;
         this->resetTmp = 0;
-        this->zoneIdx = 0x78;
+        this->zoneIdx = ZONE_ID_START;
         this->column = startX;
         this->row = startY;
         this->actorX = 0x160;

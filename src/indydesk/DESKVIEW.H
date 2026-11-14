@@ -17,6 +17,9 @@
 #define CURSOR_PICKUP 10
 #define CURSOR_COUNT 11
 
+// Visible rows, not a limit on the number of carried items.
+#define INVENTORY_VISIBLE_ITEMS  7
+
 // AppWizard view: input, game ticks, rendering and audio for one document.
 // Resource/zone pointers are borrowed; drawing and drag buffers are owned.
 // Numbered members retain names whose original purpose is not established.

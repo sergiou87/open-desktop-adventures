@@ -98,7 +98,7 @@ int CDeskcppDoc::loadZoneData()
 
         if (!done) {
             if (strcmp(chunkTag, "VERS") == 0) {
-                if (chunkSize != 0x200L) {
+                if (chunkSize != GAME_DATA_VERSION) {
                     AfxMessageBox(IDS_MSG_DATA_FILE_VERSION_ERROR);
                     done++;
                 }
@@ -196,7 +196,7 @@ int CDeskcppDoc::loadGameData()
         if (!done) {
             PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
             if (strcmp(chunkTag, "VERS") == 0) {
-                if (chunkSize != 0x200L) done++;
+                if (chunkSize != GAME_DATA_VERSION) done++;
             } else if (strcmp(chunkTag, "TILE") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readTiles(file, chunkSize);
@@ -245,7 +245,7 @@ int CDeskcppDoc::loadGameData()
             } else if (strcmp(chunkTag, "SNDS") == 0) {
                 result = readSounds(file);
                 if (!result) break;
-                UpdateAllViews(NULL, 0x18F);
+                UpdateAllViews(NULL, VIEW_HINT_INITIALIZE);
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
             } else if (strcmp(chunkTag, "PUZ2") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
@@ -639,7 +639,7 @@ void CDeskcppDoc::Serialize(CArchive &archive)
 
             if (!done) {
                 if (strcmp(chunkTag, "VERS") == 0) {
-                    if (chunkSize != 0x200L) {
+                    if (chunkSize != GAME_DATA_VERSION) {
                         AfxMessageBox(IDS_MSG_DATA_FILE_OPEN_ERROR);
                         done++;
                     }
@@ -653,7 +653,7 @@ void CDeskcppDoc::Serialize(CArchive &archive)
                         actorGuard = 1;
                         ignoreCollisions = 0;
                         mode = GAME_MODE_SCREEN;
-                        transition = 1;
+                        transition = SCREEN_KIND_LOADING;
                         done++;
                     }
                 } else if (strcmp(chunkTag, "ENDF") == 0)

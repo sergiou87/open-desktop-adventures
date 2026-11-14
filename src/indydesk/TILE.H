@@ -26,6 +26,9 @@ class Tile : public CObject
 #define TILE_ID_SPEAR 0x1C6
 #define TILE_ID_BOW 0x203
 #define TILE_ID_BAMBOO_POLE 0x213
+#define TILE_ID_CHICO 0x21C
+#define TILE_ID_CONCHITA 0x21E
+#define TILE_ID_LOLA 0x21F
 #define TILE_ID_PLANK 0x285
 #define TILE_ID_YERBA_BUENA 0x2B8
 #define TILE_ID_AZTEC_SWORD 0x42A

@@ -12,6 +12,13 @@ class Tile;
 class ZoneEntity;
 #include "GAMESIZE.H"
 
+// Runtime script triggers, separate from condition opcodes and result flags.
+#define ACTION_EVENT_STAND             1
+#define ACTION_EVENT_BUMP              2
+#define ACTION_EVENT_USE_ITEM          3
+#define ACTION_EVENT_ENTER             4
+#define ACTION_EVENT_ZONE_READY        5
+
 // Runtime script results, not serialized opcodes or event selectors.
 #define ACTION_RESULT_SOUND_HANDLED 0x0001
 #define ACTION_RESULT_SPEECH 0x0002
@@ -85,7 +92,7 @@ class Zone : public CObject
     void enableLoadedHotspots();
     int damageEntity(int x, int y, CObArray *animations, int damage, CDeskcppDoc *state,
                      CDeskcppView *view);
-    // Both script entry points return combined ACTION_RESULT_* bits.
+    // event uses ACTION_EVENT_*; both entry points return ACTION_RESULT_* bits.
     int evaluateActions(int event, int x, int y, int dx, int dy, int unused, CDC *dc,
                         CDeskcppDoc *state, CDeskcppView *view);
     int executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppView *view);

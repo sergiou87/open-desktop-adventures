@@ -585,7 +585,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
 
             switch (condition->opcode) {
             case ZCOND_CLICK_TILE:
-                if (event == 2 || event == 3 || event == 4 || view->steer == 0)
+                if (event == ACTION_EVENT_BUMP || event == ACTION_EVENT_USE_ITEM || event == ACTION_EVENT_ENTER || view->steer == 0)
                     matches = 0;
                 else if (state->clickX != condition->operands[0] ||
                          state->clickY != condition->operands[1])
@@ -595,7 +595,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                 break;
 
             case ZCOND_STAND_ON_TILE:
-                if (event != 1)
+                if (event != ACTION_EVENT_STAND)
                     matches = 0;
                 else if (condition->operands[0] != x || condition->operands[1] != y ||
                          this->tiles[y][x][0] != condition->operands[2])
@@ -603,7 +603,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                 break;
 
             case ZCOND_BUMP_TILE:
-                if (event != 2)
+                if (event != ACTION_EVENT_BUMP)
                     matches = 0;
                 else if (condition->operands[0] - dx != x || condition->operands[1] - dy != y ||
                          this->tiles[y + dy][x + dx][1] != condition->operands[2])
@@ -611,7 +611,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                 break;
 
             case ZCOND_USE_ITEM: {
-                if (event != 3 || condition->operands[0] != x || condition->operands[1] != y ||
+                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x || condition->operands[1] != y ||
                     this->tiles[y][x][condition->operands[2]] != condition->operands[3]) {
                     matches = 0;
                     break;
@@ -630,7 +630,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
             } break;
 
             case ZCOND_FIRST_ENTER: {
-                if (event != 4 || this->entered != 0 || state == 0) {
+                if (event != ACTION_EVENT_ENTER || this->entered != 0 || state == 0) {
                     matches = 0;
                     break;
                 }
@@ -642,7 +642,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
             } break;
 
             case ZCOND_ENTER:
-                if (event != 4) matches = 0;
+                if (event != ACTION_EVENT_ENTER) matches = 0;
                 break;
 
             case ZCOND_COUNTER_IS:
@@ -707,7 +707,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                 break;
 
             case ZCOND_ZONE_READY:
-                if (event != 5) matches = 0;
+                if (event != ACTION_EVENT_ZONE_READY) matches = 0;
                 break;
 
             case ZCOND_ENTITY_DEAD: {

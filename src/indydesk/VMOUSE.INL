@@ -2,7 +2,6 @@
 // Included by DESKVIEW.CPP.
 
 #include "RESOURCE.H"
-#include "ZONETYPE.H"
 
 #define ZONE_ID_NO_VICTORY_RESUME 0x152
 
@@ -427,7 +426,7 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                 for (int i = 0; i < count; i++) {
                     ActorAnimation *animation = (ActorAnimation *)LB_STATE->animations[i];
                     if (animation != NULL) {
-                        int resource = animation->slots[7];
+                        int resource = animation->slots[ANIMATION_SLOT_WEAPON_TILE];
                         if (resource >= 0 && this->pDrag == (Tile *)LB_STATE->resources[resource]) {
                             same = FALSE;
                             if (LB_STATE->animation == animation) same = TRUE;

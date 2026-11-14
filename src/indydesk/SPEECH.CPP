@@ -826,7 +826,7 @@ BOOL CWorldSizeDlg::OnInitDialog()
     CenterWindow();
 
     CScrollBar *pScrollBar = (CScrollBar *)GetDlgItem(IDC_WORLD_SIZE);
-    pScrollBar->SetScrollRange(1, 3, TRUE);
+    pScrollBar->SetScrollRange(WORLD_SIZE_SMALL, WORLD_SIZE_LARGE, TRUE);
     pScrollBar->SetScrollPos(m_nWorldSize);
     return TRUE;
 }
@@ -835,8 +835,8 @@ void CWorldSizeDlg::OnHScroll(UINT scrollCode, UINT thumbPosition, CScrollBar *p
 {
     if (GetDlgItem(IDC_WORLD_SIZE) == pScrollBar) {
         int worldSize = m_nWorldSize;
-        int minimum = 1;
-        int maximum = 3;
+        int minimum = WORLD_SIZE_SMALL;
+        int maximum = WORLD_SIZE_LARGE;
         int pageStep;
 
         ::GetScrollRange(pScrollBar->m_hWnd, SB_CTL, &minimum, &maximum);

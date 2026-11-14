@@ -35,6 +35,15 @@ class CDeskcppApp : public CWinApp
 class CDeskcppDoc;
 #include "GAMESIZE.H"
 
+#define VIEW_HINT_REDRAW_ALL      0
+#define VIEW_HINT_INFORMATION     1
+#define VIEW_HINT_WEAPON          2
+#define VIEW_HINT_PLAY_AREA       3
+#define VIEW_HINT_STATUS          4
+#define VIEW_HINT_INITIALIZE      0x18F
+// VERS stores a version in the chunk-size field, not a payload length.
+#define GAME_DATA_VERSION    0x200L
+
 // The AppWizard document class (document module DESKDOC.CPP).
 // Owns loaded game records and the generated world; views borrow their
 // resources and active-zone pointers from this document.
@@ -268,8 +277,13 @@ class CDeskcppDoc : public CDocument
 #define GAME_MODE_FATAL_ERROR 12
 
 // transition values only while mode == GAME_MODE_SCREEN.
+#define SCREEN_KIND_LOADING 1
 #define SCREEN_KIND_VICTORY 2
+#define SCREEN_KIND_DEFEAT 3
 #define SCREEN_KIND_OVERVIEW 4
+
+// Initial entry and new-world reset animation use this fixed zone index.
+#define ZONE_ID_START 0x78
 
 // Temporary generation topology, not MapCell::type or Zone::type.
 #define WORLD_GRID_EMPTY 0

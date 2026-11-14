@@ -22,7 +22,9 @@
 #define IDI_MAP_UP_ABSENT 202U
 #define IDI_MAP_UP_PRESENT 203U
 
-#define INVENTORY_VISIBLE_ITEMS 7
+#define ATTACK_KIND_WHIP        1
+#define ATTACK_KIND_SWEEP       2
+#define ATTACK_KIND_PROJECTILE  3
 
 // Display assigned map neighbors; a supplied DC retains its caller's palette.
 void CDeskcppView::drawMapStatus(CDC *dc)
@@ -337,13 +339,13 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
 
     savedResource = ATTACK_STATE->selectedResource;
     weapon = ATTACK_STATE->animation;
-    ATTACK_STATE->selectedResource = (Tile *)ATTACK_STATE->resources[weapon->slots[7]];
+    ATTACK_STATE->selectedResource = (Tile *)ATTACK_STATE->resources[weapon->slots[ANIMATION_SLOT_WEAPON_TILE]];
 
     damage = weapon->damage;
     if (ATTACK_STATE->difficulty < 50) damage = (10 - ATTACK_STATE->difficulty / 5) * damage;
     if (damage < 1) damage = 1;
 
-    weaponTileId = weapon->slots[7];
+    weaponTileId = weapon->slots[ANIMATION_SLOT_WEAPON_TILE];
 
     if (weaponTileId == TILE_ID_WHIP) isWhip = TRUE;
     if (weaponTileId == TILE_ID_MACHETE || weaponTileId == TILE_ID_AZTEC_SWORD)
@@ -353,19 +355,19 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
 
     // Unsupported weapons retain the original uninitialized attackKind path.
     if (isWhip)
-        attackKind = 1;
+        attackKind = ATTACK_KIND_WHIP;
     else if (isSweepWeapon)
-        attackKind = 2;
+        attackKind = ATTACK_KIND_SWEEP;
     else if (hasAnimation)
-        attackKind = 3;
+        attackKind = ATTACK_KIND_PROJECTILE;
 
     targetTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
 
     switch (phase) {
     case 1:
         switch (attackKind) {
-        case 1:
-        case 3:
+        case ATTACK_KIND_WHIP:
+        case ATTACK_KIND_PROJECTILE:
             targetTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
             if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
                 ATTACK_ZONE->damageEntity(column + dx, row + dy, &ATTACK_STATE->animations, damage,
@@ -373,9 +375,9 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx, row + dy, 1, -1);
                 this->redrawCell(column + dx, row + dy);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
             break;
-        case 2: {
+        case ATTACK_KIND_SWEEP: {
             int offsetX, offsetY;
 
             offsetY = offsetX = 0;
@@ -394,7 +396,7 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0, dc,
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
                                          ATTACK_GAME, this);
             break;
         }
@@ -402,7 +404,7 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
         break;
     case 2:
         switch (attackKind) {
-        case 1:
+        case ATTACK_KIND_WHIP:
             targetTile = ATTACK_ZONE->cell(column + dx * 2, row + dy * 2, 1);
             if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
                 ATTACK_ZONE->damageEntity(column + dx * 2, row + dy * 2, &ATTACK_STATE->animations,
@@ -410,10 +412,10 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx * 2, row + dy * 2, 1, -1);
                 this->redrawCell(column + dx * 2, row + dy * 2);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
                                          this);
             break;
-        case 2: {
+        case ATTACK_KIND_SWEEP: {
             int offsetX, offsetY;
 
             offsetY = offsetX = 0;
@@ -432,11 +434,11 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0, dc,
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
                                          ATTACK_GAME, this);
             break;
         }
-        case 3: {
+        case ATTACK_KIND_PROJECTILE: {
             nearTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
             secondTile = ATTACK_ZONE->cell(column + dx * 2, row + dy * 2, 1);
             if (nearTile < 0 && secondTile >= 0 && ATTACK_FLAGS(secondTile) &&
@@ -445,7 +447,7 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx * 2, row + dy * 2, 1, -1);
                 this->redrawCell(column + dx * 2, row + dy * 2);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
                                          this);
             break;
         }
@@ -453,7 +455,7 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
         break;
     case 3:
         switch (attackKind) {
-        case 1:
+        case ATTACK_KIND_WHIP:
             targetTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
             if (targetTile >= 0 && ATTACK_FLAGS(targetTile) &&
                 ATTACK_ZONE->damageEntity(column + dx, row + dy, &ATTACK_STATE->animations, damage,
@@ -461,9 +463,9 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx, row + dy, 1, -1);
                 this->redrawCell(column + dx, row + dy);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
             break;
-        case 2: {
+        case ATTACK_KIND_SWEEP: {
             int offsetX, offsetY;
 
             offsetY = offsetX = 0;
@@ -482,11 +484,11 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(3, column + offsetX, row + offsetY, 0, 0, 0, dc,
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
                                          ATTACK_GAME, this);
             break;
         }
-        case 3: {
+        case ATTACK_KIND_PROJECTILE: {
             nearTile = ATTACK_ZONE->cell(column + dx, row + dy, 1);
             secondTile = ATTACK_ZONE->cell(column + dx * 2, row + dy * 2, 1);
             thirdTile = ATTACK_ZONE->cell(column + dx * 3, row + dy * 3, 1);
@@ -496,7 +498,7 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx * 3, row + dy * 3, 1, -1);
                 this->redrawCell(column + dx * 3, row + dy * 3);
             }
-            ATTACK_ZONE->evaluateActions(3, column + dx * 3, row + dy * 3, 0, 0, 0, dc, ATTACK_GAME,
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3, row + dy * 3, 0, 0, 0, dc, ATTACK_GAME,
                                          this);
             break;
         }
@@ -527,14 +529,15 @@ void CDeskcppView::OnWindowHideme()
 
 void CDeskcppView::drawWeapon(CDC *dc)
 {
-    BOOL releaseDC = FALSE;
+    // DC-local names affect Win16 CSE; preserve both complete release images.
+    BOOL ownDC = FALSE;
     CPalette *previousPalette;
 
     if (dc == NULL) {
         dc = CDC::FromHandle(::GetDC(m_hWnd));
         if (dc == NULL) return;
         previousPalette = dc->SelectPalette(STATE->palette, FALSE);
-        releaseDC = TRUE;
+        ownDC = TRUE;
     }
 
     RECT slotRect;
@@ -548,7 +551,7 @@ void CDeskcppView::drawWeapon(CDC *dc)
         Tile *weaponTile;
         // VC1.52 needs these original lvalue bindings for byte identity.
         ActorAnimation *&weapon = STATE->animation;
-        (int &)tileId = weapon->slots[7];
+        (int &)tileId = weapon->slots[ANIMATION_SLOT_WEAPON_TILE];
         (CObject *&)weaponTile = STATE->resources.GetAt(tileId);
         COLORREF color = ::GetSysColor(COLOR_BTNFACE);
         this->pIcon->clear(
@@ -558,7 +561,7 @@ void CDeskcppView::drawWeapon(CDC *dc)
                             TILE_PIXEL_SIZE - 2, 1, 1);
     }
     STATE->drawBevel(dc, &STATE->weaponRect, 1, 1);
-    if (releaseDC) {
+    if (ownDC) {
         dc->SelectPalette(previousPalette, FALSE);
         ::ReleaseDC(m_hWnd, dc->m_hDC);
     }
@@ -616,7 +619,7 @@ void CDeskcppView::activateTile(Tile *tile)
         this->m_pScrollBar->m_maximum = 0;
     }
 
-    this->OnUpdate(NULL, 1L, NULL);
+    this->OnUpdate(NULL, VIEW_HINT_INFORMATION, NULL);
 }
 
 #undef STATE

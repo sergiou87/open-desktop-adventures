@@ -42,7 +42,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
             for (int i = 0; i < count; i++) {
                 ActorAnimation *animation = (ActorAnimation *)DROP_STATE->animations[i];
                 if (animation != NULL) {
-                    int resource = animation->slots[7];
+                    int resource = animation->slots[ANIMATION_SLOT_WEAPON_TILE];
                     if (resource >= 0 && DROP_STATE->resources[resource] == this->pDrag) {
                         if (DROP_STATE->animation == animation) sound = 1;
                         DROP_STATE->animation = animation;
@@ -212,9 +212,9 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
         int oldMode = DROP_STATE->mode;
         DROP_STATE->mode = GAME_MODE_SCRIPT;
         int result =
-            DROP_STATE->activeZone->evaluateActions(3, cx, cy, 0, 0, 0, dc, DROP_STATE, this);
+            DROP_STATE->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, cx, cy, 0, 0, 0, dc, DROP_STATE, this);
         ULONG type = DROP_STATE->activeZone->type;
-        if (type == 6 || type == 7) this->tryExit();
+        if (type == ZONE_TYPE_GATEWAY_START || type == ZONE_TYPE_GATEWAY_END) this->tryExit();
         if (oldMode == GAME_MODE_DRAGGING) {
             if (DROP_STATE->mode != GAME_MODE_PICKUP &&
                 DROP_STATE->mode != GAME_MODE_ZONE_TRANSITION)

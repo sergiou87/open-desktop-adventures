@@ -610,9 +610,9 @@ int CDeskcppDoc::getReqId(int zoneIndex, int mode)
 
         if (filterSpecialIds) {
             switch (id) {
-            case 0x21C:
-            case 0x21E:
-            case 0x21F: continue;
+            case TILE_ID_CHICO:
+            case TILE_ID_CONCHITA:
+            case TILE_ID_LOLA: continue;
             }
         }
         candidates.Add((WORD)id);
