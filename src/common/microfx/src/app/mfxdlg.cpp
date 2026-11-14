@@ -281,9 +281,10 @@ void MfxDlgItem::MfxCtlPaint()
         const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
         COLORREF crOld = ::SetTextColor(hdc, textColor);
         MfxDrawMnemonicText(hdc, tx, ty, m_text, textColor);
-        if (g_mfxFocus == m_hWnd) {
-            const RECT focus{rcBtn.left + 3, rcBtn.top + 3, rcBtn.right - 3, rcBtn.bottom - 3};
-            MfxDrawFocusRect(hdc, focus);
+        if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
+            RECT focus{tx - 1, ty - 1, tx + sz.cx + 1, ty + tm.tmHeight + 1};
+            const RECT interior{rcBtn.left + 1, rcBtn.top + 1, rcBtn.right - 1, rcBtn.bottom - 1};
+            if (::IntersectRect(&focus, &focus, &interior)) MfxDrawFocusRect(hdc, focus);
         }
         ::SetTextColor(hdc, crOld);
         ::SetBkMode(hdc, nOldMode);

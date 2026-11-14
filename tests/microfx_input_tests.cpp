@@ -392,6 +392,24 @@ class KeyboardFrame : public CFrameWnd
         keyboardStep = 0;
         oda::test::platformIdleProbe = [] {
             if (keyboardStep++ == 0) {
+                const auto button = g_mfxFocus;
+                const auto bounds = button->rc;
+                std::vector<COLORREF> focused;
+                for (int y = bounds.top; y < bounds.bottom; ++y)
+                    for (int x = bounds.left; x < bounds.right; ++x)
+                        focused.push_back(::GetPixel(MfxScreenDC(), x, y));
+                ::SetFocus(nullptr);
+                std::size_t pixel = 0;
+                bool changed = false;
+                for (int y = bounds.top; y < bounds.bottom; ++y)
+                    for (int x = bounds.left; x < bounds.right; ++x, ++pixel)
+                        if (focused[pixel] != ::GetPixel(MfxScreenDC(), x, y)) {
+                            check(x > bounds.left + 12 && x < bounds.right - 12,
+                                  "message-box focus surrounds Yes text, not full button");
+                            changed = true;
+                        }
+                check(changed, "focused message-box caption has dashed outline");
+                ::SetFocus(button);
                 tap(VK_RIGHT);
                 tap(VK_RETURN);
                 oda::test::platformIdleProbe = nullptr;

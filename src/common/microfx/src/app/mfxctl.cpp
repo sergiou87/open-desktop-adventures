@@ -379,13 +379,15 @@ void CButton::MfxCtlPaint()
     const auto mode = ::SetBkMode(dc, TRANSPARENT);
     const auto color =
         ::SetTextColor(dc, GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
-    MfxDrawMnemonicText(dc, bounds.left + (bounds.right - bounds.left - size.cx) / 2 + m_mfxPushed,
-                        bounds.top + (bounds.bottom - bounds.top - metrics.tmHeight) / 2 +
-                            m_mfxPushed,
-                        caption, GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
-    if (g_mfxFocus == m_hWnd) {
-        const RECT focus{bounds.left + 3, bounds.top + 3, bounds.right - 3, bounds.bottom - 3};
-        MfxDrawFocusRect(dc, focus);
+    const int textX = bounds.left + (bounds.right - bounds.left - size.cx) / 2 + m_mfxPushed;
+    const int textY =
+        bounds.top + (bounds.bottom - bounds.top - metrics.tmHeight) / 2 + m_mfxPushed;
+    MfxDrawMnemonicText(dc, textX, textY, caption,
+                        GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
+    if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
+        RECT focus{textX - 1, textY - 1, textX + size.cx + 1, textY + metrics.tmHeight + 1};
+        const RECT interior{bounds.left + 1, bounds.top + 1, bounds.right - 1, bounds.bottom - 1};
+        if (::IntersectRect(&focus, &focus, &interior)) MfxDrawFocusRect(dc, focus);
     }
     ::SetTextColor(dc, color);
     ::SetBkMode(dc, mode);

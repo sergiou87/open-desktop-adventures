@@ -121,6 +121,76 @@ class KeyOwner : public CWnd
     }
 };
 
+void button_focus()
+{
+    CFrameWnd frame;
+    const RECT client{0, 0, 240, 100};
+    check(frame.Create(nullptr, "Button focus", WS_VISIBLE, client, nullptr, 1),
+          "button focus owner");
+    const auto dc = MfxScreenDC();
+    const auto font = ::CreateFontA(-8, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET, 0, 0,
+                                    0, 0, "MS Sans Serif");
+    const auto oldFont = ::SelectObject(dc, font);
+    TEXTMETRIC metrics{};
+    ::GetTextMetricsA(dc, &metrics);
+    for (const DWORD style : {BS_PUSHBUTTON, BS_DEFPUSHBUTTON})
+        for (const RECT bounds : {RECT{10, 20, 130, 52}, RECT{10, 20, 45, 37}}) {
+            CButton button;
+            check(button.Create("&Yes", WS_VISIBLE | WS_CHILD | style, bounds, &frame, 101),
+                  "caption focus button");
+            button.SendMessage(WM_SETFONT, (WPARAM)font, FALSE);
+            for (const char *caption : {"&Yes", "&Longer label", ""}) {
+                button.SetWindowText(caption);
+                SIZE size{};
+                const auto label = MfxStripMnemonic(CString(caption));
+                ::GetTextExtentPoint32A(dc, label, label.GetLength(), &size);
+                for (const bool pushed : {false, true}) {
+                    ::SetFocus(nullptr);
+                    button.SendMessage(BM_SETSTATE, pushed, 0);
+                    std::vector<COLORREF> before;
+                    for (int y = bounds.top; y < bounds.bottom; ++y)
+                        for (int x = bounds.left; x < bounds.right; ++x)
+                            before.push_back(::GetPixel(dc, x, y));
+                    ::SetFocus(button.m_hWnd);
+                    const int inset = style == BS_DEFPUSHBUTTON ? 1 : 0;
+                    const RECT face{bounds.left + inset, bounds.top + inset, bounds.right - inset,
+                                    bounds.bottom - inset};
+                    const int textX = face.left + (face.right - face.left - size.cx) / 2 + pushed;
+                    const int textY =
+                        face.top + (face.bottom - face.top - metrics.tmHeight) / 2 + pushed;
+                    const RECT focus{std::max(face.left + 1, textX - 1),
+                                     std::max(face.top + 1, textY - 1),
+                                     std::min(face.right - 1, textX + size.cx + 1),
+                                     std::min(face.bottom - 1, textY + metrics.tmHeight + 1)};
+                    bool changed = false;
+                    std::size_t pixel = 0;
+                    for (int y = bounds.top; y < bounds.bottom; ++y)
+                        for (int x = bounds.left; x < bounds.right; ++x, ++pixel) {
+                            const bool edge = !label.IsEmpty() && x >= focus.left &&
+                                              x < focus.right && y >= focus.top &&
+                                              y < focus.bottom &&
+                                              (x == focus.left || x == focus.right - 1 ||
+                                               y == focus.top || y == focus.bottom - 1);
+                            const auto expected = edge && !((x + y) & 1)
+                                                      ? ::GetSysColor(COLOR_BTNTEXT)
+                                                      : before[pixel];
+                            const auto actual = ::GetPixel(dc, x, y);
+                            check(actual == expected,
+                                  "button focus must tightly surround caption, not button face");
+                            changed |= actual != before[pixel];
+                        }
+                    check(changed == !label.IsEmpty(),
+                          "nonempty caption gets visible focus outline");
+                }
+            }
+            button.DestroyWindow();
+        }
+    ::SelectObject(dc, oldFont);
+    ::DeleteObject(font);
+    frame.DestroyWindow();
+    MfxResetWindowSession();
+}
+
 void keyboard_controls()
 {
     CFrameWnd frame;
@@ -476,6 +546,7 @@ void typed_controls()
 int main()
 {
     try {
+        button_focus();
         keyboard_controls();
         typed_controls();
         std::cout << "Typed resource controls and bitmap-button ownership passed\n";

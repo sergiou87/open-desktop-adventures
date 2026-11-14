@@ -235,7 +235,8 @@ applications sharing one SDL window) run without original files.
 Original game controls are unchanged. The microfx UI also supports:
 
 - Tab / Shift+Tab between visible, enabled dialog controls; arrow keys between
-  buttons in the same control group. Focused buttons show a focus indicator.
+  buttons in the same control group. Focused text buttons show a dashed outline
+  around their caption, rather than around the whole button.
 - Space presses the focused button and activates it on release. Enter activates
   the focused push button or dialog default; Escape invokes Cancel where allowed.
   Disabled buttons cannot be activated with these shortcuts.
