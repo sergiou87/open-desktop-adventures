@@ -568,7 +568,7 @@ void CDeskcppDoc::filterExcludedZones()
     int entryCount = awardIds.GetSize();
     CWordArray keptIds;
     for (; entryIndex < entryCount; entryIndex++) {
-        if ((reinterpret_cast<Zone *>(zones[awardIds[entryIndex]]))->type != 1)
+        if ((reinterpret_cast<Zone *>(zones[awardIds[entryIndex]]))->type != ZONE_TYPE_EMPTY)
             keptIds.Add(awardIds[entryIndex]);
     }
     awardIds.RemoveAll();
@@ -759,7 +759,7 @@ void CDeskcppDoc::OnUpdateNewWorld(CCmdUI *pCmdUI)
     case GAME_MODE_PICKUP:
     case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
-        if (transition == SCREEN_KIND_OVERVIEW || transition == 1)
+        if (transition == SCREEN_KIND_OVERVIEW || transition == SCREEN_KIND_LOADING)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
@@ -779,7 +779,7 @@ void CDeskcppDoc::OnUpdateLoadGame(CCmdUI *pCmdUI)
     case GAME_MODE_PICKUP:
     case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
-        if (transition == SCREEN_KIND_OVERVIEW || transition == 1)
+        if (transition == SCREEN_KIND_OVERVIEW || transition == SCREEN_KIND_LOADING)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
@@ -798,7 +798,7 @@ void CDeskcppDoc::OnUpdateReplayWorld(CCmdUI *pCmdUI)
     case GAME_MODE_PICKUP:
     case GAME_MODE_WORLD_START: pCmdUI->Enable(FALSE); break;
     case GAME_MODE_SCREEN:
-        if (transition == SCREEN_KIND_OVERVIEW || transition == 1)
+        if (transition == SCREEN_KIND_OVERVIEW || transition == SCREEN_KIND_LOADING)
             pCmdUI->Enable(FALSE);
         else
             pCmdUI->Enable(TRUE);
@@ -885,7 +885,7 @@ int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
     weapon = NULL;
     endState = result = 0;
     mode = GAME_MODE_SCREEN;
-    transition = 1;
+    transition = SCREEN_KIND_LOADING;
 
     POSITION viewPosition = GetFirstViewPosition();
     CDeskcppView *view = (CDeskcppView *)GetNextView(viewPosition);
@@ -906,7 +906,7 @@ int CDeskcppDoc::resetWorld(ULONG seed, int loadingGame)
     updateViewport();
     actorGuard = 1;
     mode = GAME_MODE_SCREEN;
-    transition = 1;
+    transition = SCREEN_KIND_LOADING;
     // The original assumes an attached view beyond the animation branch.
     view->present(NULL);
     if (!loadingGame) view->nZone = ZONE_ID_CITY_SOUTHWEST;

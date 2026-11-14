@@ -7,6 +7,9 @@
 #include <stddef.h>
 #include "GAMESIZE.H"
 
+// Weapon records store their inventory tile in this frame-table slot.
+#define ANIMATION_SLOT_WEAPON_TILE 7
+
 namespace oda::yoda
 {
 enum {

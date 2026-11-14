@@ -27,8 +27,13 @@
 #define TILE_ID_ICE_MUSHROOM 1196
 #define TILE_ID_MUSHROOM 1197
 #define TILE_ID_SCRUBROOT 1198
+#define TILE_ID_SPIRIT_HEART 1432
 // Unnamed NPC tile that presents the Yoda-rescue briefing.
 #define TILE_ID_YODA_MESSAGE 2034
+
+#define TILE_ID_EXPLOSION_FRAME_1 1073
+#define TILE_ID_EXPLOSION_FRAME_2 1074
+#define TILE_ID_EXPLOSION_FRAME_3 1075
 
 // Overview graphics indexed by the document's MAP_ICON_* cache.
 #define TILE_ID_MAP_PLAIN 832

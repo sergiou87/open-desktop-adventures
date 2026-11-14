@@ -1,5 +1,6 @@
 // Origin: fn_00421d80, fn_00421db0
 #include <afxwin.h>
+#include "RESOURCE.H"
 
 // Inferred name and minimum prefix only; original name and full lifetime unknown.
 namespace oda::yoda
@@ -18,17 +19,17 @@ class CComboSelectionDlg : public CDialog
 };
 
 BEGIN_MESSAGE_MAP(CComboSelectionDlg, CDialog)
-    ON_CBN_SELCHANGE(158, OnSelectionChange)
-    ON_CBN_EDITCHANGE(158, OnEditChange)
+    ON_CBN_SELCHANGE(IDC_SELECTION, OnSelectionChange)
+    ON_CBN_EDITCHANGE(IDC_SELECTION, OnEditChange)
 END_MESSAGE_MAP()
 
 void CComboSelectionDlg::OnSelectionChange()
 {
-    m_selectedChoice = ((CComboBox *)GetDlgItem(158))->GetCurSel() + 1;
+    m_selectedChoice = ((CComboBox *)GetDlgItem(IDC_SELECTION))->GetCurSel() + 1;
 }
 
 void CComboSelectionDlg::OnEditChange()
 {
-    m_selectedChoice = ((CComboBox *)GetDlgItem(158))->GetCurSel() + 1;
+    m_selectedChoice = ((CComboBox *)GetDlgItem(IDC_SELECTION))->GetCurSel() + 1;
 }
 } // namespace oda::yoda

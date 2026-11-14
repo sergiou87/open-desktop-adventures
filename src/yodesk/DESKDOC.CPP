@@ -51,6 +51,8 @@
 #define ID_LOAD_GAME 0x800A
 #define ID_REPLAY_WORLD 0x800B
 
+#define LOGICAL_PALETTE_VERSION 0x300
+
 #define SELECT_FINAL_RECORD 9999
 
 // ==== DESKDOC.CPP prelude
@@ -435,7 +437,7 @@ CDeskcppDoc::CDeskcppDoc()
     lastScore = highScore = 0;
     lossCount = 0;
     gameSpeed = 140;
-    worldSize = 2;
+    worldSize = WORLD_SIZE_MEDIUM;
     worldType = WORLD_TYPE_DESERT;
     questPick = -1;
     m_state11844 = 0;
@@ -453,7 +455,7 @@ CDeskcppDoc::CDeskcppDoc()
         highScore = app->GetProfileInt("OPTIONS", "HScore", 0);
         lastScore = app->GetProfileInt("OPTIONS", "LScore", 0);
         lossCount = app->GetProfileInt("OPTIONS", "LCount", 0);
-        worldSize = app->GetProfileInt("OPTIONS", "WorldSize", 2);
+        worldSize = app->GetProfileInt("OPTIONS", "WorldSize", WORLD_SIZE_MEDIUM);
         worldType = app->GetProfileInt("OPTIONS", "Terrain", WORLD_TYPE_DESERT);
         if (gameSpeed < 95) gameSpeed = 95;
         if (gameSpeed > 185) gameSpeed = 185;
@@ -547,7 +549,7 @@ CDeskcppDoc::CDeskcppDoc()
     zoneNum = 0;
     actorAnim = NULL;
     cycleEnabled = 0;
-    logicalPaletteVersion = 0x300;
+    logicalPaletteVersion = LOGICAL_PALETTE_VERSION;
     palNumEntries = sizeof(palEntries) / sizeof(palEntries[0]);
     lightsaberCharge = 0;
     starterLightsaberCharge = 0;
@@ -3001,14 +3003,14 @@ int CDeskcppDoc::generateWorld(LONG seed)
     mapCodes[5][5] = WORLD_GRID_NORMAL;
 
     switch (DOC_THIS->worldSize) {
-    case 1:
+    case WORLD_SIZE_SMALL:
         maxRing2 = 8;
         minRing2 = 5;
         maxRing3 = 6;
         minRing3 = 4;
         minRing5 = maxRing5 = minRing4 = maxRing4 = 1;
         break;
-    case 3:
+    case WORLD_SIZE_LARGE:
         maxRing3 = maxRing2 = 12;
         minRing4 = minRing3 = minRing2 = 6;
         maxRing5 = maxRing4 = 11;
@@ -3902,7 +3904,7 @@ int CDeskcppDoc::planGridZones(short *grid)
                     goto placed;
                 }
                 switch (state->worldSize) {
-                case 1:
+                case WORLD_SIZE_SMALL:
                     if (abs(candidateX - x) > 1 || abs(candidateY - y) > 1) {
                         ++type13Count;
                         candidateX = x;
@@ -3917,7 +3919,7 @@ int CDeskcppDoc::planGridZones(short *grid)
                     cachedAvailable = 1;
                     fillerZoneIndex = generateZone(ZONE_TYPE_EMPTY, -1, -1, -1, -1, depth, 0);
                     break;
-                case 2:
+                case WORLD_SIZE_MEDIUM:
                     if (abs(candidateX - x) > 1 || abs(candidateY - y) > 1) {
                         ++type13Count;
                         candidateX = x;
@@ -3932,7 +3934,7 @@ int CDeskcppDoc::planGridZones(short *grid)
                     cachedAvailable = 1;
                     fillerZoneIndex = generateZone(ZONE_TYPE_EMPTY, -1, -1, -1, -1, depth, 0);
                     break;
-                case 3:
+                case WORLD_SIZE_LARGE:
                     if (abs(candidateX - x) > 2 || abs(candidateY - y) > 2) {
                         ++type13Count;
                         candidateX = x;
@@ -4086,7 +4088,7 @@ int CDeskcppDoc::loadZoneData()
     bottom = top + 285;
     left += 17;
     top += 272;
-    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), AfxGetMainWnd(), 1001);
+    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), AfxGetMainWnd(), IDC_LOADING_PROGRESS);
     progress.SetRange(0, 4);
     progress.SetStep(1);
     int zoneCount = zones.GetSize();
@@ -4126,7 +4128,7 @@ int CDeskcppDoc::loadZoneData()
 
         if (!done) {
             if (strcmp(chunkTag, "VERS") == 0) {
-                if (chunkSize != 0x200L) {
+                if (chunkSize != GAME_DATA_VERSION) {
                     AfxMessageBox(IDS_MSG_DATA_FILE_VERSION_ERROR);
                     done++;
                 }
@@ -4225,7 +4227,7 @@ int CDeskcppDoc::loadGameData()
     left += 17;
     top += 272;
     mainWnd = AfxGetMainWnd();
-    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), mainWnd, 1001);
+    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), mainWnd, IDC_LOADING_PROGRESS);
     progress.SetRange(0, 11);
     progress.SetStep(1);
     AfxGetApp()->DoWaitCursor(1);
@@ -4249,7 +4251,7 @@ int CDeskcppDoc::loadGameData()
 
         if (!done) {
             if (strcmp(chunkTag, "VERS") == 0) {
-                if (chunkSize != 0x200L) done++;
+                if (chunkSize != GAME_DATA_VERSION) done++;
             } else if (strcmp(chunkTag, "TILE") == 0) {
                 result = readTiles(file, chunkSize);
                 if (!result) break;
@@ -4288,7 +4290,7 @@ int CDeskcppDoc::loadGameData()
             } else if (strcmp(chunkTag, "SNDS") == 0) {
                 result = readSounds(file);
                 if (!result) break;
-                UpdateAllViews(NULL, 0x18F);
+                UpdateAllViews(NULL, VIEW_HINT_INITIALIZE);
             } else if (strcmp(chunkTag, "PUZ2") == 0) {
                 result = readPuzzles(file);
                 if (!result) break;
@@ -4615,7 +4617,7 @@ void CDeskcppDoc::loadStartupBitmap()
 
         if (!done) {
             if (strcmp(chunkTag, "VERS") == 0) {
-                if (chunkSize != 0x200L) {
+                if (chunkSize != GAME_DATA_VERSION) {
                     AfxMessageBox(IDS_MSG_DATA_FILE_OPEN_ERROR);
                     done++;
                 }
@@ -4626,7 +4628,7 @@ void CDeskcppDoc::loadStartupBitmap()
                     hideHero = 1;
                     actorGuard = 1;
                     ignoreCollisions = 0;
-                    transition = 1;
+                    transition = SCREEN_KIND_LOADING;
                     mode = GAME_MODE_SCREEN;
                     done++;
                 } else
@@ -4667,7 +4669,7 @@ void CDeskcppDoc::Serialize(CArchive &ar)
             END_CATCH
             if (done == 0) {
                 if (strcmp(tag, "VERS") == 0) {
-                    if (chunkSize != 0x200) {
+                    if (chunkSize != GAME_DATA_VERSION) {
                         AfxMessageBox(IDS_MSG_DATA_FILE_OPEN_ERROR);
                         done++;
                     }
@@ -4678,7 +4680,7 @@ void CDeskcppDoc::Serialize(CArchive &ar)
                         hideHero = 1;
                         actorGuard = 1;
                         ignoreCollisions = 0;
-                        transition = 1;
+                        transition = SCREEN_KIND_LOADING;
                         mode = GAME_MODE_SCREEN;
                         done++;
                     } else

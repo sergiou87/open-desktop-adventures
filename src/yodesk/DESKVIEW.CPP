@@ -43,6 +43,7 @@
 #include <windows.h>
 #include "BMPDECL.H"
 #include "RESOURCE.H"
+#include "ZONETYPE.H"
 
 #define ID_OPTIONS_STATISTICS 0x800e
 
@@ -131,7 +132,7 @@ UINT __cdecl WavePumpThread(LPVOID)
 
 CDeskScrollBar::CDeskScrollBar(CWnd *parent, const RECT &rect)
 {
-    Create(WS_CHILD | WS_VISIBLE | SBS_VERT, rect, parent, 101);
+    Create(WS_CHILD | WS_VISIBLE | SBS_VERT, rect, parent, IDC_INVENTORY_SCROLL);
     SetScrollRange(0, 1, FALSE);
     SetScrollPos(0, FALSE);
     ShowScrollBar();
@@ -228,28 +229,28 @@ void CDeskcppView::OnActivateView(BOOL activate, CView *activateView, CView *dea
 // Whole native extent and placement remain visible debt, never padding credit.
 void CDeskcppView::OnUpdate(CView *pSender, LPARAM lHint, CObject *pHint)
 {
-    if (lHint == 0) {
+    if (lHint == VIEW_HINT_REDRAW_ALL) {
         RedrawWindow();
         return;
-    } else if (lHint == 1) {
+    } else if (lHint == VIEW_HINT_INFORMATION) {
         drawInformation(NULL);
         return;
-    } else if (lHint == 2) {
+    } else if (lHint == VIEW_HINT_WEAPON) {
         drawWeapon(NULL);
         drawWeaponCharge(NULL);
         return;
-    } else if (lHint == 3) {
+    } else if (lHint == VIEW_HINT_PLAY_AREA) {
         CDC *pDC = GetDC();
         CPalette *pOldPalette = pDC->SelectPalette(m_pState->palette, FALSE);
         present(pDC);
         pDC->SelectPalette(pOldPalette, FALSE);
         ReleaseDC(pDC);
         return;
-    } else if (lHint == 4) {
+    } else if (lHint == VIEW_HINT_STATUS) {
         drawStatusBorder(NULL);
         drawStatus(NULL);
         return;
-    } else if (lHint == 0x18F) {
+    } else if (lHint == VIEW_HINT_INITIALIZE) {
         if (m_pState == NULL) m_pState = (CDeskcppDoc *)m_pDocument;
         if (m_hWaveMix == NULL) {
             initializeAudio();
@@ -353,7 +354,7 @@ void CDeskcppView::OnDraw(CDC *dc)
     dc->SelectPalette(oldPalette, FALSE);
     if (m_pState != NULL && m_pState->loadCount == 0) {
         m_pState->mode = GAME_MODE_SCREEN;
-        m_pState->transition = 1;
+        m_pState->transition = SCREEN_KIND_LOADING;
         m_bBusy = 0;
         ++m_pState->loadCount;
         if (!m_pState->loadGameData()) {
@@ -386,11 +387,11 @@ void CDeskScrollBar::OnVScroll(UINT code, UINT position, CScrollBar *scrollBar)
             ++handled;
             break;
         case SB_PAGEUP:
-            if ((m_position -= 7) < 0) m_position = 0;
+            if ((m_position -= INVENTORY_VISIBLE_ITEMS) < 0) m_position = 0;
             ++handled;
             break;
         case SB_PAGEDOWN:
-            if ((m_position += 7) > m_maximum) m_position = m_maximum;
+            if ((m_position += INVENTORY_VISIBLE_ITEMS) > m_maximum) m_position = m_maximum;
             ++handled;
             break;
         case SB_THUMBPOSITION:
@@ -548,7 +549,7 @@ int CDeskcppView::runSequence(short first, short second)
                 m_pState->mapColumn = column;
                 m_pState->mapRow = row;
             }
-            if (column >= 0 && row >= 0 && m_pState->worldCells[row][column].type == 7)
+            if (column >= 0 && row >= 0 && m_pState->worldCells[row][column].type == ZONE_TYPE_GATEWAY_END)
                 m_pState->worldCells[row][column].objectiveComplete = 1;
         }
         m_pState->zoneIdx = first;
@@ -558,13 +559,13 @@ int CDeskcppView::runSequence(short first, short second)
         result = 0;
         if (m_pState->busy == 0) {
             result =
-                (short)m_pState->activeZone->evaluateActions(4, 0, 0, 0, 0, 0, dc, m_pState, this);
+                (short)m_pState->activeZone->evaluateActions(ACTION_EVENT_ENTER, 0, 0, 0, 0, 0, dc, m_pState, this);
             if (result & ACTION_RESULT_ZONE_CHANGE) firstTransition = 1;
         }
         enter = 1;
         if (m_pState->busy == 0)
             result |=
-                (short)m_pState->activeZone->evaluateActions(5, 0, 0, 0, 0, 0, dc, m_pState, this);
+                (short)m_pState->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0, dc, m_pState, this);
         enter = 0;
         if (result & ACTION_RESULT_ACTOR_MOVED) m_pState->updateViewport();
         if (mode != GAME_MODE_WORLD_START)
@@ -588,7 +589,7 @@ int CDeskcppView::runSequence(short first, short second)
         // Suppressed entry leaves result uninitialized in the original.
         if (m_state144 == 0 && m_pState->busy == 0)
             result =
-                (short)m_pState->activeZone->evaluateActions(5, 0, 0, 0, 0, 0, dc, m_pState, this);
+                (short)m_pState->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0, dc, m_pState, this);
         if (result & ACTION_RESULT_ACTOR_MOVED) m_pState->updateViewport();
         m_state144 = 0;
         if (mode != GAME_MODE_WORLD_START)
@@ -658,7 +659,7 @@ int CDeskcppView::runSequenceB(short first, short second)
                 m_pState->mapColumn = column;
                 m_pState->mapRow = row;
             }
-            if (column >= 0 && row >= 0 && m_pState->worldCells[row][column].type == 7)
+            if (column >= 0 && row >= 0 && m_pState->worldCells[row][column].type == ZONE_TYPE_GATEWAY_END)
                 m_pState->worldCells[row][column].objectiveComplete = 1;
         }
         result = 0;
@@ -667,13 +668,13 @@ int CDeskcppView::runSequenceB(short first, short second)
         m_pState->redrawZone();
         if (m_pState->busy == 0) {
             result =
-                (short)m_pState->activeZone->evaluateActions(4, 0, 0, 0, 0, 0, dc, m_pState, this);
+                (short)m_pState->activeZone->evaluateActions(ACTION_EVENT_ENTER, 0, 0, 0, 0, 0, dc, m_pState, this);
             if (result & ACTION_RESULT_ZONE_CHANGE) firstTransition = 1;
         }
         enter = 1;
         if (m_pState->busy == 0)
             result |=
-                (short)m_pState->activeZone->evaluateActions(5, 0, 0, 0, 0, 0, dc, m_pState, this);
+                (short)m_pState->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0, dc, m_pState, this);
         enter = 0;
         if (result & ACTION_RESULT_ACTOR_MOVED) m_pState->updateViewport();
         nStep = -1;
@@ -692,7 +693,7 @@ int CDeskcppView::runSequenceB(short first, short second)
         // Suppressed entry leaves result uninitialized in the original.
         if (m_state144 == 0 && m_pState->busy == 0)
             result =
-                (short)m_pState->activeZone->evaluateActions(5, 0, 0, 0, 0, 0, dc, m_pState, this);
+                (short)m_pState->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0, dc, m_pState, this);
         if (result & ACTION_RESULT_ACTOR_MOVED) m_pState->updateViewport();
         m_state144 = 0;
         m_pState->mode = GAME_MODE_ZONE_TRANSITION;
@@ -916,9 +917,9 @@ void CDeskcppView::performActorAction(int mode)
 
     if (animation == NULL) return;
     m_bBusy = 1;
-    weaponTileId = animation->slots[7];
-    if (mode == 0 && (animation->slots[7] == TILE_ID_LIGHTSABER ||
-                      animation->slots[7] == TILE_ID_STARTER_LIGHTSABER)) {
+    weaponTileId = animation->slots[ANIMATION_SLOT_WEAPON_TILE];
+    if (mode == 0 && (animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_LIGHTSABER ||
+                      animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_STARTER_LIGHTSABER)) {
         playSound(animation->nEffect);
         drawWeaponCharge(NULL);
     } else if (mode == 0 && animation->runtimeWord > 0) {
@@ -982,7 +983,7 @@ void CDeskcppView::performActorAction(int mode)
             if (atkDx != 0) {
                 rangeCoordinate = actorX + atkDx * (mode + 1);
                 if (rangeCoordinate >= 0 && rangeCoordinate < limit) {
-                    if (animation->slots[7] == TILE_ID_FORCE) {
+                    if (animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_FORCE) {
                         tile = m_pState->activeZone->cell(
                             rangeCoordinate - atkDx, actorY, 1);
                         if (tile == -1) {
@@ -1044,7 +1045,7 @@ void CDeskcppView::performActorAction(int mode)
             } else if (atkDy != 0) {
                 rangeCoordinate = actorY + atkDy * (mode + 1);
                 if (rangeCoordinate >= 0 && rangeCoordinate < limit) {
-                    if (animation->slots[7] == TILE_ID_FORCE) {
+                    if (animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_FORCE) {
                         tile = m_pState->activeZone->cell(
                             actorX, rangeCoordinate - atkDy, 1);
                         if (tile == -1) {
@@ -1110,8 +1111,8 @@ void CDeskcppView::performActorAction(int mode)
     ::ReleaseDC(m_hWnd, dc->m_hDC);
     attackTiles(actorX, actorY, atkDx, atkDy, mode);
 
-    if (animation->runtimeWord <= 0 && animation->slots[7] != TILE_ID_LIGHTSABER &&
-        animation->slots[7] != TILE_ID_STARTER_LIGHTSABER) {
+    if (animation->runtimeWord <= 0 && animation->slots[ANIMATION_SLOT_WEAPON_TILE] != TILE_ID_LIGHTSABER &&
+        animation->slots[ANIMATION_SLOT_WEAPON_TILE] != TILE_ID_STARTER_LIGHTSABER) {
         int count;
         int found;
         Tile *resource;
@@ -1120,7 +1121,7 @@ void CDeskcppView::performActorAction(int mode)
         m_pState->weapon = NULL;
         drawWeapon(NULL);
         drawWeaponCharge(NULL);
-        resource = (Tile *)m_pState->resourceAt(animation->slots[7]);
+        resource = (Tile *)m_pState->resourceAt(animation->slots[ANIMATION_SLOT_WEAPON_TILE]);
         removeInventoryItem(resource);
         count = m_pState->inventory.GetSize();
         found = FALSE;
@@ -1187,12 +1188,12 @@ void CDeskcppView::performActorAction(int mode)
                 // own copy of the equip steps; VC4.2 cross-jumps the identical
                 // bodies, and the second copy's reload gives `animation` the
                 // original register.
-                if (animation->slots[7] == TILE_ID_LIGHTSABER && m_pState->winCount >= 5) {
+                if (animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_LIGHTSABER && m_pState->winCount >= 5) {
                     animation->runtimeWord = 30;
                     m_pState->weapon = animation;
                     playSound(SOUND_ID_SABER_DRAW);
                     break;
-                } else if (animation->slots[7] == TILE_ID_STARTER_LIGHTSABER &&
+                } else if (animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_STARTER_LIGHTSABER &&
                            m_pState->winCount < 5) {
                     animation->runtimeWord = 30;
                     m_pState->weapon = animation;
@@ -2330,7 +2331,7 @@ void CDeskcppView::OnTimer(UINT id)
             m_pState->updateViewport();
             present(NULL);
             m_pState->mode = GAME_MODE_SCREEN;
-            m_pState->transition = 3;
+            m_pState->transition = SCREEN_KIND_DEFEAT;
             m_pState->endState = 0;
             playSound(MUSIC_ID_DEFEAT);
             return;
@@ -2423,10 +2424,10 @@ void CDeskcppView::OnTimer(UINT id)
         {
             x = m_pState->actorX / TILE_PIXEL_SIZE;
             int y = m_pState->actorY / TILE_PIXEL_SIZE;
-            m_pState->activeZone->evaluateActions(1, x, y, 0, 0, 0, NULL, m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_STAND, x, y, 0, 0, 0, NULL, m_pState, this);
         }
-        if (m_pState->activeZone->type == 6 || m_pState->activeZone->type == 7 ||
-            m_pState->activeZone->type == 11)
+        if (m_pState->activeZone->type == ZONE_TYPE_GATEWAY_START || m_pState->activeZone->type == ZONE_TYPE_GATEWAY_END ||
+            m_pState->activeZone->type == ZONE_TYPE_TOWN)
             tryExit();
         blink = 0;
         m_bSuppressSound3 = 0;
@@ -2548,8 +2549,8 @@ void CDeskcppView::OnTimer(UINT id)
             drawStatus(NULL);
             if (m_pState->busy) {
                 count = m_pState->inventory.GetSize();
-                if (count > 7) {
-                    count -= 7;
+                if (count > INVENTORY_VISIBLE_ITEMS) {
+                    count -= INVENTORY_VISIBLE_ITEMS;
                     ::SetScrollRange(m_pScrollBar->m_hWnd, SB_CTL, 0, count, TRUE);
                     ((CDeskScrollBar *)m_pScrollBar)->m_maximum = count;
                 } else {
@@ -2608,17 +2609,17 @@ void CDeskcppView::drawExplosionFrame()
         present(NULL);
         break;
     case 1:
-        tile = (Tile *)m_pState->resourceAt(1073);
+        tile = (Tile *)m_pState->resourceAt(TILE_ID_EXPLOSION_FRAME_1);
         drawTile(y, x, 0, tile);
         present(NULL);
         break;
     case 2:
-        tile = (Tile *)m_pState->resourceAt(1074);
+        tile = (Tile *)m_pState->resourceAt(TILE_ID_EXPLOSION_FRAME_2);
         drawTile(y, x, 0, tile);
         present(NULL);
         break;
     case 3:
-        tile = (Tile *)m_pState->resourceAt(1075);
+        tile = (Tile *)m_pState->resourceAt(TILE_ID_EXPLOSION_FRAME_3);
         drawTile(y, x, 0, tile);
         present(NULL);
         applyExplosionDamage(x, y);
@@ -3090,7 +3091,7 @@ void CDeskcppView::drawInformation(CDC *dc)
     int first = ((CDeskScrollBar *)m_pScrollBar)->m_position;
     if (first < 0) first = 0;
     RECT rect;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < INVENTORY_VISIBLE_ITEMS; i++) {
         Tile *tile;
         InventoryEntry *item;
         if (first + i < count) {
@@ -3175,7 +3176,7 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
     mapRow = m_pState->mapRow;
 
     if (selectedTile == m_pState->resources.GetAt(TILE_ID_YODA)) {
-        if (m_pState->worldCells[mapRow][mapColumn].type == 16) {
+        if (m_pState->worldCells[mapRow][mapColumn].type == ZONE_TYPE_USE) {
             if (m_pState->worldCells[mapRow][mapColumn].objectiveComplete == 0) {
                 int recordId;
                 if (m_pState->worldCells[mapRow][mapColumn].questSource == 1)
@@ -3232,7 +3233,7 @@ void CDeskcppView::interactAt(int x, int y, int dx, int dy)
         }
     } else if (selectedTile == m_pState->resources.GetAt(TILE_ID_YODA_MESSAGE) &&
                m_pState->finalPuzzleIndex == PUZZLE_INDEX_RESCUE_YODA) {
-        if (m_pState->worldCells[mapRow][mapColumn].type == 16) {
+        if (m_pState->worldCells[mapRow][mapColumn].type == ZONE_TYPE_USE) {
             if (m_pState->worldCells[mapRow][mapColumn].objectiveComplete == 0) {
                 int recordId;
                 state = m_pState;
@@ -3549,7 +3550,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
             for (int i = 0; i < count; i++) {
                 ActorAnimation *animation = (ActorAnimation *)m_pState->animations[i];
                 if (animation != NULL) {
-                    int resource = animation->slots[7];
+                    int resource = animation->slots[ANIMATION_SLOT_WEAPON_TILE];
                     if (resource >= 0 && m_pState->resources[resource] == pDrag) {
                         if (m_pState->weapon == animation)
                             animation->runtimeWord = m_pState->weapon->runtimeWord;
@@ -3825,9 +3826,9 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
         }
         oldMode = m_pState->mode;
         m_pState->mode = GAME_MODE_SCRIPT;
-        int result = m_pState->activeZone->evaluateActions(3, cx, cy, 0, 0, 0, dc, m_pState, this);
+        int result = m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, cx, cy, 0, 0, 0, dc, m_pState, this);
         ULONG type = m_pState->activeZone->type;
-        if (type == 6 || type == 7 || type == 11) tryExit();
+        if (type == ZONE_TYPE_GATEWAY_START || type == ZONE_TYPE_GATEWAY_END || type == ZONE_TYPE_TOWN) tryExit();
         if (oldMode == GAME_MODE_DRAGGING) {
             if (m_pState->mode != GAME_MODE_PICKUP && m_pState->mode != GAME_MODE_ZONE_TRANSITION)
                 m_pState->mode = GAME_MODE_IDLE;
@@ -3854,7 +3855,7 @@ void CDeskcppView::animateTransition()
     int savedHero = m_pState->hideHero;
     m_pState->hideHero = 1;
     int actions =
-        m_pState->activeZone->evaluateActions(4, -1, -1, -1, -1, -1, NULL, m_pState, this);
+        m_pState->activeZone->evaluateActions(ACTION_EVENT_ENTER, -1, -1, -1, -1, -1, NULL, m_pState, this);
     if (m_pState->activeZone->entered == 0) initializeEntityTiles();
     if (actions & ACTION_RESULT_TILES) redrawSquare();
 
@@ -3964,7 +3965,6 @@ void CDeskcppView::initializeAudio()
 }
 
 } // namespace oda::yoda
-#include "ZONETYPE.H"
 namespace oda::yoda
 {
 #define LB_CELL (m_pState->worldCells[row][column])
@@ -4379,7 +4379,7 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
                     for (i = 0; i < count; i++) {
                         ActorAnimation *animation = (ActorAnimation *)m_pState->animations[i];
                         if (animation != NULL) {
-                            int resource = animation->slots[7];
+                            int resource = animation->slots[ANIMATION_SLOT_WEAPON_TILE];
                             if (resource >= 0 && pDrag == m_pState->resources[resource]) {
                                 if (m_pState->weapon == animation)
                                     animation->runtimeWord = m_pState->weapon->runtimeWord;
@@ -4965,7 +4965,7 @@ void CDeskcppView::OnRButtonDown(UINT flags, CPoint point)
         }
 
     case GAME_MODE_SCREEN:
-        if (m_pState->transition != 4) return;
+        if (m_pState->transition != SCREEN_KIND_OVERVIEW) return;
         m_pState->activeZone = pZone;
         mapOn = 0;
         m_pState->redrawZone();
@@ -5049,10 +5049,10 @@ retry:
     tile = (Tile *)m_pState->resourceAt(tileId);
     if (!tile) goto end;
     m_pState->redrawActor();
-    actions = m_pState->activeZone->evaluateActions(2, actorX, actorY, stepX, stepY, 0, NULL,
+    actions = m_pState->activeZone->evaluateActions(ACTION_EVENT_BUMP, actorX, actorY, stepX, stepY, 0, NULL,
                                                     m_pState, this);
-    if (m_pState->activeZone->type == 6 || m_pState->activeZone->type == 7 ||
-        m_pState->activeZone->type == 11) {
+    if (m_pState->activeZone->type == ZONE_TYPE_GATEWAY_START || m_pState->activeZone->type == ZONE_TYPE_GATEWAY_END ||
+        m_pState->activeZone->type == ZONE_TYPE_TOWN) {
         if (tryExit() == 1) goto end;
     }
     if (!(actions & ACTION_RESULT_BUMP_HANDLED_MASK)) {
@@ -6015,10 +6015,10 @@ CStatisticsDlg::CStatisticsDlg(CWnd *parent, CDeskcppDoc *document)
 void CStatisticsDlg::DoDataExchange(CDataExchange *pDX)
 {
     CDialog::DoDataExchange(pDX);
-    DDX_Text(pDX, 152, m_strLosses);
-    DDX_Text(pDX, 151, m_strWins);
-    DDX_Text(pDX, 149, m_strHighScore);
-    DDX_Text(pDX, 150, m_strLastScore);
+    DDX_Text(pDX, IDC_STATISTICS_LOSSES, m_strLosses);
+    DDX_Text(pDX, IDC_STATISTICS_WINS, m_strWins);
+    DDX_Text(pDX, IDC_STATISTICS_HIGH_SCORE, m_strHighScore);
+    DDX_Text(pDX, IDC_STATISTICS_LAST_SCORE, m_strLastScore);
 }
 
 BEGIN_MESSAGE_MAP(CStatisticsDlg, CDialog)

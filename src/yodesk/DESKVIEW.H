@@ -28,6 +28,9 @@
 #define CURSOR_PICKUP 10
 #define CURSOR_COUNT 11
 
+// Visible rows, not a limit on the number of carried items.
+#define INVENTORY_VISIBLE_ITEMS  7
+
 namespace oda::yoda
 {
 class ConversationController;

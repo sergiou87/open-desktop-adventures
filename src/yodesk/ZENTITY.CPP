@@ -810,7 +810,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
             ActionCondition *condition = (ActionCondition *)action->conditions[conditionIndex];
             switch (condition->opcode) {
             case ZCOND_FIRST_ENTER: {
-                if (event != 4 || entered != 0 || state == NULL) {
+                if (event != ACTION_EVENT_ENTER || entered != 0 || state == NULL) {
                     matches = FALSE;
                     break;
                 }
@@ -822,17 +822,17 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                     matches = FALSE;
             } break;
             case ZCOND_ENTER:
-                if (event != 4) matches = FALSE;
+                if (event != ACTION_EVENT_ENTER) matches = FALSE;
                 break;
             case ZCOND_BUMP_TILE: {
                 int column, row;
-                if (event != 2 || (column = dx + x) != condition->operands[0] ||
+                if (event != ACTION_EVENT_BUMP || (column = dx + x) != condition->operands[0] ||
                     condition->operands[1] != (row = dy + y) ||
                     tiles[row][x + dx][1] != condition->operands[2])
                     matches = FALSE;
             } break;
             case ZCOND_USE_ITEM: {
-                if (event != 3 || condition->operands[0] != x || condition->operands[1] != y) {
+                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x || condition->operands[1] != y) {
                     matches = FALSE;
                     break;
                 }
@@ -856,7 +856,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                     view->drawCell((short)state->actionX, (short)state->actionY, -1);
             } break;
             case ZCOND_STAND_ON_TILE:
-                if (event != 1 || condition->operands[0] != x || condition->operands[1] != y ||
+                if (event != ACTION_EVENT_STAND || condition->operands[0] != x || condition->operands[1] != y ||
                     tiles[y][x][0] != condition->operands[2])
                     matches = FALSE;
                 break;
@@ -873,7 +873,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                 if (condition->operands[0] <= savedState[1]) matches = FALSE;
                 break;
             case ZCOND_ZONE_READY:
-                if (event != 5) matches = FALSE;
+                if (event != ACTION_EVENT_ZONE_READY) matches = FALSE;
                 break;
             case ZCOND_TILE_IS:
             case ZCOND_TILE_IS_ALT:
@@ -962,7 +962,7 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                     matches = FALSE;
                 break;
             case ZCOND_WRONG_ITEM: {
-                if (event != 3 || condition->operands[0] != x || condition->operands[1] != y) {
+                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x || condition->operands[1] != y) {
                     matches = FALSE;
                     break;
                 }
