@@ -123,6 +123,108 @@
 #define TILE_ID_METAL_STEPS_LIGHTS      1341
 #define TILE_ID_MOON_CRATER             1856
 
+// Scenery and character frames recognized by the R2-D2 scanner.
+#define TILE_ID_CRATE_TAN                  16
+#define TILE_ID_DOOR_CAVE_METAL            70
+#define TILE_ID_DOOR_CAVE_STONE            71
+#define TILE_ID_DOOR_CAVE_RUBBLE           72
+#define TILE_ID_DOOR_WOOD_PANEL            73
+#define TILE_ID_DOOR_HAZARD_STRIPES        74
+#define TILE_ID_DOOR_RED_PANELS            75
+#define TILE_ID_DOOR_RED_BRACE             76
+#define TILE_ID_DOOR_ARCHED_GRAY           145
+#define TILE_ID_DOOR_RED_INSET             149
+#define TILE_ID_DOOR_GRAY_BRACE            152
+#define TILE_ID_DOOR_RED_SLATS             153
+#define TILE_ID_DOOR_GRAY_RED_SWITCH       220
+#define TILE_ID_DOOR_GRAY_PANELS           221
+#define TILE_ID_DOOR_CAVE_BARS             223
+#define TILE_ID_HUT_DOOR_PANEL             231
+#define TILE_ID_HUT_DOOR                   232
+#define TILE_ID_DOOR_ARCHED_METAL          233
+#define TILE_ID_CRATE_GRATED               258
+#define TILE_ID_ROUND_HATCH                350
+#define TILE_ID_TELEPORT_INACTIVE          536
+#define TILE_ID_TELEPORT_ACTIVE            537
+#define TILE_ID_DOOR_RED_FRAME_CROSS       582
+#define TILE_ID_DOOR_RED_FRAME_PANEL       584
+#define TILE_ID_DOOR_RED_FRAME_BRACE       586
+#define TILE_ID_DOOR_RED_FRAME_BARS        588
+#define TILE_ID_CRATE_HAZARD               633
+#define TILE_ID_CRATE_GRAY                 635
+#define TILE_ID_CRATE_RED                  636
+#define TILE_ID_DOOR_SNOW_WHITE            702
+#define TILE_ID_ROUND_DOUBLE_DOOR          709
+#define TILE_ID_DOOR_ICE_METAL             755
+#define TILE_ID_DOOR_ICE_RED_SWITCH        756
+#define TILE_ID_DOOR_ICE_HATCH             759
+#define TILE_ID_DOOR_ICE_DOUBLE            760
+#define TILE_ID_JAWA                       784
+#define TILE_ID_DARTH_VADER                788
+#define TILE_ID_MEDICAL_DROID              797
+#define TILE_ID_DOOR_SNOW_ROUND_1          804
+#define TILE_ID_DOOR_SNOW_ROUND_2          806
+// Layer-1 footprint beneath the visible layer-2 X-wing tiles.
+#define TILE_ID_X_WING_FOOTPRINT_NORTHWEST 952
+#define TILE_ID_X_WING_FOOTPRINT_NORTHEAST 953
+#define TILE_ID_X_WING_FOOTPRINT_SOUTHWEST 954
+#define TILE_ID_X_WING_FOOTPRINT_SOUTHEAST 955
+#define TILE_ID_DOOR_HAZARD_RED            983
+#define TILE_ID_DOOR_HAZARD_ROUND          984
+#define TILE_ID_DOOR_METAL_DIAGONAL        1047
+#define TILE_ID_DOOR_HAZARD_DIAGONAL       1048
+#define TILE_ID_DOOR_SNOW_ARCHED           1081
+#define TILE_ID_DOOR_GREEN_TRIANGLE        1112
+#define TILE_ID_DOOR_HAZARD_SPIRAL         1120
+#define TILE_ID_ICE_CHEST                  1165
+#define TILE_ID_DOOR_SNOW_ARCHED_SWITCH    1259
+#define TILE_ID_JAWA_NORTH                 1418
+#define TILE_ID_DOOR_WOOD_SLATS            1461
+#define TILE_ID_DOOR_WOOD_SLATS_LATCH      1462
+#define TILE_ID_DOOR_WOOD_PLANKS           1472
+#define TILE_ID_DOOR_WOOD_PLANKS_LATCH     1473
+#define TILE_ID_CAVE_DOOR_MOSS             1536
+#define TILE_ID_CAVE_DOOR_STEPS            1539
+#define TILE_ID_DOOR_METAL_RED_LIGHTS      1544
+#define TILE_ID_EWOK                       1605
+#define TILE_ID_EWOK_NORTH                 1606
+#define TILE_ID_EWOK_WEST                  1615
+#define TILE_ID_EWOK_EAST                  1616
+#define TILE_ID_JAWA_EAST                  1763
+#define TILE_ID_JAWA_WEST                  1764
+#define TILE_ID_STORAGE_CABINET_YELLOW     1765
+#define TILE_ID_TOOL_DROID                 1768
+#define TILE_ID_R2_UNIT_EAST               1774
+#define TILE_ID_R2_UNIT_WEST               1775
+#define TILE_ID_R2_UNIT_SOUTH              1776
+#define TILE_ID_R2_UNIT_NORTH              1777
+#define TILE_ID_DARTH_VADER_WEST           1916
+#define TILE_ID_DARTH_VADER_NORTH          1917
+#define TILE_ID_DARTH_VADER_EAST           1918
+
+// Scanner categories, not tile IDs or string resource IDs.
+#define SCANNER_KIND_NONE               -1
+#define SCANNER_KIND_ENEMY               0
+#define SCANNER_KIND_DARTH_VADER         1
+#define SCANNER_KIND_STORAGE_DEVICE      2
+#define SCANNER_KIND_DOOR                4
+#define SCANNER_KIND_CHARACTER           5
+#define SCANNER_KIND_YODA                6
+#define SCANNER_KIND_PUSHABLE_OBJECT     7
+#define SCANNER_KIND_X_WING              8
+#define SCANNER_KIND_VICTORY             9
+#define SCANNER_KIND_DEFEAT              10
+#define SCANNER_KIND_EWOK                11
+#define SCANNER_KIND_JAWA                12
+#define SCANNER_KIND_DROID               13
+#define SCANNER_KIND_LUKE                14
+#define SCANNER_KIND_TELEPORT_ACTIVE     15
+#define SCANNER_KIND_TELEPORT_INACTIVE   16
+#define SCANNER_KIND_MEDICAL_DROID       17
+#define SCANNER_KIND_WEAPON              18
+#define SCANNER_KIND_REFUSED             19
+#define SCANNER_KIND_MAP_REFUSED         20
+
 namespace oda::yoda
 {
 const char *informationFontFace = "MS Sans Serif";
@@ -3424,133 +3526,133 @@ m_pState->activeUse = 0;
 
 int CDeskcppView::classifyInteraction(int x, int y)
 {
-    if (m_pState->result == 1) return 9;
-    if (m_pState->result == -1) return 10;
+    if (m_pState->result == 1) return SCANNER_KIND_VICTORY;
+    if (m_pState->result == -1) return SCANNER_KIND_DEFEAT;
     if (m_state768) {
         m_state768 = 0;
-        return 19;
+        return SCANNER_KIND_REFUSED;
     }
     if (m_state772) {
         m_state772 = 0;
-        return 19;
+        return SCANNER_KIND_REFUSED;
     }
     if (m_state776) {
         m_state776 = 0;
-        return 20;
+        return SCANNER_KIND_MAP_REFUSED;
     }
     if (m_state780) {
         m_state780 = 0;
-        return 19;
+        return SCANNER_KIND_REFUSED;
     }
     if (m_pState->actorX / TILE_PIXEL_SIZE == x && m_pState->actorY / TILE_PIXEL_SIZE == y)
-        return 14;
-    int tile = m_pState->activeZone->cell(x, y, 1);
+        return SCANNER_KIND_LUKE;
+    int tile = m_pState->activeZone->cell(x, y, LAYER_OBJECT);
     if (tile < 0) {
         if (MfxIsSpanish()) {
-            int base = m_pState->activeZone->cell(x, y, 0);
-            if (base == 536) return 16;
-            return base == 537 ? 15 : -1;
+            int groundTileId = m_pState->activeZone->cell(x, y, LAYER_FLOOR);
+            if (groundTileId == TILE_ID_TELEPORT_INACTIVE) return SCANNER_KIND_TELEPORT_INACTIVE;
+            return groundTileId == TILE_ID_TELEPORT_ACTIVE ? SCANNER_KIND_TELEPORT_ACTIVE : SCANNER_KIND_NONE;
         }
-        return -1;
+        return SCANNER_KIND_NONE;
     }
         if (((Tile *)m_pState->resources.GetAt(tile))->flags & TILE_FLAG_DRAGGABLE)
-        return 7;
+        return SCANNER_KIND_PUSHABLE_OBJECT;
     if (!MfxIsSpanish()) {
-        int base = m_pState->activeZone->cell(x, y, 0);
-        if (base == 536) return 16;
-        if (base == 537) return 15;
-        tile = m_pState->activeZone->cell(x, y, 1);
+        int groundTileId = m_pState->activeZone->cell(x, y, LAYER_FLOOR);
+        if (groundTileId == TILE_ID_TELEPORT_INACTIVE) return SCANNER_KIND_TELEPORT_INACTIVE;
+        if (groundTileId == TILE_ID_TELEPORT_ACTIVE) return SCANNER_KIND_TELEPORT_ACTIVE;
+        tile = m_pState->activeZone->cell(x, y, LAYER_OBJECT);
     }
-    if (tile <= 0 || tile == TILE_ID_YODA_MESSAGE) return -1;
+    if (tile <= 0 || tile == TILE_ID_YODA_MESSAGE) return SCANNER_KIND_NONE;
     Tile *resource = (Tile *)m_pState->resources.GetAt(tile);
     switch (tile) {
-    case TILE_ID_YODA: return 6;
+    case TILE_ID_YODA: return SCANNER_KIND_YODA;
     case TILE_ID_BLASTER:
     case TILE_ID_BLASTER_RIFLE:
-    case TILE_ID_THERMAL_DETONATOR: return 18;
-    case 788:
-    case 1916:
-    case 1917:
-    case 1918: return 1;
-    case 784:
-    case 1418:
-    case 1763:
-    case 1764: return 12;
-    case 952:
-    case 953:
-    case 954:
-    case 955: return 8;
-    case 797: return 17;
-    case 1605:
-    case 1606:
-    case 1615:
-    case 1616: return 11;
-    case 1768:
-    case 1774:
-    case 1775:
-    case 1776:
-    case 1777: return 13;
+    case TILE_ID_THERMAL_DETONATOR: return SCANNER_KIND_WEAPON;
+    case TILE_ID_DARTH_VADER:
+    case TILE_ID_DARTH_VADER_WEST:
+    case TILE_ID_DARTH_VADER_NORTH:
+    case TILE_ID_DARTH_VADER_EAST: return SCANNER_KIND_DARTH_VADER;
+    case TILE_ID_JAWA:
+    case TILE_ID_JAWA_NORTH:
+    case TILE_ID_JAWA_EAST:
+    case TILE_ID_JAWA_WEST: return SCANNER_KIND_JAWA;
+    case TILE_ID_X_WING_FOOTPRINT_NORTHWEST:
+    case TILE_ID_X_WING_FOOTPRINT_NORTHEAST:
+    case TILE_ID_X_WING_FOOTPRINT_SOUTHWEST:
+    case TILE_ID_X_WING_FOOTPRINT_SOUTHEAST: return SCANNER_KIND_X_WING;
+    case TILE_ID_MEDICAL_DROID: return SCANNER_KIND_MEDICAL_DROID;
+    case TILE_ID_EWOK:
+    case TILE_ID_EWOK_NORTH:
+    case TILE_ID_EWOK_WEST:
+    case TILE_ID_EWOK_EAST: return SCANNER_KIND_EWOK;
+    case TILE_ID_TOOL_DROID:
+    case TILE_ID_R2_UNIT_EAST:
+    case TILE_ID_R2_UNIT_WEST:
+    case TILE_ID_R2_UNIT_SOUTH:
+    case TILE_ID_R2_UNIT_NORTH: return SCANNER_KIND_DROID;
     }
     DWORD flags = resource->flags;
-    if (flags & TILE_FLAG_CHARACTER_ENEMY) return 0;
-    if (flags & TILE_FLAG_CHARACTER_NPC) return 5;
+    if (flags & TILE_FLAG_CHARACTER_ENEMY) return SCANNER_KIND_ENEMY;
+    if (flags & TILE_FLAG_CHARACTER_NPC) return SCANNER_KIND_CHARACTER;
     switch (tile) {
-    case 16:
-    case 258:
-    case 633:
-    case 635:
-    case 636:
-    case 1165:
-    case 1765: return 2;
+    case TILE_ID_CRATE_TAN:
+    case TILE_ID_CRATE_GRATED:
+    case TILE_ID_CRATE_HAZARD:
+    case TILE_ID_CRATE_GRAY:
+    case TILE_ID_CRATE_RED:
+    case TILE_ID_ICE_CHEST:
+    case TILE_ID_STORAGE_CABINET_YELLOW: return SCANNER_KIND_STORAGE_DEVICE;
     }
     switch (tile) {
-    case 70:
-    case 71:
-    case 72:
-    case 73:
-    case 74:
-    case 75:
-    case 76:
-    case 145:
-    case 149:
-    case 152:
-    case 153:
-    case 220:
-    case 221:
-    case 223:
-    case 231:
-    case 232:
-    case 233:
-    case 350:
-    case 582:
-    case 584:
-    case 586:
-    case 588:
-    case 702:
-    case 709:
-    case 755:
-    case 756:
-    case 759:
-    case 760:
-    case 804:
-    case 806:
-    case 983:
-    case 984:
-    case 1047:
-    case 1048:
-    case 1081:
-    case 1112:
-    case 1120:
-    case 1259:
-    case 1461:
-    case 1462:
-    case 1472:
-    case 1473:
-    case 1536:
-    case 1539:
-    case 1544: return 4;
+    case TILE_ID_DOOR_CAVE_METAL:
+    case TILE_ID_DOOR_CAVE_STONE:
+    case TILE_ID_DOOR_CAVE_RUBBLE:
+    case TILE_ID_DOOR_WOOD_PANEL:
+    case TILE_ID_DOOR_HAZARD_STRIPES:
+    case TILE_ID_DOOR_RED_PANELS:
+    case TILE_ID_DOOR_RED_BRACE:
+    case TILE_ID_DOOR_ARCHED_GRAY:
+    case TILE_ID_DOOR_RED_INSET:
+    case TILE_ID_DOOR_GRAY_BRACE:
+    case TILE_ID_DOOR_RED_SLATS:
+    case TILE_ID_DOOR_GRAY_RED_SWITCH:
+    case TILE_ID_DOOR_GRAY_PANELS:
+    case TILE_ID_DOOR_CAVE_BARS:
+    case TILE_ID_HUT_DOOR_PANEL:
+    case TILE_ID_HUT_DOOR:
+    case TILE_ID_DOOR_ARCHED_METAL:
+    case TILE_ID_ROUND_HATCH:
+    case TILE_ID_DOOR_RED_FRAME_CROSS:
+    case TILE_ID_DOOR_RED_FRAME_PANEL:
+    case TILE_ID_DOOR_RED_FRAME_BRACE:
+    case TILE_ID_DOOR_RED_FRAME_BARS:
+    case TILE_ID_DOOR_SNOW_WHITE:
+    case TILE_ID_ROUND_DOUBLE_DOOR:
+    case TILE_ID_DOOR_ICE_METAL:
+    case TILE_ID_DOOR_ICE_RED_SWITCH:
+    case TILE_ID_DOOR_ICE_HATCH:
+    case TILE_ID_DOOR_ICE_DOUBLE:
+    case TILE_ID_DOOR_SNOW_ROUND_1:
+    case TILE_ID_DOOR_SNOW_ROUND_2:
+    case TILE_ID_DOOR_HAZARD_RED:
+    case TILE_ID_DOOR_HAZARD_ROUND:
+    case TILE_ID_DOOR_METAL_DIAGONAL:
+    case TILE_ID_DOOR_HAZARD_DIAGONAL:
+    case TILE_ID_DOOR_SNOW_ARCHED:
+    case TILE_ID_DOOR_GREEN_TRIANGLE:
+    case TILE_ID_DOOR_HAZARD_SPIRAL:
+    case TILE_ID_DOOR_SNOW_ARCHED_SWITCH:
+    case TILE_ID_DOOR_WOOD_SLATS:
+    case TILE_ID_DOOR_WOOD_SLATS_LATCH:
+    case TILE_ID_DOOR_WOOD_PLANKS:
+    case TILE_ID_DOOR_WOOD_PLANKS_LATCH:
+    case TILE_ID_CAVE_DOOR_MOSS:
+    case TILE_ID_CAVE_DOOR_STEPS:
+    case TILE_ID_DOOR_METAL_RED_LIGHTS: return SCANNER_KIND_DOOR;
     }
-    return -1;
+    return SCANNER_KIND_NONE;
 }
 
 #define DROP_CELL (m_pState->worldCells[row][column])
@@ -3724,7 +3826,7 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
         if (itemId == TILE_ID_R2D2 && invDn == 0) {
             CString text;
             switch (classifyInteraction(cx, cy)) {
-            case -1:
+            case SCANNER_KIND_NONE:
                 switch (m_state748) {
                 case 0: text.LoadString(IDS_SCANNER_HELP_WALKING); break;
                 case 1: text.LoadString(IDS_SCANNER_HELP_FINDING_ITEMS); break;
@@ -3735,27 +3837,27 @@ void CDeskcppView::dropItem(int x, int y, Tile *item)
                 m_state748++;
                 if (m_state748 > 4) m_state748 = 0;
                 break;
-            case 0: text.LoadString(IDS_SCANNER_ENEMY); break;
-            case 1: text.LoadString(IDS_SCANNER_DARTH_VADER); break;
-            case 2: text.LoadString(IDS_SCANNER_STORAGE_DEVICE); break;
-            case 4: text.LoadString(IDS_SCANNER_DOOR); break;
-            case 5: text.LoadString(IDS_SCANNER_CHARACTER); break;
-            case 6: text.LoadString(IDS_SCANNER_YODA); break;
-            case 7: text.LoadString(IDS_SCANNER_PUSHABLE_OBJECT); break;
-            case 8: text.LoadString(IDS_SCANNER_X_WING); break;
-            case 9: text.LoadString(IDS_SCANNER_VICTORY); break;
-            case 10: text.LoadString(IDS_SCANNER_DEFEAT); break;
-            case 11: text.LoadString(IDS_SCANNER_EWOK); break;
-            case 12: text.LoadString(IDS_SCANNER_JAWA); break;
-            case 13: text.LoadString(IDS_SCANNER_DROID); break;
-            case 14: text.LoadString(IDS_SCANNER_LUKE); break;
-            case 15: text.LoadString(IDS_SCANNER_TELEPORT_ACTIVE); break;
-            case 16: text.LoadString(IDS_SCANNER_TELEPORT_INACTIVE); break;
-            case 17: text.LoadString(IDS_SCANNER_MEDICAL_DROID); break;
-            case 18: text.LoadString(IDS_SCANNER_WEAPON); break;
+            case SCANNER_KIND_ENEMY: text.LoadString(IDS_SCANNER_ENEMY); break;
+            case SCANNER_KIND_DARTH_VADER: text.LoadString(IDS_SCANNER_DARTH_VADER); break;
+            case SCANNER_KIND_STORAGE_DEVICE: text.LoadString(IDS_SCANNER_STORAGE_DEVICE); break;
+            case SCANNER_KIND_DOOR: text.LoadString(IDS_SCANNER_DOOR); break;
+            case SCANNER_KIND_CHARACTER: text.LoadString(IDS_SCANNER_CHARACTER); break;
+            case SCANNER_KIND_YODA: text.LoadString(IDS_SCANNER_YODA); break;
+            case SCANNER_KIND_PUSHABLE_OBJECT: text.LoadString(IDS_SCANNER_PUSHABLE_OBJECT); break;
+            case SCANNER_KIND_X_WING: text.LoadString(IDS_SCANNER_X_WING); break;
+            case SCANNER_KIND_VICTORY: text.LoadString(IDS_SCANNER_VICTORY); break;
+            case SCANNER_KIND_DEFEAT: text.LoadString(IDS_SCANNER_DEFEAT); break;
+            case SCANNER_KIND_EWOK: text.LoadString(IDS_SCANNER_EWOK); break;
+            case SCANNER_KIND_JAWA: text.LoadString(IDS_SCANNER_JAWA); break;
+            case SCANNER_KIND_DROID: text.LoadString(IDS_SCANNER_DROID); break;
+            case SCANNER_KIND_LUKE: text.LoadString(IDS_SCANNER_LUKE); break;
+            case SCANNER_KIND_TELEPORT_ACTIVE: text.LoadString(IDS_SCANNER_TELEPORT_ACTIVE); break;
+            case SCANNER_KIND_TELEPORT_INACTIVE: text.LoadString(IDS_SCANNER_TELEPORT_INACTIVE); break;
+            case SCANNER_KIND_MEDICAL_DROID: text.LoadString(IDS_SCANNER_MEDICAL_DROID); break;
+            case SCANNER_KIND_WEAPON: text.LoadString(IDS_SCANNER_WEAPON); break;
             // Original scanner refusals leak this selected DC; retain that bug.
-            case 19: playSound(SOUND_ID_NO_GO); return;
-            case 20: playSound(SOUND_ID_NO_GO); return;
+            case SCANNER_KIND_REFUSED: playSound(SOUND_ID_NO_GO); return;
+            case SCANNER_KIND_MAP_REFUSED: playSound(SOUND_ID_NO_GO); return;
             }
             m_pState->resourceAt(TILE_ID_R2D2);
             drawTile(cy, cx, 0, item);
