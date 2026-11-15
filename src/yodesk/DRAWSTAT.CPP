@@ -203,8 +203,8 @@ void CDeskcppView::drawMapStatus(CDC *dc)
     }
 
     CRect iconRect = m_pState->mapBoxRc;
-    iconRect.left -= 4;
-    iconRect.bottom += 4;
+    iconRect.left -= ODA_UI_LOCATOR_ERASE_MARGIN;
+    iconRect.bottom += ODA_UI_LOCATOR_ERASE_MARGIN;
 
     unsigned char neighborFlags = m_pState->neighborMask();
     CWinApp *app = AfxGetApp();
@@ -215,25 +215,29 @@ void CDeskcppView::drawMapStatus(CDC *dc)
         icon = app->LoadIcon(IDI_MAP_UP_PRESENT);
     else
         icon = app->LoadIcon(IDI_MAP_UP_ABSENT);
-    drawingDC->DrawIcon(m_pState->mapBoxRc.left + 11, m_pState->mapBoxRc.top, icon);
+    drawingDC->DrawIcon(m_pState->mapBoxRc.left + ODA_UI_LOCATOR_CENTER_X, m_pState->mapBoxRc.top,
+                        icon);
 
     if (neighborFlags & MAP_NEIGHBOR_LEFT)
         icon = app->LoadIcon(IDI_MAP_LEFT_PRESENT);
     else
         icon = app->LoadIcon(IDI_MAP_LEFT_ABSENT);
-    drawingDC->DrawIcon(m_pState->mapBoxRc.left - 3, m_pState->mapBoxRc.top + 14, icon);
+    drawingDC->DrawIcon(m_pState->mapBoxRc.left + ODA_UI_LOCATOR_WEST_X,
+                        m_pState->mapBoxRc.top + ODA_UI_LOCATOR_MIDDLE_Y, icon);
 
     if (neighborFlags & MAP_NEIGHBOR_DOWN)
         icon = app->LoadIcon(IDI_MAP_DOWN_PRESENT);
     else
         icon = app->LoadIcon(IDI_MAP_DOWN_ABSENT);
-    drawingDC->DrawIcon(m_pState->mapBoxRc.left + 11, m_pState->mapBoxRc.top + 29, icon);
+    drawingDC->DrawIcon(m_pState->mapBoxRc.left + ODA_UI_LOCATOR_CENTER_X,
+                        m_pState->mapBoxRc.top + ODA_UI_LOCATOR_SOUTH_Y, icon);
 
     if (neighborFlags & MAP_NEIGHBOR_RIGHT)
         icon = app->LoadIcon(IDI_MAP_RIGHT_PRESENT);
     else
         icon = app->LoadIcon(IDI_MAP_RIGHT_ABSENT);
-    drawingDC->DrawIcon(m_pState->mapBoxRc.left + 26, m_pState->mapBoxRc.top + 14, icon);
+    drawingDC->DrawIcon(m_pState->mapBoxRc.left + ODA_UI_LOCATOR_EAST_X,
+                        m_pState->mapBoxRc.top + ODA_UI_LOCATOR_MIDDLE_Y, icon);
 
     if (ownDC) {
         drawingDC->SelectPalette(previousPalette, FALSE);
@@ -298,10 +302,10 @@ void CDeskcppView::drawStatusBorder(CDC *dc)
     CBrush highlightBrush(::GetSysColor(COLOR_BTNHIGHLIGHT));
     RECT borderRect;
 
-    borderRect.left = m_pState->statusRc.left - 2;
-    borderRect.right = m_pState->statusRc.right + 2;
-    borderRect.top = m_pState->statusRc.top - 2;
-    borderRect.bottom = m_pState->statusRc.bottom + 2;
+    borderRect.left = m_pState->statusRc.left - ODA_UI_PANEL_BEVEL;
+    borderRect.right = m_pState->statusRc.right + ODA_UI_PANEL_BEVEL;
+    borderRect.top = m_pState->statusRc.top - ODA_UI_PANEL_BEVEL;
+    borderRect.bottom = m_pState->statusRc.bottom + ODA_UI_PANEL_BEVEL;
 
     CPoint bottomLeft(borderRect.left, borderRect.bottom);
     CPoint topRight(borderRect.right, borderRect.top);
@@ -822,11 +826,11 @@ void CDeskcppView::drawWeapon(CDC *dc)
     }
 
     RECT slotRect;
-    slotRect.left = m_pState->weaponRect.left - 2;
-    slotRect.right = m_pState->weaponRect.right + 2;
-    slotRect.top = m_pState->weaponRect.top - 2;
-    slotRect.bottom = m_pState->weaponRect.bottom + 2;
-    m_pState->drawBevel(dc, &slotRect, 0, 2);
+    slotRect.left = m_pState->weaponRect.left - ODA_UI_PANEL_BEVEL;
+    slotRect.right = m_pState->weaponRect.right + ODA_UI_PANEL_BEVEL;
+    slotRect.top = m_pState->weaponRect.top - ODA_UI_PANEL_BEVEL;
+    slotRect.bottom = m_pState->weaponRect.bottom + ODA_UI_PANEL_BEVEL;
+    m_pState->drawBevel(dc, &slotRect, 0, ODA_UI_PANEL_BEVEL);
     if (m_pState->weapon != NULL) {
         int tileId = m_pState->weapon->slots[ANIMATION_SLOT_WEAPON_TILE];
         Tile *weaponTile = (Tile *)m_pState->resources.GetAt(tileId);
@@ -843,7 +847,7 @@ void CDeskcppView::drawWeapon(CDC *dc)
         pIcon->blitTo(dc, slotRect.left + 3, slotRect.top + 3, TILE_PIXEL_SIZE - 2,
                       TILE_PIXEL_SIZE - 2, 1, 1);
     }
-    m_pState->drawBevel(dc, &m_pState->weaponRect, 1, 1);
+    m_pState->drawBevel(dc, &m_pState->weaponRect, 1, ODA_UI_CELL_BEVEL);
     if (ownDC) {
         dc->SelectPalette(oldPalette, FALSE);
         ::ReleaseDC(m_hWnd, dc->m_hDC);
@@ -882,11 +886,11 @@ void CDeskcppView::drawWeaponCharge(CDC *dc)
     }
 
     RECT slotRect;
-    slotRect.left = m_pState->chargeBounds.left - 2;
-    slotRect.right = m_pState->chargeBounds.right + 2;
-    slotRect.top = m_pState->chargeBounds.top - 2;
-    slotRect.bottom = m_pState->chargeBounds.bottom + 2;
-    m_pState->drawBevel(dc, &slotRect, 0, 2);
+    slotRect.left = m_pState->chargeBounds.left - ODA_UI_PANEL_BEVEL;
+    slotRect.right = m_pState->chargeBounds.right + ODA_UI_PANEL_BEVEL;
+    slotRect.top = m_pState->chargeBounds.top - ODA_UI_PANEL_BEVEL;
+    slotRect.bottom = m_pState->chargeBounds.bottom + ODA_UI_PANEL_BEVEL;
+    m_pState->drawBevel(dc, &slotRect, 0, ODA_UI_PANEL_BEVEL);
     if (m_pState->weapon != NULL) {
         pIcon->clear(145);
         pIcon->blitTo(dc, slotRect.left + 3, slotRect.top + 3, 7, 30, 1, 1);
@@ -898,7 +902,7 @@ void CDeskcppView::drawWeaponCharge(CDC *dc)
         pIcon->clear((unsigned char)::GetNearestPaletteIndex((HPALETTE)palette->m_hObject, color));
         pIcon->blitTo(dc, slotRect.left + 3, slotRect.top + 3, 7, 30, 1, 1);
     }
-    m_pState->drawBevel(dc, &m_pState->chargeBounds, 1, 1);
+    m_pState->drawBevel(dc, &m_pState->chargeBounds, 1, ODA_UI_CELL_BEVEL);
     if (ownDC) {
         dc->SelectPalette(oldPalette, FALSE);
         ::ReleaseDC(m_hWnd, dc->m_hDC);

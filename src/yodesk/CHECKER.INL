@@ -22,7 +22,8 @@ void CDeskcppView::drawCheckerboard()
             if ((row * column) % 2 == 0) pixels[row * 576 + column] = 0;
         }
     }
-    m_pState->bitmap->blitTo(dc, 8, 7, 288, 288, m_pState->viewport.left, m_pState->viewport.top);
+    m_pState->bitmap->blitTo(dc, m_pState->playRect.left, m_pState->playRect.top, ODA_UI_PLAY_SIZE,
+                             ODA_UI_PLAY_SIZE, m_pState->viewport.left, m_pState->viewport.top);
     if (ownDC) {
         dc->SelectPalette(oldPalette, FALSE);
         ::ReleaseDC(m_hWnd, dc->m_hDC);

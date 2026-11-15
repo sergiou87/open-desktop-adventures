@@ -17,8 +17,14 @@
 #include "DIFFDLG.H"
 #include "SPEEDDLG.H"
 #include "WORLDDLG.H"
-#ifndef ODA_LANGUAGE_INDY
+#include "WORLD.H"
+#include "SCROLL.H"
+#include "game_layout.h"
+#ifdef ODA_LANGUAGE_INDY
+#include "GAME.H"
+#else
 #include "DESKCPP.H"
+#include "ANIM.H"
 #endif
 
 namespace
@@ -60,6 +66,30 @@ void queue_key(SDL_Keycode code, bool down)
 void key(SDL_Keycode code, bool down)
 {
     queue_key(code, down);
+    drain_input();
+}
+
+void pointer(UINT message, int x, int y)
+{
+    SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+    event.type = message == WM_MOUSEMOVE     ? SDL_MOUSEMOTION
+                 : message == WM_LBUTTONDOWN ? SDL_MOUSEBUTTONDOWN
+                                             : SDL_MOUSEBUTTONUP;
+#else
+    event.type = message == WM_MOUSEMOVE     ? SDL_EVENT_MOUSE_MOTION
+                 : message == WM_LBUTTONDOWN ? SDL_EVENT_MOUSE_BUTTON_DOWN
+                                             : SDL_EVENT_MOUSE_BUTTON_UP;
+#endif
+    if (message == WM_MOUSEMOVE) {
+        event.motion.x = x * 2;
+        event.motion.y = (y + MFX_MENUBAR_H) * 2;
+    } else {
+        event.button.button = SDL_BUTTON_LEFT;
+        event.button.x = x * 2;
+        event.button.y = (y + MFX_MENUBAR_H) * 2;
+    }
+    check(SDL_PushEvent(&event) == 1, "cannot queue SDL pointer event");
     drain_input();
 }
 
@@ -146,6 +176,51 @@ class Driver : public CWnd
         check_dialog(world);
         check(world.m_nWorldSize == minimum + 1,
               "original world-size DDX preserves keyboard value");
+#ifdef ODA_LANGUAGE_INDY
+        constexpr int weaponId = TILE_ID_MACHETE;
+        constexpr int healingId = TILE_ID_FIRST_AID_KIT;
+#else
+        constexpr int weaponId = TILE_ID_BLASTER;
+        constexpr int healingId = TILE_ID_REBEL_FIRST_AID_KIT;
+#endif
+        for (int i = 0; i < 8; ++i)
+            view->activateTile(static_cast<Tile *>(document->resources[healingId]));
+        auto *weapon = static_cast<Tile *>(document->resources[weaponId]);
+        view->activateTile(weapon);
+        const auto &scroll = oda::layout::scrollbar;
+        pointer(WM_MOUSEMOVE, scroll.left + 8, scroll.bottom - 3);
+        pointer(WM_LBUTTONDOWN, scroll.left + 8, scroll.bottom - 3);
+        pointer(WM_LBUTTONUP, scroll.left + 8, scroll.bottom - 3);
+        check(view->m_pScrollBar->m_position == 1,
+              "moved inventory scrollbar arrow must scroll through real SDL hit testing");
+        view->m_pScrollBar->SetScrollPos(0);
+        view->m_pScrollBar->m_position = 0;
+        view->drawInformation(nullptr);
+        int weaponRow = -1;
+        for (int i = 0; i < document->inventory.GetSize(); ++i)
+            if (static_cast<InventoryEntry *>(document->inventory[i])->tile == weapon)
+                weaponRow = i;
+        check(weaponRow >= 0 && weaponRow < 7, "visible inventory weapon fixture");
+        const int rowY = document->itemsBox.top + weaponRow * TILE_PIXEL_SIZE + 16;
+        pointer(WM_MOUSEMOVE, document->itemsBox.right - 4, rowY);
+        pointer(WM_LBUTTONDOWN, document->itemsBox.right - 4, rowY);
+        pointer(WM_LBUTTONUP, document->itemsBox.right - 4, rowY);
+        check(view->pDrag == weapon && document->mode == GAME_MODE_DRAGGING,
+              "full widened inventory name cell must lift the selected item");
+        const int weaponX = (document->weaponRect.left + document->weaponRect.right) / 2;
+        const int weaponY = (document->weaponRect.top + document->weaponRect.bottom) / 2;
+        pointer(WM_MOUSEMOVE, weaponX, weaponY);
+        pointer(WM_LBUTTONDOWN, weaponX, weaponY);
+        pointer(WM_LBUTTONUP, weaponX, weaponY);
+#ifdef ODA_LANGUAGE_INDY
+        check(document->animation &&
+                  document->animation->slots[ANIMATION_SLOT_WEAPON_TILE] == weaponId,
+              "Indy's original weapon drop handler must retain its own lower-panel target");
+#else
+        check(document->weapon && document->weapon->slots[ANIMATION_SLOT_WEAPON_TILE] == weaponId,
+              "Yoda's original weapon drop handler must retain its own lower-panel target");
+#endif
+        view->SetFocus();
         Zone arena(ZONE_MAX_SIZE, ZONE_MAX_SIZE);
         int floor = -1;
         for (int i = 0; i < document->resources.GetSize(); ++i) {

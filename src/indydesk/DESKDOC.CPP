@@ -2,6 +2,7 @@
 #include <mfxruntime.h>
 #include "RESOURCE.H"
 #include "WORLDDLG.H"
+#include "game_layout.h"
 
 #define ID_OPTIONS_SOUND 0x8000
 #define ID_OPTIONS_MUSIC 0x8004
@@ -403,29 +404,12 @@ CDeskcppDoc::CDeskcppDoc()
         mciMode = ((CDeskcppApp *)pApp)->m_mci;
     }
 
-    playRect.top = playRect.left = 12;
-    playRect.right = playRect.left + VIEWPORT_SIZE;
-    playRect.bottom = playRect.top + VIEWPORT_SIZE;
-    itemsBox.left = playRect.right + 11;
-    itemsBox.right = itemsBox.left + 162;
-    itemsBox.top = 11;
-    itemsBox.bottom = itemsBox.top + 224;
-    scrollRc.left = itemsBox.right + 7;
-    scrollRc.right = scrollRc.left + 16;
-    scrollRc.top = itemsBox.top;
-    scrollRc.bottom = itemsBox.bottom;
-    weaponRect.left = 384;
-    weaponRect.right = weaponRect.left + TILE_PIXEL_SIZE;
-    weaponRect.top = 256;
-    weaponRect.bottom = weaponRect.top + TILE_PIXEL_SIZE;
-    statusRc.left = 443;
-    statusRc.right = statusRc.left + 33;
-    statusRc.top = 256;
-    statusRc.bottom = statusRc.top + 33;
-    mapBoxRc.left = 325;
-    mapBoxRc.top = 250;
-    mapBoxRc.right = mapBoxRc.left + 40;
-    mapBoxRc.bottom = mapBoxRc.top + 40;
+    playRect = oda::layout::play;
+    itemsBox = oda::layout::inventory;
+    scrollRc = oda::layout::scrollbar;
+    weaponRect = oda::layout::indy_weapon;
+    statusRc = oda::layout::indy_status;
+    mapBoxRc = oda::layout::indy_locator;
     viewport.left = viewport.top = 0;
     viewport.bottom = VIEWPORT_SIZE;
     viewport.right = VIEWPORT_SIZE;

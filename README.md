@@ -191,8 +191,8 @@ and English otherwise. Full original-game replay parity remains a separate goal.
 ### Game picker
 
 The picker is a small microfx application dressed as the games' own window:
-menu bar, play area, inventory, locator, weapon slot and health meter on Yoda's
-frame geometry. Its play area joins two real zones from your data files at a
+menu bar, play area, inventory, locator, weapon slot and health meter on the
+shared frame geometry. Its play area joins two real zones from your data files at a
 shimmering rift: Indy by Jock's hut and the biplane, Luke in a Dagobah clearing
 by Yoda's hut. Every tile, cursor, icon and sound comes from your originals; both
 games' tiles share one 8-bit screen through a merged palette that keeps the
@@ -212,7 +212,7 @@ Windows static colors.
   click-only: moving over them does not select a hero or trigger music.
 - The chosen hero strikes with his own weapon frames and sound, the rift sweeps
   over the other world, and the window fades to black. The selected engine then
-  takes over the same window (resized to its own frame while black) and fades in
+  takes over the same window without resizing and fades in
   on its original title screen.
 
 Startup presents the complete splash before the first game tick. After a handoff,
@@ -223,6 +223,15 @@ is ready, rather than consuming splash frames while the window opens or fades.
 `MfxHandOffWindow` keeps the SDL window across the two microfx applications;
 native focus is carried to the new frame/view so game cursors work without
 requiring the user to refocus the window.
+Both engines and the picker use a 525x314 client: the same three-pixel raised
+outer bevel, 288x288 playfield at (12, 12), 182x224 inventory at (307, 11),
+and 16x224 scrollbar at (496, 11). The playfield-to-inventory gap is 7 pixels.
+With the 19-pixel menu bar this is 525x333, or 1050x666 at the default 2x scale.
+Locator, weapon/charge and health controls below the inventory remain game-specific;
+game pixels, world coordinates, inventory capacity and mechanics are unchanged.
+`src/common/game_layout.h` declares the shared `ODA_UI_*` positioning, margin,
+bevel, row and lower-panel constants; both engines and the picker derive their
+rectangles and drawing from those definitions.
 Each `CWinThread::Run` ends by resetting window, menu, pump and CRT-seed state,
 so the engine starts exactly as on a direct launch. If the picker cannot use the
 data, the launcher falls back to the native selection dialog, as do builds
@@ -449,7 +458,7 @@ signed 16-bit `biSizeImage` overflow.
 
 The separate `indy_original_startup` check invokes the real Indy app, SDI
 document/frame/view factories, original startup-bitmap deserialization and first
-paint. It renders a 509x314 title, loads 366 zones and the other original
+paint. It renders the title in the shared 525x314 client, loads 366 zones and the other original
 collections, and exercises original world generation/reset. Captures/settings go
 under `build/test-state/indy-startup/`; originals stay read-only. Its
 `oda-indydesk-check` executable is test-only and is not installed.

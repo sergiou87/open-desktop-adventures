@@ -54,6 +54,22 @@ archive; no embedded `.res` array or fake string-table fallback remains.
 The launcher exercises these consumers during verification, including both
 catalogued Spanish editions. Both languages now use the same linked engines.
 
+### Shared window layout
+
+Both engines and the picker derive their client, playfield, inventory, scrollbar,
+bevels, and lower-panel geometry from `ODA_UI_*` macros in
+`src/common/game_layout.h`. The common client is 525x314, with a 288x288 view at
+(12,12), seven 32-pixel inventory rows across a 182-pixel panel, and matching
+7-pixel gaps and three-pixel outer bevels. Lower locator/weapon/charge/health
+arrangements retain each game's own appearance. The menu adds 19 pixels above
+the client, so an application handoff no longer changes native window dimensions.
+
+Yoda's present/checkerboard destinations and speech child-control offsets follow
+the new playfield origin. Inventory drag limits follow panel edges rather than
+old absolute cutoffs. Bilingual layout checks cover actual client rectangles,
+bevel pixels, redraw boundaries, speech alignment, real-SDL inventory/scrollbar
+hit targets and weapon drops; gameplay and serialized world coordinates stay intact.
+
 ### Runtime language integration
 
 `MfxRuntimeScope` owns the detected `oda::Language`; ending the scope restores
@@ -148,7 +164,7 @@ runtime parameters and require no runtime files or FreeType.
   Yoda's despite identical original class/handler names.
 
 The provided English revision loads 2,123 tiles, 658 zone slots, and 205 puzzles.
-Its visible game client is 525x310. Real macOS and SDL dummy startup/exit paths
+Its visible game client uses the shared 525x314 layout. Real macOS and SDL dummy startup/exit paths
 have been exercised, including the first briefing's close button and original
 exit confirmation under address/undefined-behavior sanitizers. This is not a
 recorded adventure replay or Windows/Linux conformance claim.
@@ -252,7 +268,7 @@ The application check additionally:
   Signed history formatting uses host `long` casts. Signed seed magnitude is
   computed without C++ overflow and then truncated to the original 16-bit
   `srand` argument; the stored seed remains 32 bits.
-- Loads 1,144 tiles, 366 zones, 27 animations, and 157 puzzles, captures a 509x314
+- Loads 1,144 tiles, 366 zones, 27 animations, and 157 puzzles, captures a 525x314
   title, and exercises the original reset/world-generation path. The original
   `OnDraw` increments `loadCount` before calling `loadGameData`, which increments
   it again: the initialized guard is **2**, not a count of loader invocations.

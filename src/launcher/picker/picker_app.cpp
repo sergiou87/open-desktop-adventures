@@ -7,6 +7,7 @@
 #include "game_data.h"
 #include "installations.h"
 #include "picker_resources.h"
+#include "game_layout.h"
 
 #include <afxwin.h>
 #include <microfx.h>
@@ -37,22 +38,21 @@ namespace oda::picker
 namespace
 {
 
-// Yoda's frame geometry (CMainFrame/CDeskcppDoc), shared by the picker's window.
-constexpr int client_width = 525;
-constexpr int client_height = 310;
-constexpr RECT play_rect{8, 7, 296, 295};
-constexpr RECT items_box{307, 6, 489, 230};
-constexpr RECT scroll_rect{496, 6, 512, 230};
-constexpr RECT weapon_rect{400, 252, 432, 284};
-constexpr RECT charge_rect{384, 252, 393, 284};
-constexpr RECT status_rect{457, 251, 490, 284};
-constexpr RECT map_box{321, 246, 361, 286};
+constexpr int client_width = layout::client_width;
+constexpr int client_height = layout::client_height;
+constexpr RECT play_rect = layout::play;
+constexpr RECT items_box = layout::inventory;
+constexpr RECT scroll_rect = layout::scrollbar;
+constexpr RECT weapon_rect = layout::yoda_weapon;
+constexpr RECT charge_rect = layout::yoda_charge;
+constexpr RECT status_rect = layout::yoda_status;
+constexpr RECT map_box = layout::yoda_locator;
 
 constexpr int view_size = startup_size;
 constexpr int seam_center = view_size / 2;
 constexpr int seam_lean = 12;
 constexpr int hero_row = 4;
-constexpr int item_rows = 7;
+constexpr int item_rows = ODA_UI_INVENTORY_ROWS;
 
 // Scene windows: a 9x9 cell view into one zone of each game's data.
 struct ZoneWindow {
@@ -652,8 +652,10 @@ int PickerView::hit(CPoint point, bool clicking) const
     for (int row = 0; row < 2; ++row)
         if (inside(item_rect(row), point)) return row;
     if (!clicking) return side_none;
-    const RECT left{map_box.left - 3, map_box.top + 14, map_box.left + 13, map_box.top + 30};
-    const RECT right{map_box.left + 26, map_box.top + 14, map_box.left + 42, map_box.top + 30};
+    const RECT left{map_box.left + ODA_UI_LOCATOR_WEST_X, map_box.top + ODA_UI_LOCATOR_MIDDLE_Y,
+                    map_box.left + 13, map_box.top + 30};
+    const RECT right{map_box.left + ODA_UI_LOCATOR_EAST_X, map_box.top + ODA_UI_LOCATOR_MIDDLE_Y,
+                     map_box.left + 42, map_box.top + 30};
     if (inside(left, point)) return side_indy;
     if (inside(right, point)) return side_yoda;
     return side_none;
@@ -1131,15 +1133,16 @@ void PickerView::draw_items(HDC dc)
         RECT icon{items_box.left, items_box.top + row * tile_size, items_box.left + tile_size,
                   items_box.top + (row + 1) * tile_size};
         fill(dc, icon, ::GetSysColor(COLOR_BTNFACE));
-        draw_bevel(dc, icon, !active, 1);
+        draw_bevel(dc, icon, !active, ODA_UI_CELL_BEVEL);
         if (used && !(drag_item_ == row && drag_moved_))
             draw_icon(dc, row, icon.left + 1, icon.top + 1);
         RECT text{icon.right + 1, icon.top, items_box.right, icon.bottom};
         fill(dc, text, ::GetSysColor(COLOR_BTNFACE));
-        draw_bevel(dc, text, !active, 1);
+        draw_bevel(dc, text, !active, ODA_UI_CELL_BEVEL);
         if (used) {
             const char *name = g_scene->sides[row].item;
-            ::TextOutA(dc, text.left + 4, text.top + 8, name, static_cast<int>(std::strlen(name)));
+            ::TextOutA(dc, text.left + ODA_UI_ITEM_TEXT_LEFT, text.top + ODA_UI_ITEM_TEXT_TOP, name,
+                       static_cast<int>(std::strlen(name)));
         }
     }
     ::SelectObject(dc, old_font);
@@ -1151,30 +1154,32 @@ void PickerView::draw_status(HDC dc)
 
     // Locator: the two worlds lie west and east; nothing above or below.
     RECT locator = map_box;
-    locator.left -= 4;
-    locator.bottom += 4;
+    locator.left -= ODA_UI_LOCATOR_ERASE_MARGIN;
+    locator.bottom += ODA_UI_LOCATOR_ERASE_MARGIN;
     fill(dc, locator, ::GetSysColor(COLOR_BTNFACE));
     CWinApp *app = AfxGetApp();
     const bool west = lit == side_none || lit == side_indy;
     const bool east = lit == side_none || lit == side_yoda;
-    ::DrawIcon(dc, map_box.left + 11, map_box.top, app->LoadIcon(icon_map_up_absent));
-    ::DrawIcon(dc, map_box.left - 3, map_box.top + 14,
+    ::DrawIcon(dc, map_box.left + ODA_UI_LOCATOR_CENTER_X, map_box.top,
+               app->LoadIcon(icon_map_up_absent));
+    ::DrawIcon(dc, map_box.left + ODA_UI_LOCATOR_WEST_X, map_box.top + ODA_UI_LOCATOR_MIDDLE_Y,
                app->LoadIcon(west ? icon_map_left_present : icon_map_left_absent));
-    ::DrawIcon(dc, map_box.left + 11, map_box.top + 29, app->LoadIcon(icon_map_down_absent));
-    ::DrawIcon(dc, map_box.left + 26, map_box.top + 14,
+    ::DrawIcon(dc, map_box.left + ODA_UI_LOCATOR_CENTER_X, map_box.top + ODA_UI_LOCATOR_SOUTH_Y,
+               app->LoadIcon(icon_map_down_absent));
+    ::DrawIcon(dc, map_box.left + ODA_UI_LOCATOR_EAST_X, map_box.top + ODA_UI_LOCATOR_MIDDLE_Y,
                app->LoadIcon(east ? icon_map_right_present : icon_map_right_absent));
 
     // Weapon slot and charge: the highlighted hero's weapon, fully charged.
-    RECT slot = inflate(weapon_rect, 2);
-    draw_bevel(dc, slot, false, 2);
+    RECT slot = inflate(weapon_rect, ODA_UI_PANEL_BEVEL);
+    draw_bevel(dc, slot, false, ODA_UI_PANEL_BEVEL);
     if (lit != side_none)
         draw_icon(dc, lit, slot.left + 3, slot.top + 3);
     else
         fill(dc, {slot.left + 3, slot.top + 3, slot.left + 33, slot.top + 33},
              ::GetSysColor(COLOR_BTNFACE));
-    draw_bevel(dc, weapon_rect, true, 1);
-    RECT charge = inflate(charge_rect, 2);
-    draw_bevel(dc, charge, false, 2);
+    draw_bevel(dc, weapon_rect, true, ODA_UI_CELL_BEVEL);
+    RECT charge = inflate(charge_rect, ODA_UI_PANEL_BEVEL);
+    draw_bevel(dc, charge, false, ODA_UI_PANEL_BEVEL);
     const RECT bar{charge.left + 3, charge.top + 3, charge.left + 10, charge.top + 33};
     if (lit != side_none) {
         const auto &palette = g_scene->palette;
@@ -1184,10 +1189,10 @@ void PickerView::draw_status(HDC dc)
     } else {
         fill(dc, bar, ::GetSysColor(COLOR_BTNFACE));
     }
-    draw_bevel(dc, charge_rect, true, 1);
+    draw_bevel(dc, charge_rect, true, ODA_UI_CELL_BEVEL);
 
     // Health: CDeskcppView::drawStatusBorder's chords around a full green meter.
-    RECT border = inflate(status_rect, 2);
+    RECT border = inflate(status_rect, ODA_UI_PANEL_BEVEL);
     HPEN shadow_pen = ::CreatePen(PS_SOLID, 1, ::GetSysColor(COLOR_BTNSHADOW));
     HPEN light_pen = ::CreatePen(PS_SOLID, 1, ::GetSysColor(COLOR_BTNHIGHLIGHT));
     HBRUSH shadow_brush = ::CreateSolidBrush(::GetSysColor(COLOR_BTNSHADOW));
@@ -1219,9 +1224,10 @@ void PickerView::draw(HDC dc)
     HPALETTE old_palette = ::SelectPalette(dc, (HPALETTE)palette_.m_hObject, FALSE);
     ::RealizePalette(dc);
     MfxTouchHold();
-    draw_bevel(dc, inflate(play_rect, 3), false, 3);
-    draw_bevel(dc, inflate(items_box, 2), false, 2);
-    draw_bevel(dc, inflate(scroll_rect, 2), false, 2);
+    draw_bevel(dc, layout::client, true, ODA_UI_OUTER_BEVEL);
+    draw_bevel(dc, inflate(play_rect, ODA_UI_PLAY_BEVEL), false, ODA_UI_PLAY_BEVEL);
+    draw_bevel(dc, inflate(items_box, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
+    draw_bevel(dc, inflate(scroll_rect, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
     draw_view(dc);
     draw_items(dc);
     draw_status(dc);

@@ -646,8 +646,10 @@ BOOL CDeskcppView::OnSetCursor(CWnd *window, UINT hitTest, UINT message)
             if (this->m_pState->mode == GAME_MODE_DRAGGING) this->m_pState->mode = GAME_MODE_IDLE;
         }
     } else if (this->bDrag == 1) {
-        if ((((POINT &)this->m_mouse).x > 472 && ((POINT &)this->m_mouse).y < 240) ||
-            ((POINT &)this->m_mouse).y < 14) {
+        if ((((POINT &)this->m_mouse).x >= this->m_pState->itemsBox.right &&
+             ((POINT &)this->m_mouse).y <
+                 this->m_pState->itemsBox.bottom + ODA_UI_DRAG_PANEL_BOTTOM_MARGIN) ||
+            ((POINT &)this->m_mouse).y < this->m_pState->playRect.top + ODA_UI_PANEL_BEVEL) {
             this->bDrag = 0;
             this->prepareDragImage(0);
             this->prepareDragImage(1);

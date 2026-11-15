@@ -12,6 +12,7 @@
 // fn_0040ffc0, fn_00410010, fn_00410020
 #include <afxwin.h>
 #include <mfxruntime.h>
+#include "game_layout.h"
 #include <afxext.h>
 // Standard AppWizard stdafx set. Spanish ends its PCH at afxext.h;
 // English ends at afxcmn.h. Parsed inline volume places deferred SDK
@@ -320,22 +321,23 @@ void CDeskcppView::OnDraw(CDC *dc)
     oldPalette = dc->SelectPalette(m_pState->palette, FALSE);
     ::RealizePalette(dc->m_hDC);
     ::GetClientRect(m_hWnd, &rect);
+    m_pState->drawBevel(dc, &rect, 1, ODA_UI_OUTER_BEVEL);
 
-    rect.left = m_pState->playRect.left - 3;
-    rect.top = m_pState->playRect.top - 3;
-    rect.right = m_pState->playRect.right + 3;
-    rect.bottom = m_pState->playRect.bottom + 3;
-    m_pState->drawBevel(dc, &rect, 0, 3);
-    rect.left = m_pState->itemsBox.left - 2;
-    rect.right = m_pState->itemsBox.right + 2;
-    rect.top = m_pState->itemsBox.top - 2;
-    rect.bottom = m_pState->itemsBox.bottom + 2;
-    m_pState->drawBevel(dc, &rect, 0, 2);
-    rect.left = m_pState->scrollRc.left - 2;
-    rect.right = m_pState->scrollRc.right + 2;
-    rect.top = m_pState->scrollRc.top - 2;
-    rect.bottom = m_pState->scrollRc.bottom + 2;
-    m_pState->drawBevel(dc, &rect, 0, 2);
+    rect.left = m_pState->playRect.left - ODA_UI_PLAY_BEVEL;
+    rect.top = m_pState->playRect.top - ODA_UI_PLAY_BEVEL;
+    rect.right = m_pState->playRect.right + ODA_UI_PLAY_BEVEL;
+    rect.bottom = m_pState->playRect.bottom + ODA_UI_PLAY_BEVEL;
+    m_pState->drawBevel(dc, &rect, 0, ODA_UI_PLAY_BEVEL);
+    rect.left = m_pState->itemsBox.left - ODA_UI_PANEL_BEVEL;
+    rect.right = m_pState->itemsBox.right + ODA_UI_PANEL_BEVEL;
+    rect.top = m_pState->itemsBox.top - ODA_UI_PANEL_BEVEL;
+    rect.bottom = m_pState->itemsBox.bottom + ODA_UI_PANEL_BEVEL;
+    m_pState->drawBevel(dc, &rect, 0, ODA_UI_PANEL_BEVEL);
+    rect.left = m_pState->scrollRc.left - ODA_UI_PANEL_BEVEL;
+    rect.right = m_pState->scrollRc.right + ODA_UI_PANEL_BEVEL;
+    rect.top = m_pState->scrollRc.top - ODA_UI_PANEL_BEVEL;
+    rect.bottom = m_pState->scrollRc.bottom + ODA_UI_PANEL_BEVEL;
+    m_pState->drawBevel(dc, &rect, 0, ODA_UI_PANEL_BEVEL);
 
     drawStatusBorder(dc);
     drawMapStatus(dc);
@@ -730,9 +732,11 @@ void CDeskcppView::present(CDC *dc)
     if (pixel != CLR_INVALID && face != pixel)
         ::RedrawWindow(m_hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
     if ((mode == GAME_MODE_DIALOG && mapOn != 0) || mode == GAME_MODE_SCREEN || mapOn != 0)
-        m_pState->bitmap->blitTo(dc, 8, 7, 288, 288, 0, 0);
+        m_pState->bitmap->blitTo(dc, m_pState->playRect.left, m_pState->playRect.top,
+                                 ODA_UI_PLAY_SIZE, ODA_UI_PLAY_SIZE, 0, 0);
     else
-        m_pState->bitmap->blitTo(dc, 8, 7, 288, 288, m_pState->viewport.left,
+        m_pState->bitmap->blitTo(dc, m_pState->playRect.left, m_pState->playRect.top,
+                                 ODA_UI_PLAY_SIZE, ODA_UI_PLAY_SIZE, m_pState->viewport.left,
                                  m_pState->viewport.top);
 
     // Preserve the original palette-dependent DC cleanup.
@@ -3104,13 +3108,13 @@ void CDeskcppView::drawInformation(CDC *dc)
         }
         CBrush brush(::GetSysColor(COLOR_BTNFACE));
         CBrush *oldBrush = dc->SelectObject(&brush);
-        rect.top = m_pState->itemsBox.top + i * TILE_PIXEL_SIZE;
-        rect.bottom = rect.top + TILE_PIXEL_SIZE;
+        rect.top = m_pState->itemsBox.top + i * ODA_UI_INVENTORY_ROW_HEIGHT;
+        rect.bottom = rect.top + ODA_UI_INVENTORY_ROW_HEIGHT;
         rect.left = m_pState->itemsBox.left;
         rect.right = rect.left + TILE_PIXEL_SIZE;
         if (count <= first + i)
             dc->PatBlt(rect.left, rect.top, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, PATCOPY);
-        m_pState->drawBevel(dc, &rect, 1, 1);
+        m_pState->drawBevel(dc, &rect, 1, ODA_UI_CELL_BEVEL);
         if (first + i < count)
             pIcon->blitTo(dc, rect.left + 1, rect.top + 1, TILE_PIXEL_SIZE - 2, TILE_PIXEL_SIZE - 2,
                           1, 1);
@@ -3120,11 +3124,11 @@ void CDeskcppView::drawInformation(CDC *dc)
         ::CopyRect(&text, &rect);
         dc->PatBlt(text.left, text.top, text.right - text.left, text.bottom - text.top, PATCOPY);
         dc->SelectObject(oldBrush);
-        m_pState->drawBevel(dc, &rect, 1, 1);
+        m_pState->drawBevel(dc, &rect, 1, ODA_UI_CELL_BEVEL);
         if (first + i < count)
         {
-            textY = rect.top + 8;
-            textX = rect.left + 4;
+            textY = rect.top + ODA_UI_ITEM_TEXT_TOP;
+            textX = rect.left + ODA_UI_ITEM_TEXT_LEFT;
             dc->TextOut(textX, textY, item->name);
         }
     }
@@ -3132,7 +3136,7 @@ void CDeskcppView::drawInformation(CDC *dc)
     rect.left = m_pState->itemsBox.left;
     rect.right = rect.left + TILE_PIXEL_SIZE;
     rect.bottom = rect.top + TILE_PIXEL_SIZE;
-    m_pState->drawBevel(dc, &rect, 1, 1);
+    m_pState->drawBevel(dc, &rect, 1, ODA_UI_CELL_BEVEL);
     dc->SelectObject(oldFont);
     ::DeleteObject(font);
     if (ownDC) {
@@ -4692,8 +4696,12 @@ BOOL CDeskcppView::OnSetCursor(CWnd *window, UINT hitTest, UINT message)
         goto done;
     }
     if (bDrag == 1) {
-        if ((m_mouse.x > 474 && m_mouse.y < 240) || m_mouse.y <= 14 || m_mouse.x <= 14 ||
-            m_mouse.y >= 292 || m_mouse.x >= 506) {
+        if ((m_mouse.x >= m_pState->itemsBox.right &&
+             m_mouse.y < m_pState->itemsBox.bottom + ODA_UI_YODA_DRAG_PANEL_BOTTOM_MARGIN) ||
+            m_mouse.y <= m_pState->playRect.top + ODA_UI_YODA_DRAG_PLAY_TOP_INSET ||
+            m_mouse.x <= m_pState->playRect.left + ODA_UI_YODA_DRAG_PLAY_LEFT_INSET ||
+            m_mouse.y >= m_pState->playRect.bottom - ODA_UI_YODA_DRAG_PLAY_BOTTOM_INSET ||
+            m_mouse.x >= m_pState->scrollRc.right - ODA_UI_YODA_DRAG_RIGHT_INSET) {
             bDrag = 0;
             prepareDragImage(0);
             prepareDragImage(1);

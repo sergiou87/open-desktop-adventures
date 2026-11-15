@@ -4,6 +4,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
+#include <cstring>
 
 #include <afxwin.h>
 #include <microfx.h>
@@ -17,10 +19,12 @@
 #include "ZACTION.H"
 #include "RESOURCE.H"
 #include "mfxwnd.h"
+#include "game_layout.h"
 #ifdef ODA_LANGUAGE_INDY
 #include "SPEECH.H"
 #else
 #include "DESKCPP.H"
+#include "CONVERSE.H"
 #endif
 
 namespace
@@ -61,6 +65,17 @@ void capture_speech()
     }
 #else
     if (!speechView->m_bBusy) return;
+    const auto *speech = speechView->m_pSpeechDlg;
+    check(speech &&
+              speech->m_textBounds.left ==
+                  speech->m_bubble.left -
+                      (speech->m_bFixedPosition ? 0 : speechView->GetDocument()->viewport.left) +
+                      speechView->GetDocument()->playRect.left + 7 &&
+              speech->m_textBounds.top ==
+                  speech->m_bubble.top -
+                      (speech->m_bFixedPosition ? 0 : speechView->GetDocument()->viewport.top) +
+                      speechView->GetDocument()->playRect.top + 5,
+          "Yoda speech text and hit targets must follow the moved playfield");
     speechView->m_edit.GetWindowText(capturedSpeech);
     speechView->PostMessage(WM_KEYDOWN, VK_ESCAPE);
     speechCaptured = true;
@@ -172,6 +187,49 @@ void check_edition(const std::filesystem::path &originals, const std::filesystem
         auto *document = view->GetDocument();
         check(document && document->resources.GetSize() > 1000 && document->zones.GetSize() > 300,
               "edition must load its original tiles and zones");
+        RECT client{};
+        view->GetClientRect(&client);
+        const auto same_rect = [](const RECT &a, const RECT &b) {
+            return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+        };
+        check(client.right == 525 && client.bottom == 314 &&
+                  same_rect(document->playRect, oda::layout::play) &&
+                  same_rect(document->itemsBox, oda::layout::inventory) &&
+                  same_rect(document->scrollRc, oda::layout::scrollbar),
+              "both games must use the same 525x314 client, 288x288 view and 182px inventory");
+        const auto screen = ::GetDC(view->m_hWnd);
+        for (int inset = 0; inset < 3; ++inset)
+            check(::GetPixel(screen, 20, inset) == ::GetSysColor(COLOR_BTNHIGHLIGHT) &&
+                      ::GetPixel(screen, inset, 100) == ::GetSysColor(COLOR_BTNHIGHLIGHT) &&
+                      ::GetPixel(screen, 20, 313 - inset) == ::GetSysColor(COLOR_BTNSHADOW) &&
+                      ::GetPixel(screen, 524 - inset, 100) == ::GetSysColor(COLOR_BTNSHADOW),
+                  "both games must render Indy's three-pixel raised client bevel");
+#ifndef ODA_LANGUAGE_INDY
+        std::vector<COLORREF> playfieldBorder;
+        const auto &play = oda::layout::play;
+        for (int y = play.top - 5; y < play.bottom + 5; ++y)
+            for (int x = play.left - 5; x < play.right + 5; ++x)
+                if (x < play.left || x >= play.right || y < play.top || y >= play.bottom)
+                    playfieldBorder.push_back(::GetPixel(screen, x, y));
+        const auto check_playfield_border = [&] {
+            std::size_t pixel = 0;
+            for (int y = play.top - 5; y < play.bottom + 5; ++y)
+                for (int x = play.left - 5; x < play.right + 5; ++x)
+                    if (x < play.left || x >= play.right || y < play.top || y >= play.bottom)
+                        check(::GetPixel(screen, x, y) == playfieldBorder[pixel++],
+                              "all presentation paths must preserve the shared playfield border");
+        };
+        view->present(nullptr);
+        check_playfield_border();
+        MFXDIB bitmap{};
+        check(MfxGetDCDib(document->bitmap->dc, &bitmap), "Yoda bitmap for checkerboard fixture");
+        const auto bitmapSize = MfxDIBPitch(&bitmap) * bitmap.nHeight;
+        const std::vector<unsigned char> originalBitmap(bitmap.pBits, bitmap.pBits + bitmapSize);
+        view->drawCheckerboard();
+        check_playfield_border();
+        std::memcpy(bitmap.pBits, originalBitmap.data(), originalBitmap.size());
+        view->RedrawWindow();
+#endif
 #ifdef ODA_LANGUAGE_INDY
         check(document->loadCount == 2, "Indy startup must load game data exactly once");
 #else

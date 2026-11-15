@@ -7,9 +7,10 @@
 #include "DESKVIEW.H"
 #include <time.h>
 #include <stdlib.h>
+#include "game_layout.h"
 
-#define FRAME_CLIENT_WIDTH 525
-#define FRAME_CLIENT_HEIGHT 310
+#define FRAME_CLIENT_WIDTH ODA_UI_CLIENT_WIDTH
+#define FRAME_CLIENT_HEIGHT ODA_UI_CLIENT_HEIGHT
 
 namespace oda::yoda
 {

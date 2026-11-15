@@ -2,6 +2,7 @@
 #define DESKVIEW_H
 
 #include <afxwin.h>
+#include "game_layout.h"
 
 // Cursor-handle array slots, not the IDC_* resource identifiers.
 #define CURSOR_MOVE_WEST 0
@@ -18,7 +19,7 @@
 #define CURSOR_COUNT 11
 
 // Visible rows, not a limit on the number of carried items.
-#define INVENTORY_VISIBLE_ITEMS  7
+#define INVENTORY_VISIBLE_ITEMS ODA_UI_INVENTORY_ROWS
 
 // AppWizard view: input, game ticks, rendering and audio for one document.
 // Resource/zone pointers are borrowed; drawing and drag buffers are owned.

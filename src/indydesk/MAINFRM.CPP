@@ -3,9 +3,10 @@
 
 #include "MAINFRM.H"
 #include "RUNTIME.H"
+#include "game_layout.h"
 
-#define FRAME_CLIENT_WIDTH 509
-#define FRAME_CLIENT_HEIGHT 314
+#define FRAME_CLIENT_WIDTH ODA_UI_CLIENT_WIDTH
+#define FRAME_CLIENT_HEIGHT ODA_UI_CLIENT_HEIGHT
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 

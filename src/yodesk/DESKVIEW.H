@@ -7,6 +7,7 @@
 #include "DESKDOC.H"
 #include "ZENTITY.H"
 #include "BITMAP.H"
+#include "game_layout.h"
 
 #define ID_WINDOW_HIDEME 0x8001
 #define ID_OPTIONS_PAUSE 0x8002
@@ -29,7 +30,7 @@
 #define CURSOR_COUNT 11
 
 // Visible rows, not a limit on the number of carried items.
-#define INVENTORY_VISIBLE_ITEMS  7
+#define INVENTORY_VISIBLE_ITEMS ODA_UI_INVENTORY_ROWS
 
 namespace oda::yoda
 {

@@ -13,6 +13,7 @@
 #include <afxwin.h>
 #include <mfxfonts.h>
 #include "mfxwnd.h"
+#include "game_layout.h"
 
 namespace
 {
@@ -38,6 +39,19 @@ void quit()
     oda::test::queue_platform_event(event);
 }
 
+void check_layout()
+{
+    MFXDIB screen{};
+    check(MfxGetDCDib(MfxScreenDC(), &screen) && screen.nWidth == 525 && screen.nHeight == 314,
+          "picker must match both games' shared client size");
+    for (int inset = 0; inset < 3; ++inset)
+        check(GetPixel(MfxScreenDC(), 20, inset) == GetSysColor(COLOR_BTNHIGHLIGHT) &&
+                  GetPixel(MfxScreenDC(), inset, 100) == GetSysColor(COLOR_BTNHIGHLIGHT) &&
+                  GetPixel(MfxScreenDC(), 20, 313 - inset) == GetSysColor(COLOR_BTNSHADOW) &&
+                  GetPixel(MfxScreenDC(), 524 - inset, 100) == GetSysColor(COLOR_BTNSHADOW),
+              "picker must render the same outer client bevel as both games");
+}
+
 struct Wave {
     std::string name;
 };
@@ -50,11 +64,14 @@ int midiToken;
 struct MusicProbe {
     DWORD started = GetTickCount(), switched = 0;
     int step = 0;
+    bool frameReady = false;
     void poll()
     {
         check(GetTickCount() - started < 8000, "picker music script stalled");
         switch (step) {
         case 0:
+            if (!frameReady) break;
+            check_layout();
             move(180, 160);
             ++step;
             break;
@@ -104,7 +121,9 @@ MusicProbe *musicProbe = nullptr;
 std::vector<COLORREF> selection_pixels()
 {
     std::vector<COLORREF> pixels;
-    for (const RECT &rect : {RECT{307, 6, 489, 70}, RECT{382, 250, 435, 287}})
+    const auto &items = oda::layout::inventory;
+    for (const RECT &rect :
+         {RECT{items.left, items.top, items.right, items.top + 64}, RECT{382, 250, 435, 287}})
         for (int y = rect.top; y < rect.bottom; ++y)
             for (int x = rect.left; x < rect.right; ++x)
                 pixels.push_back(GetPixel(MfxScreenDC(), x, y));
@@ -124,6 +143,7 @@ struct ArrowProbe {
         switch (step) {
         case 0:
             if (!frameReady) break;
+            check_layout();
             neutral = selection_pixels();
             hovered = GetTickCount();
             move(325, 267);
@@ -237,6 +257,7 @@ int main(int argc, char **argv)
             MusicProbe probe;
             musicProbe = &probe;
             oda::test::platformIdleProbe = [] { musicProbe->poll(); };
+            oda::test::platformPresentProbe = [](const MFXDIB *) { musicProbe->frameReady = true; };
             check(oda::picker::run_game_picker(setup) == oda::picker::Choice::quit &&
                       probe.step == 6,
                   "picker music scenarios must finish without launching a game");

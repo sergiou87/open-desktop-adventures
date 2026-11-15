@@ -13,6 +13,7 @@
 // fn_004214c0, fn_004217d0, fn_00421ae0, fn_00421b40
 #include <afxwin.h>
 #include <mfxruntime.h>
+#include "game_layout.h"
 #include <afxcoll.h>
 #include <afxdlgs.h>
 // Source-form hypothesis (English, zero-credit): the MFC extensions header
@@ -498,34 +499,13 @@ CDeskcppDoc::CDeskcppDoc()
     app = AfxGetApp();
     if (app != NULL) app->WriteProfileInt("OPTIONS", "Terrain", worldType);
 
-    playRect.left = 8;
-    playRect.top = 7;
-    playRect.right = 296;
-    playRect.bottom = 295;
-    itemsBox.left = 307;
-    itemsBox.right = 489;
-    itemsBox.top = 6;
-    itemsBox.bottom = 230;
-    scrollRc.left = 496;
-    scrollRc.right = 512;
-    scrollRc.top = 6;
-    scrollRc.bottom = 230;
-    weaponRect.left = 400;
-    weaponRect.right = 432;
-    weaponRect.top = 252;
-    weaponRect.bottom = 284;
-    chargeBounds.left = 384;
-    chargeBounds.right = 393;
-    chargeBounds.top = 252;
-    chargeBounds.bottom = 284;
-    statusRc.left = 457;
-    statusRc.right = 490;
-    statusRc.top = 251;
-    statusRc.bottom = 284;
-    mapBoxRc.left = 321;
-    mapBoxRc.top = 246;
-    mapBoxRc.right = 361;
-    mapBoxRc.bottom = 286;
+    playRect = oda::layout::play;
+    itemsBox = oda::layout::inventory;
+    scrollRc = oda::layout::scrollbar;
+    weaponRect = oda::layout::yoda_weapon;
+    chargeBounds = oda::layout::yoda_charge;
+    statusRc = oda::layout::yoda_status;
+    mapBoxRc = oda::layout::yoda_locator;
     viewport.left = viewport.top = 0;
     viewport.right = viewport.bottom = VIEWPORT_SIZE;
     actorX = 256;

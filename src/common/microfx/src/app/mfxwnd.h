@@ -10,7 +10,9 @@
 
 // Visible menu bar (H4 M5 tail, mfxmenu.cpp): a fixed-height chrome strip presented ABOVE the
 // game's screen DC — never part of it, so no game coordinate math moves (docs/phase-h4-sdl.md).
-#define MFX_MENUBAR_H 19
+#include "game_layout.h"
+
+#define MFX_MENUBAR_H ODA_UI_MENU_HEIGHT
 
 struct HWND__ { // a window: an MFC object + a rect in root-client coords
     unsigned nTag;

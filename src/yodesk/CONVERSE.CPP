@@ -1,5 +1,6 @@
 // Origin: fn_00412820, fn_004128d0, fn_00413200, fn_00413380, fn_00413930, fn_004139d0, fn_00413a60
 #include <afxwin.h>
+#include "game_layout.h"
 #include <afxext.h>
 #include "SCROLL.H"
 #include "DESKDOC.H"
@@ -96,6 +97,8 @@ BOOL ConversationController::RunModal()
     bounds.left = m_bubble.left - m_pView->m_pState->viewport.left;
     bounds.right = bounds.left + m_nWidth;
     bounds.bottom = bounds.top + m_nHeight;
+    ::OffsetRect(&bounds, m_pView->m_pState->playRect.left - ODA_UI_YODA_ORIGINAL_PLAY_LEFT,
+                 m_pView->m_pState->playRect.top - ODA_UI_YODA_ORIGINAL_PLAY_TOP);
     while (!m_pView->m_bConversationDone) {
         if (::GetMessage(&msg, NULL, 0, 0) <= 0) {
             m_pView->m_bBusy = FALSE;
@@ -243,11 +246,13 @@ void ConversationController::drawBubble(int x, int y, int unused)
     m_bubble.right = x + m_nWidth;
     m_bubble.bottom = y + m_nHeight;
     if (!m_bFixedPosition) {
-        m_textBounds.left = x - m_pView->m_pState->viewport.left + 15;
-        m_textBounds.top = y - m_pView->m_pState->viewport.top + 12;
+        m_textBounds.left = x - m_pView->m_pState->viewport.left +
+                            m_pView->m_pState->playRect.left + ODA_UI_YODA_SPEECH_INSET_X;
+        m_textBounds.top = y - m_pView->m_pState->viewport.top + m_pView->m_pState->playRect.top +
+                           ODA_UI_YODA_SPEECH_INSET_Y;
     } else {
-        m_textBounds.left = x + 15;
-        m_textBounds.top = y + 12;
+        m_textBounds.left = x + m_pView->m_pState->playRect.left + ODA_UI_YODA_SPEECH_INSET_X;
+        m_textBounds.top = y + m_pView->m_pState->playRect.top + ODA_UI_YODA_SPEECH_INSET_Y;
     }
     textRight = m_textBounds.left;
     textRight += m_nEditWidth;
