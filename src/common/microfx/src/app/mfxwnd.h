@@ -51,6 +51,29 @@ CString MfxStripMnemonic(const CString &text);
 int MfxMnemonic(const CString &text);
 void MfxDrawMnemonicText(HDC dc, int x, int y, const CString &text, COLORREF color);
 void MfxDrawFocusRect(HDC dc, const RECT &bounds);
+
+// Console UI theme (--ui console): dialogs get a HUD-style panel, a controller-hint footer and a
+// yellow focus frame around the whole focused control.
+enum {
+    MFX_HINT_SELECT = 1, // A: Enter
+    MFX_HINT_BACK = 2,   // B: Escape
+    MFX_HINT_MOVE = 4,   // D-pad
+    MFX_HINT_FIELD = 8   // LB/RB: Shift+Tab/Tab
+};
+bool MfxConsoleTheme();
+int MfxConsoleFooterHeight();
+void MfxDrawConsoleFocus(HDC dc, const RECT &control);
+void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT titleFont,
+                         int captionHeight, HFONT hintFont, int hints);
+// The console pause menu (Start / Escape / F10): the game's own menu as columns of commands.
+#define MFX_WM_CONSOLE_MENU 0xBF00
+void MfxRunConsoleMenu();
+// Menu resource access for the console menu (mfxmenu.cpp).
+int MfxMenuTopCount();
+CString MfxMenuTopText(int top);
+int MfxMenuItemCount(int top);
+UINT MfxMenuItemCommand(int top, int item); // 0 = separator
+CString MfxMenuItemText(int top, int item); // mnemonic markers kept
 HWND MfxRootWnd();              // the first parentless window created (the main frame), or 0
 HDC MfxScreenDC();              // the shared screen DC (8bpp DIB attached when the root exists)
 HWND MfxWndFromPoint(POINT pt); // deepest visible child under pt (mouse routing), else 0

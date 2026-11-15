@@ -21,6 +21,9 @@
 #include <mfxplat.h>
 #include "windows_text.h"
 #include "mfxwnd.h"
+#include <ctime>
+#include <chrono>
+#include <vector>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -86,9 +89,11 @@ class MfxDlgItem : public CWnd
     HFONT m_hFontBold; // caption font
     int m_pushed;
     int m_dragging, m_dragOff;
+    int m_hints;   // CK_DLGFRAME: console footer hints (MFX_HINT_*)
+    int m_checked; // console menu: checked command
     MfxDlgItem()
         : m_kind(CK_NONE), m_align(0), m_style(0), m_iconId(0), m_hFont(0), m_hFontBold(0),
-          m_pushed(0), m_dragging(0), m_dragOff(0)
+          m_pushed(0), m_dragging(0), m_dragOff(0), m_hints(0), m_checked(0)
     {
     }
     virtual void MfxCtlPaint();
@@ -148,6 +153,13 @@ void MfxDlgItem::MfxCtlPaint()
     RECT rc = m_hWnd->rc;
     MfxTouchHold();
 
+    if (m_kind == CK_DLGFRAME && MfxConsoleTheme()) {
+        MfxDrawConsolePanel(hdc, rc, m_text, m_hFontBold ? m_hFontBold : m_hFont,
+                            (m_style & WS_CAPTION) == WS_CAPTION ? DLG_CAPTION : 0, m_hFont,
+                            m_hints);
+        MfxTouchRelease(hdc);
+        return;
+    }
     if (m_kind == CK_DLGFRAME) {
         CBrush brFace(GetSysColor(15));
         ::FillRect(hdc, &rc, (HBRUSH)brFace.m_hObject); // gray client
@@ -273,6 +285,24 @@ void MfxDlgItem::MfxCtlPaint()
         HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)m_hFont);
         TEXTMETRIC tm;
         ::GetTextMetricsA(hdc, &tm);
+        const int tab = m_text.Find('\t');
+        if (tab >= 0) { // console save slot: label left, detail right
+            const CString left = m_text.Left(tab), right = m_text.Mid(tab + 1);
+            const int ty = rcBtn.top + ((rcBtn.bottom - rcBtn.top) - tm.tmHeight) / 2;
+            int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
+            const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
+            COLORREF crOld = ::SetTextColor(hdc, textColor);
+            ::TextOutA(hdc, rcBtn.left + 8, ty, left, left.GetLength());
+            SIZE rightSize;
+            ::GetTextExtentPoint32A(hdc, right, right.GetLength(), &rightSize);
+            ::TextOutA(hdc, rcBtn.right - 8 - rightSize.cx, ty, right, right.GetLength());
+            if (g_mfxFocus == m_hWnd) MfxDrawConsoleFocus(hdc, rc);
+            ::SetTextColor(hdc, crOld);
+            ::SetBkMode(hdc, nOldMode);
+            if (hOldF) ::SelectObject(hdc, hOldF);
+            MfxTouchRelease(hdc);
+            return;
+        }
         SIZE sz;
         ::GetTextExtentPoint32A(hdc, label, label.GetLength(), &sz);
         int tx = rcBtn.left + ((rcBtn.right - rcBtn.left) - (int)sz.cx) / 2 + (m_pushed ? 1 : 0);
@@ -281,7 +311,20 @@ void MfxDlgItem::MfxCtlPaint()
         const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
         COLORREF crOld = ::SetTextColor(hdc, textColor);
         MfxDrawMnemonicText(hdc, tx, ty, m_text, textColor);
-        if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
+        if (m_checked) { // console menu check mark, left of the caption
+            const int cx = rcBtn.left + 6, cy = rcBtn.top + (rcBtn.bottom - rcBtn.top) / 2;
+            for (int i = 0; i < 3; ++i) {
+                ::SetPixel(hdc, cx + i, cy + i - 1, textColor);
+                ::SetPixel(hdc, cx + i, cy + i, textColor);
+            }
+            for (int i = 0; i < 5; ++i) {
+                ::SetPixel(hdc, cx + 3 + i, cy + 1 - i, textColor);
+                ::SetPixel(hdc, cx + 3 + i, cy - i, textColor);
+            }
+        }
+        if (g_mfxFocus == m_hWnd && MfxConsoleTheme())
+            MfxDrawConsoleFocus(hdc, rc);
+        else if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
             RECT focus{tx - 1, ty - 1, tx + sz.cx + 1, ty + tm.tmHeight + 1};
             const RECT interior{rcBtn.left + 1, rcBtn.top + 1, rcBtn.right - 1, rcBtn.bottom - 1};
             if (::IntersectRect(&focus, &focus, &interior)) MfxDrawFocusRect(hdc, focus);
@@ -646,7 +689,8 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
     const int border = hdr.style & (WS_BORDER | WS_DLGFRAME | 0x80) ? DLG_BORDER : 0;
     int clientW = DLU_X(hdr.cx), clientH = DLU_Y(hdr.cy);
     int outerW = clientW + 2 * border;
-    int outerH = clientH + 2 * border + nCap;
+    const int footer = nCap ? MfxConsoleFooterHeight() : 0;
+    int outerH = clientH + 2 * border + nCap + footer;
     HWND hRoot = MfxRootWnd();
     int rootW = hRoot ? hRoot->rc.right - hRoot->rc.left : 525;
     int rootH = hRoot ? hRoot->rc.bottom - hRoot->rc.top : 310;
@@ -664,7 +708,7 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
         DestroyWindow();
         return FALSE;
     } // the dialog window (this)
-    m_hWnd->clientInsets = {border, border + nCap, border, border};
+    m_hWnd->clientInsets = {border, border + nCap, border, border + footer};
 
     // frame item first (drawn under the controls)
     auto &aItems = m_mfxDialogState->items;
@@ -676,6 +720,8 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
         pFrame->m_hFont = hFont;
         pFrame->m_hFontBold = hFontBold;
         pFrame->m_text = MfxWideToCString(hdr.pCaption);
+        pFrame->m_hints =
+            footer ? MFX_HINT_MOVE | MFX_HINT_FIELD | MFX_HINT_SELECT | MFX_HINT_BACK : 0;
         pFrame->Create(0, 0, WS_VISIBLE, rcDlg, this, 0);
         aItems[nItems++] = pFrame;
     }
@@ -916,6 +962,8 @@ CString MfxFileDialogResolve(UINT nChosenId, UINT idNew, UINT idRow0, const CStr
     return strPath;
 }
 
+static int MfxConsoleSlots(CFileDialog &dialog, const char *pszDir, const char *pszExt);
+
 int CFileDialog::DoModal()
 {
     MfxRestoreFocus focus;
@@ -945,6 +993,7 @@ int CFileDialog::DoModal()
     }
 #endif
     const char *pszExt = m_ofn.lpstrDefExt ? (const char *)m_ofn.lpstrDefExt : "wld";
+    if (MfxConsoleTheme()) return MfxConsoleSlots(*this, pszDir, pszExt);
 
     enum { MAX_FOUND = 8, ID_NEW = 90, ID_ROW0 = 100 };
     CString aFound[MAX_FOUND];
@@ -1218,7 +1267,7 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     if (clientW < 140) clientW = 140;
     int clientH = PAD + nLines * LINE_H + PAD + BTN_H + PAD;
     int outerW = clientW + 2 * DLG_BORDER;
-    int outerH = clientH + 2 * DLG_BORDER + DLG_CAPTION;
+    int outerH = clientH + 2 * DLG_BORDER + DLG_CAPTION + MfxConsoleFooterHeight();
     HWND hRoot = MfxRootWnd();
     int rootW = hRoot ? hRoot->rc.right - hRoot->rc.left : 525;
     int rootH = hRoot ? hRoot->rc.bottom - hRoot->rc.top : 310;
@@ -1240,6 +1289,8 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     pFrame->m_hFont = hFont;
     pFrame->m_hFontBold = hFontBold;
     pFrame->m_text = (pszCaption && *pszCaption) ? pszCaption : "Message";
+    pFrame->m_hints =
+        MFX_HINT_SELECT | (nBtn > 1 ? MFX_HINT_MOVE : 0) | (idEsc ? MFX_HINT_BACK : 0);
     pFrame->Create(0, 0, WS_VISIBLE, rcDlg, &wndDlg, 0);
     aItems[nItems++] = pFrame;
 
@@ -1328,4 +1379,346 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     MfxSetDirty();
     MfxPaintIfDirty();
     return nResult;
+}
+
+// ── console UI: save slots and pause menu ───────────────────────────────────────────────────────
+namespace
+{
+// The shared shape of the console's generated modals: themed frame, a set of buttons, and a loop
+// that ends on the first button command.
+struct ConsoleModal {
+    CWnd window;
+    HFONT font = ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    HFONT bold = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    std::vector<MfxDlgItem *> items;
+    int clientX = 0, clientY = 0;
+
+    ~ConsoleModal()
+    {
+        for (auto it = items.rbegin(); it != items.rend(); ++it) {
+            if (MfxIsWnd((*it)->m_hWnd)) ::DestroyWindow((*it)->m_hWnd);
+            delete *it;
+        }
+        if (MfxIsWnd(window.m_hWnd)) ::DestroyWindow(window.m_hWnd);
+        ::DeleteObject((HGDIOBJ)font);
+        ::DeleteObject((HGDIOBJ)bold);
+        MfxSetDirty();
+        MfxPaintIfDirty();
+    }
+
+    void create(const CString &title, int clientW, int clientH, int hints)
+    {
+        const int outerW = clientW + 2 * DLG_BORDER;
+        const int outerH = clientH + 2 * DLG_BORDER + DLG_CAPTION + MfxConsoleFooterHeight();
+        HWND root = MfxRootWnd();
+        const int rootW = root ? root->rc.right - root->rc.left : 640;
+        const int rootH = root ? root->rc.bottom - root->rc.top : 360;
+        const int x = (rootW - outerW) / 2 > 0 ? (rootW - outerW) / 2 : 0;
+        const int y = (rootH - outerH) / 2 > 0 ? (rootH - outerH) / 2 : 0;
+        clientX = x + DLG_BORDER;
+        clientY = y + DLG_BORDER + DLG_CAPTION;
+        const RECT bounds{x, y, x + outerW, y + outerH};
+        window.Create(0, 0, WS_VISIBLE, bounds, AfxGetMainWnd(), 0);
+        auto *frame = new MfxDlgItem;
+        frame->m_kind = CK_DLGFRAME;
+        frame->m_style = WS_CAPTION;
+        frame->m_hFont = font;
+        frame->m_hFontBold = bold;
+        frame->m_text = title;
+        frame->m_hints = hints;
+        frame->Create(0, 0, WS_VISIBLE, bounds, &window, 0);
+        items.push_back(frame);
+    }
+
+    MfxDlgItem *add(int kind, const CString &text, RECT bounds, UINT id, bool enabled = true)
+    {
+        ::OffsetRect(&bounds, clientX, clientY);
+        auto *item = new MfxDlgItem;
+        item->m_kind = kind;
+        item->m_hFont = kind == CK_LABEL && !id ? bold : font;
+        item->m_hFontBold = bold;
+        item->m_text = text;
+        item->Create(0, text, WS_VISIBLE | (kind == CK_LABEL ? 0 : WS_TABSTOP), bounds, &window,
+                     id);
+        if (!enabled) item->EnableWindow(FALSE);
+        items.push_back(item);
+        return item;
+    }
+
+    // Runs until a button command (or Escape → cancelId); arrows go to navigate() first.
+    template <class Navigate> UINT run(UINT cancelId, Navigate navigate)
+    {
+        MfxSetDirty();
+        MfxPaintIfDirty();
+        if (const char *shot = getenv("YODA_DLGSHOT")) MfxWriteDibBMP(MfxScreenDC(), shot);
+        UINT result = 0;
+        bool done = false;
+        g_mfxModalDepth++;
+        while (!done) {
+            MSG msg;
+            if (!GetMessageA(&msg, 0, 0, 0)) {
+                result = cancelId;
+                break;
+            }
+            if (msg.message == WM_KEYDOWN && navigate((UINT)msg.wParam)) continue;
+            if (msg.message == WM_KEYDOWN && msg.wParam == VK_F10) {
+                result = cancelId;
+                break;
+            }
+            if (MfxDialogKey(window.m_hWnd, &msg, 0, cancelId)) continue;
+            if (msg.message == WM_COMMAND && msg.hwnd == window.m_hWnd &&
+                HIWORD(msg.wParam) == BN_CLICKED) {
+                result = LOWORD(msg.wParam);
+                done = true;
+                break;
+            }
+            if ((msg.message == WM_LBUTTONDOWN || msg.message == WM_LBUTTONUP ||
+                 msg.message == WM_RBUTTONDOWN || msg.message == WM_MOUSEMOVE ||
+                 msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_CHAR) &&
+                !MfxIsDlgOwned(msg.hwnd, window.m_hWnd))
+                continue;
+            DispatchMessageA(&msg);
+        }
+        g_mfxModalDepth--;
+        return result;
+    }
+};
+
+CString EscapeAmpersands(const CString &text)
+{
+    CString escaped;
+    for (int i = 0; i < text.GetLength(); ++i) {
+        if (text[i] == '&') escaped += '&';
+        escaped += text[i];
+    }
+    return escaped;
+}
+} // namespace
+
+#pragma push_macro("clock")
+#undef clock
+static time_t MfxFileTimeToTime(std::filesystem::file_time_type written)
+{
+    const auto system = std::chrono::system_clock::now() +
+                        std::chrono::duration_cast<std::chrono::system_clock::duration>(
+                            written - std::filesystem::file_time_type::clock::now());
+    return std::chrono::system_clock::to_time_t(system);
+}
+#pragma pop_macro("clock")
+
+// Console Save/Load World: ten fixed slots in the per-game state folder. The game still writes
+// and reads its original save format through the path returned here.
+static int MfxConsoleSlots(CFileDialog &dialog, const char *pszDir, const char *pszExt)
+{
+    MfxRestoreFocus restore;
+    ::ReleaseCapture();
+    namespace fs = std::filesystem;
+    enum { SLOTS = 10, ID_SLOT0 = 100 };
+    const bool spanish = MfxIsSpanish();
+    const bool open = dialog.m_bOpenFileDialog;
+    fs::path paths[SLOTS];
+    bool used[SLOTS] = {};
+    CString dates[SLOTS];
+    int newest = -1;
+    fs::file_time_type newestTime{};
+    for (int i = 0; i < SLOTS; ++i) {
+        char name[32];
+        snprintf(name, sizeof name, "slot%02d.%s", i + 1, pszExt);
+        paths[i] = fs::u8path(pszDir) / name;
+        std::error_code error;
+        if (!fs::is_regular_file(paths[i], error)) continue;
+        const auto written = fs::last_write_time(paths[i], error);
+        if (error) continue;
+        used[i] = true;
+        const time_t when = MfxFileTimeToTime(written);
+        char text[32] = "";
+        if (const tm *local = localtime(&when))
+            strftime(text, sizeof text, "%Y-%m-%d %H:%M", local);
+        dates[i] = text;
+        if (newest < 0 || written > newestTime) {
+            newest = i;
+            newestTime = written;
+        }
+    }
+
+    for (;;) {
+        UINT chosen;
+        { // the slot list closes before any confirmation
+            ConsoleModal modal;
+            const int rowW = 240, rowH = 18, gap = 2, pad = 8;
+            modal.create(open ? (spanish ? "Cargar mundo" : "Load World")
+                              : (spanish ? "Guardar mundo" : "Save World"),
+                         rowW + 2 * pad, pad + SLOTS * (rowH + gap) - gap + pad,
+                         MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK);
+            HWND first = nullptr;
+            for (int i = 0; i < SLOTS; ++i) {
+                CString label;
+                label.Format(spanish ? "Ranura %d\t%s" : "Slot %d\t%s", i + 1,
+                             used[i] ? (const char *)dates[i]
+                                     : (spanish ? "Vac\xED"
+                                                  "a"
+                                                : "Empty"));
+                const RECT row{pad, pad + i * (rowH + gap), pad + rowW,
+                               pad + i * (rowH + gap) + rowH};
+                auto *button = modal.add(CK_BUTTON, label, row, ID_SLOT0 + i, !open || used[i]);
+                if (i == (newest >= 0 ? newest : 0) || (!first && (!open || used[i])))
+                    first = button->m_hWnd;
+                if (i == newest) first = button->m_hWnd;
+            }
+            if (first) ::SetFocus(first);
+            chosen = modal.run(IDCANCEL, [](UINT) { return false; });
+        }
+        if (chosen < ID_SLOT0 || chosen >= ID_SLOT0 + SLOTS) {
+            dialog.m_nModalResult = IDCANCEL;
+            return IDCANCEL;
+        }
+        const int slot = chosen - ID_SLOT0;
+        if (!open && used[slot] && (dialog.m_ofn.Flags & OFN_OVERWRITEPROMPT)) {
+            CString question;
+            question.Format(spanish
+                                ? "La ranura %d ya tiene una partida guardada.\n"
+                                  "\xBFQuieres reemplazarla?"
+                                : "Slot %d already has a saved game.\nDo you want to replace it?",
+                            slot + 1);
+            if (MfxShowMessageBox(question, spanish ? "Guardar mundo" : "Save World",
+                                  MB_YESNO | MB_ICONEXCLAMATION | 0x100 /* MB_DEFBUTTON2 */) !=
+                IDYES)
+                continue;
+        }
+        dialog.m_strPath = paths[slot].u8string().c_str();
+        dialog.m_nModalResult = IDOK;
+        return IDOK;
+    }
+}
+
+// The console pause menu: the game's own menu resource laid out as columns, with the original
+// captions, enabled and checked states. The game heartbeat is frozen while it is open (as for
+// every microfx modal); a chosen command is posted to the frame exactly like a menu click.
+void MfxRunConsoleMenu()
+{
+    HWND root = MfxRootWnd();
+    if (g_mfxModalDepth > 0 || !root || MfxMenuTopCount() <= 0) return;
+    MfxRestoreFocus restore;
+    ::ReleaseCapture();
+
+    struct Entry {
+        UINT id;
+        CString text;
+        BOOL enabled;
+        int checked, column, y;
+        HWND window;
+    };
+    std::vector<Entry> entries;
+    std::vector<int> widths, heights;
+    std::vector<CString> headers;
+    const int rowH = 18, gap = 2, separator = 6, headerH = 16, pad = 8, columnGap = 10;
+    UINT chosen = 0;
+    bool command = false;
+    {
+        ConsoleModal modal;
+        HDC hdc = MfxScreenDC();
+        HGDIOBJ oldFont = ::SelectObject(hdc, (HGDIOBJ)modal.font);
+        for (int top = 0; top < MfxMenuTopCount(); ++top) {
+            const int column = (int)headers.size();
+            int width = 0, y = headerH + 4;
+            bool any = false;
+            for (int item = 0; item < MfxMenuItemCount(top); ++item) {
+                const UINT id = MfxMenuItemCommand(top, item);
+                if (!id) {
+                    if (any) y += separator;
+                    continue;
+                }
+                CCmdUI state;
+                state.m_nID = id;
+                MfxQueryCmdUI(&state);
+                const CString text = EscapeAmpersands(MfxStripMnemonic(MfxMenuItemText(top, item)));
+                SIZE size;
+                ::GetTextExtentPoint32A(hdc, text, text.GetLength(), &size);
+                if (size.cx > width) width = size.cx;
+                entries.push_back({id, text, state.m_bEnabled, state.m_nCheck, column, y, nullptr});
+                y += rowH + gap;
+                any = true;
+            }
+            if (!any) continue;
+            headers.push_back(MfxMenuTopText(top));
+            SIZE size;
+            ::GetTextExtentPoint32A(hdc, headers.back(), headers.back().GetLength(), &size);
+            widths.push_back((size.cx > width ? size.cx : width) + 32);
+            heights.push_back(y - gap);
+        }
+        ::SelectObject(hdc, oldFont);
+        if (entries.empty()) return;
+
+        int clientW = pad, clientH = 0;
+        std::vector<int> lefts;
+        for (size_t i = 0; i < widths.size(); ++i) {
+            lefts.push_back(clientW);
+            clientW += widths[i] + columnGap;
+            if (heights[i] > clientH) clientH = heights[i];
+        }
+        clientW += pad - columnGap;
+        CString title;
+        if (AfxGetApp() && AfxGetApp()->m_pszAppName)
+            title = AfxGetApp()->m_pszAppName;
+        else
+            title.LoadString(0xE000);
+        modal.create(title, clientW, pad + clientH + pad,
+                     MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK);
+        for (size_t i = 0; i < headers.size(); ++i)
+            modal.add(CK_LABEL, EscapeAmpersands(headers[i]),
+                      RECT{lefts[i], pad, lefts[i] + widths[i], pad + headerH}, 0);
+        HWND first = nullptr;
+        for (auto &entry : entries) {
+            const RECT row{lefts[entry.column], pad + entry.y,
+                           lefts[entry.column] + widths[entry.column], pad + entry.y + rowH};
+            auto *button = modal.add(CK_BUTTON, entry.text, row, entry.id, entry.enabled);
+            button->m_checked = entry.checked;
+            entry.window = button->m_hWnd;
+            if (!first && entry.enabled) first = entry.window;
+        }
+        if (first) ::SetFocus(first);
+
+        // D-pad moves within a column, or across to the nearest row of the neighboring column.
+        auto navigate = [&](UINT key) {
+            if (key != VK_UP && key != VK_DOWN && key != VK_LEFT && key != VK_RIGHT) return false;
+            int current = -1;
+            for (size_t i = 0; i < entries.size(); ++i)
+                if (entries[i].window == g_mfxFocus) current = (int)i;
+            if (current < 0) return true;
+            const auto &from = entries[current];
+            int best = -1;
+            if (key == VK_UP || key == VK_DOWN) {
+                const int step = key == VK_DOWN ? 1 : -1;
+                for (int i = current + step; i >= 0 && i < (int)entries.size(); i += step) {
+                    if (entries[i].column != from.column) break;
+                    if (entries[i].enabled) {
+                        best = i;
+                        break;
+                    }
+                }
+            } else {
+                const int columns = (int)headers.size();
+                for (int hop = 1; hop < columns && best < 0; ++hop) {
+                    const int column =
+                        (from.column + (key == VK_RIGHT ? hop : columns - hop)) % columns;
+                    int distance = 1 << 30;
+                    for (size_t i = 0; i < entries.size(); ++i) {
+                        if (entries[i].column != column || !entries[i].enabled) continue;
+                        const int d = abs(entries[i].y - from.y);
+                        if (d < distance) {
+                            distance = d;
+                            best = (int)i;
+                        }
+                    }
+                }
+            }
+            if (best >= 0) ::SetFocus(entries[best].window);
+            return true;
+        };
+        chosen = modal.run(IDCANCEL, navigate);
+        for (const auto &entry : entries)
+            if (entry.id == chosen && entry.enabled) command = true;
+    }
+    MfxRefreshPointer();
+    if (command) ::PostMessageA(root, WM_COMMAND, MAKELONG(chosen, 0), 0);
 }

@@ -445,6 +445,29 @@ LRESULT MfxMenuPopup::MfxCtlProc(UINT message, WPARAM, LPARAM position)
 }
 
 // ── public API (mfxwnd.h), called only from mfxpump.cpp ────────────────────────────────────────
+int MfxMenuTopCount()
+{
+    MfxMenuParse();
+    return g_nTop;
+}
+CString MfxMenuTopText(int top) { return top >= 0 && top < g_nTop ? g_aTop[top].strText : ""; }
+int MfxMenuItemCount(int top) { return top >= 0 && top < g_nTop ? g_aTop[top].nCount : 0; }
+static const MfxMenuItem *MfxMenuItemAt(int top, int item)
+{
+    if (top < 0 || top >= g_nTop || item < 0 || item >= g_aTop[top].nCount) return nullptr;
+    return &g_aItems[g_aTop[top].nFirst + item];
+}
+UINT MfxMenuItemCommand(int top, int item)
+{
+    const auto *entry = MfxMenuItemAt(top, item);
+    return entry && !entry->strText.IsEmpty() ? entry->nCmdId : 0;
+}
+CString MfxMenuItemText(int top, int item)
+{
+    const auto *entry = MfxMenuItemAt(top, item);
+    return entry ? entry->strCaption : "";
+}
+
 int MfxMenuBarHeight() { return oda::layout::current().menu ? ODA_UI_MENU_HEIGHT : 0; }
 
 void MfxMenuInit()

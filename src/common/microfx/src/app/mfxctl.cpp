@@ -257,12 +257,14 @@ void CScrollBar::MfxCtlPaint()
                 ? RECT{rc.left, rc.top + nThumbTop, rc.right, rc.top + nThumbTop + MFX_SB_BTN}
                 : RECT{rc.left + nThumbTop, rc.top, rc.left + nThumbTop + MFX_SB_BTN, rc.bottom};
         MfxSbBevelRect(hdc, rcThumb);
-        if (g_mfxFocus == m_hWnd) {
+        if (g_mfxFocus == m_hWnd && !MfxConsoleTheme()) {
             const RECT focus{rcThumb.left + 3, rcThumb.top + 3, rcThumb.right - 3,
                              rcThumb.bottom - 3};
             MfxDrawFocusRect(hdc, focus);
         }
     }
+    if (g_mfxFocus == m_hWnd && MfxConsoleTheme() && g_mfxModalDepth > 0)
+        MfxDrawConsoleFocus(hdc, rc);
     MfxTouchRelease(hdc);
 }
 
@@ -384,7 +386,9 @@ void CButton::MfxCtlPaint()
         bounds.top + (bounds.bottom - bounds.top - metrics.tmHeight) / 2 + m_mfxPushed;
     MfxDrawMnemonicText(dc, textX, textY, caption,
                         GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
-    if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
+    if (g_mfxFocus == m_hWnd && MfxConsoleTheme())
+        MfxDrawConsoleFocus(dc, m_hWnd->rc);
+    else if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
         RECT focus{textX - 1, textY - 1, textX + size.cx + 1, textY + metrics.tmHeight + 1};
         const RECT interior{bounds.left + 1, bounds.top + 1, bounds.right - 1, bounds.bottom - 1};
         if (::IntersectRect(&focus, &focus, &interior)) MfxDrawFocusRect(dc, focus);

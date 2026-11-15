@@ -18,6 +18,8 @@ constexpr DWORD kNavigateRepeatMs = 120;
 constexpr DWORD kPointerStepMs = 16;
 constexpr int kStickDeadZone = 8000;
 constexpr int kPointerMaxStep = 6; // game pixels per step at full deflection
+// Not a real command id: the pause menu is opened by a private message to the frame.
+constexpr unsigned kPauseMenuCommand = 0xFFFFFFFFu;
 
 struct Binding {
     int vk;
@@ -150,8 +152,11 @@ void Press(int button)
             pressed.shift = true;
             break;
         case MFXPAD_RB: pressed.vk = VK_TAB; break;
+        case MFXPAD_START: pressed.vk = VK_ESCAPE; break;
         default: break;
         }
+    } else if (g_aBindings[button].command == kPauseMenuCommand) {
+        if (HWND root = MfxRootWnd()) ::PostMessageA(root, MFX_WM_CONSOLE_MENU, 0, 0);
     } else if (g_aBindings[button].command) {
         // Like a menu item, a command the game currently disables (CN_UPDATE_COMMAND_UI) is
         // ignored, so e.g. Pause cannot interrupt a script the original menu would not.
@@ -242,6 +247,12 @@ void MfxPadBindCommand(int nButton, unsigned nCommand)
 {
     if (nButton < 0 || nButton >= MFXPAD_UP) return;
     g_aBindings[nButton] = {0, nCommand};
+}
+
+void MfxPadBindPauseMenu(int nButton)
+{
+    if (nButton < 0 || nButton >= MFXPAD_UP) return;
+    g_aBindings[nButton] = {0, kPauseMenuCommand};
 }
 
 void MfxPadSetHandler(MFXPADHANDLER pfnHandler) { g_pfnHandler = pfnHandler; }

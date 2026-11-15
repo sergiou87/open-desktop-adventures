@@ -292,7 +292,7 @@ no game logic changes.
 | X | Use selected item | Drop on target | Select sector | — |
 | LB / RB | Select inventory row | — | — | Shift+Tab / Tab |
 | Y / Back | Indy's map / Yoda's locator | — | — | — |
-| Start | Original Pause command | — | — | — |
+| Start | Pause menu (console UI) / original Pause command (desktop UI) | — | — | Escape |
 | Right stick, RT, LT | Mouse pointer, left click, right click | ← | ← | ← |
 
 - "Use" is the original inventory click: most items start a drag, Indy's map
@@ -302,12 +302,29 @@ no game logic changes.
   cancels a drag when the pointer reaches the inventory's right edge.
 - Highlights (yellow frames) are drawn over each presented frame only; the
   game's own screen is unchanged.
-- Start is ignored whenever the game disables Pause (for example during scripts).
+- On the desktop UI, Start is ignored whenever the game disables Pause (for
+  example during scripts).
 - The right-stick pointer reaches every original mouse action, such as Indy's
   click-tile scripts.
 
-Still to come: console-styled dialogs and pause menu with save slots, and a
-console picker.
+Console UI dialogs and menus:
+
+- **Pause menu** (Start, or Escape/F10 on a keyboard): the game's own menu
+  resource laid out as columns (File, Options, Window, Help…), with the
+  edition's original captions and the original enabled/checked states. The
+  D-pad moves within and across columns; A runs the command exactly like a
+  menu click, B/Start closes. The game is frozen while it is open, as it is
+  behind every dialog. Original Pause stays available as a menu item.
+- **Dialogs and message boxes** keep their original controls and values but
+  use a console theme: a HUD-style bevel panel with a centered title, a yellow
+  frame on the focused control, and a controller-hint footer (in Spanish for
+  Spanish editions).
+- **Save/Load World** use ten slots (`slot01.wld` … `slot10.wld`) in the same
+  per-game state folder, written and read by the original save code. Load
+  starts on the newest save and disables empty slots; saving over a slot asks
+  first (as the original's overwrite prompt does).
+
+Still to come: a console version of the game picker.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.

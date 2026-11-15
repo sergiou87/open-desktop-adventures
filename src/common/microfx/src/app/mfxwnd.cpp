@@ -13,6 +13,7 @@
 // controls (buttons/edit/scrollbar) keep stub Create()s and never paint — M4 territory.
 
 #include "mfxwnd.h"
+#include <mfxruntime.h>
 #include <microfx.h>
 #include <string.h>
 #include <stdlib.h>
@@ -152,6 +153,164 @@ void MfxDrawFocusRect(HDC dc, const RECT &bounds)
         if (!((bounds.left + y) & 1)) ::SetPixel(dc, bounds.left, y, color);
         if (!((bounds.right - 1 + y) & 1)) ::SetPixel(dc, bounds.right - 1, y, color);
     }
+}
+
+bool MfxConsoleTheme() { return oda::console_ui(); }
+
+int MfxConsoleFooterHeight() { return MfxConsoleTheme() ? 20 : 0; }
+
+void MfxDrawConsoleFocus(HDC dc, const RECT &control)
+{
+    const COLORREF colors[2] = {RGB(255, 255, 0), RGB(0, 0, 0)};
+    for (int ring = 0; ring < 2; ++ring) {
+        const RECT r{control.left + ring, control.top + ring, control.right - ring,
+                     control.bottom - ring};
+        if (r.right - r.left < 2 || r.bottom - r.top < 2) return;
+        for (int x = r.left; x < r.right; ++x) {
+            ::SetPixel(dc, x, r.top, colors[ring]);
+            ::SetPixel(dc, x, r.bottom - 1, colors[ring]);
+        }
+        for (int y = r.top; y < r.bottom; ++y) {
+            ::SetPixel(dc, r.left, y, colors[ring]);
+            ::SetPixel(dc, r.right - 1, y, colors[ring]);
+        }
+    }
+}
+
+namespace
+{
+void ConsoleBevel(HDC dc, RECT r, int width, bool sunken)
+{
+    const COLORREF light = ::GetSysColor(COLOR_BTNHIGHLIGHT), dark = ::GetSysColor(COLOR_BTNSHADOW);
+    for (int i = 0; i < width; ++i, ++r.left, ++r.top, --r.right, --r.bottom) {
+        const COLORREF topLeft = sunken ? dark : light, bottomRight = sunken ? light : dark;
+        for (int x = r.left; x < r.right; ++x) {
+            ::SetPixel(dc, x, r.top, topLeft);
+            ::SetPixel(dc, x, r.bottom - 1, bottomRight);
+        }
+        for (int y = r.top; y < r.bottom; ++y) {
+            ::SetPixel(dc, r.left, y, topLeft);
+            ::SetPixel(dc, r.right - 1, y, bottomRight);
+        }
+    }
+}
+
+// A filled controller-button glyph: a colored disc (or pill) with its white label.
+int DrawGlyph(HDC dc, int x, int centerY, const char *label, COLORREF fill)
+{
+    SIZE text{};
+    ::GetTextExtentPoint32A(dc, label, (int)strlen(label), &text);
+    TEXTMETRIC metrics{};
+    ::GetTextMetricsA(dc, &metrics);
+    const int height = 13, width = text.cx + 7 > height ? text.cx + 7 : height;
+    const int top = centerY - height / 2;
+    HBRUSH brush = ::CreateSolidBrush(fill);
+    HPEN pen = ::CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+    HGDIOBJ oldBrush = ::SelectObject(dc, (HGDIOBJ)brush),
+            oldPen = ::SelectObject(dc, (HGDIOBJ)pen);
+    ::RoundRect(dc, x, top, x + width, top + height, height, height);
+    ::SelectObject(dc, oldBrush);
+    ::SelectObject(dc, oldPen);
+    ::DeleteObject((HGDIOBJ)brush);
+    ::DeleteObject((HGDIOBJ)pen);
+    const COLORREF old = ::SetTextColor(dc, RGB(255, 255, 255));
+    ::TextOutA(dc, x + (width - text.cx) / 2, centerY - metrics.tmHeight / 2, label,
+               (int)strlen(label));
+    ::SetTextColor(dc, old);
+    return width;
+}
+
+// The D-pad: a dark cross.
+int DrawPad(HDC dc, int x, int centerY)
+{
+    HBRUSH brush = ::CreateSolidBrush(RGB(48, 48, 48));
+    const RECT across{x, centerY - 2, x + 13, centerY + 3};
+    const RECT down{x + 4, centerY - 6, x + 9, centerY + 7};
+    ::FillRect(dc, &across, brush);
+    ::FillRect(dc, &down, brush);
+    ::DeleteObject((HGDIOBJ)brush);
+    return 13;
+}
+} // namespace
+
+void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT titleFont,
+                         int captionHeight, HFONT hintFont, int hints)
+{
+    CBrush face(::GetSysColor(COLOR_3DFACE));
+    ::FillRect(dc, &bounds, (HBRUSH)face.m_hObject);
+    ConsoleBevel(dc, bounds, 3, false);
+    const int oldMode = ::SetBkMode(dc, TRANSPARENT);
+    if (captionHeight > 0) {
+        HGDIOBJ oldFont = ::SelectObject(dc, (HGDIOBJ)titleFont);
+        SIZE size{};
+        ::GetTextExtentPoint32A(dc, title, title.GetLength(), &size);
+        TEXTMETRIC metrics{};
+        ::GetTextMetricsA(dc, &metrics);
+        const COLORREF old = ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
+        ::TextOutA(dc, (bounds.left + bounds.right - size.cx) / 2,
+                   bounds.top + 3 + (captionHeight - 2 - metrics.tmHeight) / 2, title,
+                   title.GetLength());
+        ::SetTextColor(dc, old);
+        ::SelectObject(dc, oldFont);
+        const int y = bounds.top + 3 + captionHeight - 2;
+        ConsoleBevel(dc, RECT{bounds.left + 6, y, bounds.right - 6, y + 2}, 1, true);
+    }
+    const int footer = MfxConsoleFooterHeight();
+    if (hints && footer) {
+        const int top = bounds.bottom - 3 - footer;
+        ConsoleBevel(dc, RECT{bounds.left + 6, top, bounds.right - 6, top + 2}, 1, true);
+        HGDIOBJ oldFont = ::SelectObject(dc, (HGDIOBJ)hintFont);
+        const bool spanish = MfxIsSpanish();
+        struct Hint {
+            int flag;
+            const char *glyph;
+            COLORREF color;
+            const char *english, *spanish;
+        } const all[] = {
+            {MFX_HINT_MOVE, nullptr, 0, "Move", "Mover"},
+            {MFX_HINT_FIELD, "LB RB", RGB(64, 64, 64), "Field", "Campo"},
+            {MFX_HINT_SELECT, "A", RGB(0, 150, 0), "Select", "Elegir"},
+            {MFX_HINT_BACK, "B", RGB(200, 0, 0), "Back", "Volver"},
+        };
+        // Measure so the row can be centered; narrow panels drop the LB/RB, then D-pad, hints.
+        auto measure = [&](int shown) {
+            int width = 0, count = 0;
+            for (const auto &hint : all) {
+                if (!(shown & hint.flag)) continue;
+                SIZE glyph{}, label{};
+                const char *text = spanish ? hint.spanish : hint.english;
+                if (hint.glyph)
+                    ::GetTextExtentPoint32A(dc, hint.glyph, (int)strlen(hint.glyph), &glyph);
+                ::GetTextExtentPoint32A(dc, text, (int)strlen(text), &label);
+                width += (hint.glyph ? (glyph.cx + 7 > 13 ? glyph.cx + 7 : 13) : 13) + 4 + label.cx;
+                ++count;
+            }
+            return width + (count > 1 ? (count - 1) * 12 : 0);
+        };
+        const int room = bounds.right - bounds.left - 16;
+        if (measure(hints) > room) hints &= ~MFX_HINT_FIELD;
+        if (measure(hints) > room) hints &= ~MFX_HINT_MOVE;
+        const int total = measure(hints);
+        int x = (bounds.left + bounds.right - total) / 2;
+        const int centerY = top + 2 + (footer - 2) / 2;
+        TEXTMETRIC metrics{};
+        ::GetTextMetricsA(dc, &metrics);
+        for (const auto &hint : all) {
+            if (!(hints & hint.flag)) continue;
+            x += hint.glyph ? DrawGlyph(dc, x, centerY, hint.glyph, hint.color)
+                            : DrawPad(dc, x, centerY);
+            x += 4;
+            const char *text = spanish ? hint.spanish : hint.english;
+            const COLORREF old = ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
+            ::TextOutA(dc, x, centerY - metrics.tmHeight / 2, text, (int)strlen(text));
+            ::SetTextColor(dc, old);
+            SIZE label{};
+            ::GetTextExtentPoint32A(dc, text, (int)strlen(text), &label);
+            x += label.cx + 12;
+        }
+        ::SelectObject(dc, oldFont);
+    }
+    ::SetBkMode(dc, oldMode);
 }
 
 bool MfxButtonKey(HWND button, UINT message, WPARAM key)
@@ -536,6 +695,15 @@ BOOL MfxQueryCmdUI(CCmdUI *pCmdUI)
 LRESULT MfxDispatchMsg(CWnd *pWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (!pWnd) return 0;
+    // Console UI: Start (posted), or Escape/F10 reaching the game view, open the pause menu.
+    // Game loops that own Escape themselves (Yoda's speech) consume it before dispatching.
+    if (message == MFX_WM_CONSOLE_MENU ||
+        (message == WM_KEYDOWN && (wParam == VK_ESCAPE || wParam == VK_F10) && MfxConsoleTheme() &&
+         !g_mfxModalDepth && MfxRootWnd() &&
+         pWnd == ((CFrameWnd *)MfxRootWnd()->pWnd)->GetActiveView())) {
+        MfxRunConsoleMenu();
+        return 0;
+    }
     if (message == WM_COMMAND) return MfxDispatchCommand(pWnd, wParam, lParam);
     const AFX_MSGMAP_ENTRY *pE = MfxFindEntry(pWnd, message, 0, 0);
     if (!pE)                                              // unhandled → DefWindowProc-equivalent:

@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <array>
 #include <vector>
+#include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 
@@ -50,12 +52,18 @@ void check(bool value, const std::string &message)
 
 void drain_input()
 {
-    for (int i = 0; i < 2048; ++i) {
+    // SDL3 ends a poll cycle at a sentinel, so events pushed after an earlier cycle can need a
+    // second poll; stop only after two empty polls in a row.
+    for (int i = 0, idle = 0; i < 2048; ++i) {
         MSG message{};
-        if (MfxGetPostedMsg(&message))
+        if (MfxGetPostedMsg(&message)) {
             DispatchMessage(&message);
-        else if (!MfxPumpPlatformEvent())
+            idle = 0;
+        } else if (MfxPumpPlatformEvent()) {
+            idle = 0;
+        } else if (++idle == 2) {
             return;
+        }
     }
     throw std::runtime_error("SDL input did not drain");
 }
@@ -204,8 +212,135 @@ class Driver : public CWnd
     int minimum = 0, maximum = 0;
     bool pad = false;
     int padStart = 0;
-    void OnTimer(UINT)
+    // Console pause menu driver: walks the D-pad until the original Pause item is focused.
+    enum class Menu { off, select_pause, expect_disabled } menu = Menu::off;
+    int menuSteps = 0;
+    HWND menuLast = nullptr;
+    bool menuSeen = false, menuPauseDisabled = false;
+    void menu_step()
     {
+        check(++menuSteps < 60, "console pause menu driver stalled");
+        auto *focus = CWnd::FromHandle(g_mfxFocus);
+        check(g_mfxModalDepth == 1 && focus && MfxIsWnd(g_mfxFocus),
+              "console pause menu must be a focused modal");
+        menuSeen = true;
+        if (menu == Menu::expect_disabled) {
+            auto *pause = focus->GetParent()->GetDlgItem(ID_OPTIONS_PAUSE);
+            menuPauseDisabled = pause && !pause->IsWindowEnabled();
+            queue_pad(pad_b, true);
+            queue_pad(pad_b, false);
+            menu = Menu::off;
+            return;
+        }
+        if (g_mfxFocus->nId == ID_OPTIONS_PAUSE) {
+            queue_pad(pad_a, true);
+            queue_pad(pad_a, false);
+            menu = Menu::off;
+            return;
+        }
+        // Down to the end of a column, then one step right into the next column.
+        const bool stuck = g_mfxFocus == menuLast;
+        menuLast = g_mfxFocus;
+        const auto button = stuck ? pad_right : pad_down;
+        queue_pad(button, true);
+        queue_pad(button, false);
+    }
+
+    void open_menu(Menu mode, bool keyboard)
+    {
+        menu = mode;
+        menuSteps = 0;
+        menuLast = nullptr;
+        menuSeen = false;
+        check(SetTimer(2, 10, nullptr) == 2, "console menu driver timer");
+        if (keyboard) {
+            queue_key(SDLK_ESCAPE, true);
+            queue_key(SDLK_ESCAPE, false);
+        } else {
+            queue_pad(pad_start, true);
+            queue_pad(pad_start, false);
+        }
+        drain_input();
+        KillTimer(2);
+        check(menuSeen && menu == Menu::off && g_mfxModalDepth == 0,
+              "console pause menu must open and close");
+    }
+
+    void check_console_menu(int paused)
+    {
+        auto *document = view->GetDocument();
+        view->SetFocus();
+        open_menu(Menu::select_pause, false);
+        check(document->mode == paused, "Start menu runs the original Pause command");
+        open_menu(Menu::select_pause, true);
+        check(document->mode == GAME_MODE_IDLE, "Escape menu resumes through original Pause");
+        document->mode = GAME_MODE_DRAGGING;
+        open_menu(Menu::expect_disabled, false);
+        check(menuPauseDisabled && document->mode == GAME_MODE_DRAGGING,
+              "console menu keeps the original Pause command's disabled state");
+        document->mode = GAME_MODE_IDLE;
+    }
+
+    // Console save slots: a scripted list of pad presses per modal, run from the driver timer.
+    std::vector<std::vector<PadButton>> slotScript;
+    size_t slotStep = 0;
+    void slot_step()
+    {
+        check(slotStep < slotScript.size(), "console slot driver stalled");
+        for (const auto button : slotScript[slotStep]) {
+            queue_pad(button, true);
+            queue_pad(button, false);
+        }
+        ++slotStep;
+    }
+    CString run_slots(bool open, std::vector<std::vector<PadButton>> script, int &result)
+    {
+        slotScript = std::move(script);
+        slotStep = 0;
+        check(SetTimer(3, 10, nullptr) == 3, "console slot driver timer");
+        CFileDialog files(open, "wld", open ? "*.wld" : "savegame",
+                          OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, nullptr, view);
+        result = files.DoModal();
+        KillTimer(3);
+        check(slotStep == slotScript.size(), "console slot script must complete");
+        return files.GetPathName();
+    }
+
+    void check_console_slots()
+    {
+        const auto state = MfxStateDirectory();
+        for (int i = 1; i <= 10; ++i) {
+            char name[32];
+            snprintf(name, sizeof name, "slot%02d.wld", i);
+            std::filesystem::remove(state / name);
+        }
+        int result = 0;
+        // No saves yet: Save starts on slot 1; two downs choose slot 3.
+        auto path = run_slots(false, {{pad_down, pad_down, pad_a}}, result);
+        check(result == IDOK && std::filesystem::u8path((const char *)path) == state / "slot03.wld",
+              "console Save World chooses a numbered slot in the state folder");
+        {
+            std::ofstream(state / "slot03.wld") << "saved";
+        }
+        // Load: only slot 3 is enabled, so focus starts there.
+        path = run_slots(true, {{pad_a}}, result);
+        check(result == IDOK && std::filesystem::u8path((const char *)path) == state / "slot03.wld",
+              "console Load World starts on the newest saved slot");
+        path = run_slots(true, {{pad_down, pad_up, pad_b}}, result);
+        check(result == IDCANCEL, "B cancels the console slot list");
+        // Saving over slot 3 asks first: the default No returns to the list, B then cancels.
+        path = run_slots(false, {{pad_a}, {pad_a}, {pad_b}}, result);
+        check(result == IDCANCEL, "declining to overwrite keeps the existing slot");
+        path = run_slots(false, {{pad_a}, {pad_left, pad_a}}, result);
+        check(result == IDOK && std::filesystem::u8path((const char *)path) == state / "slot03.wld",
+              "accepting the overwrite prompt saves to the occupied slot");
+        std::filesystem::remove(state / "slot03.wld");
+    }
+
+    void OnTimer(UINT id)
+    {
+        if (id == 2) return menu_step();
+        if (id == 3) return slot_step();
         if (pad) return pad_step();
         check(dialog && dialogStep < 4, "keyboard dialog driver stalled");
         switch (dialogStep++) {
@@ -623,6 +758,15 @@ class Driver : public CWnd
         constexpr int paused = GAME_MODE_PAUSED;
 #endif
         document->mode = GAME_MODE_IDLE;
+        if (console) {
+            check_console_menu(paused);
+            check_console_slots();
+            document->mode = GAME_MODE_IDLE;
+            check_controller_layer(weapon);
+            completed = true;
+            PostQuitMessage(0);
+            return;
+        }
         queue_pad(pad_start, true);
         queue_pad(pad_start, false);
         drain_input();

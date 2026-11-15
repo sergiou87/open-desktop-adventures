@@ -159,8 +159,10 @@ runtime parameters and require no runtime files or FreeType.
   dialog/menu mapping while modal; the right stick is a mouse pointer.
   `src/platform/controller_ui.inl` (included by each runtime) adds inventory
   selection, drag-target and overview cursors by synthesizing the original
-  mouse input, drawing highlights through a present-time overlay. Phases left:
-  console dialogs/pause menu/save slots, console picker.
+  mouse input, drawing highlights through a present-time overlay. Console
+  dialogs (`MfxDrawConsolePanel`), the pause menu built from RT_MENU
+  (`MfxRunConsoleMenu`) and save slots (`MfxConsoleSlots`) live in microfx and
+  only run with `--ui console`. Phase left: console picker.
 - Yoda-owned declarations/definitions use `oda::yoda`; shared MFC, standard
   library, and WaveMix SDK declarations remain global. Implementation fragments
   close/reopen the namespace at include boundaries so no shared header is

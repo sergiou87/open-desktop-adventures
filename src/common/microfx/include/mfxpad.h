@@ -10,6 +10,7 @@ struct MFXDIB;
 void MfxPadResetBindings(); // A Space, B Shift, X Enter; every other button unbound
 void MfxPadBindKey(int nButton, int nVk);
 void MfxPadBindCommand(int nButton, unsigned nCommand);
+void MfxPadBindPauseMenu(int nButton); // console UI: open the console pause menu
 
 // A game-aware layer gets every gameplay-context press first (bRepeat for a held direction's
 // auto-repeat) and returns nonzero to consume it; its release is then delivered to it too.
