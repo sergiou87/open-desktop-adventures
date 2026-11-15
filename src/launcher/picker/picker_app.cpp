@@ -11,6 +11,8 @@
 
 #include <afxwin.h>
 #include <microfx.h>
+#include <mfxpad.h>
+#include <mfxplat.h>
 #include <mfxresources.h>
 #include <mfxruntime.h>
 #include <mfxwave.h>
@@ -38,15 +40,17 @@ namespace oda::picker
 namespace
 {
 
-constexpr int client_width = layout::client_width;
-constexpr int client_height = layout::client_height;
-constexpr RECT play_rect = layout::play;
-constexpr RECT items_box = layout::inventory;
-constexpr RECT scroll_rect = layout::scrollbar;
-constexpr RECT weapon_rect = layout::yoda_weapon;
-constexpr RECT charge_rect = layout::yoda_charge;
-constexpr RECT status_rect = layout::yoda_status;
-constexpr RECT map_box = layout::yoda_locator;
+// The active UI layout (desktop or console), shared with both games so the window never resizes
+// when the picker hands it over.
+#define client_width (layout::current().client_width)
+#define client_height (layout::current().client_height)
+#define play_rect (layout::current().play)
+#define items_box (layout::current().inventory)
+#define scroll_rect (layout::current().scrollbar)
+#define weapon_rect (layout::current().yoda_weapon)
+#define charge_rect (layout::current().yoda_charge)
+#define status_rect (layout::current().yoda_status)
+#define map_box (layout::current().yoda_locator)
 
 constexpr int view_size = startup_size;
 constexpr int seam_center = view_size / 2;
@@ -1224,7 +1228,7 @@ void PickerView::draw(HDC dc)
     HPALETTE old_palette = ::SelectPalette(dc, (HPALETTE)palette_.m_hObject, FALSE);
     ::RealizePalette(dc);
     MfxTouchHold();
-    draw_bevel(dc, layout::client, true, ODA_UI_OUTER_BEVEL);
+    draw_bevel(dc, layout::current().client, true, ODA_UI_OUTER_BEVEL);
     draw_bevel(dc, inflate(play_rect, ODA_UI_PLAY_BEVEL), false, ODA_UI_PLAY_BEVEL);
     draw_bevel(dc, inflate(items_box, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
     draw_bevel(dc, inflate(scroll_rect, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
@@ -1266,6 +1270,10 @@ Choice run_game_picker(const PickerSetup &setup)
     if (!setup.state_directory.empty())
         files.emplace(setup.indy_directory, setup.state_directory, "PICKER.EXE",
                       setup.indy_language);
+    // Controller: the D-pad picks a side (arrow keys) and A chooses (Space); on the console UI,
+    // Start opens the pause menu built from the picker's own menu (Game ▸ Exit).
+    MfxPadResetBindings();
+    if (console_ui()) MfxPadBindPauseMenu(MFXPAD_START);
     PickerApp app;
     struct Lifetime {
         CWinApp &app;

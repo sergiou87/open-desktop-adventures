@@ -324,7 +324,13 @@ Console UI dialogs and menus:
   starts on the newest save and disables empty slots; saving over a slot asks
   first (as the original's overwrite prompt does).
 
-Still to come: a console version of the game picker.
+- **Game picker**: with both games supplied, the picker uses the same 640x360
+  layout (so the window keeps its size when a game starts). D-pad or arrows
+  pick a side, A/Space/Enter choose, and Start/Escape open its pause menu
+  (Game ▸ Exit).
+
+Console mode is windowed at the largest whole-pixel scale that fits the
+display; fullscreen is not implemented yet.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.

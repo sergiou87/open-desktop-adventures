@@ -162,7 +162,7 @@ runtime parameters and require no runtime files or FreeType.
   mouse input, drawing highlights through a present-time overlay. Console
   dialogs (`MfxDrawConsolePanel`), the pause menu built from RT_MENU
   (`MfxRunConsoleMenu`) and save slots (`MfxConsoleSlots`) live in microfx and
-  only run with `--ui console`. Phase left: console picker.
+  only run with `--ui console`. The picker reads the same active layout.
 - Yoda-owned declarations/definitions use `oda::yoda`; shared MFC, standard
   library, and WaveMix SDK declarations remain global. Implementation fragments
   close/reopen the namespace at include boundaries so no shared header is

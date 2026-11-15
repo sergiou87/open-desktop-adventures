@@ -14,6 +14,7 @@
 #include <mfxfonts.h>
 #include "mfxwnd.h"
 #include "game_layout.h"
+#include <mfxruntime.h>
 
 namespace
 {
@@ -175,6 +176,60 @@ struct ArrowProbe {
     }
 };
 ArrowProbe *arrowProbe = nullptr;
+
+void pad(int button)
+{
+    for (int type : {MFXPLAT_EV_PADDOWN, MFXPLAT_EV_PADUP}) {
+        MFXPLATEVENT event{};
+        event.nType = type;
+        event.nVk = button;
+        oda::test::queue_platform_event(event);
+    }
+}
+
+// Console UI: the picker shares the 640x360 menu-less layout, Start opens the pause menu built
+// from its own menu, and the D-pad plus A choose a game.
+struct ConsoleProbe {
+    DWORD started = GetTickCount();
+    bool frameReady = false;
+    int step = 0;
+    void poll()
+    {
+        check(GetTickCount() - started < 8000, "console picker script stalled");
+        switch (step) {
+        case 0: {
+            if (!frameReady) break;
+            MFXDIB screen{};
+            const auto &layout = oda::layout::console_layout;
+            check(MfxGetDCDib(MfxScreenDC(), &screen) && screen.nWidth == layout.client_width &&
+                      screen.nHeight == layout.client_height && MFX_MENUBAR_H == 0,
+                  "console picker must use the games' console layout without a menu bar");
+            check(GetPixel(MfxScreenDC(), layout.client_width - 1, 100) ==
+                          GetSysColor(COLOR_BTNSHADOW) &&
+                      GetPixel(MfxScreenDC(), layout.play.left - ODA_UI_PLAY_BEVEL,
+                               layout.play.top + 20) == GetSysColor(COLOR_BTNSHADOW),
+                  "console picker must draw its frame around the console playfield");
+            pad(MFXPAD_START);
+            ++step;
+            break;
+        }
+        case 1:
+            if (!g_mfxModalDepth) break;
+            check(MfxIsWnd(g_mfxFocus) && g_mfxFocus->nId, "Start opens the picker's pause menu");
+            pad(MFXPAD_B);
+            ++step;
+            break;
+        case 2:
+            if (g_mfxModalDepth) break;
+            pad(MFXPAD_RIGHT);
+            pad(MFXPAD_A);
+            ++step;
+            break;
+        }
+        Sleep(5);
+    }
+};
+ConsoleProbe *consoleProbe = nullptr;
 } // namespace
 
 extern "C" {
@@ -229,9 +284,8 @@ void MfxSndPlatMusicHalt()
 int main(int argc, char **argv)
 {
     try {
-        check(
-            argc == 4 || argc == 5,
-            "Usage: picker_ui_tests INDY_FOLDER YODA_FOLDER STATE_FOLDER [arrows-left|arrows-right]");
+        check(argc == 4 || argc == 5, "Usage: picker_ui_tests INDY_FOLDER YODA_FOLDER STATE_FOLDER "
+                                      "[arrows-left|arrows-right|console]");
         auto indy = oda::verify_installation(oda::Game::indydesk, std::filesystem::u8path(argv[1]));
         auto yoda = oda::verify_installation(oda::Game::yodesk, std::filesystem::u8path(argv[2]));
         oda::picker::PickerSetup setup{indy.directory, yoda.directory, &yoda.resources,
@@ -240,7 +294,20 @@ int main(int argc, char **argv)
         setup.yoda_language = oda::installation_language(yoda);
         MfxInitializeFonts();
         oda::test::interactivePlatform = true;
-        if (argc == 5) {
+        if (argc == 5 && std::string(argv[4]) == "console") {
+            oda::set_ui_mode(oda::UiMode::console);
+            ConsoleProbe probe;
+            consoleProbe = &probe;
+            oda::test::platformIdleProbe = [] { consoleProbe->poll(); };
+            oda::test::platformPresentProbe = [](const MFXDIB *) {
+                consoleProbe->frameReady = true;
+            };
+            const auto choice = oda::picker::run_game_picker(setup);
+            oda::set_ui_mode(oda::UiMode::desktop);
+            check(choice == oda::picker::Choice::yoda && probe.step == 3,
+                  "D-pad right and A must choose Yoda in the console picker");
+            oda::picker::release_handed_off_window();
+        } else if (argc == 5) {
             const std::string mode = argv[4];
             check(mode == "arrows-left" || mode == "arrows-right", "unknown picker UI mode");
             ArrowProbe probe(mode == "arrows-right");
