@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include "game_ui_mode.h"
+
 #define ODA_UI_MENU_HEIGHT 19
 #define ODA_UI_OUTER_BEVEL 3
 #define ODA_UI_PLAY_BEVEL 3
@@ -41,21 +43,52 @@
 #define ODA_UI_LOCATOR_MIDDLE_Y 14
 #define ODA_UI_LOCATOR_SOUTH_Y 29
 
-// Keep each game's original lower-panel arrangement.
-#define ODA_UI_INDY_LOCATOR_LEFT (ODA_UI_INVENTORY_LEFT + 18)
-#define ODA_UI_INDY_LOCATOR_TOP (ODA_UI_INVENTORY_BOTTOM + 15)
-#define ODA_UI_INDY_WEAPON_LEFT (ODA_UI_INVENTORY_LEFT + 77)
-#define ODA_UI_INDY_WEAPON_TOP (ODA_UI_INVENTORY_BOTTOM + 21)
-#define ODA_UI_INDY_STATUS_LEFT (ODA_UI_INVENTORY_LEFT + 136)
-#define ODA_UI_INDY_STATUS_TOP ODA_UI_INDY_WEAPON_TOP
-#define ODA_UI_YODA_LOCATOR_LEFT (ODA_UI_INVENTORY_LEFT + 14)
-#define ODA_UI_YODA_LOCATOR_TOP (ODA_UI_INVENTORY_BOTTOM + 11)
-#define ODA_UI_YODA_WEAPON_LEFT (ODA_UI_INVENTORY_LEFT + 93)
-#define ODA_UI_YODA_WEAPON_TOP (ODA_UI_INVENTORY_BOTTOM + 17)
-#define ODA_UI_YODA_CHARGE_LEFT (ODA_UI_INVENTORY_LEFT + 77)
+// Keep each game's original lower-panel arrangement, relative to the inventory's lower-left.
+#define ODA_UI_INDY_LOCATOR_DX 18
+#define ODA_UI_INDY_LOCATOR_DY 15
+#define ODA_UI_INDY_WEAPON_DX 77
+#define ODA_UI_INDY_WEAPON_DY 21
+#define ODA_UI_INDY_STATUS_DX 136
+#define ODA_UI_YODA_LOCATOR_DX 14
+#define ODA_UI_YODA_LOCATOR_DY 11
+#define ODA_UI_YODA_WEAPON_DX 93
+#define ODA_UI_YODA_WEAPON_DY 17
+#define ODA_UI_YODA_CHARGE_DX 77
 #define ODA_UI_YODA_CHARGE_WIDTH 9
-#define ODA_UI_YODA_STATUS_LEFT (ODA_UI_INVENTORY_LEFT + 150)
-#define ODA_UI_YODA_STATUS_TOP (ODA_UI_YODA_WEAPON_TOP - 1)
+#define ODA_UI_YODA_STATUS_DX 150
+#define ODA_UI_YODA_STATUS_DY (ODA_UI_YODA_WEAPON_DY - 1)
+
+#define ODA_UI_INDY_LOCATOR_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_INDY_LOCATOR_DX)
+#define ODA_UI_INDY_LOCATOR_TOP (ODA_UI_INVENTORY_BOTTOM + ODA_UI_INDY_LOCATOR_DY)
+#define ODA_UI_INDY_WEAPON_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_INDY_WEAPON_DX)
+#define ODA_UI_INDY_WEAPON_TOP (ODA_UI_INVENTORY_BOTTOM + ODA_UI_INDY_WEAPON_DY)
+#define ODA_UI_INDY_STATUS_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_INDY_STATUS_DX)
+#define ODA_UI_INDY_STATUS_TOP ODA_UI_INDY_WEAPON_TOP
+#define ODA_UI_YODA_LOCATOR_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_YODA_LOCATOR_DX)
+#define ODA_UI_YODA_LOCATOR_TOP (ODA_UI_INVENTORY_BOTTOM + ODA_UI_YODA_LOCATOR_DY)
+#define ODA_UI_YODA_WEAPON_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_YODA_WEAPON_DX)
+#define ODA_UI_YODA_WEAPON_TOP (ODA_UI_INVENTORY_BOTTOM + ODA_UI_YODA_WEAPON_DY)
+#define ODA_UI_YODA_CHARGE_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_YODA_CHARGE_DX)
+#define ODA_UI_YODA_STATUS_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_YODA_STATUS_DX)
+#define ODA_UI_YODA_STATUS_TOP (ODA_UI_INVENTORY_BOTTOM + ODA_UI_YODA_STATUS_DY)
+
+// Console (--ui console): a 16:9 canvas, integer-scaled to 720p/1080p/4K. The playfield is
+// vertically centered with equal outer margins; a wider inventory and the scrollbar form the
+// right-hand HUD, and each game's lower controls are centered beneath the inventory.
+#define ODA_UI_CONSOLE_CLIENT_WIDTH 640
+#define ODA_UI_CONSOLE_CLIENT_HEIGHT 360
+#define ODA_UI_CONSOLE_MARGIN ((ODA_UI_CONSOLE_CLIENT_HEIGHT - ODA_UI_PLAY_SIZE) / 2)
+#define ODA_UI_CONSOLE_PLAY_LEFT ODA_UI_CONSOLE_MARGIN
+#define ODA_UI_CONSOLE_PLAY_TOP ODA_UI_CONSOLE_MARGIN
+#define ODA_UI_CONSOLE_INVENTORY_WIDTH 224
+#define ODA_UI_CONSOLE_SCROLLBAR_RIGHT (ODA_UI_CONSOLE_CLIENT_WIDTH - ODA_UI_CONSOLE_MARGIN)
+#define ODA_UI_CONSOLE_SCROLLBAR_LEFT (ODA_UI_CONSOLE_SCROLLBAR_RIGHT - ODA_UI_SCROLLBAR_WIDTH)
+#define ODA_UI_CONSOLE_INVENTORY_RIGHT (ODA_UI_CONSOLE_SCROLLBAR_LEFT - ODA_UI_INVENTORY_SCROLL_GAP)
+#define ODA_UI_CONSOLE_INVENTORY_LEFT                                                              \
+    (ODA_UI_CONSOLE_INVENTORY_RIGHT - ODA_UI_CONSOLE_INVENTORY_WIDTH)
+#define ODA_UI_CONSOLE_INVENTORY_TOP (ODA_UI_CONSOLE_PLAY_TOP - ODA_UI_CELL_BEVEL)
+#define ODA_UI_CONSOLE_LOWER_LEFT                                                                  \
+    (ODA_UI_CONSOLE_INVENTORY_LEFT + (ODA_UI_CONSOLE_INVENTORY_WIDTH - ODA_UI_INVENTORY_WIDTH) / 2)
 
 // Original Yoda speech controls include its old playfield origin in their offsets.
 #define ODA_UI_YODA_ORIGINAL_PLAY_LEFT 8
@@ -71,34 +104,74 @@
 
 namespace oda::layout
 {
+struct Layout {
+    int client_width, client_height;
+    bool menu;
+    RECT client, play, inventory, scrollbar;
+    RECT indy_weapon, indy_status, indy_locator;
+    RECT yoda_weapon, yoda_charge, yoda_status, yoda_locator;
+};
+
+constexpr RECT box(int left, int top, int width, int height)
+{
+    return {left, top, left + width, top + height};
+}
+
+// lower_left is where each game's lower-panel offsets start (the desktop inventory's left).
+constexpr Layout make(int width, int height, bool menu, int play_left, int play_top,
+                      int inventory_left, int inventory_width, int scrollbar_left, int lower_left)
+{
+    const int inventory_top = play_top - ODA_UI_CELL_BEVEL;
+    const int inventory_height = ODA_UI_INVENTORY_ROWS * ODA_UI_INVENTORY_ROW_HEIGHT;
+    const int lower_top = inventory_top + inventory_height;
+    return {width,
+            height,
+            menu,
+            {0, 0, width, height},
+            box(play_left, play_top, ODA_UI_PLAY_SIZE, ODA_UI_PLAY_SIZE),
+            box(inventory_left, inventory_top, inventory_width, inventory_height),
+            box(scrollbar_left, inventory_top, ODA_UI_SCROLLBAR_WIDTH, inventory_height),
+            box(lower_left + ODA_UI_INDY_WEAPON_DX, lower_top + ODA_UI_INDY_WEAPON_DY,
+                ODA_UI_ICON_SIZE, ODA_UI_ICON_SIZE),
+            box(lower_left + ODA_UI_INDY_STATUS_DX, lower_top + ODA_UI_INDY_WEAPON_DY,
+                ODA_UI_STATUS_SIZE, ODA_UI_STATUS_SIZE),
+            box(lower_left + ODA_UI_INDY_LOCATOR_DX, lower_top + ODA_UI_INDY_LOCATOR_DY,
+                ODA_UI_LOCATOR_SIZE, ODA_UI_LOCATOR_SIZE),
+            box(lower_left + ODA_UI_YODA_WEAPON_DX, lower_top + ODA_UI_YODA_WEAPON_DY,
+                ODA_UI_ICON_SIZE, ODA_UI_ICON_SIZE),
+            box(lower_left + ODA_UI_YODA_CHARGE_DX, lower_top + ODA_UI_YODA_WEAPON_DY,
+                ODA_UI_YODA_CHARGE_WIDTH, ODA_UI_ICON_SIZE),
+            box(lower_left + ODA_UI_YODA_STATUS_DX, lower_top + ODA_UI_YODA_STATUS_DY,
+                ODA_UI_STATUS_SIZE, ODA_UI_STATUS_SIZE),
+            box(lower_left + ODA_UI_YODA_LOCATOR_DX, lower_top + ODA_UI_YODA_LOCATOR_DY,
+                ODA_UI_LOCATOR_SIZE, ODA_UI_LOCATOR_SIZE)};
+}
+
+inline constexpr Layout desktop_layout = make(
+    ODA_UI_CLIENT_WIDTH, ODA_UI_CLIENT_HEIGHT, true, ODA_UI_PLAY_LEFT, ODA_UI_PLAY_TOP,
+    ODA_UI_INVENTORY_LEFT, ODA_UI_INVENTORY_WIDTH, ODA_UI_SCROLLBAR_LEFT, ODA_UI_INVENTORY_LEFT);
+inline constexpr Layout console_layout =
+    make(ODA_UI_CONSOLE_CLIENT_WIDTH, ODA_UI_CONSOLE_CLIENT_HEIGHT, false, ODA_UI_CONSOLE_PLAY_LEFT,
+         ODA_UI_CONSOLE_PLAY_TOP, ODA_UI_CONSOLE_INVENTORY_LEFT, ODA_UI_CONSOLE_INVENTORY_WIDTH,
+         ODA_UI_CONSOLE_SCROLLBAR_LEFT, ODA_UI_CONSOLE_LOWER_LEFT);
+
+inline const Layout &for_mode(UiMode mode)
+{
+    return mode == UiMode::console ? console_layout : desktop_layout;
+}
+inline const Layout &current() { return for_mode(ui_mode()); }
+
 inline constexpr int client_width = ODA_UI_CLIENT_WIDTH;
 inline constexpr int client_height = ODA_UI_CLIENT_HEIGHT;
-inline constexpr RECT client{0, 0, client_width, client_height};
-inline constexpr RECT play{ODA_UI_PLAY_LEFT, ODA_UI_PLAY_TOP, ODA_UI_PLAY_RIGHT,
-                           ODA_UI_PLAY_BOTTOM};
-inline constexpr RECT inventory{ODA_UI_INVENTORY_LEFT, ODA_UI_INVENTORY_TOP, ODA_UI_INVENTORY_RIGHT,
-                                ODA_UI_INVENTORY_BOTTOM};
-inline constexpr RECT scrollbar{ODA_UI_SCROLLBAR_LEFT, ODA_UI_INVENTORY_TOP, ODA_UI_SCROLLBAR_RIGHT,
-                                ODA_UI_INVENTORY_BOTTOM};
-inline constexpr RECT indy_weapon{ODA_UI_INDY_WEAPON_LEFT, ODA_UI_INDY_WEAPON_TOP,
-                                  ODA_UI_INDY_WEAPON_LEFT + ODA_UI_ICON_SIZE,
-                                  ODA_UI_INDY_WEAPON_TOP + ODA_UI_ICON_SIZE};
-inline constexpr RECT indy_status{ODA_UI_INDY_STATUS_LEFT, ODA_UI_INDY_STATUS_TOP,
-                                  ODA_UI_INDY_STATUS_LEFT + ODA_UI_STATUS_SIZE,
-                                  ODA_UI_INDY_STATUS_TOP + ODA_UI_STATUS_SIZE};
-inline constexpr RECT indy_locator{ODA_UI_INDY_LOCATOR_LEFT, ODA_UI_INDY_LOCATOR_TOP,
-                                   ODA_UI_INDY_LOCATOR_LEFT + ODA_UI_LOCATOR_SIZE,
-                                   ODA_UI_INDY_LOCATOR_TOP + ODA_UI_LOCATOR_SIZE};
-inline constexpr RECT yoda_weapon{ODA_UI_YODA_WEAPON_LEFT, ODA_UI_YODA_WEAPON_TOP,
-                                  ODA_UI_YODA_WEAPON_LEFT + ODA_UI_ICON_SIZE,
-                                  ODA_UI_YODA_WEAPON_TOP + ODA_UI_ICON_SIZE};
-inline constexpr RECT yoda_charge{ODA_UI_YODA_CHARGE_LEFT, ODA_UI_YODA_WEAPON_TOP,
-                                  ODA_UI_YODA_CHARGE_LEFT + ODA_UI_YODA_CHARGE_WIDTH,
-                                  ODA_UI_YODA_WEAPON_TOP + ODA_UI_ICON_SIZE};
-inline constexpr RECT yoda_status{ODA_UI_YODA_STATUS_LEFT, ODA_UI_YODA_STATUS_TOP,
-                                  ODA_UI_YODA_STATUS_LEFT + ODA_UI_STATUS_SIZE,
-                                  ODA_UI_YODA_STATUS_TOP + ODA_UI_STATUS_SIZE};
-inline constexpr RECT yoda_locator{ODA_UI_YODA_LOCATOR_LEFT, ODA_UI_YODA_LOCATOR_TOP,
-                                   ODA_UI_YODA_LOCATOR_LEFT + ODA_UI_LOCATOR_SIZE,
-                                   ODA_UI_YODA_LOCATOR_TOP + ODA_UI_LOCATOR_SIZE};
+inline constexpr RECT client = desktop_layout.client;
+inline constexpr RECT play = desktop_layout.play;
+inline constexpr RECT inventory = desktop_layout.inventory;
+inline constexpr RECT scrollbar = desktop_layout.scrollbar;
+inline constexpr RECT indy_weapon = desktop_layout.indy_weapon;
+inline constexpr RECT indy_status = desktop_layout.indy_status;
+inline constexpr RECT indy_locator = desktop_layout.indy_locator;
+inline constexpr RECT yoda_weapon = desktop_layout.yoda_weapon;
+inline constexpr RECT yoda_charge = desktop_layout.yoda_charge;
+inline constexpr RECT yoda_status = desktop_layout.yoda_status;
+inline constexpr RECT yoda_locator = desktop_layout.yoda_locator;
 } // namespace oda::layout

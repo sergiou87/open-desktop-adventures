@@ -188,6 +188,15 @@ void test_options()
             "Unknown option: --fonts");
     rejects([] { options({"oda", "--verify", "--verify"}); }, "Duplicate option");
     rejects([] { options({"oda", "--mystery"}); }, "Unknown option");
+    check(options({"oda", "--yodesk", "Yoda"}).ui == oda::UiMode::desktop, "desktop UI default");
+    check(options({"oda", "--ui", "console", "--indydesk", "Indy"}).ui == oda::UiMode::console,
+          "console UI");
+    check(options({"oda", "--indydesk", "Indy", "--ui", "desktop"}).ui == oda::UiMode::desktop,
+          "explicit desktop UI");
+    rejects([] { options({"oda", "--indydesk", "Indy", "--ui"}); }, "--ui expects");
+    rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "tv"}); }, "--ui expects");
+    rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "console", "--ui", "desktop"}); },
+            "Duplicate option");
 }
 } // namespace
 

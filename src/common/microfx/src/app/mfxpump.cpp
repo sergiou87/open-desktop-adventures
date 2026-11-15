@@ -292,7 +292,15 @@ int MfxPumpPlatformEvent()
     HWND hFocus = g_mfxFocus ? g_mfxFocus : hView;
 
     MFXPLATEVENT ev;
-    if (g_mfxQuit || !MfxPlatPollEvent(&ev)) return 0;
+    if (g_mfxQuit) return 0;
+    // Controller input becomes ordinary key events (mfxpad.cpp), queued ahead of new input.
+    if (!MfxPadNext(&ev)) {
+        if (!MfxPlatPollEvent(&ev)) return 0;
+        if (ev.nType == MFXPLAT_EV_PADDOWN || ev.nType == MFXPLAT_EV_PADUP) {
+            MfxPadInput(&ev);
+            if (!MfxPadNext(&ev)) return 1;
+        }
+    }
     // menu bar (mfxmenu.cpp): its chrome strip is composited ABOVE the game's screen DC
     // (MfxPresentFrame), so backend mouse coords arrive in WHOLE-WINDOW space here — events
     // landing in the top MFX_MENUBAR_H rows belong to the bar/popup subsystem, never the
@@ -533,7 +541,7 @@ static int MfxTranslateAccel(const MSG *pMsg, HWND hFrame)
         memcpy(&fFlags, pAccel + off, 2);
         memcpy(&key, pAccel + off + 2, 2);
         memcpy(&cmd, pAccel + off + 4, 2);
-        int bWantCtrl = (fFlags & 0x08) != 0;                     // FCONTROL
+        int bWantCtrl = (fFlags & 0x08) != 0; // FCONTROL
         if ((fFlags & 0x01) && key == vk && bWantCtrl == bCtrl && bool(fFlags & 0x10) == alt &&
             bool(fFlags & 0x04) == shift) {
             PostMessageA(hFrame, WM_COMMAND, MAKELONG(cmd, 0), 0);
@@ -556,6 +564,9 @@ int CWinThread::Run()
     }
 
     int nScale = 2;
+    // The console layout fills as much of the display as whole-pixel scaling allows.
+    if (oda::console_ui())
+        if (int nFit = MfxPlatFitScale(nW, nH + MFX_MENUBAR_H)) nScale = nFit > 8 ? 8 : nFit;
     if (const char *psz = getenv("YODA_SCALE")) {
         nScale = atoi(psz);
         if (nScale < 1) nScale = 1;
@@ -586,6 +597,7 @@ int CWinThread::Run()
     const unsigned nStartupFadeMs = g_nHandOffFadeInMs;
     g_nHandOffFadeInMs = 0;
     g_tMfxRunStart = GetTickCount();
+    MfxPadReset();
     MfxSetScreenWriteHook(MfxScreenDC(), MfxPresentOnScreenWrite);
     MfxSetClockHook(MfxFlushPendingPresent);
     MfxMenuInit();

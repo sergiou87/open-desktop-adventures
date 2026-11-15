@@ -12,7 +12,15 @@
 // game's screen DC — never part of it, so no game coordinate math moves (docs/phase-h4-sdl.md).
 #include "game_layout.h"
 
-#define MFX_MENUBAR_H ODA_UI_MENU_HEIGHT
+// The console UI (--ui console) has no menu bar: the strip is zero rows tall and never drawn.
+int MfxMenuBarHeight();
+
+// Game-controller mapping (mfxpad.cpp), driven by the pump.
+struct MFXPLATEVENT;
+void MfxPadReset();
+void MfxPadInput(const MFXPLATEVENT *pEv);
+int MfxPadNext(MFXPLATEVENT *pEv);
+#define MFX_MENUBAR_H MfxMenuBarHeight()
 
 struct HWND__ { // a window: an MFC object + a rect in root-client coords
     unsigned nTag;
@@ -80,7 +88,7 @@ void MfxMenuHandleMouse(UINT message, int x,
 int MfxMenuActive();            // 1 while the menu bar or a popup owns keyboard input
 void MfxMenuEscape();           // dismiss any open popup, no command fired
 bool MfxMenuKey(UINT message, UINT key);
-void MfxMenuShutdown();         // free the chrome and forget the parsed menu (session end)
+void MfxMenuShutdown(); // free the chrome and forget the parsed menu (session end)
 
 // pump → USER state feeds (GetAsyncKeyState / GetCursorPos / capture read these)
 extern int g_mfxQuit; // set by PostQuitMessage / pump hard-quit

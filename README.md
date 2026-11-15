@@ -262,6 +262,33 @@ Closing a modal restores the previous control's focus. Inventory drag/drop and
 other original mouse-only gameplay actions still require a mouse; this does not
 add keyboard-only gameplay or implement the original Windows Help viewer.
 
+### Console UI (`--ui console`) — in progress
+
+`--ui desktop` (default) is the original window described above. `--ui console`
+selects a mouseless 16:9 layout for game controllers or keyboard, in the same
+executable:
+
+- A 640x360 client without a menu bar. The 288x288 playfield sits at (36, 36);
+  a 224x224 inventory at (357, 35) and the scrollbar at (588, 35) form the
+  right-hand HUD, with each game's own locator/weapon/health controls centered
+  below it. Positions come from the `ODA_UI_CONSOLE_*` definitions and
+  `oda::layout::console_layout` in `src/common/game_layout.h`.
+- The window uses the largest whole-pixel scale that fits the display
+  (1280x720 at 2x, 1920x1080 at 3x); `YODA_SCALE` still overrides it.
+- Original keyboard controls and accelerators keep working.
+
+Game controllers work in both UI modes (SDL2 and SDL3). While playing: D-pad or
+left stick move in eight directions, A attacks (Space), B holds push/pull
+(Shift), X sends Enter, Y or Back toggles Indy's map / Yoda's locator, and Start
+runs the original Pause command (ignored whenever the game disables it). In
+dialogs and menus: directions are arrows, A is Enter, B is Escape, and LB/RB are
+Shift+Tab/Tab. Controller input becomes the same key events and commands a
+desktop player produces; no game logic changes.
+
+Still to come: controller inventory selection and targeting, console-styled
+dialogs and pause menu with save slots, and a console picker. Until then,
+original mouse-only actions (inventory, map/R2 targeting) still need a mouse.
+
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.
 Spanish editions use `indydesk-es` and `yodesk-es` instead, isolating their saves,

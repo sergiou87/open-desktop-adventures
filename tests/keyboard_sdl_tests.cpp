@@ -1,4 +1,5 @@
 #include "installations.h"
+#include "pad_bindings.h"
 #include "sdl_host.h"
 
 #include <array>
@@ -22,6 +23,7 @@
 #include "game_layout.h"
 #ifdef ODA_LANGUAGE_INDY
 #include "GAME.H"
+#include "RESOURCE.H"
 #else
 #include "DESKCPP.H"
 #include "ANIM.H"
@@ -93,6 +95,52 @@ void pointer(UINT message, int x, int y)
     drain_input();
 }
 
+#if ODA_SDL_VERSION == 2
+using PadButton = SDL_GameControllerButton;
+constexpr PadButton pad_up = SDL_CONTROLLER_BUTTON_DPAD_UP,
+                    pad_down = SDL_CONTROLLER_BUTTON_DPAD_DOWN,
+                    pad_left = SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+                    pad_right = SDL_CONTROLLER_BUTTON_DPAD_RIGHT, pad_a = SDL_CONTROLLER_BUTTON_A,
+                    pad_rb = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,
+                    pad_start = SDL_CONTROLLER_BUTTON_START;
+#else
+using PadButton = SDL_GamepadButton;
+constexpr PadButton pad_up = SDL_GAMEPAD_BUTTON_DPAD_UP, pad_down = SDL_GAMEPAD_BUTTON_DPAD_DOWN,
+                    pad_left = SDL_GAMEPAD_BUTTON_DPAD_LEFT,
+                    pad_right = SDL_GAMEPAD_BUTTON_DPAD_RIGHT, pad_a = SDL_GAMEPAD_BUTTON_SOUTH,
+                    pad_rb = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+                    pad_start = SDL_GAMEPAD_BUTTON_START;
+#endif
+
+void queue_pad(PadButton button, bool down)
+{
+    SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+    event.type = down ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
+    event.cbutton.button = static_cast<Uint8>(button);
+#else
+    event.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+    event.gbutton.button = static_cast<Uint8>(button);
+#endif
+    check(SDL_PushEvent(&event) == 1, "cannot queue SDL gamepad button event");
+}
+
+void queue_stick(bool horizontal, int value)
+{
+    SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+    event.type = SDL_CONTROLLERAXISMOTION;
+    event.caxis.axis = horizontal ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_LEFTY;
+    event.caxis.value = static_cast<Sint16>(value);
+#else
+    event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+    event.gaxis.axis = horizontal ? SDL_GAMEPAD_AXIS_LEFTX : SDL_GAMEPAD_AXIS_LEFTY;
+    event.gaxis.value = static_cast<Sint16>(value);
+#endif
+    check(SDL_PushEvent(&event) == 1, "cannot queue SDL gamepad axis event");
+}
+
+bool console = false;
 bool completed = false;
 class Driver : public CWnd
 {
@@ -103,8 +151,11 @@ class Driver : public CWnd
     int dialogTabs = 0;
     CScrollBar *slider = nullptr;
     int minimum = 0, maximum = 0;
+    bool pad = false;
+    int padStart = 0;
     void OnTimer(UINT)
     {
+        if (pad) return pad_step();
         check(dialog && dialogStep < 4, "keyboard dialog driver stalled");
         switch (dialogStep++) {
         case 0:
@@ -137,15 +188,45 @@ class Driver : public CWnd
         }
     }
 
-    template <class Dialog> void check_dialog(Dialog &options)
+    // The standard controller dialog mapping: RB = Tab, D-pad = arrows, A = Enter.
+    void pad_step()
     {
+        check(dialog && dialogStep < 3, "gamepad dialog driver stalled");
+        switch (dialogStep++) {
+        case 0:
+            slider = dynamic_cast<CScrollBar *>(CWnd::FromHandle(g_mfxFocus));
+            if (!slider || slider->GetParent() != dialog) {
+                check(++dialogTabs <= 8, "RB must reach original dialog slider");
+                --dialogStep;
+                queue_pad(pad_rb, true);
+                queue_pad(pad_rb, false);
+                return;
+            }
+            slider->GetScrollRange(&minimum, &maximum);
+            padStart = slider->GetScrollPos();
+            check(padStart < maximum, "gamepad dialog fixture must be able to increase");
+            queue_pad(pad_right, true);
+            queue_pad(pad_right, false);
+            break;
+        case 1:
+            check(slider->GetScrollPos() == padStart + 1, "D-pad right updates original slider");
+            queue_pad(pad_a, true);
+            queue_pad(pad_a, false);
+            break;
+        default: throw std::runtime_error("A did not accept original options dialog");
+        }
+    }
+
+    template <class Dialog> void check_dialog(Dialog &options, bool usePad = false)
+    {
+        pad = usePad;
         dialog = &options;
         dialogStep = 0;
         dialogTabs = 0;
         view->SetFocus();
         const auto focus = g_mfxFocus;
         check(SetTimer(1, 10, nullptr) == 1, "options keyboard driver timer");
-        check(options.DoModal() == IDOK && dialogStep == 3,
+        check(options.DoModal() == IDOK && dialogStep == (pad ? 2 : 3),
               "original options dialog accepts keyboard navigation and Enter");
         KillTimer(1);
         check(g_mfxFocus == focus, "options dialog restores original game focus");
@@ -176,6 +257,11 @@ class Driver : public CWnd
         check_dialog(world);
         check(world.m_nWorldSize == minimum + 1,
               "original world-size DDX preserves keyboard value");
+        CDifficultyDlg padDifficulty(view);
+        padDifficulty.m_nDifficulty = 50;
+        check_dialog(padDifficulty, true);
+        check(padDifficulty.m_nDifficulty == padStart + 1,
+              "original difficulty DDX preserves gamepad value");
 #ifdef ODA_LANGUAGE_INDY
         constexpr int weaponId = TILE_ID_MACHETE;
         constexpr int healingId = TILE_ID_FIRST_AID_KIT;
@@ -187,7 +273,7 @@ class Driver : public CWnd
             view->activateTile(static_cast<Tile *>(document->resources[healingId]));
         auto *weapon = static_cast<Tile *>(document->resources[weaponId]);
         view->activateTile(weapon);
-        const auto &scroll = oda::layout::scrollbar;
+        const auto &scroll = document->scrollRc;
         pointer(WM_MOUSEMOVE, scroll.left + 8, scroll.bottom - 3);
         pointer(WM_LBUTTONDOWN, scroll.left + 8, scroll.bottom - 3);
         pointer(WM_LBUTTONUP, scroll.left + 8, scroll.bottom - 3);
@@ -264,7 +350,7 @@ class Driver : public CWnd
             {SDLK_KP_1, -1, 1},
             {SDLK_KP_3, 1, 1},
         }};
-        for (const auto &direction : directions) {
+        const auto walk = [&](const std::string &name, int x, int y, auto press, auto release) {
             document->actorX = document->actorY = 10 * TILE_PIXEL_SIZE;
             document->mode = GAME_MODE_IDLE;
             document->updateViewport();
@@ -274,34 +360,96 @@ class Driver : public CWnd
 #ifdef ODA_LANGUAGE_INDY
             const auto noEvents = view->noEvt;
 #endif
-            key(direction.code, true);
+            press();
+            drain_input();
             for (int tick = 1; tick <= 2; ++tick) {
                 view->SendMessage(WM_TIMER, view->m_nTimer);
                 const int actualX = document->actorX - startX, actualY = document->actorY - startY;
-                check(actualX == direction.x * TILE_PIXEL_SIZE * tick &&
-                          actualY == direction.y * TILE_PIXEL_SIZE * tick,
-                      "SDL key " + std::to_string(direction.code) + " tick " +
-                          std::to_string(tick) + " moved " + std::to_string(actualX) + "," +
-                          std::to_string(actualY) + " instead of " +
-                          std::to_string(direction.x * TILE_PIXEL_SIZE * tick) + "," +
-                          std::to_string(direction.y * TILE_PIXEL_SIZE * tick));
+                check(actualX == x * TILE_PIXEL_SIZE * tick &&
+                          actualY == y * TILE_PIXEL_SIZE * tick,
+                      name + " tick " + std::to_string(tick) + " moved " + std::to_string(actualX) +
+                          "," + std::to_string(actualY) + " instead of " +
+                          std::to_string(x * TILE_PIXEL_SIZE * tick) + "," +
+                          std::to_string(y * TILE_PIXEL_SIZE * tick));
             }
 #ifdef ODA_LANGUAGE_INDY
             check(view->noEvt == noEvents, "consuming direction key must not overwrite noEvt");
 #endif
-            key(direction.code, false);
+            release();
+            drain_input();
             check(document->mode == GAME_MODE_IDLE && !view->kbCtl,
-                  "SDL key-up must return keyboard movement to idle");
+                  name + " release must return keyboard movement to idle");
             const int releasedX = document->actorX, releasedY = document->actorY;
             view->SendMessage(WM_TIMER, view->m_nTimer);
             check(document->actorX == releasedX && document->actorY == releasedY,
-                  "releasing SDL key " + std::to_string(direction.code) + " must stop walking; " +
+                  "releasing " + name + " must stop walking; " +
                       "position=" + std::to_string(document->actorX) + "," +
-                      std::to_string(document->actorY) + " expected=" +
-                      std::to_string(releasedX) + "," + std::to_string(releasedY) +
-                      " mode=" + std::to_string(document->mode) +
+                      std::to_string(document->actorY) + " expected=" + std::to_string(releasedX) +
+                      "," + std::to_string(releasedY) + " mode=" + std::to_string(document->mode) +
                       " keyboard=" + std::to_string(view->kbCtl));
-        }
+        };
+        for (const auto &direction : directions)
+            walk(
+                "SDL key " + std::to_string(direction.code), direction.x, direction.y,
+                [&] { queue_key(direction.code, true); },
+                [&] { queue_key(direction.code, false); });
+        struct PadDirection {
+            std::array<PadButton, 2> buttons;
+            int count, x, y;
+        };
+        const std::array<PadDirection, 8> padDirections{{
+            {{pad_up}, 1, 0, -1},
+            {{pad_right}, 1, 1, 0},
+            {{pad_down}, 1, 0, 1},
+            {{pad_left}, 1, -1, 0},
+            {{pad_up, pad_left}, 2, -1, -1},
+            {{pad_up, pad_right}, 2, 1, -1},
+            {{pad_down, pad_left}, 2, -1, 1},
+            {{pad_down, pad_right}, 2, 1, 1},
+        }};
+        for (const auto &direction : padDirections)
+            walk(
+                "D-pad " + std::to_string(direction.x) + "," + std::to_string(direction.y),
+                direction.x, direction.y,
+                [&] {
+                    for (int i = 0; i < direction.count; ++i)
+                        queue_pad(direction.buttons[i], true);
+                },
+                [&] {
+                    for (int i = 0; i < direction.count; ++i)
+                        queue_pad(direction.buttons[i], false);
+                });
+        walk(
+            "left stick down-right", 1, 1,
+            [&] {
+                queue_stick(true, 30000);
+                queue_stick(false, 30000);
+            },
+            [&] {
+                queue_stick(true, 0);
+                queue_stick(false, 0);
+            });
+#ifdef ODA_LANGUAGE_INDY
+        constexpr int paused = GAME_MODE_SUSPENDED;
+#else
+        constexpr int paused = GAME_MODE_PAUSED;
+#endif
+        document->mode = GAME_MODE_IDLE;
+        queue_pad(pad_start, true);
+        queue_pad(pad_start, false);
+        drain_input();
+        check(document->mode == paused, "Start must run the original Pause command");
+        queue_pad(pad_start, true);
+        queue_pad(pad_start, false);
+        drain_input();
+        check(document->mode == GAME_MODE_IDLE, "Start must resume through original Pause");
+        document->mode = GAME_MODE_DRAGGING;
+        queue_pad(pad_start, true);
+        queue_pad(pad_start, false);
+        drain_input();
+        check(document->mode == GAME_MODE_DRAGGING,
+              "Start must respect the original Pause command's disabled state");
+        document->mode = GAME_MODE_IDLE;
         completed = true;
         PostQuitMessage(0);
     }
@@ -315,7 +463,10 @@ END_MESSAGE_MAP()
 int run(int argc, char **argv)
 {
     try {
-        check(argc == 3, "Usage: keyboard_sdl_tests ORIGINAL_FOLDER STATE_FOLDER");
+        check(argc == 3 || (argc == 4 && std::string(argv[3]) == "console"),
+              "Usage: keyboard_sdl_tests ORIGINAL_FOLDER STATE_FOLDER [console]");
+        console = argc == 4;
+        oda::set_ui_mode(console ? oda::UiMode::console : oda::UiMode::desktop);
 #ifdef ODA_LANGUAGE_INDY
         constexpr auto game = oda::Game::indydesk;
         constexpr const char *module = "DESKADV.EXE";
@@ -330,6 +481,11 @@ int run(int argc, char **argv)
         MfxResourceScope resources(std::move(installation.resources),
                                    oda::resource_language(language));
         MfxInitializeFonts();
+#ifdef ODA_LANGUAGE_INDY
+        oda::bind_pad_controls('M', ID_OPTIONS_PAUSE);
+#else
+        oda::bind_pad_controls('L', ID_OPTIONS_PAUSE);
+#endif
         CDeskcppApp app;
         struct Lifetime {
             CWinApp &app;
@@ -340,13 +496,42 @@ int run(int argc, char **argv)
         auto *frame = static_cast<CFrameWnd *>(app.m_pMainWnd);
         Driver driver;
         driver.view = static_cast<CDeskcppView *>(frame->GetActiveView());
+        const auto &layout =
+            oda::layout::for_mode(console ? oda::UiMode::console : oda::UiMode::desktop);
+        const auto *document = driver.view->GetDocument();
+        const auto same = [](const RECT &a, const RECT &b) {
+            return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+        };
+        RECT client{};
+        ::GetClientRect(frame->m_hWnd, &client);
+        check(client.right == layout.client_width && client.bottom == layout.client_height,
+              "frame client must match the selected UI layout");
+        check(MFX_MENUBAR_H == (console ? 0 : ODA_UI_MENU_HEIGHT),
+              "only the desktop UI has a menu bar");
+        check(same(document->playRect, layout.play) && same(document->itemsBox, layout.inventory) &&
+                  same(document->scrollRc, layout.scrollbar),
+              "document must use the selected UI layout");
+#ifdef ODA_LANGUAGE_INDY
+        check(same(document->weaponRect, layout.indy_weapon) &&
+                  same(document->statusRc, layout.indy_status) &&
+                  same(document->mapBoxRc, layout.indy_locator),
+              "Indy lower panel must use the selected UI layout");
+#else
+        check(same(document->weaponRect, layout.yoda_weapon) &&
+                  same(document->chargeBounds, layout.yoda_charge) &&
+                  same(document->statusRc, layout.yoda_status) &&
+                  same(document->mapBoxRc, layout.yoda_locator),
+              "Yoda lower panel must use the selected UI layout");
+#endif
         const RECT bounds{};
         check(driver.Create(nullptr, nullptr, WS_CHILD, bounds, driver.view, 0x9ffd),
               "keyboard test driver");
         check(driver.PostMessage(WM_COMMAND, 0x9ffe), "keyboard test command");
         const int result = app.Run();
         check(completed, "SDL keyboard checks did not complete");
-        std::cout << "All SDL cardinal, diagonal and keypad directions passed\n";
+        oda::set_ui_mode(oda::UiMode::desktop);
+        std::cout << "All SDL keyboard and gamepad checks passed ("
+                  << (console ? "console" : "desktop") << " UI)\n";
         return result;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

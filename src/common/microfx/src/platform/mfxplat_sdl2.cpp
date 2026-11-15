@@ -6,6 +6,7 @@
 // Selected by ODA_SDL_VERSION=2.
 
 #include <mfxplat.h>
+#include "mfxpadfold.h"
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -17,6 +18,38 @@ static bool s_videoInitialized = false;
 static SDL_Cursor *s_previousCursor = nullptr;
 static int s_previousVisibility = SDL_ENABLE;
 static int s_nScale = 2;
+static bool s_controllersInitialized = false;
+static MfxPadFold s_pad;
+
+static int MfxPadButton(Uint8 button)
+{
+    switch (button) {
+    case SDL_CONTROLLER_BUTTON_A: return MFXPAD_A;
+    case SDL_CONTROLLER_BUTTON_B: return MFXPAD_B;
+    case SDL_CONTROLLER_BUTTON_X: return MFXPAD_X;
+    case SDL_CONTROLLER_BUTTON_Y: return MFXPAD_Y;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return MFXPAD_LB;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return MFXPAD_RB;
+    case SDL_CONTROLLER_BUTTON_BACK: return MFXPAD_BACK;
+    case SDL_CONTROLLER_BUTTON_START: return MFXPAD_START;
+    case SDL_CONTROLLER_BUTTON_DPAD_UP: return MFXPAD_UP;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return MFXPAD_DOWN;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return MFXPAD_LEFT;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return MFXPAD_RIGHT;
+    default: return -1;
+    }
+}
+
+static int MfxPadAxis(Uint8 axis)
+{
+    switch (axis) {
+    case SDL_CONTROLLER_AXIS_LEFTX: return MFXPAD_AXIS_LEFTX;
+    case SDL_CONTROLLER_AXIS_LEFTY: return MFXPAD_AXIS_LEFTY;
+    case SDL_CONTROLLER_AXIS_TRIGGERLEFT: return MFXPAD_AXIS_LT;
+    case SDL_CONTROLLER_AXIS_TRIGGERRIGHT: return MFXPAD_AXIS_RT;
+    default: return -1;
+    }
+}
 
 // YODA_ACCEL=1 (opt-in): SDL_Renderer + streaming texture present path. The default path
 // (SDL_GetWindowSurface/SDL_UpdateWindowSurface) is a CPU blit that, per SDL2's Cocoa
@@ -82,6 +115,25 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     return 1;
 }
 
+// Window chrome (title bar) the fit leaves room for, in screen points.
+static const int kMfxTitleAllowance = 64;
+
+static int MfxFitScaleIn(int nAvailW, int nAvailH, int nW, int nH)
+{
+    if (nW <= 0 || nH <= 0) return 0;
+    int nScale = nAvailW / nW;
+    if ((nAvailH - kMfxTitleAllowance) / nH < nScale) nScale = (nAvailH - kMfxTitleAllowance) / nH;
+    return nScale >= 1 ? nScale : 1;
+}
+
+extern "C" int MfxPlatFitScale(int nW, int nH)
+{
+    SDL_Rect bounds;
+    int display = s_pWin ? SDL_GetWindowDisplayIndex(s_pWin) : 0;
+    if (display < 0 || SDL_GetDisplayUsableBounds(display, &bounds) != 0) return 0;
+    return MfxFitScaleIn(bounds.w, bounds.h, nW, nH);
+}
+
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
     if (s_pWin) return MfxReuseWindow(pszTitle, nW, nH, nScale);
@@ -92,6 +144,9 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         return -1;
     }
     s_videoInitialized = true;
+    s_controllersInitialized = SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
+    if (!s_controllersInitialized)
+        fprintf(stderr, "microfx: game controllers unavailable: %s\n", SDL_GetError());
     s_previousCursor = SDL_GetCursor();
     s_previousVisibility = SDL_ShowCursor(SDL_QUERY);
     s_pWin = SDL_CreateWindow(pszTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -157,6 +212,9 @@ extern "C" void MfxPlatShutdown(void)
         SDL_DestroyWindow(s_pWin);
         s_pWin = 0;
     }
+    if (s_controllersInitialized) SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
+    s_controllersInitialized = false;
+    s_pad = {};
     if (s_videoInitialized) SDL_QuitSubSystem(SDL_INIT_VIDEO);
     s_videoInitialized = false;
 }
@@ -226,6 +284,8 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
     pEv->nType = MFXPLAT_EV_NONE;
     pEv->nVk = pEv->nChar = pEv->x = pEv->y = 0;
 
+    if (s_pad.pop(pEv)) return 1;
+
     if (s_nTextPend > 0 && s_szTextPend[0]) {
         pEv->nType = MFXPLAT_EV_CHAR;
         pEv->nChar = (unsigned char)s_szTextPend[0];
@@ -266,6 +326,27 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             memmove(s_szTextPend, s_szTextPend + 1, n); // includes the NUL
             s_nTextPend = n - 1;
             return 1;
+        }
+        case SDL_CONTROLLERDEVICEADDED: SDL_GameControllerOpen(ev.cdevice.which); break;
+        case SDL_CONTROLLERDEVICEREMOVED: {
+            SDL_GameController *controller = SDL_GameControllerFromInstanceID(ev.cdevice.which);
+            if (controller) SDL_GameControllerClose(controller);
+            s_pad.release_all();
+            if (s_pad.pop(pEv)) return 1;
+            break;
+        }
+        case SDL_CONTROLLERBUTTONDOWN:
+        case SDL_CONTROLLERBUTTONUP: {
+            int pad = MfxPadButton(ev.cbutton.button);
+            if (pad >= 0) s_pad.button(pad, ev.type == SDL_CONTROLLERBUTTONDOWN);
+            if (s_pad.pop(pEv)) return 1;
+            break;
+        }
+        case SDL_CONTROLLERAXISMOTION: {
+            int axis = MfxPadAxis(ev.caxis.axis);
+            if (axis >= 0) s_pad.motion(axis, ev.caxis.value);
+            if (s_pad.pop(pEv)) return 1;
+            break;
         }
         case SDL_MOUSEMOTION:
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;

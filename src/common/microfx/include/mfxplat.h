@@ -49,7 +49,30 @@ enum {
     MFXPLAT_EV_RUP,       // x, y (tracked for button state; the game only handles RDOWN)
     MFXPLAT_EV_EXPOSED,   // window needs a repaint
     MFXPLAT_EV_FOCUS,     // window activated
-    MFXPLAT_EV_UNFOCUS    // window deactivated
+    MFXPLAT_EV_UNFOCUS,   // window deactivated
+    MFXPLAT_EV_PADDOWN,   // nVk = MFXPAD_* (any connected game controller)
+    MFXPLAT_EV_PADUP      // nVk = MFXPAD_*
+};
+
+// Neutral game-controller buttons (Xbox naming, by position: A = south, B = east, X = west,
+// Y = north). The backend folds the D-pad and the left stick into the four directions and
+// reports the analog triggers as buttons; mapping them to game input is neutral (mfxpad.cpp).
+enum {
+    MFXPAD_A = 0,
+    MFXPAD_B,
+    MFXPAD_X,
+    MFXPAD_Y,
+    MFXPAD_LB,
+    MFXPAD_RB,
+    MFXPAD_LT,
+    MFXPAD_RT,
+    MFXPAD_BACK,
+    MFXPAD_START,
+    MFXPAD_UP,
+    MFXPAD_DOWN,
+    MFXPAD_LEFT,
+    MFXPAD_RIGHT,
+    MFXPAD_COUNT
 };
 
 typedef struct MFXPLATEVENT {
@@ -66,6 +89,10 @@ typedef struct MFXPLATEVENT {
 // window: the backend retitles it, resizes it around its center and forgets cached cursors.
 int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale);
 void MfxPlatShutdown(void);
+
+// Largest integer scale at which an nW×nH window (plus its title bar) fits the primary
+// display's usable area; 0 when unknown (no display, or the backend letterboxes anyway).
+int MfxPlatFitScale(int nW, int nH);
 
 // Fetch the next pending input event; 0 = none left this poll. Called until it returns 0.
 int MfxPlatPollEvent(MFXPLATEVENT *pEv);

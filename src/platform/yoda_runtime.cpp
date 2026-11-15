@@ -1,5 +1,6 @@
 #include "yoda_runtime.h"
 #include "installations.h"
+#include "pad_bindings.h"
 #include <microfx/include/mfxfonts.h>
 #include <microfx/include/mfxresources.h>
 #include <microfx/include/mfxruntime.h>
@@ -33,6 +34,7 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
         MfxRuntimeScope files(installation.directory, state, "YODESK.EXE", language);
         MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
+        bind_pad_controls('L', ID_OPTIONS_PAUSE);
         yoda::CDeskcppApp app;
         ApplicationLifetime application{app};
         if (!app.InitInstance()) {

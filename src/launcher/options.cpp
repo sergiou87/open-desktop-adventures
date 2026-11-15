@@ -9,6 +9,7 @@ namespace oda
 Options parse_options(int argc, const char *const *argv)
 {
     Options result;
+    bool ui_given = false;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") {
@@ -16,6 +17,16 @@ Options parse_options(int argc, const char *const *argv)
         } else if (arg == "--verify") {
             if (result.verify) throw std::runtime_error("Duplicate option: --verify");
             result.verify = true;
+        } else if (arg == "--ui") {
+            if (ui_given) throw std::runtime_error("Duplicate option: --ui");
+            ui_given = true;
+            const std::string mode = ++i < argc ? argv[i] : "";
+            if (mode == "desktop")
+                result.ui = UiMode::desktop;
+            else if (mode == "console")
+                result.ui = UiMode::console;
+            else
+                throw std::runtime_error("--ui expects desktop or console");
         } else if (arg == "--indydesk" || arg == "--yodesk") {
             auto &folder = arg == "--indydesk" ? result.indydesk : result.yodesk;
             if (folder) throw std::runtime_error("Duplicate option: " + arg);
@@ -33,12 +44,14 @@ Options parse_options(int argc, const char *const *argv)
 
 const char *usage()
 {
-    return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--verify]\n"
+    return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--ui MODE] [--verify]\n"
            "\n"
            "Provide at least one original game installation; quote paths containing spaces.\n"
            "English/Spanish editions are detected automatically; either can be supplied per game.\n"
            "  --indydesk FOLDER   Original DESKADV.EXE, DESKTOP.DAW, and referenced audio\n"
            "  --yodesk FOLDER     Original YODESK.EXE, YODESK.DTA, and referenced SFX audio\n"
+           "  --ui MODE          desktop (default): original window, menu bar and mouse\n"
+           "                     console: 16:9 TV layout for game controllers or keyboard\n"
            "  --verify           Verify known English/Spanish files and resources, without GUI\n"
            "  --help, -h         Show this help\n"
            "\n"

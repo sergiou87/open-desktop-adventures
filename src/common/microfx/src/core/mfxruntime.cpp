@@ -109,3 +109,11 @@ std::filesystem::path MfxModulePath() { return paths ? paths->module : std::file
 std::filesystem::path MfxProfilePath() { return paths ? paths->profile : std::filesystem::path{}; }
 std::filesystem::path MfxStateDirectory() { return paths ? paths->state : std::filesystem::path{}; }
 oda::Language MfxLanguage() { return paths ? paths->language : oda::Language::english; }
+
+namespace
+{
+oda::UiMode active_ui_mode = oda::UiMode::desktop;
+}
+
+oda::UiMode oda::ui_mode() { return active_ui_mode; }
+void oda::set_ui_mode(UiMode mode) { active_ui_mode = mode; }

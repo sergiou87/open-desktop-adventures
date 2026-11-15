@@ -10,6 +10,7 @@
 #include "picker/picker_app.h"
 #endif
 #include <microfx/include/mfxresources.h>
+#include <microfx/include/mfxruntime.h>
 #ifdef ODA_HAS_MICROFX_UI
 #include <microfx/include/mfxfonts.h>
 #endif
@@ -113,6 +114,7 @@ int run_launcher(int argc, char **argv)
             std::cout << oda::usage();
             return 0;
         }
+        oda::set_ui_mode(options.ui);
 #ifdef ODA_HAS_MICROFX_UI
         MfxInitializeFonts();
 #endif

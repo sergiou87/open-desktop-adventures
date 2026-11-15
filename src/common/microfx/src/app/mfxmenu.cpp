@@ -445,10 +445,12 @@ LRESULT MfxMenuPopup::MfxCtlProc(UINT message, WPARAM, LPARAM position)
 }
 
 // ── public API (mfxwnd.h), called only from mfxpump.cpp ────────────────────────────────────────
+int MfxMenuBarHeight() { return oda::layout::current().menu ? ODA_UI_MENU_HEIGHT : 0; }
+
 void MfxMenuInit()
 {
     MfxMenuParse();
-    if (!g_nTop || g_bChromeReady) return;
+    if (!g_nTop || g_bChromeReady || !MFX_MENUBAR_H) return;
     HWND hRoot = MfxRootWnd();
     g_nChromeW = hRoot ? hRoot->rc.right - hRoot->rc.left : 640;
     g_hChromeDC = ::CreateCompatibleDC(0);

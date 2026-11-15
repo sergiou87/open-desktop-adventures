@@ -42,6 +42,7 @@ int MfxPlatInit(const char *, int, int, int)
     return oda::test::interactivePlatform ? 1 : 0;
 }
 void MfxPlatShutdown() {}
+int MfxPlatFitScale(int, int) { return 0; }
 int MfxPlatPollEvent(MFXPLATEVENT *event)
 {
     auto &events = oda::test::platformEvents;

@@ -152,6 +152,12 @@ runtime parameters and require no runtime files or FreeType.
   rather than calling global `SDL_Quit`. Launcher-owned SDL survives backend
   shutdown. Failure paths also release only backend-owned references; the
   launcher owns final SDL cleanup.
+- `--ui console` (runtime `oda::UiMode`) selects the 640x360 controller layout:
+  document rectangles, frame size and the (absent) menu bar all come from
+  `oda::layout::current()`. Backends fold controllers into neutral `MFXPAD_*`
+  transitions; `mfxpad.cpp` maps them to the original keys/commands, with a
+  dialog/menu mapping while modal. Phases left: controller inventory and
+  targeting, console dialogs/pause menu/save slots, console picker.
 - Yoda-owned declarations/definitions use `oda::yoda`; shared MFC, standard
   library, and WaveMix SDK declarations remain global. Implementation fragments
   close/reopen the namespace at include boundaries so no shared header is

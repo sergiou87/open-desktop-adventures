@@ -57,6 +57,7 @@ if(ODA_BUILD_MICROFX_UI)
         src/common/microfx/src/app/mfxmenu.cpp
         src/common/microfx/src/app/mfxmessage.cpp
         src/common/microfx/src/app/mfxpump.cpp
+        src/common/microfx/src/app/mfxpad.cpp
         src/common/microfx/src/app/mfxstubs.cpp
         src/common/microfx/src/app/mfxwnd.cpp
         src/common/microfx/src/snd/mfxsnd.cpp
@@ -198,6 +199,8 @@ if(ODA_BUILD_MICROFX_UI)
                     if(game_originals)
                         add_test(NAME ${game}_keyboard_sdl COMMAND ${game}_keyboard_sdl_tests "${game_originals}" "${CMAKE_CURRENT_BINARY_DIR}/test-state/${game}-keyboard")
                         set_tests_properties(${game}_keyboard_sdl PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 20)
+                        add_test(NAME ${game}_keyboard_sdl_console COMMAND ${game}_keyboard_sdl_tests "${game_originals}" "${CMAKE_CURRENT_BINARY_DIR}/test-state/${game}-keyboard-console" console)
+                        set_tests_properties(${game}_keyboard_sdl_console PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;YODA_SCALE=2" TIMEOUT 20)
                     endif()
                     if(game_spanish_originals)
                         add_test(NAME ${game}_keyboard_sdl_spanish COMMAND ${game}_keyboard_sdl_tests "${game_spanish_originals}" "${CMAKE_CURRENT_BINARY_DIR}/test-state/${game}-keyboard-spanish")

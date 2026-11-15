@@ -499,13 +499,13 @@ CDeskcppDoc::CDeskcppDoc()
     app = AfxGetApp();
     if (app != NULL) app->WriteProfileInt("OPTIONS", "Terrain", worldType);
 
-    playRect = oda::layout::play;
-    itemsBox = oda::layout::inventory;
-    scrollRc = oda::layout::scrollbar;
-    weaponRect = oda::layout::yoda_weapon;
-    chargeBounds = oda::layout::yoda_charge;
-    statusRc = oda::layout::yoda_status;
-    mapBoxRc = oda::layout::yoda_locator;
+    playRect = oda::layout::current().play;
+    itemsBox = oda::layout::current().inventory;
+    scrollRc = oda::layout::current().scrollbar;
+    weaponRect = oda::layout::current().yoda_weapon;
+    chargeBounds = oda::layout::current().yoda_charge;
+    statusRc = oda::layout::current().yoda_status;
+    mapBoxRc = oda::layout::current().yoda_locator;
     viewport.left = viewport.top = 0;
     viewport.right = viewport.bottom = VIEWPORT_SIZE;
     actorX = 256;

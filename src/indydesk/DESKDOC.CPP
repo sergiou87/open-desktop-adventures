@@ -404,12 +404,12 @@ CDeskcppDoc::CDeskcppDoc()
         mciMode = ((CDeskcppApp *)pApp)->m_mci;
     }
 
-    playRect = oda::layout::play;
-    itemsBox = oda::layout::inventory;
-    scrollRc = oda::layout::scrollbar;
-    weaponRect = oda::layout::indy_weapon;
-    statusRc = oda::layout::indy_status;
-    mapBoxRc = oda::layout::indy_locator;
+    playRect = oda::layout::current().play;
+    itemsBox = oda::layout::current().inventory;
+    scrollRc = oda::layout::current().scrollbar;
+    weaponRect = oda::layout::current().indy_weapon;
+    statusRc = oda::layout::current().indy_status;
+    mapBoxRc = oda::layout::current().indy_locator;
     viewport.left = viewport.top = 0;
     viewport.bottom = VIEWPORT_SIZE;
     viewport.right = VIEWPORT_SIZE;

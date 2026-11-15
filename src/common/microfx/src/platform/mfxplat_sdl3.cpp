@@ -6,6 +6,7 @@
 // Selected by cmake/PortableSDL.cmake when SDL3 is found (preferred over SDL2).
 
 #include <mfxplat.h>
+#include "mfxpadfold.h"
 #include <cstddef>
 #include <string>
 #include "mfxfiledialog.h"
@@ -38,6 +39,7 @@
 static SDL_Window *s_pWin = 0;
 static bool s_bVideoInitialized = false;
 static bool s_bGamepadInitialized = false;
+static MfxPadFold s_pad;
 static SDL_Cursor *s_previousCursor = nullptr;
 static bool s_previousCursorVisible = true;
 static int s_nScale = 2;
@@ -229,6 +231,31 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     return 1;
 }
 
+// Window chrome (title bar) the fit leaves room for, in screen points.
+static const int kMfxTitleAllowance = 64;
+
+static int MfxFitScaleIn(int nAvailW, int nAvailH, int nW, int nH)
+{
+    if (nW <= 0 || nH <= 0) return 0;
+    int nScale = nAvailW / nW;
+    if ((nAvailH - kMfxTitleAllowance) / nH < nScale) nScale = (nAvailH - kMfxTitleAllowance) / nH;
+    return nScale >= 1 ? nScale : 1;
+}
+
+extern "C" int MfxPlatFitScale(int nW, int nH)
+{
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
+    (void)nW;
+    (void)nH;
+    return 0;
+#else
+    SDL_Rect bounds;
+    SDL_DisplayID display = s_pWin ? SDL_GetDisplayForWindow(s_pWin) : SDL_GetPrimaryDisplay();
+    if (!display || !SDL_GetDisplayUsableBounds(display, &bounds)) return 0;
+    return MfxFitScaleIn(bounds.w, bounds.h, nW, nH);
+#endif
+}
+
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
     if (s_pWin) return MfxReuseWindow(pszTitle, nW, nH, nScale);
@@ -348,6 +375,7 @@ extern "C" void MfxPlatShutdown(void)
         SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
         s_bGamepadInitialized = false;
     }
+    s_pad = {};
     if (s_bVideoInitialized) {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         s_bVideoInitialized = false;
@@ -546,67 +574,35 @@ static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVE
 #endif // __ANDROID__
 
 // ── game controller (all platforms) ─────────────────────────────────────────────────────────
-// Basic mapping (user-set): both sticks + the D-pad → the arrow keys (8-way, using the game's own
-// diagonal VKs so pushes read as diagonals); A (South) → Attack (Space); B (East) → Push/Pull
-// (Shift). The game walks from discrete WM_KEYDOWN + auto-repeat (OnTimer consumes one step per
-// nMovePending), so a held direction is re-emitted on a timer here. Synthesized transitions go
-// through a small queue so one SDL gamepad event can yield several key events.
-static int s_padDirVk = 0;      // the currently-held 8-way direction VK (0 = none)
-static Uint32 s_padRepeatT = 0; // last auto-repeat time for the held direction
-static MFXPLATEVENT s_padQ[8];
-static int s_padQHead = 0, s_padQTail = 0;
+// Controllers produce neutral MFXPAD_* transitions (s_pad); the game mapping is mfxpad.cpp's.
 
-static void MfxPadPush(int nType, int nVk)
+static int MfxPadButton(Uint8 button)
 {
-    int nNext = (s_padQTail + 1) % 8;
-    if (nNext == s_padQHead) return; // full — drop (never happens with ≤2 transitions)
-    s_padQ[s_padQTail].nType = nType;
-    s_padQ[s_padQTail].nVk = nVk;
-    s_padQ[s_padQTail].nChar = s_padQ[s_padQTail].x = s_padQ[s_padQTail].y = 0;
-    s_padQTail = nNext;
+    switch (button) {
+    case SDL_GAMEPAD_BUTTON_SOUTH: return MFXPAD_A;
+    case SDL_GAMEPAD_BUTTON_EAST: return MFXPAD_B;
+    case SDL_GAMEPAD_BUTTON_WEST: return MFXPAD_X;
+    case SDL_GAMEPAD_BUTTON_NORTH: return MFXPAD_Y;
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return MFXPAD_LB;
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return MFXPAD_RB;
+    case SDL_GAMEPAD_BUTTON_BACK: return MFXPAD_BACK;
+    case SDL_GAMEPAD_BUTTON_START: return MFXPAD_START;
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: return MFXPAD_UP;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return MFXPAD_DOWN;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return MFXPAD_LEFT;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return MFXPAD_RIGHT;
+    default: return -1;
+    }
 }
-static int MfxPadPop(MFXPLATEVENT *pEv)
+
+static int MfxPadAxis(Uint8 axis)
 {
-    if (s_padQHead == s_padQTail) return 0;
-    *pEv = s_padQ[s_padQHead];
-    s_padQHead = (s_padQHead + 1) % 8;
-    return 1;
-}
-static int MfxPadDirVk(int dx, int dy) // (dx,dy)∈{-1,0,1} → the game's 8 movement VKs
-{
-    if (dx < 0 && dy < 0) return VK_HOME;  // ↖ 0x24
-    if (dx > 0 && dy < 0) return VK_PRIOR; // ↗ 0x21
-    if (dx < 0 && dy > 0) return VK_END;   // ↙ 0x23
-    if (dx > 0 && dy > 0) return VK_NEXT;  // ↘ 0x22
-    if (dy < 0) return VK_UP;
-    if (dy > 0) return VK_DOWN;
-    if (dx < 0) return VK_LEFT;
-    if (dx > 0) return VK_RIGHT;
-    return 0;
-}
-static void MfxPadRecompute(SDL_Gamepad *pGp) // fold D-pad + both sticks → one 8-way, emit changes
-{
-    if (!pGp) return;
-    const int T = 16000; // stick deadzone (~half travel)
-    int up = 0, down = 0, left = 0, right = 0;
-    if (SDL_GetGamepadButton(pGp, SDL_GAMEPAD_BUTTON_DPAD_UP)) up = 1;
-    if (SDL_GetGamepadButton(pGp, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) down = 1;
-    if (SDL_GetGamepadButton(pGp, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) left = 1;
-    if (SDL_GetGamepadButton(pGp, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) right = 1;
-    int lx = SDL_GetGamepadAxis(pGp, SDL_GAMEPAD_AXIS_LEFTX),
-        ly = SDL_GetGamepadAxis(pGp, SDL_GAMEPAD_AXIS_LEFTY);
-    int rx = SDL_GetGamepadAxis(pGp, SDL_GAMEPAD_AXIS_RIGHTX),
-        ry = SDL_GetGamepadAxis(pGp, SDL_GAMEPAD_AXIS_RIGHTY);
-    if (ly < -T || ry < -T) up = 1;
-    if (ly > T || ry > T) down = 1;
-    if (lx < -T || rx < -T) left = 1;
-    if (lx > T || rx > T) right = 1;
-    int vk = MfxPadDirVk(left ? -1 : right ? 1 : 0, up ? -1 : down ? 1 : 0);
-    if (vk != s_padDirVk) {
-        if (s_padDirVk) MfxPadPush(MFXPLAT_EV_KEYUP, s_padDirVk);
-        if (vk) MfxPadPush(MFXPLAT_EV_KEYDOWN, vk);
-        s_padDirVk = vk;
-        s_padRepeatT = SDL_GetTicks(); // fire the first repeat a full interval from now
+    switch (axis) {
+    case SDL_GAMEPAD_AXIS_LEFTX: return MFXPAD_AXIS_LEFTX;
+    case SDL_GAMEPAD_AXIS_LEFTY: return MFXPAD_AXIS_LEFTY;
+    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return MFXPAD_AXIS_LT;
+    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return MFXPAD_AXIS_RT;
+    default: return -1;
     }
 }
 
@@ -735,7 +731,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
     }
 #endif
 
-    if (MfxPadPop(pEv)) return 1; // synthesized controller key transitions first
+    if (s_pad.pop(pEv)) return 1; // folded controller transitions first
 
     if (s_nTextPend > 0 && s_szTextPend[0]) {
         pEv->nType = MFXPLAT_EV_CHAR;
@@ -784,30 +780,25 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_EVENT_GAMEPAD_REMOVED: {
             SDL_Gamepad *pGp = SDL_GetGamepadFromID(ev.gdevice.which);
             if (pGp) SDL_CloseGamepad(pGp);
+            s_pad.release_all();
+            if (s_pad.pop(pEv)) return 1;
             break;
         }
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP: {
             s_bTouchActive = 0;
-            int bDown = (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
-            if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) // A → Attack (Space)
-                MfxPadPush(bDown ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP, VK_SPACE);
-            else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) // B → Push/Pull (Shift)
-                MfxPadPush(bDown ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP, VK_SHIFT);
-            else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) // X → Enter (dismiss dialogs)
-                MfxPadPush(bDown ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP, VK_RETURN);
-            else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) // Select → Locator map ('L')
-                MfxPadPush(bDown ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP, 'L');
-            else // D-pad → recompute 8-way
-                MfxPadRecompute(SDL_GetGamepadFromID(ev.gbutton.which));
-            if (MfxPadPop(pEv)) return 1;
+            int nPad = MfxPadButton(ev.gbutton.button);
+            if (nPad >= 0) s_pad.button(nPad, ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
+            if (s_pad.pop(pEv)) return 1;
             break;
         }
-        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
             s_bTouchActive = 0;
-            MfxPadRecompute(SDL_GetGamepadFromID(ev.gaxis.which));
-            if (MfxPadPop(pEv)) return 1;
+            int nAxis = MfxPadAxis(ev.gaxis.axis);
+            if (nAxis >= 0) s_pad.motion(nAxis, ev.gaxis.value);
+            if (s_pad.pop(pEv)) return 1;
             break;
+        }
 #ifdef __ANDROID__
         case SDL_EVENT_FINGER_DOWN:
             if (MfxHandleFinger(&ev.tfinger, 0, pEv)) return 1;
@@ -867,18 +858,6 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         }
     }
 
-    // Held-direction auto-repeat: the game needs a fresh WM_KEYDOWN each tick to keep walking, so
-    // re-issue the held 8-way direction on a timer (≥ the game tick). Only when SDL has no more
-    // events, and at most one per drain cycle, so the pump still reaches present().
-    if (s_padDirVk) {
-        Uint32 now = SDL_GetTicks();
-        if (now - s_padRepeatT >= 33) {
-            s_padRepeatT = now;
-            pEv->nType = MFXPLAT_EV_KEYDOWN;
-            pEv->nVk = s_padDirVk;
-            return 1;
-        }
-    }
     return 0;
 }
 

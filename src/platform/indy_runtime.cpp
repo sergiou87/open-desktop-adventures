@@ -1,5 +1,6 @@
 #include "indy_runtime.h"
 #include "installations.h"
+#include "pad_bindings.h"
 
 #include <iostream>
 #include <stdexcept>
@@ -9,6 +10,7 @@
 #include <mfxresources.h>
 #include <mfxruntime.h>
 #include "DESKDOC.H"
+#include "RESOURCE.H"
 
 namespace
 {
@@ -29,6 +31,7 @@ int oda::run_indy(Installation installation, const std::filesystem::path &state)
         MfxRuntimeScope files(installation.directory, state, "DESKADV.EXE", language);
         MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
+        bind_pad_controls('M', ID_OPTIONS_PAUSE);
         CDeskcppApp app;
         ApplicationLifetime lifetime{app};
         if (!app.InitInstance()) throw std::runtime_error("Indy application initialization failed");

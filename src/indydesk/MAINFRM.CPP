@@ -5,8 +5,8 @@
 #include "RUNTIME.H"
 #include "game_layout.h"
 
-#define FRAME_CLIENT_WIDTH ODA_UI_CLIENT_WIDTH
-#define FRAME_CLIENT_HEIGHT ODA_UI_CLIENT_HEIGHT
+#define FRAME_CLIENT_WIDTH (oda::layout::current().client_width)
+#define FRAME_CLIENT_HEIGHT (oda::layout::current().client_height)
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 

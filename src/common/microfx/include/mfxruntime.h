@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../game_language.h"
+#include "../../game_ui_mode.h"
 
 #include <filesystem>
 #include <string>
