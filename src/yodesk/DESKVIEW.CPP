@@ -4036,8 +4036,13 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
             drawMapStatus(NULL);
             break;
         case SCREEN_KIND_OVERVIEW: {
-            column = (point.x + 12) / MAP_CELL_SIZE - 1;
-            row = (point.y + 12) / MAP_CELL_SIZE - 1;
+            // The original cell math is in its own playfield coordinates (origin 8,7).
+            column = (point.x - (m_pState->playRect.left - ODA_UI_YODA_ORIGINAL_PLAY_LEFT) + 12) /
+                         MAP_CELL_SIZE -
+                     1;
+            row = (point.y - (m_pState->playRect.top - ODA_UI_YODA_ORIGINAL_PLAY_TOP) + 12) /
+                      MAP_CELL_SIZE -
+                  1;
             int x = column * MAP_CELL_SIZE + 18;
             int y;
             if (row == 0)
@@ -4601,7 +4606,8 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
 #endif
     CBitmap *oldBitmap = memDC.SelectObject(bitmap);
 
-    if (m_nDragX >= 0 && m_nDragY >= 0 && m_nDragX < 0x1FD && m_nDragY < 0x13A) {
+    if (m_nDragX >= 0 && m_nDragY >= 0 && m_nDragX < 0x1FD + oda::layout::extra_width() &&
+        m_nDragY < 0x13A + oda::layout::extra_height()) {
         char *back = pBack;
         int bytesPerPixel = bitsPixel / BITS_PER_BYTE;
         bitmap->SetBitmapBits(bytesPerPixel * TILE_PIXEL_COUNT_LONG, back);
@@ -4616,7 +4622,8 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
         if (left < 0) left = 0;
         int top = m_mouse.y - TILE_PIXEL_SIZE / 2;
         if (top < 0) top = 0;
-        if (m_nDragX >= 0 && m_nDragY >= 0 && m_nDragX < 0x1FD && m_nDragY < 0x13A) {
+        if (m_nDragX >= 0 && m_nDragY >= 0 && m_nDragX < 0x1FD + oda::layout::extra_width() &&
+        m_nDragY < 0x13A + oda::layout::extra_height()) {
             if (bitsPixel <= 8) {
                 GameBitmapSurface **icon = &pIcon;
                 (*icon)->setColors(0, DIB_COLOR_COUNT, m_pState->colors);

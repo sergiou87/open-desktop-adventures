@@ -1,12 +1,13 @@
 // microfx app/ — neutral game-controller mapping. Backends report MFXPAD_* button transitions;
-// this turns them into the same keyboard events and commands a desktop player would produce,
-// so neither game needs controller-specific code. The original games walk from WM_KEYDOWN
-// auto-repeat, so a held direction re-sends its (8-way) movement key every game tick.
+// this turns them into the same keyboard and mouse events (and menu commands) a desktop player
+// would produce, so neither game needs controller-specific input code. The original games walk
+// from WM_KEYDOWN auto-repeat, so a held direction re-sends its (8-way) movement key every tick.
 #include "mfxwnd.h"
 
 #include <mfxpad.h>
 #include <mfxplat.h>
 
+#include <stdlib.h>
 #include <string.h>
 
 namespace
@@ -14,6 +15,9 @@ namespace
 constexpr DWORD kMoveRepeatMs = 33;
 constexpr DWORD kNavigateDelayMs = 400;
 constexpr DWORD kNavigateRepeatMs = 120;
+constexpr DWORD kPointerStepMs = 16;
+constexpr int kStickDeadZone = 8000;
+constexpr int kPointerMaxStep = 6; // game pixels per step at full deflection
 
 struct Binding {
     int vk;
@@ -22,7 +26,9 @@ struct Binding {
 
 struct Pressed {
     int vk;
-    bool shift; // LB in a dialog: Shift+Tab
+    bool shift;   // LB in a dialog: Shift+Tab
+    bool handled; // consumed by the game-aware handler
+    int pointer;  // RT/LT: the mouse button event to release
 };
 
 Binding g_aBindings[MFXPAD_COUNT];
@@ -31,25 +37,41 @@ bool g_aHeld[MFXPAD_COUNT];
 int g_nMoveVk;     // gameplay: the held 8-way movement key
 int g_nNavigateVk; // dialogs/menus: the held arrow key
 DWORD g_tRepeat;
-MFXPLATEVENT g_aQueue[32];
+int g_nHandlerDir = -1; // direction button repeating into the handler
+DWORD g_tHandlerRepeat;
+int g_aStick[2];
+DWORD g_tPointer;
+int g_nPointerRemX, g_nPointerRemY; // sub-pixel pointer travel, in 1/32768 pixel
+MFXPADHANDLER g_pfnHandler;
+MFXPLATEVENT g_aQueue[64];
 int g_nHead, g_nTail;
 
-void Push(int type, int vk)
+void PushEvent(int type, int vk, int x = 0, int y = 0)
 {
-    int next = (g_nTail + 1) % 32;
+    int next = (g_nTail + 1) % 64;
     if (next == g_nHead) return;
     memset(&g_aQueue[g_nTail], 0, sizeof g_aQueue[g_nTail]);
     g_aQueue[g_nTail].nType = type;
     g_aQueue[g_nTail].nVk = vk;
+    g_aQueue[g_nTail].x = x;
+    g_aQueue[g_nTail].y = y;
     g_nTail = next;
 }
 
+void Push(int type, int vk) { PushEvent(type, vk); }
+
+// Queued pointer events are in whole-window space, like the backend's.
+void PushPointer(int type, int x, int y) { PushEvent(type, 0, x, y + MFX_MENUBAR_H); }
+
 bool DialogContext() { return g_mfxModalDepth > 0 || MfxMenuActive(); }
+
+bool IsDirection(int button) { return button >= MFXPAD_UP && button <= MFXPAD_RIGHT; }
 
 int MoveVk()
 {
-    int dx = g_aHeld[MFXPAD_RIGHT] - g_aHeld[MFXPAD_LEFT];
-    int dy = g_aHeld[MFXPAD_DOWN] - g_aHeld[MFXPAD_UP];
+    auto held = [](int button) { return g_aHeld[button] && !g_aPressed[button].handled; };
+    int dx = held(MFXPAD_RIGHT) - held(MFXPAD_LEFT);
+    int dy = held(MFXPAD_DOWN) - held(MFXPAD_UP);
     if (dx < 0 && dy < 0) return VK_HOME;
     if (dx > 0 && dy < 0) return VK_PRIOR;
     if (dx < 0 && dy > 0) return VK_END;
@@ -86,25 +108,47 @@ void Reconcile()
         Push(MFXPLAT_EV_KEYUP, g_nNavigateVk);
         g_nNavigateVk = 0;
     }
+    if (g_nHandlerDir >= 0 && dialog) g_nHandlerDir = -1;
 }
 
 void Press(int button)
 {
-    if (button >= MFXPAD_UP) {
-        if (DialogContext()) {
+    Pressed pressed{};
+    if (button == MFXPAD_RT || button == MFXPAD_LT) {
+        pressed.pointer = button == MFXPAD_RT ? MFXPLAT_EV_LUP : MFXPLAT_EV_RUP;
+        PushPointer(button == MFXPAD_RT ? MFXPLAT_EV_LDOWN : MFXPLAT_EV_RDOWN, g_mfxCursorPos.x,
+                    g_mfxCursorPos.y);
+        g_aPressed[button] = pressed;
+        return;
+    }
+    const bool dialog = DialogContext();
+    if (!dialog && g_pfnHandler && g_pfnHandler(button, 1, 0)) {
+        pressed.handled = true;
+        g_aPressed[button] = pressed;
+        if (IsDirection(button)) {
+            g_nHandlerDir = button;
+            g_tHandlerRepeat = GetTickCount() + kNavigateDelayMs;
+        }
+        return;
+    }
+    if (IsDirection(button)) {
+        if (dialog) {
             if (g_nNavigateVk) Push(MFXPLAT_EV_KEYUP, g_nNavigateVk);
             g_nNavigateVk = ArrowVk(button);
             Push(MFXPLAT_EV_KEYDOWN, g_nNavigateVk);
             g_tRepeat = GetTickCount() + kNavigateDelayMs;
         }
+        g_aPressed[button] = pressed;
         return;
     }
-    Pressed pressed{};
-    if (DialogContext()) {
+    if (dialog) {
         switch (button) {
         case MFXPAD_A: pressed.vk = VK_RETURN; break;
         case MFXPAD_B: pressed.vk = VK_ESCAPE; break;
-        case MFXPAD_LB: pressed = {VK_TAB, true}; break;
+        case MFXPAD_LB:
+            pressed.vk = VK_TAB;
+            pressed.shift = true;
+            break;
         case MFXPAD_RB: pressed.vk = VK_TAB; break;
         default: break;
         }
@@ -126,17 +170,57 @@ void Press(int button)
 
 void Release(int button)
 {
-    if (button >= MFXPAD_UP) {
+    const Pressed pressed = g_aPressed[button];
+    g_aPressed[button] = {};
+    if (pressed.pointer) {
+        PushPointer(pressed.pointer, g_mfxCursorPos.x, g_mfxCursorPos.y);
+        return;
+    }
+    if (pressed.handled) {
+        if (g_nHandlerDir == button) g_nHandlerDir = -1;
+        if (g_pfnHandler) g_pfnHandler(button, 0, 0);
+        return;
+    }
+    if (IsDirection(button)) {
         if (g_nNavigateVk == ArrowVk(button)) {
             Push(MFXPLAT_EV_KEYUP, g_nNavigateVk);
             g_nNavigateVk = 0;
         }
         return;
     }
-    const Pressed pressed = g_aPressed[button];
     if (pressed.vk) Push(MFXPLAT_EV_KEYUP, pressed.vk);
     if (pressed.shift) Push(MFXPLAT_EV_KEYUP, VK_SHIFT);
-    g_aPressed[button] = {};
+}
+
+// Right stick: a quadratic response gives both pixel precision and quick travel.
+void StepPointer()
+{
+    const DWORD now = GetTickCount();
+    if (abs(g_aStick[0]) < kStickDeadZone && abs(g_aStick[1]) < kStickDeadZone) {
+        g_nPointerRemX = g_nPointerRemY = 0;
+        g_tPointer = now;
+        return;
+    }
+    if ((LONG)(now - g_tPointer) < (LONG)kPointerStepMs) return;
+    g_tPointer = now;
+    auto travel = [](int value, int &remainder) {
+        if (abs(value) < kStickDeadZone) return 0;
+        const long long scaled = (long long)value * abs(value) / 32768 * kPointerMaxStep;
+        remainder += (int)(scaled % 32768);
+        int pixels = (int)(scaled / 32768) + remainder / 32768;
+        remainder %= 32768;
+        return pixels;
+    };
+    const int dx = travel(g_aStick[0], g_nPointerRemX);
+    const int dy = travel(g_aStick[1], g_nPointerRemY);
+    if (!dx && !dy) return;
+    HWND root = MfxRootWnd();
+    const int width = root ? root->rc.right - root->rc.left : 640;
+    const int height = root ? root->rc.bottom - root->rc.top : 480;
+    int x = g_mfxCursorPos.x + dx, y = g_mfxCursorPos.y + dy;
+    x = x < 0 ? 0 : x >= width ? width - 1 : x;
+    y = y < 0 ? 0 : y >= height ? height - 1 : y;
+    PushPointer(MFXPLAT_EV_MOUSEMOVE, x, y);
 }
 } // namespace
 
@@ -160,17 +244,27 @@ void MfxPadBindCommand(int nButton, unsigned nCommand)
     g_aBindings[nButton] = {0, nCommand};
 }
 
+void MfxPadSetHandler(MFXPADHANDLER pfnHandler) { g_pfnHandler = pfnHandler; }
+
+void MfxPadPointer(int nType, int x, int y) { PushPointer(nType, x, y); }
+
 // New application: forget held state without emitting releases to windows that are gone.
 void MfxPadReset()
 {
     memset(g_aPressed, 0, sizeof g_aPressed);
     memset(g_aHeld, 0, sizeof g_aHeld);
+    memset(g_aStick, 0, sizeof g_aStick);
     g_nMoveVk = g_nNavigateVk = 0;
+    g_nHandlerDir = -1;
     g_nHead = g_nTail = 0;
 }
 
 void MfxPadInput(const MFXPLATEVENT *pEv)
 {
+    if (pEv->nType == MFXPLAT_EV_PADAXIS) {
+        if (pEv->nVk == 0 || pEv->nVk == 1) g_aStick[pEv->nVk] = pEv->x;
+        return;
+    }
     const int button = pEv->nVk;
     if (button < 0 || button >= MFXPAD_COUNT) return;
     const bool down = pEv->nType == MFXPLAT_EV_PADDOWN;
@@ -187,6 +281,14 @@ int MfxPadNext(MFXPLATEVENT *pEv)
 {
     Reconcile();
     if (g_nHead == g_nTail) {
+        const DWORD now = GetTickCount();
+        if (g_nHandlerDir >= 0 && g_pfnHandler && (LONG)(now - g_tHandlerRepeat) >= 0) {
+            g_tHandlerRepeat = now + kNavigateRepeatMs;
+            g_pfnHandler(g_nHandlerDir, 1, 1);
+        }
+        if (g_nHead == g_nTail) StepPointer();
+    }
+    if (g_nHead == g_nTail) {
         const int vk = g_nMoveVk ? g_nMoveVk : g_nNavigateVk;
         const DWORD now = GetTickCount();
         if (!vk || (LONG)(now - g_tRepeat) < 0) return 0;
@@ -194,7 +296,7 @@ int MfxPadNext(MFXPLATEVENT *pEv)
         Push(MFXPLAT_EV_KEYDOWN, vk);
     }
     *pEv = g_aQueue[g_nHead];
-    g_nHead = (g_nHead + 1) % 32;
+    g_nHead = (g_nHead + 1) % 64;
     return 1;
 }
 

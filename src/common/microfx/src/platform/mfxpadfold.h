@@ -5,13 +5,20 @@
 
 #include <mfxplat.h>
 
-enum { MFXPAD_AXIS_LEFTX, MFXPAD_AXIS_LEFTY, MFXPAD_AXIS_LT, MFXPAD_AXIS_RT };
+enum {
+    MFXPAD_AXIS_LEFTX,
+    MFXPAD_AXIS_LEFTY,
+    MFXPAD_AXIS_LT,
+    MFXPAD_AXIS_RT,
+    MFXPAD_AXIS_RIGHTX,
+    MFXPAD_AXIS_RIGHTY
+};
 
 struct MfxPadFold {
     // Hysteresis keeps a stick resting near the threshold from chattering.
     static constexpr int kPress = 16000, kRelease = 12000;
     bool dpad[4] = {}; // up, down, left, right
-    int axis[4] = {};
+    int axis[6] = {};
     bool held[MFXPAD_COUNT] = {};
     MFXPLATEVENT queue[32];
     int head = 0, tail = 0;
@@ -59,6 +66,18 @@ struct MfxPadFold {
     }
     void motion(int which, int value)
     {
+        if (which >= MFXPAD_AXIS_RIGHTX) {
+            if (axis[which] == value) return;
+            axis[which] = value;
+            int next = (tail + 1) % 32;
+            if (next == head) return;
+            queue[tail] = {};
+            queue[tail].nType = MFXPLAT_EV_PADAXIS;
+            queue[tail].nVk = which - MFXPAD_AXIS_RIGHTX;
+            queue[tail].x = value;
+            tail = next;
+            return;
+        }
         axis[which] = value;
         refresh();
     }

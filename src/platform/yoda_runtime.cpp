@@ -14,6 +14,14 @@
 #include "DESKCPP.H"
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
+#include "SCROLL.H"
+#include <mfxpad.h>
+#include <mfxplat.h>
+
+namespace oda::yoda
+{
+#include "controller_ui.inl"
+}
 
 namespace
 {
@@ -59,6 +67,7 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
             throw std::runtime_error("Cannot record Yoda startup framebuffer");
         const int result = 0;
 #else
+        yoda::controller_ui::install();
         const int result = app.Run();
 #endif
         return result;

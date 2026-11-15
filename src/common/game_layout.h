@@ -165,6 +165,9 @@ inline const Layout &current() { return for_mode(ui_mode()); }
 // active layout and are zero on desktop.
 inline int play_shift_x() { return current().play.left - ODA_UI_PLAY_LEFT; }
 inline int play_shift_y() { return current().play.top - ODA_UI_PLAY_TOP; }
+// Extra client size compared with desktop, for original whole-window bounds.
+inline int extra_width() { return current().client_width - ODA_UI_CLIENT_WIDTH; }
+inline int extra_height() { return current().client_height - ODA_UI_CLIENT_HEIGHT; }
 // Extra client space below the playfield compared with desktop.
 inline int play_bottom_shift()
 {

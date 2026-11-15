@@ -68,8 +68,9 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
             break;
 
         case SCREEN_KIND_OVERVIEW: {
-            int column = (point.x + 12) / MAP_CELL_SIZE - 1;
-            int row = (point.y + 12) / MAP_CELL_SIZE - 1;
+            // The original cell math is in its own (desktop) playfield coordinates.
+            int column = (point.x - oda::layout::play_shift_x() + 12) / MAP_CELL_SIZE - 1;
+            int row = (point.y - oda::layout::play_shift_y() + 12) / MAP_CELL_SIZE - 1;
             int x = column * MAP_CELL_SIZE + MAP_CELL_SIZE / 2;
             int y;
 
@@ -556,8 +557,9 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
         TRACE1("prepareDragImage: unusual display depth %d\n", bitsPixel);
     CBitmap *oldBitmap = memDC.SelectObject(bitmap);
 
-    if (this->m_nDragX >= 0 && this->m_nDragY >= 0 && this->m_nDragX < 0x1FD &&
-        this->m_nDragY < 0x13A) {
+    if (this->m_nDragX >= 0 && this->m_nDragY >= 0 &&
+        this->m_nDragX < 0x1FD + oda::layout::extra_width() &&
+        this->m_nDragY < 0x13A + oda::layout::extra_height()) {
         bitmap->SetBitmapBits(bitsPixel / BITS_PER_BYTE * TILE_PIXEL_COUNT_LONG, this->pBack);
         ::BitBlt(dc->m_hDC, this->m_nDragX, this->m_nDragY, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE,
                  memDC.m_hDC, 0, 0, SRCCOPY);
@@ -570,8 +572,9 @@ void CDeskcppView::prepareDragImage(int restoreOnly)
         if (left < 0) left = 0;
         int top = this->m_mouse.y - TILE_PIXEL_SIZE / 2;
         if (top < 0) top = 0;
-        if (this->m_nDragX >= 0 && this->m_nDragY >= 0 && this->m_nDragX < 0x1FD &&
-            this->m_nDragY < 0x13A) {
+        if (this->m_nDragX >= 0 && this->m_nDragY >= 0 &&
+            this->m_nDragX < 0x1FD + oda::layout::extra_width() &&
+            this->m_nDragY < 0x13A + oda::layout::extra_height()) {
             if (bitsPixel <= 8) {
                 this->pIcon->setColors(0, DIB_COLOR_COUNT, this->m_pState->colors);
                 ::BitBlt(memDC.m_hDC, 0, 0, TILE_PIXEL_SIZE, TILE_PIXEL_SIZE, dc->m_hDC, left, top,

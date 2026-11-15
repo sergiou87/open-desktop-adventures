@@ -156,8 +156,11 @@ runtime parameters and require no runtime files or FreeType.
   document rectangles, frame size and the (absent) menu bar all come from
   `oda::layout::current()`. Backends fold controllers into neutral `MFXPAD_*`
   transitions; `mfxpad.cpp` maps them to the original keys/commands, with a
-  dialog/menu mapping while modal. Phases left: controller inventory and
-  targeting, console dialogs/pause menu/save slots, console picker.
+  dialog/menu mapping while modal; the right stick is a mouse pointer.
+  `src/platform/controller_ui.inl` (included by each runtime) adds inventory
+  selection, drag-target and overview cursors by synthesizing the original
+  mouse input, drawing highlights through a present-time overlay. Phases left:
+  console dialogs/pause menu/save slots, console picker.
 - Yoda-owned declarations/definitions use `oda::yoda`; shared MFC, standard
   library, and WaveMix SDK declarations remain global. Implementation fragments
   close/reopen the namespace at include boundaries so no shared header is

@@ -10,7 +10,15 @@
 #include <mfxresources.h>
 #include <mfxruntime.h>
 #include "DESKDOC.H"
+#include "DESKVIEW.H"
+#include "SCROLL.H"
 #include "RESOURCE.H"
+#include <mfxpad.h>
+#include <mfxplat.h>
+#include <microfx.h>
+
+#define ODA_CONTROLLER_INDY
+#include "controller_ui.inl"
 
 namespace
 {
@@ -35,6 +43,7 @@ int oda::run_indy(Installation installation, const std::filesystem::path &state)
         CDeskcppApp app;
         ApplicationLifetime lifetime{app};
         if (!app.InitInstance()) throw std::runtime_error("Indy application initialization failed");
+        controller_ui::install();
         return app.Run();
     } catch (CException *error) {
         error->ReportError();

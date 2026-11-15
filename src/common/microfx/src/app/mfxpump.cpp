@@ -11,6 +11,7 @@
 // MfxPlatInit returns 0 → Run() no-ops and GetMessageA bails: the headless contract.
 
 #include "mfxwnd.h"
+#include <mfxpad.h>
 #include <microfx.h>
 #include <mfxplat.h>
 #include <stdio.h>
@@ -179,6 +180,10 @@ static int MfxComposeWindowDib(MFXDIB *pOut)
     return 1;
 }
 
+static MFXPRESENTOVERLAY g_pfnPresentOverlay = 0;
+static unsigned char *g_pOverlayBuf = 0;
+static size_t g_nOverlayCap = 0;
+
 static void MfxPresentFrame(void)
 {
     MFXDIB dib;
@@ -187,13 +192,31 @@ static void MfxPresentFrame(void)
     g_tLastPresent = GetTickCount();
 
     MFXDIB dibComposed;
+    int nChromeH = 0;
     if (MfxComposeWindowDib(&dibComposed)) {
-        int nChromeH = dibComposed.nHeight - dib.nHeight;
-        MfxPresentDib(&dibComposed, g_mfxCursorPos.x, g_mfxCursorPos.y + nChromeH);
-        return;
+        nChromeH = dibComposed.nHeight - dib.nHeight;
+        dib = dibComposed;
     }
-    MfxPresentDib(&dib, g_mfxCursorPos.x, g_mfxCursorPos.y);
+    if (g_pfnPresentOverlay) {
+        // Overlays draw on a private copy; the game's screen DC never sees them.
+        const int nPitch = MfxDIBPitch(&dib);
+        const size_t nNeed = (size_t)nPitch * dib.nHeight;
+        if (nNeed > g_nOverlayCap) {
+            free(g_pOverlayBuf);
+            g_pOverlayBuf = (unsigned char *)malloc(nNeed);
+            g_nOverlayCap = g_pOverlayBuf ? nNeed : 0;
+        }
+        if (g_pOverlayBuf) {
+            memcpy(g_pOverlayBuf, dib.pBits, nNeed);
+            dib.pBits = g_pOverlayBuf;
+            dib.nPitch = nPitch;
+            g_pfnPresentOverlay(&dib, nChromeH);
+        }
+    }
+    MfxPresentDib(&dib, g_mfxCursorPos.x, g_mfxCursorPos.y + nChromeH);
 }
+
+void MfxSetPresentOverlay(MFXPRESENTOVERLAY pfnOverlay) { g_pfnPresentOverlay = pfnOverlay; }
 
 // present-on-screen-write hook target (MfxSetScreenWriteHook): fired by gdi for every write
 // to the screen DC. Marks the frame dirty instead of presenting; single-handler animations
@@ -296,7 +319,8 @@ int MfxPumpPlatformEvent()
     // Controller input becomes ordinary key events (mfxpad.cpp), queued ahead of new input.
     if (!MfxPadNext(&ev)) {
         if (!MfxPlatPollEvent(&ev)) return 0;
-        if (ev.nType == MFXPLAT_EV_PADDOWN || ev.nType == MFXPLAT_EV_PADUP) {
+        if (ev.nType == MFXPLAT_EV_PADDOWN || ev.nType == MFXPLAT_EV_PADUP ||
+            ev.nType == MFXPLAT_EV_PADAXIS) {
             MfxPadInput(&ev);
             if (!MfxPadNext(&ev)) return 1;
         }
@@ -702,6 +726,8 @@ static void MfxEndPumpSession(void)
 {
     MfxMenuShutdown();
     MfxResetWindowSession();
+    MfxPadSetHandler(0);
+    g_pfnPresentOverlay = 0;
     g_nMouseBtns = 0;
     memset(g_aMenuKeys, 0, sizeof g_aMenuKeys);
     g_bMenuBarHover = 0;

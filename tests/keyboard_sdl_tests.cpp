@@ -2,12 +2,17 @@
 #include "pad_bindings.h"
 #include "sdl_host.h"
 
+#include <algorithm>
 #include <array>
+#include <vector>
 #include <iostream>
 #include <stdexcept>
 
 #include <afxwin.h>
 #include <mfxfonts.h>
+#include <mfxpad.h>
+#include <mfxplat.h>
+#include <microfx.h>
 #include <mfxresources.h>
 #include <mfxruntime.h>
 #include "DESKDOC.H"
@@ -33,7 +38,10 @@ namespace
 {
 #ifndef ODA_LANGUAGE_INDY
 using namespace oda::yoda;
+#else
+#define ODA_CONTROLLER_INDY
 #endif
+#include "controller_ui.inl"
 
 void check(bool value, const std::string &message)
 {
@@ -102,6 +110,8 @@ constexpr PadButton pad_up = SDL_CONTROLLER_BUTTON_DPAD_UP,
                     pad_left = SDL_CONTROLLER_BUTTON_DPAD_LEFT,
                     pad_right = SDL_CONTROLLER_BUTTON_DPAD_RIGHT, pad_a = SDL_CONTROLLER_BUTTON_A,
                     pad_rb = SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,
+                    pad_lb = SDL_CONTROLLER_BUTTON_LEFTSHOULDER, pad_b = SDL_CONTROLLER_BUTTON_B,
+                    pad_x = SDL_CONTROLLER_BUTTON_X, pad_y = SDL_CONTROLLER_BUTTON_Y,
                     pad_start = SDL_CONTROLLER_BUTTON_START;
 #else
 using PadButton = SDL_GamepadButton;
@@ -109,6 +119,8 @@ constexpr PadButton pad_up = SDL_GAMEPAD_BUTTON_DPAD_UP, pad_down = SDL_GAMEPAD_
                     pad_left = SDL_GAMEPAD_BUTTON_DPAD_LEFT,
                     pad_right = SDL_GAMEPAD_BUTTON_DPAD_RIGHT, pad_a = SDL_GAMEPAD_BUTTON_SOUTH,
                     pad_rb = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+                    pad_lb = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, pad_b = SDL_GAMEPAD_BUTTON_EAST,
+                    pad_x = SDL_GAMEPAD_BUTTON_WEST, pad_y = SDL_GAMEPAD_BUTTON_NORTH,
                     pad_start = SDL_GAMEPAD_BUTTON_START;
 #endif
 
@@ -125,19 +137,58 @@ void queue_pad(PadButton button, bool down)
     check(SDL_PushEvent(&event) == 1, "cannot queue SDL gamepad button event");
 }
 
-void queue_stick(bool horizontal, int value)
+void queue_stick(bool horizontal, int value, bool right = false)
 {
     SDL_Event event{};
 #if ODA_SDL_VERSION == 2
     event.type = SDL_CONTROLLERAXISMOTION;
-    event.caxis.axis = horizontal ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_LEFTY;
+    event.caxis.axis = right
+                           ? (horizontal ? SDL_CONTROLLER_AXIS_RIGHTX : SDL_CONTROLLER_AXIS_RIGHTY)
+                           : (horizontal ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_LEFTY);
     event.caxis.value = static_cast<Sint16>(value);
 #else
     event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
-    event.gaxis.axis = horizontal ? SDL_GAMEPAD_AXIS_LEFTX : SDL_GAMEPAD_AXIS_LEFTY;
+    event.gaxis.axis = right ? (horizontal ? SDL_GAMEPAD_AXIS_RIGHTX : SDL_GAMEPAD_AXIS_RIGHTY)
+                             : (horizontal ? SDL_GAMEPAD_AXIS_LEFTX : SDL_GAMEPAD_AXIS_LEFTY);
     event.gaxis.value = static_cast<Sint16>(value);
 #endif
     check(SDL_PushEvent(&event) == 1, "cannot queue SDL gamepad axis event");
+}
+
+void queue_trigger(bool right, bool down)
+{
+    SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+    event.type = SDL_CONTROLLERAXISMOTION;
+    event.caxis.axis = right ? SDL_CONTROLLER_AXIS_TRIGGERRIGHT : SDL_CONTROLLER_AXIS_TRIGGERLEFT;
+    event.caxis.value = down ? 32767 : 0;
+#else
+    event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+    event.gaxis.axis = right ? SDL_GAMEPAD_AXIS_RIGHT_TRIGGER : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+    event.gaxis.value = down ? 32767 : 0;
+#endif
+    check(SDL_PushEvent(&event) == 1, "cannot queue SDL gamepad trigger event");
+}
+
+void press(PadButton button)
+{
+    queue_pad(button, true);
+    queue_pad(button, false);
+    drain_input();
+}
+
+// ODA_TEST_CAPTURE=prefix saves the presented frame, controller overlay included.
+void capture(CDeskcppView *view, const char *name)
+{
+    const char *prefix = getenv("ODA_TEST_CAPTURE");
+    if (!prefix) return;
+    MFXDIB screen{};
+    check(MfxGetDCDib(::GetDC(view->m_hWnd), &screen) != 0, "capture framebuffer");
+    std::vector<BYTE> pixels(screen.pBits, screen.pBits + MfxDIBPitch(&screen) * screen.nHeight);
+    MFXDIB copy = screen;
+    copy.pBits = pixels.data();
+    controller_ui::draw(&copy, 0);
+    MfxWriteMFXDIBToBMP(&copy, (std::string(prefix) + name + ".bmp").c_str());
 }
 
 bool console = false;
@@ -232,6 +283,143 @@ class Driver : public CWnd
         check(g_mfxFocus == focus, "options dialog restores original game focus");
         dialog = nullptr;
         drain_input();
+    }
+
+    void check_controller_layer(Tile *weapon)
+    {
+        auto *document = view->GetDocument();
+        const int count = document->inventory.GetSize();
+        check(count > INVENTORY_VISIBLE_ITEMS, "controller fixture needs a scrolling inventory");
+        int weaponIndex = -1;
+        for (int i = 0; i < count; ++i)
+            if (static_cast<InventoryEntry *>(document->inventory[i])->tile == weapon)
+                weaponIndex = i;
+        check(weaponIndex >= 0, "controller weapon fixture");
+
+        // LB/RB select rows and scroll the original scrollbar to keep them visible.
+        press(pad_lb);
+        check(controller_ui::state.selection == 0, "LB starts the inventory selection");
+        for (int i = 0; i < count + 2; ++i)
+            press(pad_rb);
+        check(controller_ui::state.selection == count - 1 &&
+                  view->m_pScrollBar->m_position == count - INVENTORY_VISIBLE_ITEMS,
+              "RB reaches the last item through original scrollbar lines");
+        while (controller_ui::state.selection > weaponIndex)
+            press(pad_lb);
+        capture(view, "selection");
+        check(view->m_pScrollBar->m_position <= weaponIndex &&
+                  weaponIndex < view->m_pScrollBar->m_position + INVENTORY_VISIBLE_ITEMS,
+              "LB scrolls back to the selected weapon");
+
+        // X lifts it through the original click; B abandons the drag the original way.
+        press(pad_x);
+        check(document->mode == GAME_MODE_DRAGGING && view->bDrag == 1 && view->pDrag == weapon,
+              "X must lift the selected item through the original inventory click");
+        press(pad_b);
+        check(document->mode == GAME_MODE_IDLE && view->bDrag == 0,
+              "B must cancel the controller drag through the original pointer rule");
+
+        // The target cursor walks past the playfield's right edge to the weapon slot.
+#ifdef ODA_LANGUAGE_INDY
+        document->animation = nullptr;
+#else
+        document->weapon = nullptr;
+#endif
+        press(pad_x);
+        check(document->mode == GAME_MODE_DRAGGING, "X lifts the weapon again");
+        for (int i = 0; i < 10 && controller_ui::state.target != controller_ui::Target::weapon; ++i)
+            press(pad_right);
+        check(controller_ui::state.target == controller_ui::Target::weapon,
+              "D-pad right reaches the weapon slot");
+        capture(view, "weapon-target");
+        press(pad_right);
+        check(controller_ui::state.target == controller_ui::Target::status,
+              "D-pad right then reaches the health slot");
+        press(pad_left);
+        press(pad_a);
+        check(document->mode == GAME_MODE_IDLE && view->bDrag == 0, "A drops the dragged item");
+#ifdef ODA_LANGUAGE_INDY
+        check(document->animation &&
+                  document->animation->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_MACHETE,
+              "A on the weapon slot equips through Indy's original drop handler");
+#else
+        check(document->weapon &&
+                  document->weapon->slots[ANIMATION_SLOT_WEAPON_TILE] == TILE_ID_BLASTER,
+              "A on the weapon slot equips through Yoda's original drop handler");
+#endif
+
+        // Right stick moves the mouse pointer; RT clicks where it points.
+        const RECT &scroll = document->scrollRc;
+        pointer(WM_MOUSEMOVE, scroll.left - 20, scroll.bottom - 3);
+        queue_stick(true, 32767, true);
+        drain_input();
+        const DWORD started = GetTickCount();
+        while (g_mfxCursorPos.x < scroll.left + 8 && GetTickCount() - started < 3000) {
+            SDL_Delay(5);
+            drain_input();
+        }
+        queue_stick(true, 0, true);
+        drain_input();
+        check(g_mfxCursorPos.x >= scroll.left + 8 && g_mfxCursorPos.x < scroll.right &&
+                  g_mfxCursorPos.y == scroll.bottom - 3,
+              "right stick must move the pointer horizontally onto the scrollbar arrow");
+        view->m_pScrollBar->SetScrollPos(0);
+        view->m_pScrollBar->m_position = 0;
+        queue_trigger(true, true);
+        queue_trigger(true, false);
+        drain_input();
+        check(view->m_pScrollBar->m_position == 1, "RT clicks the original scrollbar arrow");
+
+        // The overview gets a sector cursor; B closes it the way an outside click does.
+#ifdef ODA_LANGUAGE_INDY
+        constexpr int mapId = TILE_ID_MAP;
+#else
+        constexpr int mapId = TILE_ID_LOCATOR;
+#endif
+        if (static_cast<InventoryEntry *>(document->inventory[0])->tile !=
+            document->resources[mapId])
+            view->activateTile(static_cast<Tile *>(document->resources[mapId]));
+        check(static_cast<InventoryEntry *>(document->inventory[0])->tile ==
+                  document->resources[mapId],
+              "fixture world starts with its map item first");
+        document->mode = GAME_MODE_IDLE;
+        view->SetFocus(); // the RT click above focused the scrollbar, as a mouse click does
+        press(pad_y);
+#ifndef ODA_LANGUAGE_INDY
+        view->m_bLKeyLatched = FALSE;
+#endif
+        check(controller_ui::in_overview(document), "Y opens the original overview");
+        press(pad_left);
+        check(controller_ui::state.overview &&
+                  controller_ui::state.mapColumn ==
+                      std::max(0, controller_ui::document_map_column(document) - 1),
+              "the overview cursor starts at the current sector");
+        press(pad_b);
+        check(document->mode == GAME_MODE_IDLE, "B closes the overview");
+        int column = -1, row = -1;
+        for (int y = 0; y <= WORLD_GRID_LAST && column < 0; ++y)
+            for (int x = 0; x <= WORLD_GRID_LAST && column < 0; ++x)
+                if (!document->worldCells[y][x].visited) {
+                    column = x;
+                    row = y;
+                }
+        check(column >= 0, "fixture world has an unvisited sector");
+        press(pad_y);
+#ifndef ODA_LANGUAGE_INDY
+        view->m_bLKeyLatched = FALSE;
+#endif
+        check(controller_ui::in_overview(document), "Y reopens the original overview");
+        press(pad_up);
+        press(pad_down);
+        while (controller_ui::state.mapColumn != column)
+            press(controller_ui::state.mapColumn < column ? pad_right : pad_left);
+        while (controller_ui::state.mapRow != row)
+            press(controller_ui::state.mapRow < row ? pad_down : pad_up);
+        capture(view, "map-cursor");
+        press(pad_a);
+        check(document->mode == GAME_MODE_IDLE,
+              "A on an unvisited sector reaches the original sector click");
+        controller_ui::state.selection = -1;
     }
 
     void OnCheck()
@@ -450,6 +638,7 @@ class Driver : public CWnd
         check(document->mode == GAME_MODE_DRAGGING,
               "Start must respect the original Pause command's disabled state");
         document->mode = GAME_MODE_IDLE;
+        check_controller_layer(weapon);
         completed = true;
         PostQuitMessage(0);
     }
@@ -487,6 +676,7 @@ int run(int argc, char **argv)
         oda::bind_pad_controls('L', ID_OPTIONS_PAUSE);
 #endif
         CDeskcppApp app;
+        controller_ui::state = {};
         struct Lifetime {
             CWinApp &app;
             ~Lifetime() { app.ExitInstance(); }
@@ -527,6 +717,7 @@ int run(int argc, char **argv)
         check(driver.Create(nullptr, nullptr, WS_CHILD, bounds, driver.view, 0x9ffd),
               "keyboard test driver");
         check(driver.PostMessage(WM_COMMAND, 0x9ffe), "keyboard test command");
+        controller_ui::install();
         const int result = app.Run();
         check(completed, "SDL keyboard checks did not complete");
         oda::set_ui_mode(oda::UiMode::desktop);

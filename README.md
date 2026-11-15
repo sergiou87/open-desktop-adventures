@@ -276,18 +276,38 @@ executable:
 - The window uses the largest whole-pixel scale that fits the display
   (1280x720 at 2x, 1920x1080 at 3x); `YODA_SCALE` still overrides it.
 - Original keyboard controls and accelerators keep working.
+- Original whole-window coordinates (speech/wait boxes, overview sector clicks,
+  drag-icon bounds) are translated to the active layout; desktop values are
+  unchanged.
 
-Game controllers work in both UI modes (SDL2 and SDL3). While playing: D-pad or
-left stick move in eight directions, A attacks (Space), B holds push/pull
-(Shift), X sends Enter, Y or Back toggles Indy's map / Yoda's locator, and Start
-runs the original Pause command (ignored whenever the game disables it). In
-dialogs and menus: directions are arrows, A is Enter, B is Escape, and LB/RB are
-Shift+Tab/Tab. Controller input becomes the same key events and commands a
-desktop player produces; no game logic changes.
+Game controllers work in both UI modes (SDL2 and SDL3). Controller input becomes
+the same key presses, mouse input and menu commands a desktop player produces;
+no game logic changes.
 
-Still to come: controller inventory selection and targeting, console-styled
-dialogs and pause menu with save slots, and a console picker. Until then,
-original mouse-only actions (inventory, map/R2 targeting) still need a mouse.
+| Button | Playing | Dragging an item | World overview | Dialogs and menus |
+|---|---|---|---|---|
+| D-pad / left stick | Move (8 directions) | Move target cursor | Move sector cursor | Arrow keys |
+| A | Attack (Space) | Drop on target | Select sector | Enter |
+| B | Hold push/pull (Shift) | Cancel drag | Close overview | Escape |
+| X | Use selected item | Drop on target | Select sector | — |
+| LB / RB | Select inventory row | — | — | Shift+Tab / Tab |
+| Y / Back | Indy's map / Yoda's locator | — | — | — |
+| Start | Original Pause command | — | — | — |
+| Right stick, RT, LT | Mouse pointer, left click, right click | ← | ← | ← |
+
+- "Use" is the original inventory click: most items start a drag, Indy's map
+  and Yoda's locator open the overview. While dragging, the target cursor
+  covers the playfield's tiles; moving right past its edge reaches the weapon
+  slot, then the health slot. B releases the drag with the original rule that
+  cancels a drag when the pointer reaches the inventory's right edge.
+- Highlights (yellow frames) are drawn over each presented frame only; the
+  game's own screen is unchanged.
+- Start is ignored whenever the game disables Pause (for example during scripts).
+- The right-stick pointer reaches every original mouse action, such as Indy's
+  click-tile scripts.
+
+Still to come: console-styled dialogs and pause menu with save slots, and a
+console picker.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.

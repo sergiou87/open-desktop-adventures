@@ -51,7 +51,8 @@ enum {
     MFXPLAT_EV_FOCUS,     // window activated
     MFXPLAT_EV_UNFOCUS,   // window deactivated
     MFXPLAT_EV_PADDOWN,   // nVk = MFXPAD_* (any connected game controller)
-    MFXPLAT_EV_PADUP      // nVk = MFXPAD_*
+    MFXPLAT_EV_PADUP,     // nVk = MFXPAD_*
+    MFXPLAT_EV_PADAXIS    // right stick: nVk = 0 (x) / 1 (y), x = value (-32768..32767)
 };
 
 // Neutral game-controller buttons (Xbox naming, by position: A = south, B = east, X = west,

@@ -602,6 +602,8 @@ static int MfxPadAxis(Uint8 axis)
     case SDL_GAMEPAD_AXIS_LEFTY: return MFXPAD_AXIS_LEFTY;
     case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return MFXPAD_AXIS_LT;
     case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return MFXPAD_AXIS_RT;
+    case SDL_GAMEPAD_AXIS_RIGHTX: return MFXPAD_AXIS_RIGHTX;
+    case SDL_GAMEPAD_AXIS_RIGHTY: return MFXPAD_AXIS_RIGHTY;
     default: return -1;
     }
 }
