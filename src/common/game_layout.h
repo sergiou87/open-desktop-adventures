@@ -161,6 +161,17 @@ inline const Layout &for_mode(UiMode mode)
 }
 inline const Layout &current() { return for_mode(ui_mode()); }
 
+// Original window-relative formulas assume the desktop playfield; these shift them to the
+// active layout and are zero on desktop.
+inline int play_shift_x() { return current().play.left - ODA_UI_PLAY_LEFT; }
+inline int play_shift_y() { return current().play.top - ODA_UI_PLAY_TOP; }
+// Extra client space below the playfield compared with desktop.
+inline int play_bottom_shift()
+{
+    return (current().client_height - current().play.bottom) -
+           (ODA_UI_CLIENT_HEIGHT - ODA_UI_PLAY_BOTTOM);
+}
+
 inline constexpr int client_width = ODA_UI_CLIENT_WIDTH;
 inline constexpr int client_height = ODA_UI_CLIENT_HEIGHT;
 inline constexpr RECT client = desktop_layout.client;

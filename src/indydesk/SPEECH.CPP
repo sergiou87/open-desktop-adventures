@@ -13,6 +13,7 @@
 #include "SPEEDDLG.H"
 #include "SPEECH.H"
 #include "RESOURCE.H"
+#include "game_layout.h"
 
 #define IDC_SPEECH_TEXT 0x70
 #define IDC_SPEECH_ACCEPT 0x71
@@ -303,8 +304,8 @@ void CSpeechDlg::LayoutControls()
         m_nSide = 2;
     }
 
-    windowX += parentRect.left + 16;
-    windowY += parentRect.top;
+    windowX += parentRect.left + 16 + oda::layout::play_shift_x();
+    windowY += parentRect.top + oda::layout::play_shift_y();
     if (m_nSide == 1) {
         switch (m_nLines) {
         default:
@@ -457,7 +458,7 @@ void CSpeechDlg::OnPaint()
     GetParent()->GetWindowRect(&parentRect);
     parentRect.left += ::GetSystemMetrics(SM_CXBORDER);
     GetWindowRect(&dialogRect);
-    int parentOffsetX = dialogRect.left - parentRect.left - 4;
+    int parentOffsetX = dialogRect.left - parentRect.left - 4 - oda::layout::play_shift_x();
     if (m_nTailX >= 0x90) {
         if (m_nTailX > 0x100) {
             tailPoints[1].x = m_nTailX - parentOffsetX + 6;
@@ -579,8 +580,12 @@ BOOL CWaitDlg::OnInitDialog()
         CRect dialogRect;
         pParent->GetWindowRect(&parentRect);
         GetWindowRect(&dialogRect);
-        SetWindowPos(NULL, parentRect.left + 12 + (288 - dialogRect.Width()) / 2,
-                     parentRect.bottom - 24 - dialogRect.Height(), 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        SetWindowPos(NULL,
+                     parentRect.left + 12 + oda::layout::play_shift_x() +
+                         (288 - dialogRect.Width()) / 2,
+                     parentRect.bottom - 24 - oda::layout::play_bottom_shift() -
+                         dialogRect.Height(),
+                     0, 0, SWP_NOSIZE | SWP_NOZORDER);
     }
     return TRUE;
 }

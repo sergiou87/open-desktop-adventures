@@ -13,6 +13,7 @@
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 #include "SPEECH.H"
+#include "game_layout.h"
 #include "ZENTITY.H"
 #include "mfxwnd.h"
 
@@ -92,6 +93,17 @@ class Speech : public CSpeechDlg
     BOOL OnInitDialog() override
     {
         const auto result = CSpeechDlg::OnInitDialog();
+        // The bubble keeps its original playfield-relative placement in every UI layout.
+        RECT window{}, client{};
+        GetWindowRect(&window);
+        GetClientRect(&client);
+        const auto &play = static_cast<CDeskcppView *>(GetParent())->GetDocument()->playRect;
+        const int lift = m_nLines == 1 ? -8 : m_nLines <= 3 ? 0 : 8;
+        const int border = ::GetSystemMetrics(SM_CXBORDER);
+        check(window.left - play.left ==
+                      m_nAnchorX - client.right / 2 + 16 + border - ODA_UI_PLAY_LEFT &&
+                  window.top - play.top == m_nAnchorY - m_nHeight + lift + border - ODA_UI_PLAY_TOP,
+              "speech bubble must keep its original position relative to the playfield");
         if (m_nLines > 5) {
             click(m_btnDown);
             click(m_btnUp);
@@ -217,7 +229,9 @@ END_MESSAGE_MAP()
 int run(int argc, char **argv)
 {
     try {
-        check(argc == 3, "Usage: indy_speech_sdl_tests ORIGINAL_FOLDER STATE_FOLDER");
+        check(argc == 3 || (argc == 4 && std::string(argv[3]) == "console"),
+              "Usage: indy_speech_sdl_tests ORIGINAL_FOLDER STATE_FOLDER [console]");
+        oda::set_ui_mode(argc == 4 ? oda::UiMode::console : oda::UiMode::desktop);
         auto installation =
             oda::verify_installation(oda::Game::indydesk, std::filesystem::u8path(argv[1]));
         MfxRuntimeScope files(installation.directory, std::filesystem::u8path(argv[2]),
