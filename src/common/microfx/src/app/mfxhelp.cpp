@@ -157,7 +157,7 @@ class HelpViewer : public CWnd
     bool topicsFocused = true;
     std::vector<std::pair<int, int>> history;
     std::vector<HFONT> fonts;
-    HFONT heading = nullptr;
+    HFONT heading = nullptr, uiFont = nullptr;
     RECT body{}, index{}, page{};
     RECT backButton{}, homeButton{}, closeButton{};
     std::vector<Piece> pieces;
@@ -169,16 +169,18 @@ class HelpViewer : public CWnd
     HelpViewer(Manual value, bool reference) : manual(std::move(value)), controls(reference)
     {
         topic = int(manual.contents);
+        // Reflow at the dialogs' native GUI size, not enlarged or inventory bitmap strikes.
         for (const auto &font : manual.fonts)
-            fonts.push_back(::CreateFontA(-std::clamp(font.half_points * 2 / 3, 11, 20), 0, 0, 0,
-                                          font.bold ? 700 : 400, font.italic, font.underline, 0, 0,
-                                          0, 0, 0, 0, "MS Sans Serif"));
-        heading = ::CreateFontA(-11, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
-        if (fonts.empty() || !heading ||
+            fonts.push_back(::CreateFontA(-8, 0, 0, 0, font.bold ? 700 : 400, font.italic,
+                                          font.underline, 0, 0, 0, 0, 0, 0, "MS Sans Serif"));
+        heading = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        uiFont = ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        if (fonts.empty() || !heading || !uiFont ||
             std::find(fonts.begin(), fonts.end(), nullptr) != fonts.end()) {
             for (const auto font : fonts)
                 if (font) ::DeleteObject((HGDIOBJ)font);
             if (heading) ::DeleteObject((HGDIOBJ)heading);
+            if (uiFont) ::DeleteObject((HGDIOBJ)uiFont);
             throw std::runtime_error("Cannot create help viewer fonts");
         }
     }
@@ -188,6 +190,7 @@ class HelpViewer : public CWnd
         for (const auto font : fonts)
             ::DeleteObject((HGDIOBJ)font);
         if (heading) ::DeleteObject((HGDIOBJ)heading);
+        if (uiFont) ::DeleteObject((HGDIOBJ)uiFont);
     }
 
     void layout(HDC dc)
@@ -370,7 +373,7 @@ class HelpViewer : public CWnd
         MfxTouchHold();
         const RECT r = m_hWnd->rc;
         MfxDrawConsolePanel(dc, r, CString(manual.title.c_str()), heading,
-                            ODA_UI_HELP_CAPTION_HEIGHT, fonts[0], 0);
+                            ODA_UI_HELP_CAPTION_HEIGHT, uiFont, 0);
         if (!oda::console_ui()) {
             backButton = {r.left + 5, r.top + 4, r.left + 21, r.top + 20};
             homeButton = {r.left + 23, r.top + 4, r.left + 39, r.top + 20};
@@ -407,7 +410,7 @@ class HelpViewer : public CWnd
         layout(dc);
         const int first =
             std::max(0, topic - (index.bottom - index.top) / ODA_UI_HELP_TOPIC_ROW_HEIGHT + 1);
-        const auto old = ::SelectObject(dc, (HGDIOBJ)fonts[0]);
+        const auto old = ::SelectObject(dc, (HGDIOBJ)uiFont);
         for (int i = first; i < int(manual.topics.size()); ++i) {
             const RECT row{index.left, index.top + (i - first) * ODA_UI_HELP_TOPIC_ROW_HEIGHT,
                            index.right, index.top + (i - first + 1) * ODA_UI_HELP_TOPIC_ROW_HEIGHT};
@@ -459,7 +462,7 @@ class HelpViewer : public CWnd
                 ::SelectObject(dc, previous);
             }
         }
-        const auto previous = ::SelectObject(dc, (HGDIOBJ)fonts[0]);
+        const auto previous = ::SelectObject(dc, (HGDIOBJ)uiFont);
         ::SetTextColor(dc, RGB(0, 0, 0));
         const char *hint =
             MfxIsSpanish()

@@ -384,6 +384,8 @@ The reader displays the original English or Spanish topics, font emphasis,
 pictures and internal hyperlinks. The sidebar lists every indexed topic,
 including Yoda's topics that otherwise used the Windows Help contents pane.
 Original mouse-based instructions are left unchanged.
+Reader chrome and reflowed topic text use the same native bitmap GUI size as
+dialogs, retaining bold emphasis without enlarged font strikes.
 
 - Left/Right selects the topic list or page; Up/Down browses topics or scrolls.
 - Tab / Shift+Tab (controller RB/LB) selects links; Enter/confirm opens one.

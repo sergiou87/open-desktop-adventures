@@ -321,9 +321,11 @@ class Driver : public CWnd
             const auto &entry = screen.pPal[pixels[y * width + x]];
             return RGB(entry.rgbRed, entry.rgbGreen, entry.rgbBlue);
         };
-        for (const char *button : {"A", "B", "X", "Y", "LB RB", "Start"}) {
+        for (const char *button : {"A", "B", "X", "Y", "LB RB", "Start", "Backspace"}) {
+            MfxSetInputGlyphStyle(std::string(button) == "Backspace" ? MFXGLYPH_KEYBOARD
+                                                                     : MFXGLYPH_XBOX);
             std::fill(pixels.begin(), pixels.end(), 0);
-            const MFXHINT hint{button, "x"};
+            const MFXHINT hint{button, "x", std::string(button) == "Backspace" ? button : nullptr};
             MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
             const COLORREF face = color(0, 0);
             int left = width, right = -1, top = height, bottom = -1;
@@ -363,6 +365,24 @@ class Driver : public CWnd
                     }
                 }
             check(inkRight >= 0, name + " glyph label must be drawn");
+            if (name == "Backspace") {
+                int advance = 0, expectedLeft = width, expectedRight = -1;
+                for (const auto character : name) {
+                    const auto &glyph = MfxGetFontGlyph(13, true, character);
+                    for (int gy = 0; gy < glyph.height; ++gy)
+                        for (int gx = 0; gx < glyph.width; ++gx)
+                            if (glyph.mask[gy * glyph.width + gx]) {
+                                expectedLeft = std::min(expectedLeft, advance + glyph.left + gx);
+                                expectedRight = std::max(expectedRight, advance + glyph.left + gx);
+                            }
+                    advance += glyph.advance;
+                }
+                check(inkRight - inkLeft >= expectedRight - expectedLeft,
+                      "long keycap must preserve every letter inside its border: " +
+                          std::to_string(inkRight - inkLeft + 1) + " vs " +
+                          std::to_string(expectedRight - expectedLeft + 1) + ", border width " +
+                          std::to_string(right - left + 1));
+            }
             check(inkLeft - left == right - inkRight && inkTop - top == bottom - inkBottom,
                   name + " glyph label must be centered");
         }
@@ -604,8 +624,56 @@ class Driver : public CWnd
     }
 
     int helpStep = 0, helpPreviewTopic = 1;
-    std::string helpInitial, helpLinkTitle;
+    std::string helpInitial, helpLinkTitle, helpSidebarText;
+    int helpSidebarRow = 0;
     bool helpControls = false;
+    void check_help_text(std::string text, int x, int y, COLORREF background, int maxWidth = 1000)
+    {
+        CFont font;
+        CBitmap bitmap;
+        CDC dc;
+        check(
+            font.Attach(::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")) &&
+                dc.CreateCompatibleDC(nullptr),
+            "native GUI font reference");
+        ::SelectObject(dc.m_hDC, font.m_hObject);
+        SIZE size{};
+        check(::GetTextExtentPoint32A(dc.m_hDC, text.c_str(), int(text.size()), &size),
+              "native GUI reference size");
+        while (size.cx > maxWidth && !text.empty()) {
+            text.pop_back();
+            ::GetTextExtentPoint32A(dc.m_hDC, text.c_str(), int(text.size()), &size);
+        }
+        struct {
+            BITMAPINFOHEADER header;
+            RGBQUAD colors[256];
+        } info{};
+        info.header.biSize = sizeof(BITMAPINFOHEADER);
+        info.header.biWidth = size.cx + 2;
+        info.header.biHeight = -size.cy;
+        info.header.biPlanes = 1;
+        info.header.biBitCount = 8;
+        info.header.biClrUsed = 256;
+        MFXDIB screen{};
+        check(MfxGetDCDib(MfxScreenDC(), &screen), "help font framebuffer");
+        std::copy_n(screen.pPal, 256, info.colors);
+        void *bits = nullptr;
+        check(bitmap.Attach(::CreateDIBSection(dc.m_hDC, reinterpret_cast<BITMAPINFO *>(&info),
+                                               DIB_RGB_COLORS, &bits, nullptr, 0)),
+              "help font reference bitmap");
+        ::SelectObject(dc.m_hDC, bitmap.m_hObject);
+        const RECT bounds{0, 0, size.cx + 2, size.cy};
+        CBrush brush(background);
+        ::FillRect(dc.m_hDC, &bounds, brush);
+        ::SetBkMode(dc.m_hDC, TRANSPARENT);
+        ::SetTextColor(dc.m_hDC, RGB(0, 0, 0));
+        ::TextOutA(dc.m_hDC, 0, 0, text.c_str(), int(text.size()));
+        for (int row = 0; row < size.cy; ++row)
+            for (int column = 0; column < size.cx + 2; ++column)
+                check(::GetPixel(MfxScreenDC(), x + column, y + row) ==
+                          ::GetPixel(dc.m_hDC, column, row),
+                      "Help text must use native GUI pixels, not the enlarged font strike");
+    }
     void help_step()
     {
         check(helpStep < 10, "help viewer did not close");
@@ -630,12 +698,23 @@ class Driver : public CWnd
             check(GetPixel(MfxScreenDC(), g_mfxFocus->rc.right - 10, g_mfxFocus->rc.top + 28) ==
                       RGB(255, 255, 255),
                   "help page must actually be painted over the game");
+            MfxPaintIfDirty();
+            check_help_text(helpSidebarText, g_mfxFocus->rc.left + ODA_UI_HELP_PADDING + 3,
+                            g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP +
+                                helpSidebarRow * ODA_UI_HELP_TOPIC_ROW_HEIGHT + 1,
+                            ::GetSysColor(COLOR_3DFACE), ODA_UI_HELP_INDEX_WIDTH - 6);
             if (helpControls) {
                 MfxPaintIfDirty();
                 const int left = g_mfxFocus->rc.left + ODA_UI_HELP_PADDING +
                                  ODA_UI_HELP_INDEX_WIDTH + ODA_UI_HELP_PADDING +
                                  ODA_UI_HELP_TEXT_INSET;
                 const int top = g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP + 2;
+                const SIZE glyph = MfxInputGlyphSize("", "Arrows", MFXGLYPH_KEYBOARD);
+                const int line = std::max(ODA_UI_HELP_LINE_HEIGHT, int(glyph.cy) + 2);
+                check_help_text(MfxIsSpanish() ? ": andar." : ": walk.", left + glyph.cx,
+                                g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP +
+                                    (line - 2 - MfxGetFontMetrics(13, false).height) / 2,
+                                RGB(255, 255, 255));
                 for (int x = left; x < left + 12; ++x)
                     check(GetPixel(MfxScreenDC(), x, top) == RGB(0, 0, 0),
                           "Keyboard reference must paint a keycap, not plain key names");
@@ -794,6 +873,18 @@ class Driver : public CWnd
             helpControls = reference;
             helpLinkTitle.clear();
             helpPreviewTopic = 1;
+            if (reference) {
+                helpSidebarRow = 3;
+                helpSidebarText = MfxIsSpanish() ? "Menus y ayuda" : "Menus and help";
+            } else {
+                const auto root = MfxRootWnd()->rc;
+                const int rows = (root.bottom - root.top - 2 * ODA_UI_HELP_MARGIN_Y -
+                                  ODA_UI_HELP_BODY_TOP - ODA_UI_HELP_FOOTER_HEIGHT) /
+                                 ODA_UI_HELP_TOPIC_ROW_HEIGHT;
+                const int first = std::max(0, int(manual.contents) - rows + 1);
+                helpSidebarRow = int(manual.contents) == first ? 1 : 0;
+                helpSidebarText = manual.topics[first + helpSidebarRow].title;
+            }
             if (!reference) {
                 for (std::size_t i = 1; i < manual.topics.size(); ++i) {
                     bool image = false;

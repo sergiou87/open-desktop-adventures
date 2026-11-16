@@ -71,6 +71,13 @@ every printable ASCII glyph in the first-commit strike matches it exactly.
 The native `M` diagonals, three-row `p` descender, baseline and spacing cannot
 be recovered merely by scaling the smaller outline conversion.
 
+The portable Help and Controls viewers use the native 13-pixel GUI cell, like
+dialogs, with a separate regular chrome font and topic fonts retaining their
+emphasis. WinHelp point sizes are reflowed at this size rather than accidentally
+selecting the enlarged 16-pixel conversion or the inventory-only legacy strike.
+Keycap ink measurement grows its scratch bitmap to the full label width, so
+long names such as `Backspace` retain every letter inside the border.
+
 ## Remaining fidelity and build gates
 
 - The selected fonts are edited outline conversions, not the original bitmap

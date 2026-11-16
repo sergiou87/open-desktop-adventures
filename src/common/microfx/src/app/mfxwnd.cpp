@@ -208,6 +208,7 @@ void ConsoleBevel(HDC dc, RECT r, int width, bool sunken)
 // and trailing advance, so glyph labels are centered on what is actually drawn.
 struct InkScratch {
     static constexpr int size = 64, origin = 16;
+    int width = size;
     HDC dc = nullptr;
     HBITMAP dib = nullptr;
     HGDIOBJ oldBitmap = nullptr;
@@ -218,16 +219,17 @@ struct InkScratch {
         if (dib) ::DeleteObject((HGDIOBJ)dib);
         if (dc) ::DeleteDC(dc);
     }
-    bool ready()
+    bool ready(int minimumWidth = size)
     {
-        if (dib) return true;
-        dc = ::CreateCompatibleDC(0);
+        if (dib && width >= minimumWidth) return true;
+        if (!dc) dc = ::CreateCompatibleDC(0);
+        const int nextWidth = std::max(size, minimumWidth);
         struct {
             BITMAPINFOHEADER h;
             RGBQUAD pal[256];
         } info{};
         info.h.biSize = sizeof(BITMAPINFOHEADER);
-        info.h.biWidth = size;
+        info.h.biWidth = nextWidth;
         info.h.biHeight = -size;
         info.h.biPlanes = 1;
         info.h.biBitCount = 8;
@@ -235,9 +237,16 @@ struct InkScratch {
         for (int i = 0; i < 256; ++i)
             info.pal[i].rgbRed = info.pal[i].rgbGreen = info.pal[i].rgbBlue = (BYTE)i;
         void *bits = nullptr;
-        dib = dc ? ::CreateDIBSection(dc, (BITMAPINFO *)&info, 0, &bits, 0, 0) : nullptr;
-        if (dib) oldBitmap = ::SelectObject(dc, (HGDIOBJ)dib);
-        return dib != nullptr;
+        HBITMAP next = dc ? ::CreateDIBSection(dc, (BITMAPINFO *)&info, 0, &bits, 0, 0) : nullptr;
+        if (!next) return false;
+        const auto previous = ::SelectObject(dc, (HGDIOBJ)next);
+        if (dib)
+            ::DeleteObject((HGDIOBJ)dib);
+        else
+            oldBitmap = previous;
+        dib = next;
+        width = nextWidth;
+        return true;
     }
 };
 
@@ -248,7 +257,7 @@ RECT TextInk(HFONT font, const char *label)
 {
     static InkScratch scratch;
     RECT ink{0, 0, 0, 0};
-    if (!scratch.ready()) return ink;
+    if (!scratch.ready()) throw std::runtime_error("Cannot create input glyph measurement bitmap");
     HDC dc = scratch.dc;
     HGDIOBJ oldFont = ::SelectObject(dc, (HGDIOBJ)font);
     TEXTMETRIC metrics{};
@@ -261,8 +270,14 @@ RECT TextInk(HFONT font, const char *label)
         ::SelectObject(dc, oldFont);
         return cached->second;
     }
+    SIZE extent{};
+    ::GetTextExtentPoint32A(dc, label, (int)strlen(label), &extent);
+    if (!scratch.ready(2 * InkScratch::origin + extent.cx)) {
+        ::SelectObject(dc, oldFont);
+        throw std::runtime_error("Cannot resize input glyph measurement bitmap");
+    }
     const int size = InkScratch::size, origin = InkScratch::origin;
-    const RECT all{0, 0, size, size};
+    const RECT all{0, 0, scratch.width, size};
     HBRUSH black = ::CreateSolidBrush(RGB(0, 0, 0));
     ::FillRect(dc, &all, black);
     ::DeleteObject((HGDIOBJ)black);
@@ -274,7 +289,7 @@ RECT TextInk(HFONT font, const char *label)
         const int pitch = MfxDIBPitch(&pixels);
         bool any = false;
         for (int y = 0; y < size; ++y)
-            for (int x = 0; x < size; ++x) {
+            for (int x = 0; x < scratch.width; ++x) {
                 if (!pixels.pBits[y * pitch + x]) continue;
                 if (!any) ink = {x, y, x + 1, y + 1};
                 any = true;
