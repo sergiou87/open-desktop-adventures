@@ -88,6 +88,10 @@ struct HDC__ { // a memory DC: one DIB selection slot + full draw state
     COLORREF crBk;    // default white
     int nBkMode;      // default OPAQUE
     HBITMAP windowView;
+    BYTE mappedPalette[256 * sizeof(RGBQUAD)];
+    COLORREF mappedColors[32];
+    BYTE mappedIndices[32], mappedValid[32];
+    bool mappedPaletteValid, mappedLogical;
 };
 
 static RGBQUAD *MfxDibPalette(HBITMAP bitmap)
@@ -529,6 +533,21 @@ static BYTE MfxMapColor(HDC hdc, COLORREF cr)
     long nBestDist = 0x7fffffff;
     int nBest = 0;
     HPALETTE hPal = MfxIsPal(hdc->hPal) ? hdc->hPal : 0;
+    const RGBQUAD *dibColors = hPal ? nullptr : MfxDibPalette(hdc->hDib);
+    const void *palette = hPal ? static_cast<const void *>(hPal->aPal) : dibColors;
+    static_assert(sizeof(PALETTEENTRY) == sizeof(RGBQUAD), "palette entries must be four bytes");
+    // Window DCs share DIB palettes; another DC can change the mapping source.
+    // Compare the actual bytes so cached indices also respect animation and PC_RESERVED.
+    if (!hdc->mappedPaletteValid || hdc->mappedLogical != bool(hPal) ||
+        memcmp(hdc->mappedPalette, palette, sizeof hdc->mappedPalette)) {
+        memcpy(hdc->mappedPalette, palette, sizeof hdc->mappedPalette);
+        memset(hdc->mappedValid, 0, sizeof hdc->mappedValid);
+        hdc->mappedPaletteValid = true;
+        hdc->mappedLogical = bool(hPal);
+    }
+    cr &= 0x00ffffff;
+    const unsigned slot = (cr * 2654435761u) >> 27;
+    if (hdc->mappedValid[slot] && hdc->mappedColors[slot] == cr) return hdc->mappedIndices[slot];
     for (int i = 0; i < 256; i++) {
         int pr, pg, pb;
         if (hPal) {
@@ -537,18 +556,24 @@ static BYTE MfxMapColor(HDC hdc, COLORREF cr)
             pg = hPal->aPal[i].peGreen;
             pb = hPal->aPal[i].peBlue;
         } else {
-            pr = MfxDibPalette(hdc->hDib)[i].rgbRed;
-            pg = MfxDibPalette(hdc->hDib)[i].rgbGreen;
-            pb = MfxDibPalette(hdc->hDib)[i].rgbBlue;
+            pr = dibColors[i].rgbRed;
+            pg = dibColors[i].rgbGreen;
+            pb = dibColors[i].rgbBlue;
         }
         long dr = r - pr, dg = g - pg, db = b - pb;
         long d = dr * dr + dg * dg + db * db;
-        if (d == 0) return (BYTE)i;
+        if (d == 0) {
+            nBest = i;
+            break;
+        }
         if (d < nBestDist) {
             nBestDist = d;
             nBest = i;
         }
     }
+    hdc->mappedColors[slot] = cr;
+    hdc->mappedIndices[slot] = (BYTE)nBest;
+    hdc->mappedValid[slot] = 1;
     return (BYTE)nBest;
 }
 

@@ -24,6 +24,7 @@
 #include <math.h>
 #include <string>
 #include <map>
+#include <utility>
 #include <vector>
 
 // ── globals ──────────────────────────────────────────────────────────────────────────────────
@@ -531,10 +532,14 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
 {
     const int width = right - left, height = bottom - top;
     if (!pFrame || !pFrame->pPal || width <= 0 || height <= 0 || nHints <= 0) return;
-    // Every presented frame redraws the strip: reuse the last rendering while the hints, size
-    // and palette are unchanged.
-    static std::string lastKey;
-    static std::vector<BYTE> lastPixels;
+    // Keep distinct rows: Controls alternates seven bindings and its footer on every paint.
+    // Sixteen strips capped at 64 KiB each keep the cache bounded to 1 MiB.
+    struct CachedStrip {
+        std::string key;
+        std::vector<BYTE> pixels;
+    };
+    static CachedStrip cache[16];
+    static unsigned next = 0;
     std::string key = std::to_string(width) + "x" + std::to_string(height);
     key += ":" + std::to_string(MfxInputGlyphStyle());
     for (int i = 0; i < nHints; ++i)
@@ -543,20 +548,21 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     key.append(reinterpret_cast<const char *>(pFrame->pPal), 256 * sizeof(RGBQUAD));
     const int framePitch = MfxDIBPitch(pFrame);
     auto blit = [&](const BYTE *source, int sourcePitch) {
-        for (int row = 0; row < height; ++row) {
+        const int first = std::max(0, -left), last = std::min(width, pFrame->nWidth - left);
+        if (first >= last) return;
+        const int firstRow = std::max(0, -top - yOffset);
+        const int lastRow = std::min(height, pFrame->nHeight - top - yOffset);
+        for (int row = firstRow; row < lastRow; ++row) {
             const int y = top + row + yOffset;
-            if (y < 0 || y >= pFrame->nHeight) continue;
-            for (int column = 0; column < width; ++column) {
-                const int px = left + column;
-                if (px >= 0 && px < pFrame->nWidth)
-                    pFrame->pBits[y * framePitch + px] = source[row * sourcePitch + column];
-            }
+            memcpy(pFrame->pBits + y * framePitch + left + first,
+                   source + row * sourcePitch + first, last - first);
         }
     };
-    if (key == lastKey) {
-        blit(lastPixels.data(), width);
-        return;
-    }
+    for (const auto &entry : cache)
+        if (key == entry.key) {
+            blit(entry.pixels.data(), width);
+            return;
+        }
     HDC dc = ::CreateCompatibleDC(0);
     struct {
         BITMAPINFOHEADER h;
@@ -617,12 +623,12 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     ::SetBkMode(dc, oldMode);
     MFXDIB strip{};
     const int sourcePitch = MfxGetDCDib(dc, &strip) ? MfxDIBPitch(&strip) : (width + 3) & ~3;
-    lastPixels.resize((size_t)width * height);
+    std::vector<BYTE> pixels((size_t)width * height);
     for (int row = 0; row < height; ++row)
-        memcpy(&lastPixels[(size_t)row * width],
+        memcpy(&pixels[(size_t)row * width],
                static_cast<const BYTE *>(bits) + (size_t)row * sourcePitch, width);
-    lastKey = key;
-    blit(lastPixels.data(), width);
+    blit(pixels.data(), width);
+    if (pixels.size() <= 64 * 1024) cache[next++ % 16] = {std::move(key), std::move(pixels)};
     ::SelectObject(dc, oldFont);
     ::SelectObject(dc, oldBitmap);
     ::DeleteObject((HGDIOBJ)font);

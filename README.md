@@ -561,6 +561,12 @@ The language tests switch English → Spanish → English in one process, genera
 fixed-seed worlds, exercise original input and inventory handlers, and save/load
 within each edition. Captures and saves remain in the build's `test-state` directory.
 
+With Indy's originals and manual available, profile the Controls panel and full
+redraw separately with
+`ODA_TEST_HELP_BENCHMARK=1 ctest --test-dir build -R '^indy_keyboard_sdl_console$' -V`.
+This reports mean milliseconds over ten redraws in the configured build type;
+it is an opt-in benchmark, not a timing-sensitive pass/fail test.
+
 For focused, asset-free cursor checks, use
 `ctest --test-dir build -R '^sdl3_cursor_' --output-on-failure`. These read back
 exact synthetic pixels through surface and renderer paths, including hardware

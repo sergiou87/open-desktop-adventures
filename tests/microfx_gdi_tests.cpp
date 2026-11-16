@@ -59,6 +59,57 @@ class Canvas
     MFXDIB view{};
 };
 
+void color_mapping_cache()
+{
+    Canvas canvas, other;
+    const COLORREF gray = RGB(60, 60, 59);
+    auto expect = [&](HDC dc, BYTE index) {
+        for (int i = 0; i < 3; ++i) {
+            SetPixel(dc, 0, 0, gray);
+            MFXDIB dib{};
+            check(MfxGetDCDib(dc, &dib) && dib.pBits[0] == index,
+                  "cached mapping must follow the target palette");
+        }
+    };
+    expect(canvas.dc, 60);
+    RGBQUAD colors[] = {{0, 0, 0, 0}, {60, 60, 60, 0}};
+    SetDIBColorTable(canvas.dc, 60, 2, colors);
+    expect(canvas.dc, 61);
+    expect(other.dc, 60);
+    SetDIBColorTable(canvas.dc, 61, 2, colors);
+    expect(canvas.dc, 62);
+    HDC window = MfxCreateWindowDC(canvas.dc, 0, 0, 4, 4);
+    check(window != nullptr, "shared palette view");
+    expect(window, 62);
+    SetDIBColorTable(canvas.dc, 62, 2, colors);
+    expect(window, 63);
+    DeleteDC(window);
+
+    struct {
+        WORD version, count;
+        PALETTEENTRY entries[256];
+    } logical{};
+    logical.version = 0x300;
+    logical.count = 256;
+    logical.entries[5] = {60, 60, 60, 1};
+    logical.entries[6] = {60, 60, 60, 0};
+    HPALETTE palette = CreatePalette(reinterpret_cast<LOGPALETTE *>(&logical));
+    check(palette != nullptr, "logical mapping palette");
+    SelectPalette(canvas.dc, palette, FALSE);
+    RealizePalette(canvas.dc);
+    expect(canvas.dc, 6);
+    logical.entries[5].peFlags = 0;
+    SetPaletteEntries(palette, 5, 1, &logical.entries[5]);
+    expect(canvas.dc, 5);
+    logical.entries[5] = {0, 0, 0, 0};
+    AnimatePalette(palette, 5, 1, &logical.entries[5]);
+    expect(canvas.dc, 6);
+    SelectPalette(canvas.dc, nullptr, FALSE);
+    SetDIBColorTable(canvas.dc, 6, 2, colors);
+    expect(canvas.dc, 7);
+    DeleteObject(palette);
+}
+
 void speech_tail_outline()
 {
     Canvas canvas(16, 16);
@@ -317,6 +368,7 @@ int main()
 {
     try {
         legacy_font_selection();
+        color_mapping_cache();
         image_composition();
         unaligned_dib_rows();
         speech_tail_outline();

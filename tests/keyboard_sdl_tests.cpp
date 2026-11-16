@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <vector>
 #include <fstream>
 #include <filesystem>
@@ -376,6 +377,29 @@ class Driver : public CWnd
                       "each input family must render its own glyph, not a stale cache");
             rendered.push_back(pixels);
         }
+        for (int style = MFXGLYPH_PLAYSTATION; style >= MFXGLYPH_XBOX; --style) {
+            MfxSetInputGlyphStyle(style);
+            MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
+            check(pixels == rendered[style], "alternating cached glyph families preserve pixels");
+        }
+        const auto reference = pixels;
+        strip.nWidth = width - 3;
+        for (const auto offset :
+             {std::array<int, 3>{-7, -5, 3}, {7, 4, -2}, {width, 0, 0}, {0, height, 0}}) {
+            std::fill(pixels.begin(), pixels.end(), 0xa5);
+            MfxDrawHintStrip(&strip, offset[2], offset[0], offset[1], offset[0] + width,
+                             offset[1] + height, &hint, 1);
+            for (int y = 0; y < height; ++y)
+                for (int x = 0; x < width; ++x) {
+                    const int sx = x - offset[0], sy = y - offset[1] - offset[2];
+                    const BYTE expected =
+                        x < strip.nWidth && sx >= 0 && sx < width && sy >= 0 && sy < height
+                            ? reference[sy * width + sx]
+                            : 0xa5;
+                    check(pixels[y * width + x] == expected,
+                          "cached strip copies clip both axes and preserve row padding");
+                }
+        }
         MfxSetInputGlyphStyle(previousStyle);
     }
 
@@ -569,6 +593,25 @@ class Driver : public CWnd
                           helpInitial + " - " +
                               (MfxIsSpanish() ? "Dispositivo actual" : "Current input"),
                       "one controller tap selects Current input without skipping to Inventory");
+            MfxPaintIfDirty();
+            if (helpControls && getenv("ODA_TEST_HELP_BENCHMARK")) {
+                constexpr int frames = 10;
+                for (const bool full : {false, true}) {
+                    const auto started = std::chrono::steady_clock::now();
+                    for (int i = 0; i < frames; ++i) {
+                        if (full) {
+                            MfxSetDirty();
+                            MfxPaintIfDirty();
+                        } else {
+                            ::SendMessageA(g_mfxFocus, WM_PAINT, 0, 0);
+                        }
+                    }
+                    const auto elapsed = std::chrono::steady_clock::now() - started;
+                    std::cout << "Controls " << (full ? "full redraw" : "panel paint") << ": "
+                              << std::chrono::duration<double, std::milli>(elapsed).count() / frames
+                              << " ms/frame\n";
+                }
+            }
             if (const char *prefix = getenv("ODA_TEST_CAPTURE")) {
                 const std::string file =
                     std::string(prefix) + (helpControls ? "controls.bmp" : "manual.bmp");

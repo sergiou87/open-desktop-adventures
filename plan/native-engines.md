@@ -147,6 +147,11 @@ runtime parameters and require no runtime files or FreeType.
   alias. Original game sources and manual assets are not rewritten or bundled.
 - Controller repeats run only after pending physical input is processed, so a
   button release queued during a slow redraw cannot become an extra menu step.
+- Hint rendering retains a bounded set of palette/device-aware rows and copies
+  clipped spans in bulk. GDI memoizes nearest-color indices per DC, checking the
+  current logical/DIB palette including reserved flags before reuse. This avoids
+  repeated glyph rasterization and palette scans during child recomposition,
+  without suppressing original mid-handler animation/presentation hooks.
 - Dialog keyboard routing respects `WM_GETDLGCODE`, resource tab/group order,
   visibility and enable state. Buttons use the original `BN_CLICKED` handlers,
   scrollbars send original `WM_HSCROLL`/`WM_VSCROLL` notifications, and nested
