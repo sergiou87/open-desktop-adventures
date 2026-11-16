@@ -11,12 +11,15 @@ namespace oda
 // the console pause menu (console UI).
 inline void bind_pad_controls(int map_key, unsigned pause_command, unsigned hide_command)
 {
-    // "Hide Me!" minimizes the window: meaningless without a desktop, so the console menu omits it.
-    if (console_ui()) MfxConsoleMenuExclude(hide_command);
+    // The modal menu already pauses gameplay; minimizing has no meaning without a desktop.
+    if (console_ui()) {
+        MfxConsoleMenuExclude(pause_command);
+        MfxConsoleMenuExclude(hide_command);
+    }
     MfxPadResetBindings();
     MfxPadBindKey(MFXPAD_Y, map_key);
     MfxPadBindKey(MFXPAD_BACK, map_key);
-    // The console UI has no menu bar: Start opens its pause menu, which lists Pause too.
+    // The console UI has no menu bar: Start opens its pause menu.
     if (console_ui())
         MfxPadBindPauseMenu(MFXPAD_START);
     else

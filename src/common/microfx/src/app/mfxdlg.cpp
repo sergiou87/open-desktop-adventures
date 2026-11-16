@@ -1711,8 +1711,7 @@ void MfxRunConsoleMenu()
     };
     std::vector<Entry> entries;
     std::vector<int> widths, heights;
-    std::vector<CString> headers;
-    const int rowH = 18, gap = 2, separator = 6, headerH = 16, pad = 8, columnGap = 10;
+    const int rowH = 18, gap = 2, separator = 6, pad = 8, columnGap = 10;
     UINT chosen = 0;
     bool command = false;
     {
@@ -1720,8 +1719,8 @@ void MfxRunConsoleMenu()
         HDC hdc = MfxScreenDC();
         HGDIOBJ oldFont = ::SelectObject(hdc, (HGDIOBJ)modal.font);
         for (int top = 0; top < MfxMenuTopCount(); ++top) {
-            const int column = (int)headers.size();
-            int width = 0, y = headerH + 4;
+            const int column = (int)widths.size();
+            int width = 0, y = 0;
             bool any = false;
             for (int item = 0; item < MfxMenuItemCount(top); ++item) {
                 const UINT id = MfxMenuItemCommand(top, item);
@@ -1744,10 +1743,7 @@ void MfxRunConsoleMenu()
                 any = true;
             }
             if (!any) continue;
-            headers.push_back(MfxMenuTopText(top));
-            SIZE size;
-            ::GetTextExtentPoint32A(hdc, headers.back(), headers.back().GetLength(), &size);
-            widths.push_back((size.cx > width ? size.cx : width) + 32);
+            widths.push_back(width + 32);
             heights.push_back(y - gap);
         }
         ::SelectObject(hdc, oldFont);
@@ -1768,9 +1764,6 @@ void MfxRunConsoleMenu()
             title.LoadString(0xE000);
         modal.create(title, clientW, pad + clientH + pad,
                      MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK);
-        for (size_t i = 0; i < headers.size(); ++i)
-            modal.add(CK_LABEL, EscapeAmpersands(headers[i]),
-                      RECT{lefts[i], pad, lefts[i] + widths[i], pad + headerH}, 0);
         HWND first = nullptr;
         for (auto &entry : entries) {
             const RECT row{lefts[entry.column], pad + entry.y,
@@ -1801,7 +1794,7 @@ void MfxRunConsoleMenu()
                     }
                 }
             } else {
-                const int columns = (int)headers.size();
+                const int columns = (int)widths.size();
                 for (int hop = 1; hop < columns && best < 0; ++hop) {
                     const int column =
                         (from.column + (key == VK_RIGHT ? hop : columns - hop)) % columns;

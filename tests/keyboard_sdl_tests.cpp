@@ -217,18 +217,28 @@ class Driver : public CWnd
     int minimum = 0, maximum = 0;
     bool pad = false;
     int padStart = 0;
-    // Console pause menu driver: walks the D-pad until the original Pause item is focused.
-    enum class Menu { off, select_pause, expect_disabled } menu = Menu::off;
+    // Console menu driver: navigate to Sound, or close without running a command.
+    static constexpr UINT soundCommand = 0x8000; // ID_OPTIONS_SOUND in both games
+    enum class Menu { off, select_sound, close, expect_disabled } menu = Menu::off;
     int menuSteps = 0;
-    HWND menuLast = nullptr;
-    bool menuSeen = false, menuPauseDisabled = false;
+    bool menuSeen = false, menuSaveDisabled = false;
+    int menuHeartbeats = 0;
     void menu_step()
     {
         check(++menuSteps < 60, "console pause menu driver stalled");
         auto *focus = CWnd::FromHandle(g_mfxFocus);
         check(g_mfxModalDepth == 1 && focus && MfxIsWnd(g_mfxFocus),
               "console pause menu must be a focused modal");
+        check(menuHeartbeats == 0, "opening the console menu freezes gameplay heartbeat timers");
         if (!menuSeen) {
+            check(!focus->GetParent()->GetDlgItem(ID_OPTIONS_PAUSE) &&
+                      !focus->GetParent()->GetDlgItem(ID_WINDOW_HIDEME),
+                  "console menu omits redundant Pause and minimize commands");
+            const auto &row = g_mfxFocus->rc;
+            const HWND above = MfxWndFromPoint({(row.left + row.right) / 2, row.top - 8});
+            for (int top = 0; top < MfxMenuTopCount(); ++top)
+                check(!above || !above->text || CString(above->text) != MfxMenuTopText(top),
+                      "console menu has no category heading above its command rows");
             // Game cursors (here the inventory selection) must not draw over the pause menu.
             controller_ui::state.selection = 0;
             MFXDIB screen{};
@@ -243,26 +253,28 @@ class Driver : public CWnd
             check(pixels == before, "no controller cursor or hint is drawn over the pause menu");
         }
         menuSeen = true;
-        if (menu == Menu::expect_disabled) {
-            auto *pause = focus->GetParent()->GetDlgItem(ID_OPTIONS_PAUSE);
-            menuPauseDisabled = pause && !pause->IsWindowEnabled();
-            check(!focus->GetParent()->GetDlgItem(ID_WINDOW_HIDEME),
-                  "console pause menu must omit the minimize command");
+        if (menu == Menu::expect_disabled || menu == Menu::close) {
+            if (menu == Menu::expect_disabled) {
+                auto *save = focus->GetParent()->GetDlgItem(ID_FILE_SAVE);
+                menuSaveDisabled = save && !save->IsWindowEnabled();
+            }
             queue_pad(pad_b, true);
             queue_pad(pad_b, false);
             menu = Menu::off;
             return;
         }
-        if (g_mfxFocus->nId == ID_OPTIONS_PAUSE) {
+        if (g_mfxFocus->nId == soundCommand) {
             queue_pad(pad_a, true);
             queue_pad(pad_a, false);
             menu = Menu::off;
             return;
         }
-        // Down to the end of a column, then one step right into the next column.
-        const bool stuck = g_mfxFocus == menuLast;
-        menuLast = g_mfxFocus;
-        const auto button = stuck ? pad_right : pad_down;
+        auto *sound = focus->GetParent()->GetDlgItem(soundCommand);
+        check(sound, "original Sound command exists in the console menu");
+        const auto &target = sound->m_hWnd->rc;
+        const auto button = g_mfxFocus->rc.left != target.left ? pad_right
+                            : g_mfxFocus->rc.top > target.top  ? pad_up
+                                                               : pad_down;
         queue_pad(button, true);
         queue_pad(button, false);
     }
@@ -271,8 +283,9 @@ class Driver : public CWnd
     {
         menu = mode;
         menuSteps = 0;
-        menuLast = nullptr;
         menuSeen = false;
+        menuHeartbeats = 0;
+        check(SetTimer(0x1d1d, 1, nullptr) == 0x1d1d, "gameplay heartbeat probe timer");
         check(SetTimer(2, 10, nullptr) == 2, "console menu driver timer");
         if (keyboard) {
             queue_key(SDLK_ESCAPE, true);
@@ -283,6 +296,7 @@ class Driver : public CWnd
         }
         drain_input();
         KillTimer(2);
+        KillTimer(0x1d1d);
         check(menuSeen && menu == Menu::off && g_mfxModalDepth == 0,
               "console pause menu must open and close");
     }
@@ -440,19 +454,24 @@ class Driver : public CWnd
         check(MfxInputGlyphStyle() == MFXGLYPH_XBOX, "unknown controller uses Xbox glyphs");
         controller_ui::state = {};
     }
-    void check_console_menu(int paused)
+    void check_console_menu()
     {
         check_glyphs();
         auto *document = view->GetDocument();
         view->SetFocus();
-        open_menu(Menu::select_pause, false);
-        check(document->mode == paused, "Start menu runs the original Pause command");
-        open_menu(Menu::select_pause, true);
-        check(document->mode == GAME_MODE_IDLE, "Escape menu resumes through original Pause");
+        const auto sound = document->soundEnabled;
+        open_menu(Menu::select_sound, false);
+        check(document->soundEnabled == !sound && document->mode == GAME_MODE_IDLE,
+              "Start menu runs the original Sound command without changing gameplay mode");
+        open_menu(Menu::select_sound, true);
+        check(document->soundEnabled == sound && document->mode == GAME_MODE_IDLE,
+              "Escape menu preserves command navigation without a category heading");
+        open_menu(Menu::close, false);
+        check(document->mode == GAME_MODE_IDLE, "closing the menu leaves gameplay unpaused");
         document->mode = GAME_MODE_DRAGGING;
         open_menu(Menu::expect_disabled, false);
-        check(menuPauseDisabled && document->mode == GAME_MODE_DRAGGING,
-              "console menu keeps the original Pause command's disabled state");
+        check(menuSaveDisabled && document->mode == GAME_MODE_DRAGGING,
+              "console menu keeps the original Save command's disabled state");
         document->mode = GAME_MODE_IDLE;
     }
 
@@ -514,6 +533,10 @@ class Driver : public CWnd
 
     void OnTimer(UINT id)
     {
+        if (id == 0x1d1d) {
+            ++menuHeartbeats;
+            return;
+        }
         if (id == 2) return menu_step();
         if (id == 3) return slot_step();
         if (pad) return pad_step();
@@ -892,9 +915,11 @@ class Driver : public CWnd
 #if ODA_SDL_VERSION == 3
         SDL_SetGamepadEventsEnabled(false);
 #else
-        SDL_SetEventFilter([](void *, SDL_Event *event) -> int {
-            return event->type != SDL_CONTROLLERAXISMOTION || event->caxis.which == -1;
-        }, nullptr);
+        SDL_SetEventFilter(
+            [](void *, SDL_Event *event) -> int {
+                return event->type != SDL_CONTROLLERAXISMOTION || event->caxis.which == -1;
+            },
+            nullptr);
 #endif
         check_input_families();
         auto *document = view->GetDocument();
@@ -1100,7 +1125,7 @@ class Driver : public CWnd
 #endif
         document->mode = GAME_MODE_IDLE;
         if (console) {
-            check_console_menu(paused);
+            check_console_menu();
             check_console_slots();
             document->mode = GAME_MODE_IDLE;
             check_controller_layer(weapon);

@@ -339,11 +339,11 @@ The table below uses Xbox names; the on-screen glyphs use the active device.
 Console UI dialogs and menus:
 
 - **Pause menu** (Start, or Escape/F10 on a keyboard): the game's own menu
-  resource laid out as columns (File, Options, Window, Help…), with the
+  commands laid out as columns without category headings, with the
   edition's original captions and the original enabled/checked states. The
   D-pad moves within and across columns; A runs the command exactly like a
   menu click, B/Start closes. The game is frozen while it is open, as it is
-  behind every dialog. Original Pause stays available as a menu item.
+  behind every dialog, so the redundant Pause command is omitted.
 - **Dialogs and message boxes** have no buttons. A (Enter) confirms and B
   (Escape) cancels, through the dialog's own OK/Cancel handlers; the footer
   names each action with the dialog's own captions (e.g. "A Aceptar
