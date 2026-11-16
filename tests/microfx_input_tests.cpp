@@ -115,10 +115,13 @@ class View : public CView
 {
   public:
     int releases = 0;
+    int cursorUpdates = 0, capturedMoves = 0;
+    BOOL OnSetCursor(CWnd *, UINT, UINT) { ++cursorUpdates; return TRUE; }
     void OnDraw(CDC *) override {}
     void OnLButtonUp(UINT, CPoint) { ++releases; }
     void OnMouseMove(UINT flags, CPoint point)
     {
+        if (g_mfxCapture == m_hWnd) ++capturedMoves;
         if (modalAccepted)
             refreshedView =
                 !(flags & MK_LBUTTON) && point.x == g_mfxCursorPos.x && point.y == g_mfxCursorPos.y;
@@ -126,6 +129,7 @@ class View : public CView
     DECLARE_MESSAGE_MAP()
 };
 BEGIN_MESSAGE_MAP(View, CView)
+    ON_WM_SETCURSOR()
     ON_WM_LBUTTONUP()
     ON_WM_MOUSEMOVE()
 END_MESSAGE_MAP()
@@ -183,6 +187,19 @@ void input_routing()
     check(dialog.clicks == 1 && !g_mfxCapture && !button.m_mfxPushed,
           "captured release over menu chrome must not strand button capture");
     check(dialog.DestroyWindow(), "dialog parent teardown");
+    pointer(MFXPLAT_EV_MOUSEMOVE, 300, 160);
+    oda::test::dispatch_platform_events();
+    const int cursorUpdates = view.cursorUpdates;
+    check(cursorUpdates > 0, "uncaptured mouse motion updates the game cursor");
+    ::SetCapture(view.m_hWnd);
+    pointer(MFXPLAT_EV_MOUSEMOVE, 310, 170);
+    oda::test::dispatch_platform_events();
+    check(view.capturedMoves == 1 && view.cursorUpdates == cursorUpdates,
+          "captured motion reaches the owner without WM_SETCURSOR, as on Windows");
+    ::ReleaseCapture();
+    pointer(MFXPLAT_EV_MOUSEMOVE, 320, 180);
+    oda::test::dispatch_platform_events();
+    check(view.cursorUpdates == cursorUpdates + 1, "cursor updates resume after release");
     MfxMenuInit();
     pointer(MFXPLAT_EV_LDOWN, 10, -11);
     pointer(MFXPLAT_EV_LUP, 10, -11);

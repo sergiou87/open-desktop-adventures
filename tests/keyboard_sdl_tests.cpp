@@ -133,7 +133,7 @@ constexpr PadButton pad_up = SDL_GAMEPAD_BUTTON_DPAD_UP, pad_down = SDL_GAMEPAD_
                     pad_start = SDL_GAMEPAD_BUTTON_START;
 #endif
 
-void queue_pad(PadButton button, bool down, SDL_JoystickID device = 0)
+void queue_pad(PadButton button, bool down, SDL_JoystickID device = static_cast<SDL_JoystickID>(-1))
 {
     SDL_Event event{};
 #if ODA_SDL_VERSION == 2
@@ -157,6 +157,7 @@ void queue_stick(bool horizontal, int value, bool right = false)
                            ? (horizontal ? SDL_CONTROLLER_AXIS_RIGHTX : SDL_CONTROLLER_AXIS_RIGHTY)
                            : (horizontal ? SDL_CONTROLLER_AXIS_LEFTX : SDL_CONTROLLER_AXIS_LEFTY);
     event.caxis.value = static_cast<Sint16>(value);
+    event.caxis.which = -1;
 #else
     event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
     event.gaxis.axis = right ? (horizontal ? SDL_GAMEPAD_AXIS_RIGHTX : SDL_GAMEPAD_AXIS_RIGHTY)
@@ -173,6 +174,7 @@ void queue_trigger(bool right, bool down)
     event.type = SDL_CONTROLLERAXISMOTION;
     event.caxis.axis = right ? SDL_CONTROLLER_AXIS_TRIGGERRIGHT : SDL_CONTROLLER_AXIS_TRIGGERLEFT;
     event.caxis.value = down ? 32767 : 0;
+    event.caxis.which = -1;
 #else
     event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
     event.gaxis.axis = right ? SDL_GAMEPAD_AXIS_RIGHT_TRIGGER : SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
@@ -700,7 +702,10 @@ class Driver : public CWnd
         drain_input();
         check(g_mfxCursorPos.x >= scroll.left + 8 && g_mfxCursorPos.x < scroll.right &&
                   g_mfxCursorPos.y == scroll.bottom - 3,
-              "right stick must move the pointer horizontally onto the scrollbar arrow");
+              "right stick must move the pointer horizontally onto the scrollbar arrow: " +
+                  std::to_string(g_mfxCursorPos.x) + "," + std::to_string(g_mfxCursorPos.y) +
+                  " expected x " + std::to_string(scroll.left + 8) + ".." +
+                  std::to_string(scroll.right - 1) + ",y " + std::to_string(scroll.bottom - 3));
         view->m_pScrollBar->SetScrollPos(0);
         view->m_pScrollBar->m_position = 0;
         queue_trigger(true, true);
@@ -801,8 +806,52 @@ class Driver : public CWnd
         }
     }
 
+    void check_mouse_capture()
+    {
+        // Restart mouse walking before any heartbeat: walkF temporarily exceeds its animation
+        // range. Windows suppresses WM_SETCURSOR under capture until the timer wraps it.
+        auto *document = view->GetDocument();
+        document->actorX = document->actorY = 10 * TILE_PIXEL_SIZE;
+        document->mode = GAME_MODE_IDLE;
+        document->updateViewport();
+        view->kbCtl = view->steer = view->m_bBusy = view->inMov = 0;
+        view->curOn = 1;
+        const int aimX = document->playRect.left + 200, aimY = document->playRect.top + 144;
+        pointer(WM_MOUSEMOVE, aimX, aimY);
+        view->walkF = 0;
+        for (int click = 0; click < 6; ++click) {
+            pointer(WM_LBUTTONDOWN, aimX, aimY);
+            check(g_mfxCapture == view->m_hWnd && document->mode == GAME_MODE_WALKING,
+                  "mouse walking captures input");
+            pointer(WM_MOUSEMOVE, aimX + 1, aimY);
+            check(view->walkF == click + 1,
+                  "captured motion leaves the original walk counter alone");
+            if (click < 5) pointer(WM_LBUTTONUP, aimX, aimY);
+        }
+        view->SendMessage(WM_TIMER, view->m_nTimer);
+        check(view->walkF == 0, "original walking heartbeat wraps the transient frame counter");
+        pointer(WM_LBUTTONUP, aimX, aimY);
+        queue_pad(pad_right, true);
+        drain_input();
+        const int beforeController = document->actorX;
+        view->SendMessage(WM_TIMER, view->m_nTimer);
+        queue_pad(pad_right, false);
+        drain_input();
+        check(!g_mfxCapture && document->actorX == beforeController + TILE_PIXEL_SIZE,
+              "switching from captured mouse movement to controller movement remains usable");
+    }
+
     void OnCheck()
     {
+        // Physical controllers connected to the developer's machine must not inject stick
+        // noise into this deterministic fixture. Explicit SDL_PushEvent inputs still work.
+#if ODA_SDL_VERSION == 3
+        SDL_SetGamepadEventsEnabled(false);
+#else
+        SDL_SetEventFilter([](void *, SDL_Event *event) -> int {
+            return event->type != SDL_CONTROLLERAXISMOTION || event->caxis.which == -1;
+        }, nullptr);
+#endif
         check_input_families();
         auto *document = view->GetDocument();
         check(document->resetWorld(0x1234, 0), "fixed-seed world generation");
@@ -1008,6 +1057,7 @@ class Driver : public CWnd
             check_console_slots();
             document->mode = GAME_MODE_IDLE;
             check_controller_layer(weapon);
+            check_mouse_capture();
             completed = true;
             PostQuitMessage(0);
             return;
@@ -1028,6 +1078,7 @@ class Driver : public CWnd
               "Start must respect the original Pause command's disabled state");
         document->mode = GAME_MODE_IDLE;
         check_controller_layer(weapon);
+        check_mouse_capture();
         completed = true;
         PostQuitMessage(0);
     }

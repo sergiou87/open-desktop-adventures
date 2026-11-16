@@ -437,8 +437,9 @@ int MfxPumpPlatformEvent()
         // process WM_SETCURSOR — it would re-show its image cursor and, worse, repaint the game
         // area right over the dialog (the game doesn't tick during a modal, so this synchronous
         // send is the only thing that would). MfxApplyCursor shows the OS arrow in those
-        // states.
-        if (g_mfxModalDepth == 0 && !MfxMenuActive())
+        // states. Windows also omits WM_SETCURSOR while the mouse is captured: the capture
+        // owner receives movement, but keeps its cursor until capture ends.
+        if (!g_mfxCapture && g_mfxModalDepth == 0 && !MfxMenuActive())
             MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
         HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(g_mfxCursorPos);
         MfxQueueInput(hTarget ? hTarget : hView, WM_MOUSEMOVE, MfxMouseFlags(),
@@ -842,7 +843,8 @@ static void MfxDebugOracles(void)
             POINT pt = {nXs[nPhase], nYs[nPhase] - MFX_MENUBAR_H};
             if (pt.y >= 0) {
                 g_mfxCursorPos = pt;
-                MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+                if (!g_mfxCapture && g_mfxModalDepth == 0 && !MfxMenuActive())
+                    MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
                 HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(pt);
                 if (!hTarget) hTarget = hView;
                 MfxQueueInput(hTarget, WM_MOUSEMOVE, MfxMouseFlags(), MAKELPARAM(pt.x, pt.y));

@@ -138,6 +138,9 @@ runtime parameters and require no runtime files or FreeType.
   are refused. Profile/file-picker paths use per-game user storage.
 - Shutdown destroys view/control HWNDs and then releases document-owned data
   while path/resource scopes still exist.
+- Captured mouse movement reaches its capture owner without `WM_SETCURSOR`,
+  matching Windows. This keeps cursor-only animation updates out of the
+  interval before the original walking heartbeat wraps its frame counter.
 - Dialog keyboard routing respects `WM_GETDLGCODE`, resource tab/group order,
   visibility and enable state. Buttons use the original `BN_CLICKED` handlers,
   scrollbars send original `WM_HSCROLL`/`WM_VSCROLL` notifications, and nested
