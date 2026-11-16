@@ -790,7 +790,9 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
     }
 
     SDL_Event ev;
-    while (SDL_PollEvent(&ev)) {
+    // A poll sentinel may end the previous batch before releases received during painting
+    // are pumped. Start the next batch before reporting idle to the controller repeat timer.
+    while (SDL_PollEvent(&ev) || SDL_PollEvent(&ev)) {
         switch (ev.type) {
         case SDL_EVENT_QUIT: pEv->nType = MFXPLAT_EV_QUIT; return 1;
         case SDL_EVENT_WINDOW_EXPOSED: pEv->nType = MFXPLAT_EV_EXPOSED; return 1;

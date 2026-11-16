@@ -316,19 +316,23 @@ int MfxPumpPlatformEvent()
 
     MFXPLATEVENT ev;
     if (g_mfxQuit) return 0;
-    // Controller input becomes ordinary key events (mfxpad.cpp), queued ahead of new input.
-    if (!MfxPadNext(&ev)) {
-        if (!MfxPlatPollEvent(&ev)) return 0;
-        if (ev.nType == MFXPLAT_EV_KEYDOWN || ev.nType == MFXPLAT_EV_KEYUP) {
-            if (ev.nType == MFXPLAT_EV_KEYDOWN && !ev.x)
-                MfxSetInputGlyphStyle(MFXGLYPH_KEYBOARD);
-            if (!ev.nVk) return 1; // unmapped physical key still selects keyboard hints
-            if (MfxPadKeyboard(ev.nVk, ev.nType == MFXPLAT_EV_KEYDOWN)) return 1;
-        }
-        if (ev.nType == MFXPLAT_EV_PADDOWN || ev.nType == MFXPLAT_EV_PADUP ||
-            ev.nType == MFXPLAT_EV_PADAXIS) {
-            MfxPadInput(&ev);
-            if (!MfxPadNext(&ev)) return 1;
+    // Drain translated edges first, but process physical releases before generating repeats.
+    // A slow paint must not turn a completed tap into another navigation/movement step.
+    if (!MfxPadNext(&ev, false)) {
+        if (MfxPlatPollEvent(&ev)) {
+            if (ev.nType == MFXPLAT_EV_KEYDOWN || ev.nType == MFXPLAT_EV_KEYUP) {
+                if (ev.nType == MFXPLAT_EV_KEYDOWN && !ev.x)
+                    MfxSetInputGlyphStyle(MFXGLYPH_KEYBOARD);
+                if (!ev.nVk) return 1; // unmapped physical key still selects keyboard hints
+                if (MfxPadKeyboard(ev.nVk, ev.nType == MFXPLAT_EV_KEYDOWN)) return 1;
+            }
+            if (ev.nType == MFXPLAT_EV_PADDOWN || ev.nType == MFXPLAT_EV_PADUP ||
+                ev.nType == MFXPLAT_EV_PADAXIS) {
+                MfxPadInput(&ev);
+                if (!MfxPadNext(&ev, false)) return 1;
+            }
+        } else if (!MfxPadNext(&ev)) {
+            return 0;
         }
     }
     // menu bar (mfxmenu.cpp): its chrome strip is composited ABOVE the game's screen DC

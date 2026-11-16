@@ -145,6 +145,8 @@ runtime parameters and require no runtime files or FreeType.
   `mfxhelp.cpp` supplies a modal topic/link/image reader in both UI modes.
   Controls replaces Windows-specific Using Help, including the Win16 command-id
   alias. Original game sources and manual assets are not rewritten or bundled.
+- Controller repeats run only after pending physical input is processed, so a
+  button release queued during a slow redraw cannot become an extra menu step.
 - Dialog keyboard routing respects `WM_GETDLGCODE`, resource tab/group order,
   visibility and enable state. Buttons use the original `BN_CLICKED` handlers,
   scrollbars send original `WM_HSCROLL`/`WM_VSCROLL` notifications, and nested

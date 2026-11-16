@@ -19,7 +19,7 @@ int MfxMenuBarHeight();
 struct MFXPLATEVENT;
 void MfxPadReset();
 void MfxPadInput(const MFXPLATEVENT *pEv);
-int MfxPadNext(MFXPLATEVENT *pEv);
+int MfxPadNext(MFXPLATEVENT *pEv, bool advance = true); // false: queued edges only, no timed input
 #define MFX_MENUBAR_H MfxMenuBarHeight()
 
 struct HWND__ { // a window: an MFC object + a rect in root-client coords

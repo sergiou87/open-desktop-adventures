@@ -3,6 +3,7 @@
 #include "headless_picker.h"
 #include <fstream>
 #include <chrono>
+#include <thread>
 #include <mfxruntime.h>
 
 #include <iostream>
@@ -116,6 +117,11 @@ class View : public CView
   public:
     int releases = 0;
     int cursorUpdates = 0, capturedMoves = 0;
+    int downKeys = 0;
+    void OnKeyDown(UINT key, UINT, UINT)
+    {
+        if (key == VK_DOWN) ++downKeys;
+    }
     BOOL OnSetCursor(CWnd *, UINT, UINT) { ++cursorUpdates; return TRUE; }
     void OnDraw(CDC *) override {}
     void OnLButtonUp(UINT, CPoint) { ++releases; }
@@ -129,6 +135,7 @@ class View : public CView
     DECLARE_MESSAGE_MAP()
 };
 BEGIN_MESSAGE_MAP(View, CView)
+    ON_WM_KEYDOWN()
     ON_WM_SETCURSOR()
     ON_WM_LBUTTONUP()
     ON_WM_MOUSEMOVE()
@@ -214,6 +221,37 @@ void input_routing()
     check(frame.commands == 1 && !MfxMenuActive() && !g_mfxCapture,
           "submenu click must dispatch the selected command, not use a later mouse position");
     check(view.releases == releases, "menu selection release must not leak into game input");
+    view.SetFocus();
+    for (const bool modal : {true, false}) {
+        g_mfxModalDepth = modal ? 1 : 0;
+        const auto before = view.downKeys;
+        MFXPLATEVENT event{};
+        event.nType = MFXPLAT_EV_PADDOWN;
+        event.nVk = MFXPAD_DOWN;
+        oda::test::queue_platform_event(event);
+        oda::test::dispatch_platform_events();
+        check(view.downKeys == before + 1, "controller direction press arrives once");
+        event.nType = MFXPLAT_EV_PADUP;
+        oda::test::queue_platform_event(event);
+        std::this_thread::sleep_for(std::chrono::milliseconds(modal ? 450 : 60));
+        oda::test::dispatch_platform_events();
+        check(view.downKeys == before + 1,
+              "pending controller release must prevent repeats after a slow redraw");
+    }
+    g_mfxModalDepth = 1;
+    MFXPLATEVENT held{};
+    held.nType = MFXPLAT_EV_PADDOWN;
+    held.nVk = MFXPAD_DOWN;
+    oda::test::queue_platform_event(held);
+    oda::test::dispatch_platform_events();
+    const auto beforeRepeat = view.downKeys;
+    std::this_thread::sleep_for(std::chrono::milliseconds(450));
+    oda::test::dispatch_platform_events();
+    check(view.downKeys > beforeRepeat, "held controller navigation still repeats");
+    held.nType = MFXPLAT_EV_PADUP;
+    oda::test::queue_platform_event(held);
+    oda::test::dispatch_platform_events();
+    g_mfxModalDepth = 0;
     check(view.DestroyWindow() && frame.DestroyWindow(), "input window teardown");
     app.m_pMainWnd = nullptr;
 }

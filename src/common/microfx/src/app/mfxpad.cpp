@@ -334,9 +334,10 @@ void MfxPadInput(const MFXPLATEVENT *pEv)
     Reconcile();
 }
 
-int MfxPadNext(MFXPLATEVENT *pEv)
+int MfxPadNext(MFXPLATEVENT *pEv, bool advance)
 {
     Reconcile();
+    if (!advance && g_nHead == g_nTail) return 0;
     if (g_nHead == g_nTail) {
         const DWORD now = GetTickCount();
         if (g_nHandlerDir >= 0 && g_pfnHandler && (LONG)(now - g_tHandlerRepeat) >= 0) {

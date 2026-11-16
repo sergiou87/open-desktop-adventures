@@ -553,7 +553,9 @@ class Driver : public CWnd
                   "help page must actually be painted over the game");
             if (helpControls) {
                 queue_pad(pad_down, true);
+                drain_input();
                 queue_pad(pad_down, false);
+                SDL_Delay(450); // release arrives while the viewer is busy painting
             } else {
                 for (int i = 0; i < helpPreviewTopic; ++i)
                     tap(SDLK_DOWN);
@@ -562,6 +564,11 @@ class Driver : public CWnd
         case 1:
             check(g_mfxFocus->text && helpInitial != g_mfxFocus->text,
                   "help topic list responds to keyboard navigation");
+            if (helpControls)
+                check(std::string(g_mfxFocus->text) ==
+                          helpInitial + " - " +
+                              (MfxIsSpanish() ? "Dispositivo actual" : "Current input"),
+                      "one controller tap selects Current input without skipping to Inventory");
             if (const char *prefix = getenv("ODA_TEST_CAPTURE")) {
                 const std::string file =
                     std::string(prefix) + (helpControls ? "controls.bmp" : "manual.bmp");
