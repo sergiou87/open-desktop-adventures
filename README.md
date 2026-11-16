@@ -302,6 +302,9 @@ no game logic changes.
   cancels a drag when the pointer reaches the inventory's right edge.
 - Highlights (yellow frames) are drawn over each presented frame only; the
   game's own screen is unchanged.
+- On the console UI a hint strip under the playfield shows what the controller
+  does right now (playing, dragging an item, or the overview), in the
+  edition's language. It is part of the same overlay.
 - On the desktop UI, Start is ignored whenever the game disables Pause (for
   example during scripts).
 - The right-stick pointer reaches every original mouse action, such as Indy's

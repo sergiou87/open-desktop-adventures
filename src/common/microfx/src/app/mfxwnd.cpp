@@ -13,6 +13,7 @@
 // controls (buttons/edit/scrollbar) keep stub Create()s and never paint — M4 territory.
 
 #include "mfxwnd.h"
+#include <mfxpad.h>
 #include <mfxruntime.h>
 #include <microfx.h>
 #include <string.h>
@@ -316,6 +317,101 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
         ::SelectObject(dc, oldFont);
     }
     ::SetBkMode(dc, oldMode);
+}
+
+void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right, int bottom,
+                      const MFXHINT *pHints, int nHints)
+{
+    const int width = right - left, height = bottom - top;
+    if (!pFrame || !pFrame->pPal || width <= 0 || height <= 0 || nHints <= 0) return;
+    HDC dc = ::CreateCompatibleDC(0);
+    struct {
+        BITMAPINFOHEADER h;
+        RGBQUAD pal[256];
+    } info{};
+    info.h.biSize = sizeof(BITMAPINFOHEADER);
+    info.h.biWidth = width;
+    info.h.biHeight = -height;
+    info.h.biPlanes = 1;
+    info.h.biBitCount = 8;
+    info.h.biClrUsed = 256;
+    memcpy(info.pal, pFrame->pPal, sizeof info.pal);
+    void *bits = nullptr;
+    HBITMAP dib = ::CreateDIBSection(dc, (BITMAPINFO *)&info, 0, &bits, 0, 0);
+    HFONT font = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    if (!dc || !dib || !font) {
+        if (font) ::DeleteObject((HGDIOBJ)font);
+        if (dib) ::DeleteObject((HGDIOBJ)dib);
+        if (dc) ::DeleteDC(dc);
+        return;
+    }
+    HGDIOBJ oldBitmap = ::SelectObject(dc, (HGDIOBJ)dib);
+    ::SetDIBColorTable(dc, 0, 256, pFrame->pPal);
+    HGDIOBJ oldFont = ::SelectObject(dc, (HGDIOBJ)font);
+    const RECT all{0, 0, width, height};
+    CBrush face(::GetSysColor(COLOR_3DFACE));
+    ::FillRect(dc, &all, (HBRUSH)face.m_hObject);
+    const int oldMode = ::SetBkMode(dc, TRANSPARENT);
+    auto glyphWidth = [&](const char *button) {
+        if (!strcmp(button, "+")) return 13;
+        SIZE size{};
+        ::GetTextExtentPoint32A(dc, button, (int)strlen(button), &size);
+        return size.cx + 7 > 13 ? (int)size.cx + 7 : 13;
+    };
+    auto hintWidth = [&](const MFXHINT &hint) {
+        SIZE label{};
+        ::GetTextExtentPoint32A(dc, hint.label, (int)strlen(hint.label), &label);
+        return glyphWidth(hint.button) + 4 + (int)label.cx;
+    };
+    int shown = nHints, total = 0;
+    for (;;) {
+        total = 0;
+        for (int i = 0; i < shown; ++i)
+            total += hintWidth(pHints[i]) + (i ? 14 : 0);
+        if (total <= width - 8 || shown == 1) break;
+        --shown;
+    }
+    TEXTMETRIC metrics{};
+    ::GetTextMetricsA(dc, &metrics);
+    int x = (width - total) / 2;
+    const int centerY = height / 2;
+    for (int i = 0; i < shown; ++i) {
+        const char *button = pHints[i].button;
+        COLORREF fill = RGB(64, 64, 64);
+        if (!strcmp(button, "A")) fill = RGB(0, 150, 0);
+        if (!strcmp(button, "B")) fill = RGB(200, 0, 0);
+        if (!strcmp(button, "X")) fill = RGB(0, 90, 200);
+        if (!strcmp(button, "Y")) fill = RGB(190, 150, 0);
+        x += !strcmp(button, "+") ? DrawPad(dc, x, centerY)
+                                  : DrawGlyph(dc, x, centerY, button, fill);
+        x += 4;
+        const COLORREF old = ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
+        ::TextOutA(dc, x, centerY - metrics.tmHeight / 2, pHints[i].label,
+                   (int)strlen(pHints[i].label));
+        ::SetTextColor(dc, old);
+        SIZE label{};
+        ::GetTextExtentPoint32A(dc, pHints[i].label, (int)strlen(pHints[i].label), &label);
+        x += label.cx + 14;
+    }
+    ::SetBkMode(dc, oldMode);
+    MFXDIB strip{};
+    const int pitch = MfxDIBPitch(pFrame);
+    const int sourcePitch = MfxGetDCDib(dc, &strip) ? MfxDIBPitch(&strip) : (width + 3) & ~3;
+    for (int row = 0; row < height; ++row) {
+        const int y = top + row + yOffset;
+        if (y < 0 || y >= pFrame->nHeight) continue;
+        for (int column = 0; column < width; ++column) {
+            const int px = left + column;
+            if (px >= 0 && px < pFrame->nWidth)
+                pFrame->pBits[y * pitch + px] =
+                    static_cast<const BYTE *>(bits)[row * sourcePitch + column];
+        }
+    }
+    ::SelectObject(dc, oldFont);
+    ::SelectObject(dc, oldBitmap);
+    ::DeleteObject((HGDIOBJ)font);
+    ::DeleteObject((HGDIOBJ)dib);
+    ::DeleteDC(dc);
 }
 
 bool MfxButtonKey(HWND button, UINT message, WPARAM key)

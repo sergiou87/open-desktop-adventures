@@ -445,6 +445,24 @@ class Driver : public CWnd
                 weaponIndex = i;
         check(weaponIndex >= 0, "controller weapon fixture");
 
+        {
+            // The console hint strip lives in the overlay only, under the playfield and HUD.
+            MFXDIB screen{};
+            check(MfxGetDCDib(::GetDC(view->m_hWnd), &screen) != 0, "hint framebuffer");
+            const int pitch = MfxDIBPitch(&screen);
+            std::vector<BYTE> before(screen.pBits, screen.pBits + pitch * screen.nHeight);
+            std::vector<BYTE> pixels = before;
+            MFXDIB copy = screen;
+            copy.pBits = pixels.data();
+            controller_ui::draw(&copy, 0);
+            const int row = document->playRect.bottom + ODA_UI_PLAY_BEVEL + 13;
+            bool changed = false;
+            for (int x = 0; x < screen.nWidth && row < screen.nHeight; ++x)
+                changed |= pixels[row * pitch + x] != before[row * pitch + x];
+            check(changed == console, "controller hints are drawn only on the console UI");
+            check(std::equal(before.begin(), before.end(), screen.pBits),
+                  "controller hints never draw into the game's own screen");
+        }
         // LB/RB select rows and scroll the original scrollbar to keep them visible.
         press(pad_lb);
         check(controller_ui::state.selection == 0, "LB starts the inventory selection");

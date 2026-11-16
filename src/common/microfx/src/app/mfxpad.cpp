@@ -256,6 +256,8 @@ void MfxPadBindPauseMenu(int nButton)
     g_aBindings[nButton] = {0, kPauseMenuCommand};
 }
 
+int MfxPadDialogContext(void) { return DialogContext(); }
+
 void MfxPadSetHandler(MFXPADHANDLER pfnHandler) { g_pfnHandler = pfnHandler; }
 
 void MfxPadPointer(int nType, int x, int y) { PushPointer(nType, x, y); }

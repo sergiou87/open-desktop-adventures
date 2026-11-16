@@ -6,6 +6,8 @@
 #include <stdexcept>
 
 #include <afxwin.h>
+#include "game_layout.h"
+#include <vector>
 #include <mfxfonts.h>
 #include <mfxresources.h>
 #include <mfxruntime.h>

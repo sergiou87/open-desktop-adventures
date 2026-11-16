@@ -24,6 +24,19 @@ void MfxPadSetHandler(MFXPADHANDLER pfnHandler);
 // exactly as a real mouse would deliver it.
 void MfxPadPointer(int nType, int x, int y);
 
+// True while a dialog, message box or menu owns input (controller buttons navigate it).
+int MfxPadDialogContext(void);
+
+// A row of controller hints drawn into an overlay frame (8bpp, rows offset by yOffset): each is a
+// button glyph ("A", "B", "X", "Y", "LB RB", "Start", "+" for the D-pad) and its label. Hints
+// that do not fit are dropped from the end; the row is centered on the area's face color.
+typedef struct MFXHINT {
+    const char *button;
+    const char *label;
+} MFXHINT;
+void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right, int bottom,
+                      const MFXHINT *pHints, int nHints);
+
 // Draws onto a copy of every presented frame (8bpp, game view starting at row yOffset); the
 // game's own screen DC is never touched.
 typedef void (*MFXPRESENTOVERLAY)(MFXDIB *pFrame, int yOffset);

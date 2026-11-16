@@ -9,7 +9,8 @@
 //   overview   directions move a cursor over the world map; A/X select the sector, B closes
 //
 // Everything else falls through to the plain bindings (pad_bindings.h). Include <mfxpad.h>,
-// <mfxplat.h> and <microfx.h> first; define ODA_CONTROLLER_INDY for Indy.
+// <mfxplat.h>, <mfxruntime.h>, <microfx.h>, <vector> and game_layout.h first; define
+// ODA_CONTROLLER_INDY for Indy.
 
 namespace controller_ui
 {
@@ -293,11 +294,44 @@ inline void outline(MFXDIB *frame, RECT rect, int yOffset)
     }
 }
 
+// Console UI: what the controller does right now, in the margin under the playfield and HUD.
+inline void draw_hints(CDeskcppView *view, CDeskcppDoc *document, MFXDIB *frame, int yOffset)
+{
+    if (!oda::console_ui() || MfxPadDialogContext()) return;
+    const bool es = MfxIsSpanish();
+    std::vector<MFXHINT> hints;
+    if (in_overview(document)) {
+        hints = {{"+", es ? "Sector" : "Sector"},
+                 {"A", es ? "Elegir" : "Select"},
+                 {"B", es ? "Cerrar" : "Close"}};
+    } else if (in_drag(view) && state.dragging) {
+        hints = {{"+", es ? "Destino" : "Target"},
+                 {"A", es ? "Soltar" : "Drop"},
+                 {"B", es ? "Cancelar" : "Cancel"}};
+    } else {
+#ifdef ODA_CONTROLLER_INDY
+        const char *map = es ? "Mapa" : "Map";
+#else
+        const char *map = es ? "Localizador" : "Locator";
+#endif
+        hints = {{"+", es ? "Andar" : "Walk"},      {"A", es ? "Atacar" : "Attack"},
+                 {"B", es ? "Empujar" : "Push"},    {"LB RB", es ? "Objeto" : "Item"},
+                 {"X", es ? "Usar" : "Use"},        {"Y", map},
+                 {"Start", es ? "Men\xFA" : "Menu"}};
+    }
+    const RECT &play = document->playRect;
+    const RECT &scroll = document->scrollRc;
+    const int top = play.bottom + ODA_UI_PLAY_BEVEL + 3;
+    MfxDrawHintStrip(frame, yOffset, play.left - ODA_UI_PLAY_BEVEL, top,
+                     scroll.right + ODA_UI_PANEL_BEVEL, top + 20, hints.data(), (int)hints.size());
+}
+
 inline void draw(MFXDIB *frame, int yOffset)
 {
     CDeskcppView *view = active_view();
     CDeskcppDoc *document = view ? view->GetDocument() : nullptr;
     if (!document) return;
+    draw_hints(view, document, frame, yOffset);
     if (in_overview(document)) {
         if (state.overview) outline(frame, map_cell_rect(document), yOffset);
         return;

@@ -10,6 +10,8 @@
 #include <stdexcept>
 
 #include <afxwin.h>
+#include "game_layout.h"
+#include <vector>
 #include <microfx.h>
 #include "DESKCPP.H"
 #include "DESKDOC.H"
