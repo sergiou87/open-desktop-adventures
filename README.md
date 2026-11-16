@@ -322,6 +322,10 @@ The table below uses Xbox names; the on-screen glyphs use the active device.
   covers the playfield's tiles; moving right past its edge reaches the weapon
   slot, then the health slot. B releases the drag with the original rule that
   cancels a drag when the pointer reaches the inventory's right edge.
+- Mouse-picked items can also be targeted, dropped or cancelled with controller
+  or console keyboard controls. B/Escape cancels the item before walking again.
+  Clicking the gameplay scrollbar keeps keyboard/controller focus on the game;
+  option-dialog sliders still receive normal keyboard focus.
 - Highlights (yellow frames) are drawn over each presented frame only; the
   game's own screen is unchanged.
 - On the console UI a hint strip under the playfield shows what the controller

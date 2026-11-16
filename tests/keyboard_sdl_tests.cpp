@@ -636,6 +636,37 @@ class Driver : public CWnd
             check(std::equal(before.begin(), before.end(), screen.pBits),
                   "controller hints never draw into the game's own screen");
         }
+        // A mouse-picked item must transfer to the same target/cancel controls as a
+        // controller-picked item. No manual SetFocus is allowed during the handoff.
+        const auto mouse_lift = [&] {
+            const int row = weaponIndex - controller_ui::scroll_position(view);
+            check(row >= 0 && row < INVENTORY_VISIBLE_ITEMS, "visible mixed-input weapon fixture");
+            const int x = document->itemsBox.left + 16;
+            const int y = document->itemsBox.top + row * TILE_PIXEL_SIZE + 16;
+            pointer(WM_MOUSEMOVE, x, y);
+            pointer(WM_LBUTTONDOWN, x, y);
+            pointer(WM_LBUTTONUP, x, y);
+            check(view->bDrag && document->mode == GAME_MODE_DRAGGING &&
+                      !controller_ui::state.dragging,
+                  "mouse click starts an original inventory drag without a controller target");
+        };
+        mouse_lift();
+        press(pad_left);
+        check(controller_ui::state.dragging, "controller takes over mouse-picked item targeting");
+        press(pad_b);
+        check(!view->bDrag && document->mode == GAME_MODE_IDLE,
+              "controller B cancels a mouse-picked inventory item");
+        if (console) {
+            mouse_lift();
+            key(SDLK_LEFT, true);
+            key(SDLK_LEFT, false);
+            check(controller_ui::state.dragging, "keyboard takes over mouse-picked item targeting");
+            key(SDLK_ESCAPE, true);
+            key(SDLK_ESCAPE, false);
+            check(!view->bDrag && document->mode == GAME_MODE_IDLE,
+                  "Escape cancels a mouse-picked item without opening the pause menu");
+        }
+
         // LB/RB select rows and scroll the original scrollbar to keep them visible.
         press(pad_lb);
         check(controller_ui::state.selection == 0, "LB starts the inventory selection");
@@ -726,7 +757,6 @@ class Driver : public CWnd
                   document->resources[mapId],
               "fixture world starts with its map item first");
         document->mode = GAME_MODE_IDLE;
-        view->SetFocus(); // the RT click above focused the scrollbar, as a mouse click does
         press(pad_y);
 #ifndef ODA_LANGUAGE_INDY
         view->m_bLKeyLatched = FALSE;
@@ -831,6 +861,13 @@ class Driver : public CWnd
         view->SendMessage(WM_TIMER, view->m_nTimer);
         check(view->walkF == 0, "original walking heartbeat wraps the transient frame counter");
         pointer(WM_LBUTTONUP, aimX, aimY);
+        const auto click_scrollbar = [&] {
+            const auto &scroll = document->scrollRc;
+            pointer(WM_MOUSEMOVE, scroll.left + 8, scroll.bottom - 3);
+            pointer(WM_LBUTTONDOWN, scroll.left + 8, scroll.bottom - 3);
+            pointer(WM_LBUTTONUP, scroll.left + 8, scroll.bottom - 3);
+        };
+        click_scrollbar();
         queue_pad(pad_right, true);
         drain_input();
         const int beforeController = document->actorX;
@@ -838,7 +875,14 @@ class Driver : public CWnd
         queue_pad(pad_right, false);
         drain_input();
         check(!g_mfxCapture && document->actorX == beforeController + TILE_PIXEL_SIZE,
-              "switching from captured mouse movement to controller movement remains usable");
+              "controller movement resumes after mouse walking and a scrollbar click");
+        click_scrollbar();
+        key(SDLK_LEFT, true);
+        const int beforeKeyboard = document->actorX;
+        view->SendMessage(WM_TIMER, view->m_nTimer);
+        key(SDLK_LEFT, false);
+        check(document->actorX == beforeKeyboard - TILE_PIXEL_SIZE,
+              "keyboard movement resumes after a scrollbar click");
     }
 
     void OnCheck()
@@ -896,6 +940,8 @@ class Driver : public CWnd
         pointer(WM_LBUTTONUP, scroll.left + 8, scroll.bottom - 3);
         check(view->m_pScrollBar->m_position == 1,
               "moved inventory scrollbar arrow must scroll through real SDL hit testing");
+        check(g_mfxFocus == view->m_hWnd,
+              "clicking the gameplay scrollbar must retain keyboard/controller focus on the view");
         view->m_pScrollBar->SetScrollPos(0);
         view->m_pScrollBar->m_position = 0;
         view->drawInformation(nullptr);
@@ -923,7 +969,8 @@ class Driver : public CWnd
         check(document->weapon && document->weapon->slots[ANIMATION_SLOT_WEAPON_TILE] == weaponId,
               "Yoda's original weapon drop handler must retain its own lower-panel target");
 #endif
-        view->SetFocus();
+        check(g_mfxFocus == view->m_hWnd,
+              "inventory mouse interactions must leave gameplay input focused");
         Zone arena(ZONE_MAX_SIZE, ZONE_MAX_SIZE);
         int floor = -1;
         for (int i = 0; i < document->resources.GetSize(); ++i) {

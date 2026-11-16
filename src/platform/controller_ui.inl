@@ -18,7 +18,7 @@ enum class Target { tile, weapon, status };
 
 struct State {
     int selection = -1;
-    bool dragging = false; // a controller-started drag owns the target cursor
+    bool dragging = false; // controller/keyboard targeting owns the current drag
     Target target = Target::tile;
     int column = 0, row = 0;
     bool overview = false;
@@ -113,6 +113,14 @@ inline void point_at_target(CDeskcppDoc *document)
     point(target.x, target.y);
 }
 
+inline void begin_target(CDeskcppDoc *document)
+{
+    state.dragging = true;
+    state.target = Target::tile;
+    state.column = (document->actorX - document->viewport.left) / TILE_PIXEL_SIZE;
+    state.row = (document->actorY - document->viewport.top) / TILE_PIXEL_SIZE;
+}
+
 inline bool select_item(CDeskcppView *view, int step)
 {
     CDeskcppDoc *document = view->GetDocument();
@@ -147,10 +155,7 @@ inline bool use_item(CDeskcppView *view)
     click(items.left + TILE_PIXEL_SIZE / 2,
           items.top + visible * TILE_PIXEL_SIZE + TILE_PIXEL_SIZE / 2);
     // If the original lifted the item, its drag icon starts over the hero.
-    state.dragging = true;
-    state.target = Target::tile;
-    state.column = (document->actorX - document->viewport.left) / TILE_PIXEL_SIZE;
-    state.row = (document->actorY - document->viewport.top) / TILE_PIXEL_SIZE;
+    begin_target(document);
     point_at_target(document);
     return true;
 }
@@ -226,7 +231,8 @@ inline int handle(int button, int down, int)
     }
     state.overview = false;
 
-    if (in_drag(view) && state.dragging) {
+    if (in_drag(view)) {
+        if (!state.dragging) begin_target(document); // take over an item picked up with the mouse
         if (direction) {
             move_target(document, button);
             return 1;
@@ -304,7 +310,7 @@ inline void draw_hints(CDeskcppView *view, CDeskcppDoc *document, MFXDIB *frame,
         hints = {{"+", es ? "Sector" : "Sector"},
                  {"A", es ? "Elegir" : "Select"},
                  {"B", es ? "Cerrar" : "Close"}};
-    } else if (in_drag(view) && state.dragging) {
+    } else if (in_drag(view)) {
         hints = {{"+", es ? "Destino" : "Target"},
                  {"A", es ? "Soltar" : "Drop"},
                  {"B", es ? "Cancelar" : "Cancel"}};

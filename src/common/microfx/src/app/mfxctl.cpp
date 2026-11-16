@@ -285,7 +285,13 @@ LRESULT CScrollBar::MfxCtlProc(UINT message, WPARAM wParam, LPARAM lParam)
     switch (message) {
     case WM_LBUTTONDOWN: {
         if (!m_hWnd->bEnabled) return 0;
-        SetFocus();
+        // A non-tabstop scrollbar on a game view is operated by mouse only; keyboard input
+        // still belongs to the view. Dialog sliders and tab-focusable scrollbars keep focus.
+        if (!(m_hWnd->style & WS_TABSTOP) && MfxIsWnd(hParent) &&
+            dynamic_cast<CView *>(hParent->pWnd))
+            ::SetFocus(hParent);
+        else
+            SetFocus();
         int y = coordinate;
         int nH = length;
         int nThumbTop = MfxSbThumbTop(m_hWnd);
