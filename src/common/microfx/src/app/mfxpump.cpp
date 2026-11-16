@@ -727,6 +727,7 @@ static void MfxEndPumpSession(void)
     MfxMenuShutdown();
     MfxResetWindowSession();
     MfxPadSetHandler(0);
+    MfxConsoleMenuReset();
     g_pfnPresentOverlay = 0;
     g_nMouseBtns = 0;
     memset(g_aMenuKeys, 0, sizeof g_aMenuKeys);

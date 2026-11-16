@@ -43,6 +43,8 @@ int MfxPlatInit(const char *, int, int, int)
 }
 void MfxPlatShutdown() {}
 int MfxPlatFitScale(int, int) { return 0; }
+void MfxPlatSetFullscreen(int) {}
+int MfxPlatGetFullscreen(void) { return 0; }
 int MfxPlatPollEvent(MFXPLATEVENT *event)
 {
     auto &events = oda::test::platformEvents;

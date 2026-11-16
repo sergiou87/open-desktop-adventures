@@ -12,6 +12,7 @@ struct Options {
     std::optional<std::filesystem::path> indydesk;
     std::optional<std::filesystem::path> yodesk;
     UiMode ui = UiMode::desktop;
+    bool fullscreen = false;
     bool verify = false;
     bool help = false;
 };

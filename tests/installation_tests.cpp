@@ -194,6 +194,9 @@ void test_options()
     check(options({"oda", "--indydesk", "Indy", "--ui", "desktop"}).ui == oda::UiMode::desktop,
           "explicit desktop UI");
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui"}); }, "--ui expects");
+    check(options({"oda", "--fullscreen", "--yodesk", "Yoda"}).fullscreen, "fullscreen option");
+    rejects([] { options({"oda", "--yodesk", "Y", "--fullscreen", "--fullscreen"}); },
+            "Duplicate option");
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "tv"}); }, "--ui expects");
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "console", "--ui", "desktop"}); },
             "Duplicate option");

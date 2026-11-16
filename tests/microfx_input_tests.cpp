@@ -581,6 +581,50 @@ void keyboard_routing()
 }
 } // namespace
 
+// Spanish editions get the captions and S/N keys a Spanish Windows message box would have.
+bool spanishCaption = false;
+class SpanishFrame : public CFrameWnd
+{
+  public:
+    void OnCheck()
+    {
+        oda::test::platformIdleProbe = [] {
+            spanishCaption =
+                MfxIsWnd(g_mfxFocus) && g_mfxFocus->text && !std::strcmp(g_mfxFocus->text, "S\xED");
+            tap('S');
+            oda::test::platformIdleProbe = nullptr;
+        };
+        check(AfxMessageBox("\xBFSalir?", MB_YESNO) == IDYES && spanishCaption,
+              "Spanish message box shows S\xED and accepts S");
+        PostQuitMessage(0);
+    }
+    DECLARE_MESSAGE_MAP()
+};
+BEGIN_MESSAGE_MAP(SpanishFrame, CFrameWnd)
+    ON_COMMAND(0x9003, OnCheck)
+END_MESSAGE_MAP()
+
+void spanish_message_box()
+{
+    const auto root = std::filesystem::temp_directory_path() /
+                      ("mfx-spanish-" +
+                       std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(root / "assets");
+    {
+        MfxRuntimeScope files(root / "assets", root / "state", "TEST.EXE", oda::Language::spanish);
+        CWinApp app("Synthetic Spanish message box");
+        auto *frame = new SpanishFrame;
+        const RECT client{0, 0, 525, 240};
+        check(frame->Create(nullptr, "Frame", WS_VISIBLE, client, nullptr, 1),
+              "Spanish message box frame");
+        app.m_pMainWnd = frame;
+        oda::test::interactivePlatform = true;
+        frame->PostMessage(WM_COMMAND, 0x9003);
+        check(app.Run() == 0 && spanishCaption, "Spanish message box sequence completes");
+    }
+    std::filesystem::remove_all(root);
+}
+
 int main(int argc, char **argv)
 {
     try {
@@ -588,8 +632,10 @@ int main(int argc, char **argv)
             keyboard_routing();
         else if (argc == 2 && !std::strcmp(argv[1], "--modal"))
             modal_routing();
+        else if (argc == 2 && !std::strcmp(argv[1], "--spanish"))
+            spanish_message_box();
         else {
-            check(argc == 1, "Usage: microfx_input_tests [--modal|--keyboard]");
+            check(argc == 1, "Usage: microfx_input_tests [--modal|--keyboard|--spanish]");
             input_routing();
         }
         std::cout << "Platform click routing passed\n";

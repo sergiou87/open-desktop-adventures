@@ -13,6 +13,7 @@
 #include <microfx/include/mfxruntime.h>
 #ifdef ODA_HAS_MICROFX_UI
 #include <microfx/include/mfxfonts.h>
+extern "C" void MfxPlatSetFullscreen(int bOn); // mfxplat.h (needs the shim include path)
 #endif
 
 #include "sdl_host.h"
@@ -116,6 +117,7 @@ int run_launcher(int argc, char **argv)
         }
         oda::set_ui_mode(options.ui);
 #ifdef ODA_HAS_MICROFX_UI
+        MfxPlatSetFullscreen(options.fullscreen);
         MfxInitializeFonts();
 #endif
         std::vector<oda::Installation> installations;

@@ -227,6 +227,8 @@ class Driver : public CWnd
         if (menu == Menu::expect_disabled) {
             auto *pause = focus->GetParent()->GetDlgItem(ID_OPTIONS_PAUSE);
             menuPauseDisabled = pause && !pause->IsWindowEnabled();
+            check(!focus->GetParent()->GetDlgItem(ID_WINDOW_HIDEME),
+                  "console pause menu must omit the minimize command");
             queue_pad(pad_b, true);
             queue_pad(pad_b, false);
             menu = Menu::off;
@@ -815,9 +817,9 @@ int run(int argc, char **argv)
                                    oda::resource_language(language));
         MfxInitializeFonts();
 #ifdef ODA_LANGUAGE_INDY
-        oda::bind_pad_controls('M', ID_OPTIONS_PAUSE);
+        oda::bind_pad_controls('M', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
 #else
-        oda::bind_pad_controls('L', ID_OPTIONS_PAUSE);
+        oda::bind_pad_controls('L', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
 #endif
         CDeskcppApp app;
         controller_ui::state = {};

@@ -39,7 +39,7 @@ int oda::run_indy(Installation installation, const std::filesystem::path &state)
         MfxRuntimeScope files(installation.directory, state, "DESKADV.EXE", language);
         MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
-        bind_pad_controls('M', ID_OPTIONS_PAUSE);
+        bind_pad_controls('M', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
         CDeskcppApp app;
         ApplicationLifetime lifetime{app};
         if (!app.InitInstance()) throw std::runtime_error("Indy application initialization failed");

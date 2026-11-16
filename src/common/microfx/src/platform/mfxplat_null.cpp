@@ -10,6 +10,8 @@ extern "C" {
 int MfxPlatInit(const char *, int, int, int) { return 0; } // 0 = no display by design
 void MfxPlatShutdown(void) {}
 int MfxPlatFitScale(int, int) { return 0; }
+void MfxPlatSetFullscreen(int) {}
+int MfxPlatGetFullscreen(void) { return 0; }
 int MfxPlatPollEvent(MFXPLATEVENT *pEv)
 {
     pEv->nType = MFXPLAT_EV_NONE;

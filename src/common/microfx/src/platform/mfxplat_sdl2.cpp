@@ -20,6 +20,11 @@ static int s_previousVisibility = SDL_ENABLE;
 static int s_nScale = 2;
 static bool s_controllersInitialized = false;
 static MfxPadFold s_pad;
+static bool s_bFullscreen = false;
+// Window-surface present placement: the frame is integer-scaled and centered, so a fullscreen
+// window letterboxes it. Mouse input maps back through the same transform. (The YODA_ACCEL
+// renderer's logical size already letterboxes and converts mouse coordinates in SDL2.)
+static int s_nPresentScale = 0, s_nPresentX = 0, s_nPresentY = 0;
 
 static int MfxPadButton(Uint8 button)
 {
@@ -63,6 +68,17 @@ static int MfxPadAxis(Uint8 axis)
 static SDL_Renderer *s_pRen = 0;
 static SDL_Texture *s_pFrameTex = 0;
 
+static void MfxMapPointer(int wx, int wy, int *px, int *py)
+{
+    if (!s_pRen && s_nPresentScale > 0) {
+        *px = (wx - s_nPresentX) / s_nPresentScale;
+        *py = (wy - s_nPresentY) / s_nPresentScale;
+    } else {
+        *px = wx / s_nScale;
+        *py = wy / s_nScale;
+    }
+}
+
 // soft-cursor state (MfxPlatSetCursor decides; MfxPlatPresent composites)
 static MFXIMG s_softCursor{};
 static bool s_softCursorActive = false;
@@ -100,7 +116,7 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     SDL_GetWindowSize(s_pWin, &nOldW, &nOldH);
     SDL_GetWindowPosition(s_pWin, &x, &y);
     int nNewW = nW * s_nScale, nNewH = nH * s_nScale;
-    if (nNewW != nOldW || nNewH != nOldH) {
+    if (!s_bFullscreen && (nNewW != nOldW || nNewH != nOldH)) {
         SDL_SetWindowSize(s_pWin, nNewW, nNewH);
         SDL_SetWindowPosition(s_pWin, x + (nOldW - nNewW) / 2, y + (nOldH - nNewH) / 2);
     }
@@ -136,6 +152,14 @@ extern "C" int MfxPlatFitScale(int nW, int nH)
     return MfxFitScaleIn(bounds.w, bounds.h, nW, nH);
 }
 
+extern "C" void MfxPlatSetFullscreen(int bOn)
+{
+    s_bFullscreen = bOn != 0;
+    if (s_pWin) SDL_SetWindowFullscreen(s_pWin, s_bFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+}
+
+extern "C" int MfxPlatGetFullscreen(void) { return s_bFullscreen; }
+
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
     if (s_pWin) return MfxReuseWindow(pszTitle, nW, nH, nScale);
@@ -151,8 +175,9 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         fprintf(stderr, "microfx: game controllers unavailable: %s\n", SDL_GetError());
     s_previousCursor = SDL_GetCursor();
     s_previousVisibility = SDL_ShowCursor(SDL_QUERY);
-    s_pWin = SDL_CreateWindow(pszTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                              nW * s_nScale, nH * s_nScale, 0);
+    s_pWin =
+        SDL_CreateWindow(pszTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, nW * s_nScale,
+                         nH * s_nScale, s_bFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
     if (!s_pWin) {
         fprintf(stderr, "microfx: SDL_CreateWindow: %s\n", SDL_GetError());
         MfxPlatShutdown();
@@ -311,6 +336,11 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             break; // other window events: keep polling
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
+            if (ev.key.keysym.sym == SDLK_F11) { // fullscreen toggle; the games never see F11
+                if (ev.type == SDL_KEYDOWN && !ev.key.repeat) MfxPlatSetFullscreen(!s_bFullscreen);
+                pEv->nType = MFXPLAT_EV_EXPOSED;
+                return 1;
+            }
             int vk = MfxKeyToVk(ev.key.keysym.sym);
             if (!vk) break; // unmapped key: keep polling
             pEv->nType = (ev.type == SDL_KEYDOWN) ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP;
@@ -352,8 +382,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         }
         case SDL_MOUSEMOTION:
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;
-            pEv->x = ev.motion.x / s_nScale;
-            pEv->y = ev.motion.y / s_nScale;
+            MfxMapPointer(ev.motion.x, ev.motion.y, &pEv->x, &pEv->y);
             return 1;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP: {
@@ -371,8 +400,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             else if (!(SDL_GetMouseState(0, 0) &
                        (SDL_BUTTON(SDL_BUTTON_LEFT) | SDL_BUTTON(SDL_BUTTON_RIGHT))))
                 SDL_CaptureMouse(SDL_FALSE);
-            pEv->x = ev.button.x / s_nScale;
-            pEv->y = ev.button.y / s_nScale;
+            MfxMapPointer(ev.button.x, ev.button.y, &pEv->x, &pEv->y);
             return 1;
         }
         }
@@ -444,10 +472,23 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
     }
     SDL_Surface *pWinSurf = SDL_GetWindowSurface(s_pWin);
     if (pWinSurf) {
-        if (pWinSurf->w == pSrc->w && pWinSurf->h == pSrc->h)
-            SDL_BlitSurface(pSrc, 0, pWinSurf, 0);
-        else {
-            SDL_BlitScaled(pSrc, 0, pWinSurf, 0); // integer window scale (YODA_SCALE)
+        int nFit = pWinSurf->w / pSrc->w;
+        if (pWinSurf->h / pSrc->h < nFit) nFit = pWinSurf->h / pSrc->h;
+        if (nFit >= 1) { // whole-pixel scale, centered (letterboxed when fullscreen)
+            SDL_Rect dst = {(pWinSurf->w - pSrc->w * nFit) / 2, (pWinSurf->h - pSrc->h * nFit) / 2,
+                            pSrc->w * nFit, pSrc->h * nFit};
+            if (dst.x > 0 || dst.y > 0)
+                SDL_FillRect(pWinSurf, 0, SDL_MapRGB(pWinSurf->format, 0, 0, 0));
+            s_nPresentScale = nFit;
+            s_nPresentX = dst.x;
+            s_nPresentY = dst.y;
+            if (nFit == 1)
+                SDL_BlitSurface(pSrc, 0, pWinSurf, &dst);
+            else
+                SDL_BlitScaled(pSrc, 0, pWinSurf, &dst);
+        } else {
+            s_nPresentScale = 0;
+            SDL_BlitScaled(pSrc, 0, pWinSurf, 0);
         }
         SDL_UpdateWindowSurface(s_pWin);
     }

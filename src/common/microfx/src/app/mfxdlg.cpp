@@ -24,6 +24,7 @@
 #include <ctime>
 #include <chrono>
 #include <vector>
+#include <algorithm>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -1207,34 +1208,41 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
         UINT id;
         const char *psz;
     } aBtn[3];
+    // Button captions follow the edition's language, as a Spanish Windows would show them.
+    const bool bSpanish = MfxIsSpanish();
+    const char *szOk = bSpanish ? "Aceptar" : "OK";
+    const char *szCancel = bSpanish ? "Cancelar" : "Cancel";
+    const char *szYes = bSpanish ? "S\xED" : "Yes";
+    const char *szNo = "No";
+    const WPARAM nYesKey = bSpanish ? 'S' : 'Y';
     int nBtn = 0;
     UINT idEsc = 0;
     switch (nType & 0xF) {
     case MB_OKCANCEL:
         aBtn[nBtn].id = IDOK;
-        aBtn[nBtn++].psz = "OK";
+        aBtn[nBtn++].psz = szOk;
         aBtn[nBtn].id = IDCANCEL;
-        aBtn[nBtn++].psz = "Cancel";
+        aBtn[nBtn++].psz = szCancel;
         idEsc = IDCANCEL;
         break;
     case MB_YESNO: // Windows: ESC does nothing on MB_YESNO
         aBtn[nBtn].id = IDYES;
-        aBtn[nBtn++].psz = "Yes";
+        aBtn[nBtn++].psz = szYes;
         aBtn[nBtn].id = IDNO;
-        aBtn[nBtn++].psz = "No";
+        aBtn[nBtn++].psz = szNo;
         break;
     case MB_YESNOCANCEL:
         aBtn[nBtn].id = IDYES;
-        aBtn[nBtn++].psz = "Yes";
+        aBtn[nBtn++].psz = szYes;
         aBtn[nBtn].id = IDNO;
-        aBtn[nBtn++].psz = "No";
+        aBtn[nBtn++].psz = szNo;
         aBtn[nBtn].id = IDCANCEL;
-        aBtn[nBtn++].psz = "Cancel";
+        aBtn[nBtn++].psz = szCancel;
         idEsc = IDCANCEL;
         break;
     default:
         aBtn[nBtn].id = IDOK;
-        aBtn[nBtn++].psz = "OK";
+        aBtn[nBtn++].psz = szOk;
         idEsc = IDOK;
         break;
     }
@@ -1332,8 +1340,9 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
             break;
         }
         if (MfxDialogKey(wndDlg.m_hWnd, &msg, idDef, idEsc)) continue;
-        // Y/N accelerators when those buttons exist (VK codes for letters == ASCII uppercase)
-        if (msg.message == WM_KEYDOWN && msg.wParam == 'Y' && aBtn[0].id == IDYES) {
+        // Y/N (Spanish S/N) accelerators when those buttons exist (VK codes for letters ==
+        // ASCII uppercase)
+        if (msg.message == WM_KEYDOWN && msg.wParam == nYesKey && aBtn[0].id == IDYES) {
             nResult = IDYES;
             break;
         }
@@ -1594,6 +1603,10 @@ static int MfxConsoleSlots(CFileDialog &dialog, const char *pszDir, const char *
 // The console pause menu: the game's own menu resource laid out as columns, with the original
 // captions, enabled and checked states. The game heartbeat is frozen while it is open (as for
 // every microfx modal); a chosen command is posted to the frame exactly like a menu click.
+static std::vector<UINT> g_consoleMenuExcluded;
+void MfxConsoleMenuExclude(unsigned nCommand) { g_consoleMenuExcluded.push_back(nCommand); }
+void MfxConsoleMenuReset() { g_consoleMenuExcluded.clear(); }
+
 void MfxRunConsoleMenu()
 {
     HWND root = MfxRootWnd();
@@ -1624,6 +1637,9 @@ void MfxRunConsoleMenu()
             bool any = false;
             for (int item = 0; item < MfxMenuItemCount(top); ++item) {
                 const UINT id = MfxMenuItemCommand(top, item);
+                if (id && std::find(g_consoleMenuExcluded.begin(), g_consoleMenuExcluded.end(),
+                                    id) != g_consoleMenuExcluded.end())
+                    continue;
                 if (!id) {
                     if (any) y += separator;
                     continue;

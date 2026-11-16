@@ -42,7 +42,7 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
         MfxRuntimeScope files(installation.directory, state, "YODESK.EXE", language);
         MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
-        bind_pad_controls('L', ID_OPTIONS_PAUSE);
+        bind_pad_controls('L', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
         yoda::CDeskcppApp app;
         ApplicationLifetime application{app};
         if (!app.InitInstance()) {

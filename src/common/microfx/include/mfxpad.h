@@ -11,6 +11,9 @@ void MfxPadResetBindings(); // A Space, B Shift, X Enter; every other button unb
 void MfxPadBindKey(int nButton, int nVk);
 void MfxPadBindCommand(int nButton, unsigned nCommand);
 void MfxPadBindPauseMenu(int nButton); // console UI: open the console pause menu
+// Leaves an original command out of the console pause menu (e.g. minimizing, meaningless on a
+// TV); cleared with each application session.
+void MfxConsoleMenuExclude(unsigned nCommand);
 
 // A game-aware layer gets every gameplay-context press first (bRepeat for a held direction's
 // auto-repeat) and returns nonzero to consume it; its release is then delivered to it too.

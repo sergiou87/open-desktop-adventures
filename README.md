@@ -329,8 +329,14 @@ Console UI dialogs and menus:
   pick a side, A/Space/Enter choose, and Start/Escape open its pause menu
   (Game ▸ Exit).
 
-Console mode is windowed at the largest whole-pixel scale that fits the
-display; fullscreen is not implemented yet.
+Console mode opens windowed at the largest whole-pixel scale that fits the
+display. `--fullscreen` (either UI) starts fullscreen and F11 toggles it: the
+frame stays whole-pixel scaled and centered, with black borders, and mouse
+input maps through the same transform. The console pause menu leaves out
+"Hide Me!" (minimize), which has no meaning without a desktop.
+
+Message boxes use the edition's language for their buttons (Spanish:
+Aceptar/Cancelar/Sí/No, with S/N shortcuts), as a Spanish Windows would.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.

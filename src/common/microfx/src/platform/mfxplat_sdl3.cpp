@@ -40,6 +40,11 @@ static SDL_Window *s_pWin = 0;
 static bool s_bVideoInitialized = false;
 static bool s_bGamepadInitialized = false;
 static MfxPadFold s_pad;
+static bool s_bFullscreen = false;
+// Window-surface present placement (pixels): the frame is integer-scaled and centered, so a
+// fullscreen window letterboxes it. Mouse input maps back through the same transform.
+static int s_nPresentScale = 0, s_nPresentX = 0, s_nPresentY = 0;
+static float s_fPixelsPerPoint = 1.0f;
 static SDL_Cursor *s_previousCursor = nullptr;
 static bool s_previousCursorVisible = true;
 static int s_nScale = 2;
@@ -199,7 +204,7 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     SDL_GetWindowSize(s_pWin, &nOldW, &nOldH);
     SDL_GetWindowPosition(s_pWin, &x, &y);
     int nNewW = nW * s_nScale, nNewH = nH * s_nScale;
-    if (nNewW != nOldW || nNewH != nOldH) {
+    if (!s_bFullscreen && (nNewW != nOldW || nNewH != nOldH)) {
         SDL_SetWindowSize(s_pWin, nNewW, nNewH);
         SDL_SetWindowPosition(s_pWin, x + (nOldW - nNewW) / 2, y + (nOldH - nNewH) / 2);
         if (!SDL_SyncWindow(s_pWin)) {
@@ -256,6 +261,19 @@ extern "C" int MfxPlatFitScale(int nW, int nH)
 #endif
 }
 
+extern "C" void MfxPlatSetFullscreen(int bOn)
+{
+    s_bFullscreen = bOn != 0;
+#ifndef __ANDROID__
+    if (s_pWin) {
+        SDL_SetWindowFullscreen(s_pWin, s_bFullscreen);
+        SDL_SyncWindow(s_pWin);
+    }
+#endif
+}
+
+extern "C" int MfxPlatGetFullscreen(void) { return s_bFullscreen; }
+
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
     if (s_pWin) return MfxReuseWindow(pszTitle, nW, nH, nScale);
@@ -287,6 +305,9 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         MfxPlatShutdown();
         return -1;
     }
+#ifndef __ANDROID__
+    if (s_bFullscreen) SDL_SetWindowFullscreen(s_pWin, true);
+#endif
     if (!SDL_SyncWindow(s_pWin)) {
         fprintf(stderr, "microfx: cannot synchronize new window: %s\n", SDL_GetError());
         MfxPlatShutdown();
@@ -464,8 +485,18 @@ static void MfxScaleXY(float rx, float ry, int *px, int *py)
     *px = (int)gx;
     *py = (int)gy;
 #else
-    *px = (int)rx / s_nScale;
-    *py = (int)ry / s_nScale;
+    if (s_pRen && s_bFullscreen) { // renderer letterbox: undo it, then the logical ×scale
+        float gx = rx, gy = ry;
+        SDL_RenderCoordinatesFromWindow(s_pRen, rx, ry, &gx, &gy);
+        *px = (int)gx / s_nScale;
+        *py = (int)gy / s_nScale;
+    } else if (!s_pRen && s_nPresentScale > 0) {
+        *px = (int)((rx * s_fPixelsPerPoint - s_nPresentX) / s_nPresentScale);
+        *py = (int)((ry * s_fPixelsPerPoint - s_nPresentY) / s_nPresentScale);
+    } else {
+        *px = (int)rx / s_nScale;
+        *py = (int)ry / s_nScale;
+    }
 #endif
 }
 
@@ -752,6 +783,14 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_EVENT_WINDOW_FOCUS_LOST: pEv->nType = MFXPLAT_EV_UNFOCUS; return 1;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP: {
+#ifndef __ANDROID__
+            if (ev.key.key == SDLK_F11) { // fullscreen toggle; the games never see F11
+                if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat)
+                    MfxPlatSetFullscreen(!s_bFullscreen);
+                pEv->nType = MFXPLAT_EV_EXPOSED;
+                return 1;
+            }
+#endif
             int vk = MfxKeyToVk(ev.key.key);
             if (getenv("YODA_KEYLOG"))
                 fprintf(stderr, "KEYLOG %s sdlkey=0x%x scancode=0x%x mod=0x%x -> vk=0x%x\n",
@@ -1046,11 +1085,28 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
     }
     SDL_Surface *pWinSurf = SDL_GetWindowSurface(s_pWin);
     if (pWinSurf) {
-        if (pWinSurf->w == pSrc->w && pWinSurf->h == pSrc->h)
-            SDL_BlitSurface(pSrc, 0, pWinSurf, 0);
-        else
+        int nPointsW = 0, nPointsH = 0;
+        SDL_GetWindowSize(s_pWin, &nPointsW, &nPointsH);
+        s_fPixelsPerPoint = nPointsW > 0 ? (float)pWinSurf->w / nPointsW : 1.0f;
+        int nFit = pWinSurf->w / pSrc->w;
+        if (pWinSurf->h / pSrc->h < nFit) nFit = pWinSurf->h / pSrc->h;
+        if (nFit >= 1) { // whole-pixel scale, centered (letterboxed when fullscreen)
+            SDL_Rect dst = {(pWinSurf->w - pSrc->w * nFit) / 2, (pWinSurf->h - pSrc->h * nFit) / 2,
+                            pSrc->w * nFit, pSrc->h * nFit};
+            if (dst.x > 0 || dst.y > 0)
+                SDL_FillSurfaceRect(pWinSurf, 0, SDL_MapSurfaceRGB(pWinSurf, 0, 0, 0));
+            s_nPresentScale = nFit;
+            s_nPresentX = dst.x;
+            s_nPresentY = dst.y;
+            if (nFit == 1)
+                SDL_BlitSurface(pSrc, 0, pWinSurf, &dst);
+            else
+                SDL_BlitSurfaceScaled(pSrc, 0, pWinSurf, &dst, SDL_SCALEMODE_NEAREST);
+        } else {
+            s_nPresentScale = 0;
             SDL_BlitSurfaceScaled(pSrc, 0, pWinSurf, 0, // scale to fill the window backing
                                   SDL_SCALEMODE_NEAREST);
+        }
         SDL_UpdateWindowSurface(s_pWin);
     }
     SDL_DestroySurface(pSrc);

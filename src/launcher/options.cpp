@@ -17,6 +17,9 @@ Options parse_options(int argc, const char *const *argv)
         } else if (arg == "--verify") {
             if (result.verify) throw std::runtime_error("Duplicate option: --verify");
             result.verify = true;
+        } else if (arg == "--fullscreen") {
+            if (result.fullscreen) throw std::runtime_error("Duplicate option: --fullscreen");
+            result.fullscreen = true;
         } else if (arg == "--ui") {
             if (ui_given) throw std::runtime_error("Duplicate option: --ui");
             ui_given = true;
@@ -44,7 +47,8 @@ Options parse_options(int argc, const char *const *argv)
 
 const char *usage()
 {
-    return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--ui MODE] [--verify]\n"
+    return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--ui MODE]\n"
+           "                          [--fullscreen] [--verify]\n"
            "\n"
            "Provide at least one original game installation; quote paths containing spaces.\n"
            "English/Spanish editions are detected automatically; either can be supplied per game.\n"
@@ -52,6 +56,7 @@ const char *usage()
            "  --yodesk FOLDER     Original YODESK.EXE, YODESK.DTA, and referenced SFX audio\n"
            "  --ui MODE          desktop (default): original window, menu bar and mouse\n"
            "                     console: 16:9 TV layout for game controllers or keyboard\n"
+           "  --fullscreen       Start fullscreen (whole-pixel scaling, black borders); F11 toggles\n"
            "  --verify           Verify known English/Spanish files and resources, without GUI\n"
            "  --help, -h         Show this help\n"
            "\n"

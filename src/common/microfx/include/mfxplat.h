@@ -95,6 +95,11 @@ void MfxPlatShutdown(void);
 // display's usable area; 0 when unknown (no display, or the backend letterboxes anyway).
 int MfxPlatFitScale(int nW, int nH);
 
+// Desktop fullscreen (the frame integer-scaled and letterboxed in black). May be called before
+// MfxPlatInit; F11 toggles it on SDL backends. Backends without the concept ignore it.
+void MfxPlatSetFullscreen(int bOn);
+int MfxPlatGetFullscreen(void);
+
 // Fetch the next pending input event; 0 = none left this poll. Called until it returns 0.
 int MfxPlatPollEvent(MFXPLATEVENT *pEv);
 
