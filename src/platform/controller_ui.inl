@@ -331,6 +331,8 @@ inline void draw(MFXDIB *frame, int yOffset)
     CDeskcppView *view = active_view();
     CDeskcppDoc *document = view ? view->GetDocument() : nullptr;
     if (!document) return;
+    // Dialogs and the pause menu own input and draw over the playfield: no game cursors then.
+    if (MfxPadDialogContext()) return;
     draw_hints(view, document, frame, yOffset);
     if (in_overview(document)) {
         if (state.overview) outline(frame, map_cell_rect(document), yOffset);

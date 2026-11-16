@@ -223,6 +223,20 @@ class Driver : public CWnd
         auto *focus = CWnd::FromHandle(g_mfxFocus);
         check(g_mfxModalDepth == 1 && focus && MfxIsWnd(g_mfxFocus),
               "console pause menu must be a focused modal");
+        if (!menuSeen) {
+            // Game cursors (here the inventory selection) must not draw over the pause menu.
+            controller_ui::state.selection = 0;
+            MFXDIB screen{};
+            check(MfxGetDCDib(MfxScreenDC(), &screen) != 0, "menu framebuffer");
+            const int pitch = MfxDIBPitch(&screen);
+            std::vector<BYTE> before(screen.pBits, screen.pBits + pitch * screen.nHeight);
+            std::vector<BYTE> pixels = before;
+            MFXDIB copy = screen;
+            copy.pBits = pixels.data();
+            controller_ui::draw(&copy, 0);
+            controller_ui::state.selection = -1;
+            check(pixels == before, "no controller cursor or hint is drawn over the pause menu");
+        }
         menuSeen = true;
         if (menu == Menu::expect_disabled) {
             auto *pause = focus->GetParent()->GetDlgItem(ID_OPTIONS_PAUSE);
@@ -268,8 +282,72 @@ class Driver : public CWnd
               "console pause menu must open and close");
     }
 
+    // Button glyphs: a symmetric circle (one letter) or pill, label centered on its ink.
+    void check_glyphs()
+    {
+        MFXDIB screen{};
+        check(MfxGetDCDib(MfxScreenDC(), &screen) != 0, "glyph palette");
+        const int width = 120, height = 20;
+        std::vector<BYTE> pixels(width * height, 0);
+        MFXDIB strip = screen;
+        strip.nWidth = width;
+        strip.nHeight = height;
+        strip.nPitch = width;
+        strip.pBits = pixels.data();
+        auto color = [&](int x, int y) {
+            const auto &entry = screen.pPal[pixels[y * width + x]];
+            return RGB(entry.rgbRed, entry.rgbGreen, entry.rgbBlue);
+        };
+        for (const char *button : {"A", "B", "X", "Y", "LB RB", "Start"}) {
+            std::fill(pixels.begin(), pixels.end(), 0);
+            const MFXHINT hint{button, "x"};
+            MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
+            const COLORREF face = color(0, 0);
+            int left = width, right = -1, top = height, bottom = -1;
+            for (int y = 0; y < height; ++y)
+                for (int x = 0; x < width; ++x)
+                    if (color(x, y) == RGB(0, 0, 0) && x < left + 40) {
+                        left = std::min(left, x);
+                        right = std::max(right, x);
+                        top = std::min(top, y);
+                        bottom = std::max(bottom, y);
+                    }
+            // The label "x" also inks black: keep only the glyph's own rim columns.
+            int rimRight = left;
+            for (int x = left; x < width; ++x) {
+                bool any = false;
+                for (int y = top; y <= bottom; ++y)
+                    any |= color(x, y) != face;
+                if (!any) break;
+                rimRight = x;
+            }
+            right = rimRight;
+            const std::string name = button;
+            if (name.size() == 1)
+                check(right - left == bottom - top, name + " glyph must be a circle");
+            int inkLeft = width, inkRight = -1, inkTop = height, inkBottom = -1;
+            for (int y = top; y <= bottom; ++y)
+                for (int x = left; x <= right; ++x) {
+                    const bool rim = color(x, y) == RGB(0, 0, 0);
+                    const bool mirrored = color(right - (x - left), y) == RGB(0, 0, 0);
+                    const bool flipped = color(x, bottom - (y - top)) == RGB(0, 0, 0);
+                    check(rim == mirrored && rim == flipped, name + " glyph rim must be symmetric");
+                    if (color(x, y) == RGB(255, 255, 255)) {
+                        inkLeft = std::min(inkLeft, x);
+                        inkRight = std::max(inkRight, x);
+                        inkTop = std::min(inkTop, y);
+                        inkBottom = std::max(inkBottom, y);
+                    }
+                }
+            check(inkRight >= 0, name + " glyph label must be drawn");
+            check(inkLeft - left == right - inkRight && inkTop - top == bottom - inkBottom,
+                  name + " glyph label must be centered");
+        }
+    }
+
     void check_console_menu(int paused)
     {
+        check_glyphs();
         auto *document = view->GetDocument();
         view->SetFocus();
         open_menu(Menu::select_pause, false);

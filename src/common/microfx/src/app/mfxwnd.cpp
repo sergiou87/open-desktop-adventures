@@ -20,6 +20,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <math.h>
+#include <string>
+#include <map>
+#include <vector>
 
 // ── globals ──────────────────────────────────────────────────────────────────────────────────
 int g_mfxQuit = 0;
@@ -196,28 +200,153 @@ void ConsoleBevel(HDC dc, RECT r, int width, bool sunken)
     }
 }
 
-// A filled controller-button glyph: a colored disc (or pill) with its white label.
-int DrawGlyph(HDC dc, int x, int centerY, const char *label, COLORREF fill)
+// The inked pixels of a label drawn with TextOut at (0,0): font metrics include leading, descent
+// and trailing advance, so glyph labels are centered on what is actually drawn.
+struct InkScratch {
+    static constexpr int size = 64, origin = 16;
+    HDC dc = nullptr;
+    HBITMAP dib = nullptr;
+    HGDIOBJ oldBitmap = nullptr;
+    std::map<std::string, RECT> cache;
+    ~InkScratch()
+    {
+        if (dc) ::SelectObject(dc, oldBitmap);
+        if (dib) ::DeleteObject((HGDIOBJ)dib);
+        if (dc) ::DeleteDC(dc);
+    }
+    bool ready()
+    {
+        if (dib) return true;
+        dc = ::CreateCompatibleDC(0);
+        struct {
+            BITMAPINFOHEADER h;
+            RGBQUAD pal[256];
+        } info{};
+        info.h.biSize = sizeof(BITMAPINFOHEADER);
+        info.h.biWidth = size;
+        info.h.biHeight = -size;
+        info.h.biPlanes = 1;
+        info.h.biBitCount = 8;
+        info.h.biClrUsed = 256;
+        for (int i = 0; i < 256; ++i)
+            info.pal[i].rgbRed = info.pal[i].rgbGreen = info.pal[i].rgbBlue = (BYTE)i;
+        void *bits = nullptr;
+        dib = dc ? ::CreateDIBSection(dc, (BITMAPINFO *)&info, 0, &bits, 0, 0) : nullptr;
+        if (dib) oldBitmap = ::SelectObject(dc, (HGDIOBJ)dib);
+        return dib != nullptr;
+    }
+};
+
+// The inked pixels of a label drawn with TextOut at (0,0): font metrics include leading, descent
+// and trailing advance, so glyph labels are centered on what is actually drawn. Results are
+// cached per font size/weight and label; the scratch surface is reused.
+RECT TextInk(HFONT font, const char *label)
 {
-    SIZE text{};
-    ::GetTextExtentPoint32A(dc, label, (int)strlen(label), &text);
+    static InkScratch scratch;
+    RECT ink{0, 0, 0, 0};
+    if (!scratch.ready()) return ink;
+    HDC dc = scratch.dc;
+    HGDIOBJ oldFont = ::SelectObject(dc, (HGDIOBJ)font);
     TEXTMETRIC metrics{};
     ::GetTextMetricsA(dc, &metrics);
-    const int height = 13, width = text.cx + 7 > height ? text.cx + 7 : height;
+    char key[96];
+    snprintf(key, sizeof key, "%d:%d:%d:%s", (int)metrics.tmHeight, (int)metrics.tmWeight,
+             (int)metrics.tmAveCharWidth, label);
+    const auto cached = scratch.cache.find(key);
+    if (cached != scratch.cache.end()) {
+        ::SelectObject(dc, oldFont);
+        return cached->second;
+    }
+    const int size = InkScratch::size, origin = InkScratch::origin;
+    const RECT all{0, 0, size, size};
+    HBRUSH black = ::CreateSolidBrush(RGB(0, 0, 0));
+    ::FillRect(dc, &all, black);
+    ::DeleteObject((HGDIOBJ)black);
+    ::SetBkMode(dc, TRANSPARENT);
+    ::SetTextColor(dc, RGB(255, 255, 255));
+    ::TextOutA(dc, origin, origin, label, (int)strlen(label));
+    MFXDIB pixels{};
+    if (MfxGetDCDib(dc, &pixels)) {
+        const int pitch = MfxDIBPitch(&pixels);
+        bool any = false;
+        for (int y = 0; y < size; ++y)
+            for (int x = 0; x < size; ++x) {
+                if (!pixels.pBits[y * pitch + x]) continue;
+                if (!any) ink = {x, y, x + 1, y + 1};
+                any = true;
+                if (x < ink.left) ink.left = x;
+                if (y < ink.top) ink.top = y;
+                if (x + 1 > ink.right) ink.right = x + 1;
+                if (y + 1 > ink.bottom) ink.bottom = y + 1;
+            }
+        if (any) {
+            ink.left -= origin;
+            ink.right -= origin;
+            ink.top -= origin;
+            ink.bottom -= origin;
+        }
+    }
+    ::SelectObject(dc, oldFont);
+    scratch.cache[key] = ink;
+    return ink;
+}
+
+// Glyphs are as tall as the font's capitals plus a 3px margin above and below, so every label
+// fits inside the rim and is exactly centered vertically.
+int GlyphHeight(HFONT font)
+{
+    const RECT capital = TextInk(font, "A");
+    const int height = capital.bottom - capital.top + 6;
+    return height > 9 ? height : 13;
+}
+
+// A single character sits in a circle; longer labels in a pill of the same height, with the
+// same margin at the sides as above and below.
+int GlyphWidth(HFONT font, const char *label)
+{
+    const int height = GlyphHeight(font);
+    if (strlen(label) <= 1) return height;
+    // The rounded ends need room beyond the vertical margin.
+    const RECT ink = TextInk(font, label);
+    const int margin = (height - (ink.bottom - ink.top)) / 2 + 2;
+    const int width = (ink.right - ink.left) + 2 * margin;
+    return width > height ? width : height;
+}
+
+// A filled controller-button glyph, plotted per pixel so the circle/pill is exactly symmetric:
+// colored fill, 1px black rim, and the white label centered on its inked pixels.
+int DrawGlyph(HDC dc, HFONT font, int x, int centerY, const char *label, COLORREF fill)
+{
+    const int width = GlyphWidth(font, label), height = GlyphHeight(font);
     const int top = centerY - height / 2;
-    HBRUSH brush = ::CreateSolidBrush(fill);
-    HPEN pen = ::CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
-    HGDIOBJ oldBrush = ::SelectObject(dc, (HGDIOBJ)brush),
-            oldPen = ::SelectObject(dc, (HGDIOBJ)pen);
-    ::RoundRect(dc, x, top, x + width, top + height, height, height);
-    ::SelectObject(dc, oldBrush);
-    ::SelectObject(dc, oldPen);
-    ::DeleteObject((HGDIOBJ)brush);
-    ::DeleteObject((HGDIOBJ)pen);
+    const double radius = height / 2.0, cy = top + radius;
+    const double leftCenter = x + radius, rightCenter = x + width - radius;
+    for (int py = top; py < top + height; ++py)
+        for (int px = x; px < x + width; ++px) {
+            const double fx = px + 0.5, fy = py + 0.5;
+            const double nearest = fx < leftCenter    ? leftCenter
+                                   : fx > rightCenter ? rightCenter
+                                                      : fx;
+            const double distance = sqrt((fx - nearest) * (fx - nearest) + (fy - cy) * (fy - cy));
+            if (distance > radius) continue;
+            ::SetPixel(dc, px, py, distance > radius - 1.0 ? RGB(0, 0, 0) : fill);
+        }
+    const RECT ink = TextInk(font, label);
+    int inkW = ink.right - ink.left;
+    const int inkH = ink.bottom - ink.top;
+    // A letter whose width parity differs from the circle's cannot be centered; drawing it a
+    // second time one pixel to the right widens it by one, so it can.
+    const bool widen = (width - inkW) & 1;
+    if (widen) ++inkW;
+    HGDIOBJ oldFont = ::SelectObject(dc, (HGDIOBJ)font);
+    const int oldMode = ::SetBkMode(dc, TRANSPARENT);
     const COLORREF old = ::SetTextColor(dc, RGB(255, 255, 255));
-    ::TextOutA(dc, x + (width - text.cx) / 2, centerY - metrics.tmHeight / 2, label,
-               (int)strlen(label));
+    const int tx = x + (width - inkW) / 2 - ink.left, ty = top + (height - inkH) / 2 - ink.top;
+    ::TextOutA(dc, tx, ty, label, (int)strlen(label));
+    if (widen) ::TextOutA(dc, tx + 1, ty, label, (int)strlen(label));
     ::SetTextColor(dc, old);
+    ::SetBkMode(dc, oldMode);
+    ::SelectObject(dc, oldFont);
     return width;
 }
 
@@ -283,12 +412,10 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
             int width = 0, count = 0;
             for (const auto &hint : all) {
                 if (!(shown & hint.flag)) continue;
-                SIZE glyph{}, label{};
+                SIZE label{};
                 const char *text = spanish ? hint.spanish : hint.english;
-                if (hint.glyph)
-                    ::GetTextExtentPoint32A(dc, hint.glyph, (int)strlen(hint.glyph), &glyph);
                 ::GetTextExtentPoint32A(dc, text, (int)strlen(text), &label);
-                width += (hint.glyph ? (glyph.cx + 7 > 13 ? glyph.cx + 7 : 13) : 13) + 4 + label.cx;
+                width += (hint.glyph ? GlyphWidth(hintFont, hint.glyph) : 13) + 4 + label.cx;
                 ++count;
             }
             return width + (count > 1 ? (count - 1) * 12 : 0);
@@ -303,7 +430,7 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
         ::GetTextMetricsA(dc, &metrics);
         for (const auto &hint : all) {
             if (!(hints & hint.flag)) continue;
-            x += hint.glyph ? DrawGlyph(dc, x, centerY, hint.glyph, hint.color)
+            x += hint.glyph ? DrawGlyph(dc, hintFont, x, centerY, hint.glyph, hint.color)
                             : DrawPad(dc, x, centerY);
             x += 4;
             const char *text = spanish ? hint.spanish : hint.english;
@@ -324,6 +451,30 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
 {
     const int width = right - left, height = bottom - top;
     if (!pFrame || !pFrame->pPal || width <= 0 || height <= 0 || nHints <= 0) return;
+    // Every presented frame redraws the strip: reuse the last rendering while the hints, size
+    // and palette are unchanged.
+    static std::string lastKey;
+    static std::vector<BYTE> lastPixels;
+    std::string key = std::to_string(width) + "x" + std::to_string(height);
+    for (int i = 0; i < nHints; ++i)
+        key += std::string("|") + pHints[i].button + ":" + pHints[i].label;
+    key.append(reinterpret_cast<const char *>(pFrame->pPal), 256 * sizeof(RGBQUAD));
+    const int framePitch = MfxDIBPitch(pFrame);
+    auto blit = [&](const BYTE *source, int sourcePitch) {
+        for (int row = 0; row < height; ++row) {
+            const int y = top + row + yOffset;
+            if (y < 0 || y >= pFrame->nHeight) continue;
+            for (int column = 0; column < width; ++column) {
+                const int px = left + column;
+                if (px >= 0 && px < pFrame->nWidth)
+                    pFrame->pBits[y * framePitch + px] = source[row * sourcePitch + column];
+            }
+        }
+    };
+    if (key == lastKey) {
+        blit(lastPixels.data(), width);
+        return;
+    }
     HDC dc = ::CreateCompatibleDC(0);
     struct {
         BITMAPINFOHEADER h;
@@ -353,10 +504,7 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     ::FillRect(dc, &all, (HBRUSH)face.m_hObject);
     const int oldMode = ::SetBkMode(dc, TRANSPARENT);
     auto glyphWidth = [&](const char *button) {
-        if (!strcmp(button, "+")) return 13;
-        SIZE size{};
-        ::GetTextExtentPoint32A(dc, button, (int)strlen(button), &size);
-        return size.cx + 7 > 13 ? (int)size.cx + 7 : 13;
+        return !strcmp(button, "+") ? 13 : GlyphWidth(font, button);
     };
     auto hintWidth = [&](const MFXHINT &hint) {
         SIZE label{};
@@ -383,7 +531,7 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
         if (!strcmp(button, "X")) fill = RGB(0, 90, 200);
         if (!strcmp(button, "Y")) fill = RGB(190, 150, 0);
         x += !strcmp(button, "+") ? DrawPad(dc, x, centerY)
-                                  : DrawGlyph(dc, x, centerY, button, fill);
+                                  : DrawGlyph(dc, font, x, centerY, button, fill);
         x += 4;
         const COLORREF old = ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
         ::TextOutA(dc, x, centerY - metrics.tmHeight / 2, pHints[i].label,
@@ -395,18 +543,13 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     }
     ::SetBkMode(dc, oldMode);
     MFXDIB strip{};
-    const int pitch = MfxDIBPitch(pFrame);
     const int sourcePitch = MfxGetDCDib(dc, &strip) ? MfxDIBPitch(&strip) : (width + 3) & ~3;
-    for (int row = 0; row < height; ++row) {
-        const int y = top + row + yOffset;
-        if (y < 0 || y >= pFrame->nHeight) continue;
-        for (int column = 0; column < width; ++column) {
-            const int px = left + column;
-            if (px >= 0 && px < pFrame->nWidth)
-                pFrame->pBits[y * pitch + px] =
-                    static_cast<const BYTE *>(bits)[row * sourcePitch + column];
-        }
-    }
+    lastPixels.resize((size_t)width * height);
+    for (int row = 0; row < height; ++row)
+        memcpy(&lastPixels[(size_t)row * width],
+               static_cast<const BYTE *>(bits) + (size_t)row * sourcePitch, width);
+    lastKey = key;
+    blit(lastPixels.data(), width);
     ::SelectObject(dc, oldFont);
     ::SelectObject(dc, oldBitmap);
     ::DeleteObject((HGDIOBJ)font);
