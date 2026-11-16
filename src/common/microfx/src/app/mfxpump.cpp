@@ -428,6 +428,10 @@ int MfxPumpPlatformEvent()
     case MFXPLAT_EV_CHAR:
         if (!MfxMenuKey(WM_CHAR, ev.nChar)) MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1);
         break;
+    case MFXPLAT_EV_WHEEL:
+        MfxQueueInput(hFocus, WM_MOUSEWHEEL, MAKELONG(MfxMouseFlags(), ev.y),
+                      MAKELPARAM(g_mfxCursorPos.x, g_mfxCursorPos.y));
+        break;
     case MFXPLAT_EV_MOUSEMOVE: {
         g_mfxCursorPos.x = ev.x;
         g_mfxCursorPos.y = ev.y;

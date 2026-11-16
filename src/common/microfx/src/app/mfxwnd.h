@@ -72,6 +72,8 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
 // The console pause menu (Start / Escape / F10): the game's own menu as columns of commands.
 #define MFX_WM_CONSOLE_MENU 0xBF00
 void MfxRunConsoleMenu();
+void MfxShowGameManual();
+void MfxShowControls();
 void MfxConsoleMenuReset(); // forget MfxConsoleMenuExclude entries (session end)
 // Menu resource access for the console menu (mfxmenu.cpp).
 int MfxMenuTopCount();

@@ -141,6 +141,10 @@ runtime parameters and require no runtime files or FreeType.
 - Captured mouse movement reaches its capture owner without `WM_SETCURSOR`,
   matching Windows. This keeps cursor-only animation updates out of the
   interval before the original walking heartbeat wraps its frame counter.
+- Original `.HLP` manuals are read as bounded data by `resources/winhelp.cpp`;
+  `mfxhelp.cpp` supplies a modal topic/link/image reader in both UI modes.
+  Controls replaces Windows-specific Using Help, including the Win16 command-id
+  alias. Original game sources and manual assets are not rewritten or bundled.
 - Dialog keyboard routing respects `WM_GETDLGCODE`, resource tab/group order,
   visibility and enable state. Buttons use the original `BN_CLICKED` handlers,
   scrollbars send original `WM_HSCROLL`/`WM_VSCROLL` notifications, and nested

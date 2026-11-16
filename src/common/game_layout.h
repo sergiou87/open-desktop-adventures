@@ -102,6 +102,19 @@
 #define ODA_UI_YODA_DRAG_PLAY_BOTTOM_INSET 3
 #define ODA_UI_YODA_DRAG_RIGHT_INSET 6
 
+// Portable manual and Controls viewer, shared by both games and UI modes.
+#define ODA_UI_HELP_MARGIN_X 10
+#define ODA_UI_HELP_MARGIN_Y 8
+#define ODA_UI_HELP_PADDING 8
+#define ODA_UI_HELP_CAPTION_HEIGHT 20
+#define ODA_UI_HELP_BODY_TOP (ODA_UI_OUTER_BEVEL + ODA_UI_HELP_CAPTION_HEIGHT + 4)
+#define ODA_UI_HELP_FOOTER_HEIGHT 26
+#define ODA_UI_HELP_INDEX_WIDTH 145
+#define ODA_UI_HELP_TOPIC_ROW_HEIGHT 16
+#define ODA_UI_HELP_LINE_HEIGHT 15
+#define ODA_UI_HELP_TEXT_INSET 5
+#define ODA_UI_HELP_SCROLL_STEP 30
+
 namespace oda::layout
 {
 struct Layout {

@@ -418,6 +418,16 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;
             MfxMapPointer(ev.motion.x, ev.motion.y, &pEv->x, &pEv->y);
             return 1;
+        case SDL_MOUSEWHEEL:
+            pEv->nType = MFXPLAT_EV_WHEEL;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+            pEv->y = int(ev.wheel.preciseY * 120);
+            if (!pEv->y) pEv->y = ev.wheel.y * 120;
+            pEv->y *= ev.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1;
+#else
+            pEv->y = ev.wheel.y * 120 * (ev.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1);
+#endif
+            return 1;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP: {
             int bDown = (ev.type == SDL_MOUSEBUTTONDOWN);

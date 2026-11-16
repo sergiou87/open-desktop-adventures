@@ -20,6 +20,7 @@
 
 #include <afxwin.h>
 #include <microfx.h>
+#include <mfxruntime.h>
 #include "mfxwnd.h"
 #include <string.h>
 #include <stdlib.h>
@@ -128,6 +129,11 @@ static void MfxMenuParse()
             if (tab >= 0) it.strCaption = it.strCaption.Left(tab);
             MfxMSplitShortcut(MfxMWideToCStr(pItemText, nItemLen), it.strText, it.strShortcut);
             it.nCmdId = nCmd;
+            if (nCmd == 0xE143 || nCmd == ID_HELP_USING) {
+                it.nCmdId = ID_HELP_USING;
+                it.strCaption = MfxIsSpanish() ? "&Controles" : "&Controls";
+                it.strText = MfxStripMnemonic(it.strCaption);
+            }
             top.nCount++;
             if (iFlags & 0x80) break; // MF_END: last item of this popup
         }

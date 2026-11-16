@@ -880,6 +880,11 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             s_lastY = pEv->y;
 #endif
             return 1;
+        case SDL_EVENT_MOUSE_WHEEL:
+            pEv->nType = MFXPLAT_EV_WHEEL;
+            pEv->y = int(ev.wheel.y * 120) *
+                     (ev.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1 : 1);
+            return 1;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP: {
             int bDown = (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN);

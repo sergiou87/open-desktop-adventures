@@ -261,7 +261,7 @@ Original game controls are unchanged. The microfx UI also supports:
 Closing a modal restores the previous control's focus. Inventory drag/drop and
 other original mouse-only gameplay actions still require a mouse with the
 desktop keyboard bindings. Console-mode inventory/target controls are described
-below. The original Windows Help viewer remains unimplemented.
+below. Original manuals use the portable help reader described below, not Windows Help.
 
 ### Console UI (`--ui console`) — in progress
 
@@ -370,6 +370,42 @@ input maps through the same transform. The console pause menu leaves out
 
 Message boxes use the edition's language for their buttons (Spanish:
 Aceptar/Cancelar/Sí/No, with S/N shortcuts), as a Spanish Windows would.
+
+### Game manuals and Controls
+
+**How to Play** / F1 opens an in-app reader for the original manual in either
+UI mode. Supply `DESKADV.HLP` or `Yodesk.hlp` beside that game's EXE/data files;
+filename casing is resolved like the other original assets. Manuals are not
+bundled and are not required to start a game. A missing or unreadable manual
+shows an error instead of silently doing nothing. No Windows Help installation
+or external converter is needed.
+
+The reader displays the original English or Spanish topics, font emphasis,
+pictures and internal hyperlinks. The sidebar lists every indexed topic,
+including Yoda's topics that otherwise used the Windows Help contents pane.
+Original mouse-based instructions are left unchanged.
+
+- Left/Right selects the topic list or page; Up/Down browses topics or scrolls.
+- Tab / Shift+Tab (controller RB/LB) selects links; Enter/confirm opens one.
+- Home opens contents; Backspace or Escape/cancel goes back, then closes.
+- Page Up/Down and the mouse wheel scroll; topics and links can be clicked.
+- Desktop mode also has Back, Home and Close icons. Console mode has no buttons
+  and uses a device-aware footer.
+
+**Controls** / Ctrl+U replaces the Windows-specific **Using Help** entry.
+It explains this port's movement, inventory, targeting and menu controls
+separately from the original manual, in the edition's language. Its controller
+reference uses the active keyboard/Xbox/Nintendo/PlayStation glyphs.
+
+Gameplay is paused while either reference is open, and previous focus is
+restored when it closes. Game logic is unchanged.
+
+This is a bounded reader for the supplied games' WinHelp 3.1/4.0 manuals, not a
+general WinHelp emulator. Phrase-compressed text, table records, metafiles and
+embedded Windows objects are unsupported. Windows macros are never executed;
+macro/external-file links show an unsupported-link message. Container, picture
+compression and malformed-input tests use synthetic data; optional original
+manual and real-SDL viewer tests cover both games and editions.
 
 Settings and saves use the per-game directory returned by `SDL_GetPrefPath`
 (`OpenDesktopAdventures/indydesk` or `OpenDesktopAdventures/yodesk`), not the original installation.

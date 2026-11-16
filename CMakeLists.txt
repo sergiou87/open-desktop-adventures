@@ -15,8 +15,13 @@ if(ODA_BUILD_LAUNCHER)
     include(cmake/SDL.cmake)
 endif()
 
-add_library(oda_resources src/common/resources/executable_resources.cpp)
+add_library(oda_resources src/common/resources/executable_resources.cpp src/common/resources/winhelp.cpp)
 target_include_directories(oda_resources PUBLIC src/common/resources)
+if(BUILD_TESTING)
+    add_executable(winhelp_tests tests/winhelp_tests.cpp)
+    target_link_libraries(winhelp_tests PRIVATE oda_resources)
+    add_test(NAME winhelp_parser COMMAND winhelp_tests)
+endif()
 if(MSVC)
     target_compile_options(oda_resources PRIVATE /W4)
 else()
@@ -54,6 +59,7 @@ if(ODA_BUILD_MICROFX_UI)
     add_library(oda_microfx_ui STATIC
         src/common/microfx/src/app/mfxctl.cpp
         src/common/microfx/src/app/mfxdlg.cpp
+        src/common/microfx/src/app/mfxhelp.cpp
         src/common/microfx/src/app/mfxmenu.cpp
         src/common/microfx/src/app/mfxmessage.cpp
         src/common/microfx/src/app/mfxpump.cpp
@@ -345,6 +351,18 @@ if(BUILD_TESTING)
         target_include_directories(embedded_fonts_tests PRIVATE src/common/microfx/include)
         target_link_libraries(embedded_fonts_tests PRIVATE oda_microfx_gdi)
         add_test(NAME embedded_font_bitmaps COMMAND embedded_fonts_tests)
+        if(ODA_TEST_INDY_DIR AND ODA_TEST_YODESK_DIR AND
+           EXISTS "${ODA_TEST_INDY_DIR}/DESKADV.HLP" AND
+           EXISTS "${ODA_TEST_YODESK_DIR}/Yodesk.hlp")
+            add_test(NAME original_winhelp_manuals COMMAND winhelp_tests
+                "${ODA_TEST_INDY_DIR}/DESKADV.HLP" "${ODA_TEST_YODESK_DIR}/Yodesk.hlp")
+        endif()
+        if(ODA_TEST_INDY_SPANISH_DIR AND ODA_TEST_YODA_SPANISH_DIR AND
+           EXISTS "${ODA_TEST_INDY_SPANISH_DIR}/DESKADV.HLP" AND
+           EXISTS "${ODA_TEST_YODA_SPANISH_DIR}/Yodesk.hlp")
+            add_test(NAME original_winhelp_manuals_spanish COMMAND winhelp_tests
+                "${ODA_TEST_INDY_SPANISH_DIR}/DESKADV.HLP" "${ODA_TEST_YODA_SPANISH_DIR}/Yodesk.hlp")
+        endif()
         if(ODA_BUILD_FONT_TOOLS)
             add_executable(font_rasterizer_tests tests/font_rasterizer_tests.cpp)
             target_link_libraries(font_rasterizer_tests PRIVATE oda_font_rasterizer)

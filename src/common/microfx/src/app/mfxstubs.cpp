@@ -2,6 +2,7 @@
 // milestones linking; the real implementations land with M1 (gdi/), M2 (event pump), M4 (ui).
 // A stub that must not be silently hit at runtime logs once via MFX_STUB.
 #include <mfxruntime.h>
+#include "mfxwnd.h"
 #include <memory>
 #include <stdexcept>
 #include <unordered_map>
@@ -490,10 +491,10 @@ HICON CWinApp::LoadIcon(UINT nID) const
 // LoadFrame (WM_CREATE → OnCreateClient → view window), then OnNewDocument + initial update.
 void CWinApp::OnFileOpen() { MFX_STUB(); }
 void CWinApp::OnAppExit() { MFX_STUB(); }
-void CWinApp::OnHelp() {}
-void CWinApp::OnHelpIndex() {}
-void CWinApp::OnHelpUsing() {}
-void CWinApp::OnContextHelp() {}
+void CWinApp::OnHelp() { MfxShowGameManual(); }
+void CWinApp::OnHelpIndex() { MfxShowGameManual(); }
+void CWinApp::OnHelpUsing() { MfxShowControls(); }
+void CWinApp::OnContextHelp() { MfxShowGameManual(); }
 
 // profile settings — real INI store, "<exebase>.INI" next to the executable (the Win32 build
 // keeps the same [OPTIONS]/[GameData] format in <exe>.INI in the Windows dir, so a bottle's
@@ -665,6 +666,7 @@ BOOL CWinApp::WriteProfileString(LPCSTR lpszSection, LPCSTR lpszEntry, LPCSTR lp
 
 // CWinThread has no map of its own — CWinApp's chains straight to CCmdTarget's root.
 BEGIN_MESSAGE_MAP(CWinApp, CCmdTarget)
+    ON_COMMAND(0xE143, OnHelpUsing) // Win16 MFC's Using Help id (Win32 uses 0xE144).
 END_MESSAGE_MAP()
 
 // ── Win32 stubs (replaced by src/gdi + src/app implementations at M1/M2) ─────────────────────

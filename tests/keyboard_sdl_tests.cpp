@@ -28,6 +28,7 @@
 #include "WORLD.H"
 #include "SCROLL.H"
 #include "game_layout.h"
+#include "winhelp.h"
 #ifdef ODA_LANGUAGE_INDY
 #include "GAME.H"
 #include "RESOURCE.H"
@@ -531,8 +532,144 @@ class Driver : public CWnd
         std::filesystem::remove(state / "slot03.wld");
     }
 
+    int helpStep = 0, helpPreviewTopic = 1;
+    std::string helpInitial, helpLinkTitle;
+    bool helpControls = false;
+    void help_step()
+    {
+        check(helpStep < 10, "help viewer did not close");
+        check(MfxIsWnd(g_mfxFocus) && g_mfxModalDepth == 1 && g_mfxFocus != view->m_hWnd,
+              "help viewer owns modal input");
+        auto tap = [](SDL_Keycode key) {
+            queue_key(key, true);
+            queue_key(key, false);
+        };
+        switch (helpStep++) {
+        case 0:
+            helpInitial = g_mfxFocus->text ? g_mfxFocus->text : "";
+            check(!helpInitial.empty(), "help viewer has its manual title");
+            check(GetPixel(MfxScreenDC(), g_mfxFocus->rc.right - 10, g_mfxFocus->rc.top + 28) ==
+                      RGB(255, 255, 255),
+                  "help page must actually be painted over the game");
+            if (helpControls) {
+                queue_pad(pad_down, true);
+                queue_pad(pad_down, false);
+            } else {
+                for (int i = 0; i < helpPreviewTopic; ++i)
+                    tap(SDLK_DOWN);
+            }
+            break;
+        case 1:
+            check(g_mfxFocus->text && helpInitial != g_mfxFocus->text,
+                  "help topic list responds to keyboard navigation");
+            if (const char *prefix = getenv("ODA_TEST_CAPTURE")) {
+                const std::string file =
+                    std::string(prefix) + (helpControls ? "controls.bmp" : "manual.bmp");
+                check(MfxWriteDibBMP(MfxScreenDC(), file.c_str()) != 0,
+                      "capture original manual viewer");
+            }
+            tap(SDLK_RIGHT);
+            tap(SDLK_PAGEDOWN);
+            {
+                SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+                event.type = SDL_MOUSEWHEEL;
+#else
+                event.type = SDL_EVENT_MOUSE_WHEEL;
+#endif
+                event.wheel.y = -1;
+                check(SDL_PushEvent(&event) == 1, "queue help mouse-wheel input");
+            }
+            tap(SDLK_HOME);
+            break;
+        case 2:
+            // Indy contains original inline hyperlinks; Yoda uses its separate topic index.
+            if (!helpLinkTitle.empty()) {
+                tap(SDLK_TAB);
+                tap(SDLK_RETURN);
+            } else {
+                queue_pad(pad_down, true);
+                queue_pad(pad_down, false);
+            }
+            break;
+        case 3:
+            if (!helpLinkTitle.empty())
+                check(g_mfxFocus->text &&
+                          std::string(g_mfxFocus->text).find(helpLinkTitle) != std::string::npos,
+                      "Enter follows an original internal manual hyperlink: expected " +
+                          helpLinkTitle + ", got " + (g_mfxFocus->text ? g_mfxFocus->text : ""));
+            queue_pad(pad_b, true);
+            queue_pad(pad_b, false);
+            break;
+        default:
+            if (!console) {
+                const int x = g_mfxFocus->rc.right - 13, y = g_mfxFocus->rc.top + 12;
+                pointer(WM_LBUTTONDOWN, x, y);
+                pointer(WM_LBUTTONUP, x, y);
+            } else {
+                tap(SDLK_ESCAPE);
+            }
+            break;
+        }
+    }
+
+    void check_help()
+    {
+        auto path = MfxModulePath();
+        path.replace_extension(".HLP");
+        path = MfxResolvePath(path.u8string(), false);
+        if (!std::filesystem::is_regular_file(path)) {
+            std::cout << "Original manual absent; optional viewer checks skipped\n";
+            return;
+        }
+        const auto manual = oda::help::Manual::load(path);
+        const auto mode = view->GetDocument()->mode;
+        const auto focus = g_mfxFocus;
+        for (const bool reference : {false, true}) {
+            helpStep = 0;
+            helpControls = reference;
+            helpLinkTitle.clear();
+            helpPreviewTopic = 1;
+            if (!reference) {
+                for (std::size_t i = 1; i < manual.topics.size(); ++i) {
+                    bool image = false;
+                    for (const auto &run : manual.topics[i].runs)
+                        image |= run.image >= 0;
+                    if (image) {
+                        helpPreviewTopic = int(i);
+                        break;
+                    }
+                }
+                for (const auto &run : manual.topics[manual.contents].runs)
+                    if (run.link >= 0) {
+                        helpLinkTitle = manual.topics[run.link].title;
+                        break;
+                    }
+            }
+            check(SetTimer(4, 200, nullptr) == 4, "help driver timer");
+            const UINT usingId = MfxModulePath().stem() == "DESKADV" ? 0xE143 : ID_HELP_USING;
+            view->SendMessage(WM_COMMAND, reference ? usingId : ID_HELP_INDEX);
+            KillTimer(4);
+            drain_input();
+            check(helpStep >= 4 && helpStep < 10 && g_mfxModalDepth == 0 && g_mfxFocus == focus,
+                  "manual and Controls close cleanly and restore game focus");
+            check(view->GetDocument()->mode == mode,
+                  "opening help never changes original gameplay mode");
+        }
+        bool controls = false;
+        for (int top = 0; top < MfxMenuTopCount(); ++top)
+            for (int item = 0; item < MfxMenuItemCount(top); ++item)
+                if (MfxMenuItemCommand(top, item) == ID_HELP_USING) {
+                    controls = true;
+                    check(MfxStripMnemonic(MfxMenuItemText(top, item)) ==
+                              (MfxIsSpanish() ? "Controles" : "Controls"),
+                          "Using Help is replaced by the port Controls reference");
+                }
+        check(controls, "game help menu includes Controls");
+    }
     void OnTimer(UINT id)
     {
+        if (id == 4) return help_step();
         if (id == 0x1d1d) {
             ++menuHeartbeats;
             return;
@@ -948,6 +1085,7 @@ class Driver : public CWnd
         check_dialog(padDifficulty, true);
         check(padDifficulty.m_nDifficulty == padStart + 1,
               "original difficulty DDX preserves gamepad value");
+        check_help();
 #ifdef ODA_LANGUAGE_INDY
         constexpr int weaponId = TILE_ID_MACHETE;
         constexpr int healingId = TILE_ID_FIRST_AID_KIT;
