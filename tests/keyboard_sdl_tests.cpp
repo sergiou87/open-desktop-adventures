@@ -763,16 +763,24 @@ class Driver : public CWnd
                 key(code, true);
                 key(code, false);
             };
-            tap(SDLK_LEFTBRACKET);
+            tap(static_cast<SDL_Keycode>('q'));
             int selectedWeapon = -1;
             for (int i = 0; i < document->inventory.GetSize(); ++i)
                 if (static_cast<InventoryEntry *>(document->inventory[i])->tile == weapon)
                     selectedWeapon = i;
             check(selectedWeapon >= 0, "keyboard inventory fixture");
             for (int i = 0; i < selectedWeapon; ++i)
-                tap(SDLK_RIGHTBRACKET);
+                tap(static_cast<SDL_Keycode>('e'));
             check(controller_ui::state.selection == selectedWeapon,
-                  "keyboard brackets select the inventory item shown in keyboard hints");
+                  "Q/E select the inventory item shown in keyboard hints without modifiers");
+            if (selectedWeapon > 0) {
+                tap(static_cast<SDL_Keycode>('q'));
+                check(controller_ui::state.selection == selectedWeapon - 1,
+                      "Q selects the previous inventory item");
+                tap(static_cast<SDL_Keycode>('e'));
+                check(controller_ui::state.selection == selectedWeapon,
+                      "E selects the next inventory item");
+            }
             tap(static_cast<SDL_Keycode>('i'));
             check(view->bDrag && document->mode == GAME_MODE_DRAGGING,
                   "I uses the selected inventory item");

@@ -288,8 +288,8 @@ bool MfxPadKeyboard(int key, bool down)
     case VK_RIGHT: button = MFXPAD_RIGHT; break;
     case VK_RETURN: button = MFXPAD_A; break;
     case VK_ESCAPE: button = MFXPAD_B; break;
-    case VK_OEM_4: button = MFXPAD_LB; break;
-    case VK_OEM_6: button = MFXPAD_RB; break;
+    case 'Q': button = MFXPAD_LB; break;
+    case 'E': button = MFXPAD_RB; break;
     case 'I': button = MFXPAD_X; break;
     }
     if (button < 0 || !g_pfnHandler(button, 1, g_keyboardHandled[key])) return false;

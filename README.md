@@ -297,7 +297,8 @@ B/A/Y/X, and PlayStation cross/circle/square/triangle. This does not swap the
 confirm/cancel actions to match Nintendo's menu convention.
 
 Console keyboard players retain the original movement/attack/push/map bindings
-and can also use `[` / `]` to select inventory items and `I` to use one.
+and can also use `Q` / `E` to select the previous/next inventory item and `I`
+to use one. These keys need no modifiers on Spanish keyboards.
 While targeting an item or choosing a map sector, arrows move the target,
 Enter selects/drops, and Escape cancels/closes. Dialogs use arrows, Tab /
 Shift+Tab, Enter and Escape (N for the middle No in Yes/No/Cancel prompts).

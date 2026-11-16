@@ -317,7 +317,7 @@ inline void draw_hints(CDeskcppView *view, CDeskcppDoc *document, MFXDIB *frame,
         hints = {{"+", es ? "Andar" : "Walk", "Arrows"},
                  {"A", es ? "Atacar" : "Attack", "Space"},
                  {"B", es ? "Empujar" : "Push", "Shift"},
-                 {"LB RB", es ? "Objeto" : "Item", "[ ]"},
+                 {"LB RB", es ? "Objeto" : "Item", "Q E"},
                  {"X", es ? "Usar" : "Use", "I"},
 #ifdef ODA_CONTROLLER_INDY
                  {"Y", map, "M"},
