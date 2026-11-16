@@ -107,6 +107,8 @@ int MfxPlatFitScale(int nW, int nH);
 // MfxPlatInit; F11 toggles it on SDL backends. Backends without the concept ignore it.
 void MfxPlatSetFullscreen(int bOn);
 int MfxPlatGetFullscreen(void);
+// Connected controller family (most recently used, otherwise first); Xbox when none/unknown.
+int MfxPlatControllerGlyphStyle(void);
 
 // Fetch the next pending input event; 0 = none left this poll. Called until it returns 0.
 int MfxPlatPollEvent(MFXPLATEVENT *pEv);

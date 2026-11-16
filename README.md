@@ -394,8 +394,12 @@ Original mouse-based instructions are left unchanged.
 
 **Controls** / Ctrl+U replaces the Windows-specific **Using Help** entry.
 It explains this port's movement, inventory, targeting and menu controls
-separately from the original manual, in the edition's language. Its controller
-reference uses the active keyboard/Xbox/Nintendo/PlayStation glyphs.
+separately from the original manual, in the edition's language. All key/button
+references use inline glyphs, including shortcuts, triggers, mouse buttons and
+the footer. The Keyboard topic always shows keycaps. Game controller uses the
+connected controller's Xbox/Nintendo/PlayStation glyphs, defaulting to Xbox/XInput
+when none is connected; keyboard input does not turn that page into keycaps.
+Other device-aware references and the footer follow the active input.
 
 Gameplay is paused while either reference is open, and previous focus is
 restored when it closes. Game logic is unchanged.

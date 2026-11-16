@@ -145,6 +145,11 @@ runtime parameters and require no runtime files or FreeType.
   `mfxhelp.cpp` supplies a modal topic/link/image reader in both UI modes.
   Controls replaces Windows-specific Using Help, including the Win16 command-id
   alias. Original game sources and manual assets are not rewritten or bundled.
+- Authored Controls text uses inline glyph runs, with fixed keyboard references
+  and live device-aware bindings, mouse buttons and triggers. The controller
+  reference follows connected hardware, not keyboard activity, with Xbox fallback.
+  Glyph markup is
+  never interpreted in original manual text. Cached glyphs share the hint renderer.
 - Controller repeats run only after pending physical input is processed, so a
   button release queued during a slow redraw cannot become an extra menu step.
 - Hint rendering retains a bounded set of palette/device-aware rows and copies

@@ -35,13 +35,15 @@ bool MfxPadKeyboard(int key, bool down);
 // A row of controller hints drawn into an overlay frame (8bpp, rows offset by yOffset): each is a
 // button glyph ("A", "B", "X", "Y", "LB RB", "Start", "+" for the D-pad) and its label. Hints
 // that do not fit are dropped from the end; the row is centered on the area's face color.
+// background is a COLORREF; the default uses the system face color.
 typedef struct MFXHINT {
     const char *button;
     const char *label;
     const char *keyboard = nullptr; // override for gameplay; otherwise Enter/Esc/N/Tab/arrows
+    int style = -1;                 // negative: active input; otherwise a fixed MFXGLYPHSTYLE
 } MFXHINT;
 void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right, int bottom,
-                      const MFXHINT *pHints, int nHints);
+                      const MFXHINT *pHints, int nHints, unsigned background = 0xffffffffu);
 
 // Draws onto a copy of every presented frame (8bpp, game view starting at row yOffset); the
 // game's own screen DC is never touched.

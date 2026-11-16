@@ -74,6 +74,9 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
 void MfxRunConsoleMenu();
 void MfxShowGameManual();
 void MfxShowControls();
+// Cached inline glyphs for white reference pages; fixed styles do not change active input.
+SIZE MfxInputGlyphSize(const char *button, const char *keyboard, int style);
+void MfxDrawInputGlyph(HDC dc, int x, int top, const char *button, const char *keyboard, int style);
 void MfxConsoleMenuReset(); // forget MfxConsoleMenuExclude entries (session end)
 // Menu resource access for the console menu (mfxmenu.cpp).
 int MfxMenuTopCount();

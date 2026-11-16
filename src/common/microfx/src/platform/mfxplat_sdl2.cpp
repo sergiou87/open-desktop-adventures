@@ -20,12 +20,19 @@ static int s_previousVisibility = SDL_ENABLE;
 static int s_nScale = 2;
 static bool s_controllersInitialized = false;
 static MfxPadFold s_pad;
+static SDL_JoystickID s_controllerId = -1;
 static int MfxControllerGlyphStyle(SDL_JoystickID id)
 {
 #if SDL_VERSION_ATLEAST(2, 0, 12)
     SDL_GameController *controller = SDL_GameControllerFromInstanceID(id);
-    if (!controller) return MFXGLYPH_XBOX;
-    switch (SDL_GameControllerGetType(controller)) {
+    auto type = controller ? SDL_GameControllerGetType(controller) : SDL_CONTROLLER_TYPE_UNKNOWN;
+    if (!controller)
+        for (int i = 0; i < SDL_NumJoysticks(); ++i)
+            if (SDL_JoystickGetDeviceInstanceID(i) == id) {
+                type = SDL_GameControllerTypeForIndex(i);
+                break;
+            }
+    switch (type) {
     case SDL_CONTROLLER_TYPE_PS3:
     case SDL_CONTROLLER_TYPE_PS4: return MFXGLYPH_PLAYSTATION;
 #if SDL_VERSION_ATLEAST(2, 0, 14)
@@ -183,6 +190,19 @@ extern "C" void MfxPlatSetFullscreen(int bOn)
 }
 
 extern "C" int MfxPlatGetFullscreen(void) { return s_bFullscreen; }
+
+extern "C" int MfxPlatControllerGlyphStyle(void)
+{
+    if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) return MFXGLYPH_XBOX;
+    auto *last = s_controllerId >= 0 ? SDL_GameControllerFromInstanceID(s_controllerId) : nullptr;
+    if (last && SDL_GameControllerGetAttached(last)) return MfxControllerGlyphStyle(s_controllerId);
+    const int count = SDL_NumJoysticks();
+    if (count < 0) SDL_Log("Cannot enumerate game controllers: %s", SDL_GetError());
+    for (int i = 0; i < count; ++i)
+        if (SDL_IsGameController(i))
+            return MfxControllerGlyphStyle(SDL_JoystickGetDeviceInstanceID(i));
+    return MFXGLYPH_XBOX;
+}
 
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
@@ -391,16 +411,22 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             s_nTextPend = n - 1;
             return 1;
         }
-        case SDL_CONTROLLERDEVICEADDED: SDL_GameControllerOpen(ev.cdevice.which); break;
+        case SDL_CONTROLLERDEVICEADDED:
+            SDL_GameControllerOpen(ev.cdevice.which);
+            pEv->nType = MFXPLAT_EV_EXPOSED;
+            return 1;
         case SDL_CONTROLLERDEVICEREMOVED: {
             SDL_GameController *controller = SDL_GameControllerFromInstanceID(ev.cdevice.which);
             if (controller) SDL_GameControllerClose(controller);
             s_pad.release_all();
-            if (s_pad.pop(pEv)) return 1;
-            break;
+            pEv->nType = MFXPLAT_EV_EXPOSED;
+            return 1;
         }
         case SDL_CONTROLLERBUTTONDOWN:
         case SDL_CONTROLLERBUTTONUP: {
+            if (ev.type == SDL_CONTROLLERBUTTONDOWN &&
+                SDL_GameControllerFromInstanceID(ev.cbutton.which))
+                s_controllerId = ev.cbutton.which;
             s_pad.glyphStyle = MfxControllerGlyphStyle(ev.cbutton.which);
             int pad = MfxPadButton(ev.cbutton.button);
             if (pad >= 0) s_pad.button(pad, ev.type == SDL_CONTROLLERBUTTONDOWN);
@@ -408,6 +434,8 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             break;
         }
         case SDL_CONTROLLERAXISMOTION: {
+            if (abs(ev.caxis.value) > 8000 && SDL_GameControllerFromInstanceID(ev.caxis.which))
+                s_controllerId = ev.caxis.which;
             s_pad.glyphStyle = MfxControllerGlyphStyle(ev.caxis.which);
             int axis = MfxPadAxis(ev.caxis.axis);
             if (axis >= 0) s_pad.motion(axis, ev.caxis.value);
@@ -418,8 +446,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;
             MfxMapPointer(ev.motion.x, ev.motion.y, &pEv->x, &pEv->y);
             return 1;
-        case SDL_MOUSEWHEEL:
-            pEv->nType = MFXPLAT_EV_WHEEL;
+        case SDL_MOUSEWHEEL: pEv->nType = MFXPLAT_EV_WHEEL;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
             pEv->y = int(ev.wheel.preciseY * 120);
             if (!pEv->y) pEv->y = ev.wheel.y * 120;

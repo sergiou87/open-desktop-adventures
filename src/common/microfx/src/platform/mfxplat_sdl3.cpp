@@ -40,6 +40,7 @@ static SDL_Window *s_pWin = 0;
 static bool s_bVideoInitialized = false;
 static bool s_bGamepadInitialized = false;
 static MfxPadFold s_pad;
+static SDL_JoystickID s_controllerId = 0;
 static int MfxControllerGlyphStyle(SDL_JoystickID id)
 {
     switch (SDL_GetGamepadTypeForID(id)) {
@@ -286,6 +287,22 @@ extern "C" void MfxPlatSetFullscreen(int bOn)
 }
 
 extern "C" int MfxPlatGetFullscreen(void) { return s_bFullscreen; }
+
+extern "C" int MfxPlatControllerGlyphStyle(void)
+{
+    if (!SDL_WasInit(SDL_INIT_GAMEPAD)) return MFXGLYPH_XBOX;
+    if (s_controllerId && SDL_IsGamepad(s_controllerId))
+        return MfxControllerGlyphStyle(s_controllerId);
+    int count = 0;
+    SDL_JoystickID *ids = SDL_GetGamepads(&count);
+    if (!ids) {
+        SDL_Log("Cannot enumerate game controllers: %s", SDL_GetError());
+        return MFXGLYPH_XBOX;
+    }
+    const int style = count ? MfxControllerGlyphStyle(ids[0]) : MFXGLYPH_XBOX;
+    SDL_free(ids);
+    return style;
+}
 
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
@@ -836,17 +853,20 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_EVENT_GAMEPAD_ADDED:
             SDL_OpenGamepad(ev.gdevice.which); // must open to receive its button/axis events
             s_bTouchActive = 0;
-            break;
+            pEv->nType = MFXPLAT_EV_EXPOSED;
+            return 1;
         case SDL_EVENT_GAMEPAD_REMOVED: {
             SDL_Gamepad *pGp = SDL_GetGamepadFromID(ev.gdevice.which);
             if (pGp) SDL_CloseGamepad(pGp);
             s_pad.release_all();
-            if (s_pad.pop(pEv)) return 1;
-            break;
+            pEv->nType = MFXPLAT_EV_EXPOSED;
+            return 1;
         }
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP: {
             s_bTouchActive = 0;
+            if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && SDL_IsGamepad(ev.gbutton.which))
+                s_controllerId = ev.gbutton.which;
             s_pad.glyphStyle = MfxControllerGlyphStyle(ev.gbutton.which);
             int nPad = MfxPadButton(ev.gbutton.button);
             if (nPad >= 0) s_pad.button(nPad, ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
@@ -855,6 +875,8 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         }
         case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
             s_bTouchActive = 0;
+            if (abs(ev.gaxis.value) > 8000 && SDL_IsGamepad(ev.gaxis.which))
+                s_controllerId = ev.gaxis.which;
             s_pad.glyphStyle = MfxControllerGlyphStyle(ev.gaxis.which);
             int nAxis = MfxPadAxis(ev.gaxis.axis);
             if (nAxis >= 0) s_pad.motion(nAxis, ev.gaxis.value);

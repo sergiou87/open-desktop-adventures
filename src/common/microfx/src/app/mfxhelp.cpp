@@ -37,6 +37,9 @@ struct Piece {
     RECT rect{};
     std::string text;
     int font = 0, image = -1, run = -1;
+    bool glyph = false;
+    std::string button, keyboard;
+    int style = -1;
 };
 
 Manual controls_manual()
@@ -47,6 +50,7 @@ Manual controls_manual()
     manual.fonts.push_back({});
     const auto module = MfxModulePath().stem().u8string();
     const bool indy = module == "DESKADV";
+    const bool keyboard = MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD;
     auto add = [&](const char *title, const std::string &text) {
         oda::help::Topic topic;
         topic.title = title;
@@ -56,58 +60,91 @@ Manual controls_manual()
         manual.topics.push_back(std::move(topic));
     };
     add(es ? "Teclado" : "Keyboard",
-        es ? "Flechas: andar.\nInicio/Re Pag/Fin/Av Pag: diagonales.\n"
-             "Mayus + flechas: empujar o tirar.\nEspacio o Insert: atacar / recoger.\n"
-           : "Arrow keys: walk.\nHome/Page Up/End/Page Down: diagonals.\n"
-             "Shift + arrows: push or pull.\nSpace or Insert: attack / pick up.\n");
+        es ? "[key:Arrows]: andar.\n[key:Home] / [key:PgUp] / [key:End] / [key:PgDn]: diagonales.\n"
+             "[key:Shift] + [key:Arrows]: empujar o tirar.\n"
+             "[key:Space] / [key:Insert]: atacar / recoger.\n"
+           : "[key:Arrows]: walk.\n[key:Home] / [key:PgUp] / [key:End] / [key:PgDn]: diagonals.\n"
+             "[key:Shift] + [key:Arrows]: push or pull.\n"
+             "[key:Space] / [key:Insert]: attack / pick up.\n");
     manual.topics.back().runs[0].text +=
-        indy ? (es ? "M: mapa.\n" : "M: map.\n") : (es ? "L: localizador.\n" : "L: locator.\n");
+        indy ? (es ? "[key:M]: mapa.\n" : "[key:M]: map.\n")
+             : (es ? "[key:L]: localizador.\n" : "[key:L]: locator.\n");
     manual.topics.back().runs[0].text +=
         oda::console_ui()
-            ? (es ? "Q/E: objeto anterior/siguiente.\nI: usar objeto.\n"
-                    "Flechas: elegir destino al llevar un objeto.\nIntro: soltar o elegir sector.\n"
-                    "Esc: cancelar destino o abrir menu.\nF11: pantalla completa.\n"
-                  : "Q/E: previous/next item.\nI: use item.\n"
-                    "Arrows: select a target while carrying an item.\nEnter: drop or select sector.\n"
-                    "Esc: cancel targeting or open menu.\nF11: fullscreen.\n")
-            : (es ? "P: pausa.\nF10 o Alt: barra de menus.\n"
-                    "El inventario usa el raton; los controles Q/E/I son del modo consola.\n"
-                  : "P: pause.\nF10 or Alt: menu bar.\n"
-                    "Inventory uses the mouse; Q/E/I bindings are console-mode only.\n");
-    add(es ? "Dispositivo actual" : "Current input",
-        es ? "Los simbolos siguen el ultimo dispositivo utilizado.\n"
-             "Cruceta o stick izquierdo: andar.\nStick derecho: puntero del raton.\n"
-             "RT/ZR/R2: clic izquierdo. LT/ZL/L2: clic derecho.\n"
-             "Los botones se asignan por posicion, no por letra.\n"
-           : "Glyphs follow the last device used.\nD-pad or left stick: walk.\n"
-             "Right stick: mouse pointer.\nRT/ZR/R2: left click. LT/ZL/L2: right click.\n"
-             "Buttons are assigned by position, not letter.\n");
-    add(es ? "Inventario" : "Inventory",
-        es ? "Elige un objeto con los botones superiores o Q/E en modo consola.\n"
-             "Usar equivale al clic original del inventario.\n"
-             "Si levantas un objeto, elige destino con la cruceta o las flechas.\n"
-             "A la derecha del tablero estan las casillas de arma y salud.\n"
-             "Confirmar suelta el objeto; cancelar permite volver a andar.\n"
-             "Los objetos recogidos con el raton usan los mismos controles de destino.\n"
-           : "Choose an item with the shoulder buttons, or Q/E in console mode.\n"
-             "Use performs the original inventory click.\n"
-             "If it lifts an item, choose a target with the D-pad or console arrow keys.\n"
-             "Move past the playfield's right edge to reach the weapon and health slots.\n"
-             "Confirm drops the item; cancel lets you walk again.\n"
-             "Mouse-picked items use the same targeting controls.\n");
+            ? (es ? "[key:Q] / [key:E]: objeto anterior/siguiente.\n[key:I]: usar objeto.\n"
+                    "[key:Arrows]: elegir destino al llevar un objeto.\n"
+                    "[key:Enter]: soltar o elegir sector.\n"
+                    "[key:Esc]: cancelar destino o abrir menu.\n[key:F11]: pantalla completa.\n"
+                  : "[key:Q] / [key:E]: previous/next item.\n[key:I]: use item.\n"
+                    "[key:Arrows]: select a target while carrying an item.\n"
+                    "[key:Enter]: drop or select sector.\n"
+                    "[key:Esc]: cancel targeting or open menu.\n[key:F11]: fullscreen.\n")
+            : (es ? "[key:P]: pausa.\n[key:F10] / [key:Alt]: barra de menus.\n"
+                    "[input:MouseLeft]: inventario.\n"
+                    "El inventario por teclado requiere el modo consola.\n"
+                  : "[key:P]: pause.\n[key:F10] / [key:Alt]: menu bar.\n"
+                    "[input:MouseLeft]: inventory.\n"
+                    "Keyboard inventory bindings require console mode.\n");
+    add(es ? "Mando" : "Game controller",
+        es ? "[pad:+]: andar.\n[pad:A]: atacar.\n"
+             "[pad:B] + [pad:+]: empujar / tirar.\n[pad:X]: usar objeto.\n"
+           : "[pad:+]: walk.\n[pad:A]: attack.\n"
+             "[pad:B] + [pad:+]: push / pull.\n[pad:X]: use item.\n");
+    auto &current = manual.topics.back().runs[0].text;
+    current += indy ? (es ? "[pad:Y]: mapa.\n" : "[pad:Y]: map.\n")
+                    : (es ? "[pad:Y]: localizador.\n" : "[pad:Y]: locator.\n");
+    current += es ? "[pad:LB] / [pad:RB]: inventario.\n" : "[pad:LB] / [pad:RB]: inventory.\n";
+    current += oda::console_ui() ? (es ? "[pad:Start]: menu.\n" : "[pad:Start]: menu.\n")
+                                 : (es ? "[pad:Start]: pausa.\n" : "[pad:Start]: pause.\n");
+    current += es ? "[pad:LS]: andar. [pad:RS]: puntero.\n"
+                    "[pad:RT]: clic izquierdo. [pad:LT]: clic derecho.\n"
+                  : "[pad:LS]: walk. [pad:RS]: pointer.\n"
+                    "[pad:RT]: left click. [pad:LT]: right click.\n";
+    add(es ? "Inventario" : "Inventory", "");
+    auto &inventory = manual.topics.back().runs[0].text;
+    if (keyboard && !oda::console_ui()) {
+        inventory = es ? "[input:MouseLeft]: elegir / usar objeto y soltar en el destino.\n"
+                         "Los controles de destino por teclado requieren el modo consola.\n"
+                       : "[input:MouseLeft]: select / use an item and drop at its target.\n"
+                         "Keyboard targeting requires console mode.\n";
+    } else {
+        inventory = keyboard
+                        ? (es ? "[key:Q] / [key:E]: objeto anterior / siguiente.\n[key:I]: usar.\n"
+                              : "[key:Q] / [key:E]: previous / next item.\n[key:I]: use.\n")
+                        : (es ? "[input:LB] / [input:RB]: objeto anterior / siguiente.\n"
+                                "[input:X]: usar.\n"
+                              : "[input:LB] / [input:RB]: previous / next item.\n"
+                                "[input:X]: use.\n");
+        inventory += es ? "[input:+|Arrows]: elegir destino al llevar un objeto.\n"
+                          "[input:A|Enter]: soltar. [input:B|Esc]: cancelar.\n"
+                        : "[input:+|Arrows]: choose a target while carrying an item.\n"
+                          "[input:A|Enter]: drop. [input:B|Esc]: cancel.\n";
+    }
+    inventory += es ? "A la derecha del tablero estan las casillas de arma y salud.\n"
+                      "Los objetos recogidos con el raton usan los mismos controles de destino.\n"
+                    : "Move past the playfield's right edge to reach weapon and health slots.\n"
+                      "Mouse-picked items use the same targeting controls.\n";
     add(es ? "Menus y ayuda" : "Menus and help",
         es ? "El juego se detiene mientras el menu o la ayuda estan abiertos.\n"
-             "Flechas o cruceta: navegar o desplazar.\nIntro o confirmar: elegir.\n"
-             "Tab o botones superiores: siguiente enlace o control.\n"
-             "Retroceso: volver. Inicio: indice. Esc: volver o cerrar.\n"
-             "En esta ayuda, izquierda selecciona temas; derecha selecciona la pagina.\n"
-             "Tambien puedes pulsar temas y enlaces con el raton y usar la rueda.\n"
+             "[input:+|Arrows]: navegar / desplazar.\n[input:A|Enter]: elegir / abrir.\n"
+             "[input:B|Esc]: volver / cerrar.\n"
            : "Gameplay pauses while menus or help are open.\n"
-             "Arrows or D-pad: navigate or scroll.\nEnter or confirm: select.\n"
-             "Tab or shoulder buttons: next link or control.\n"
-             "Backspace: back. Home: contents. Esc: back or close.\n"
-             "In this viewer, Left selects topics; Right selects the page.\n"
-             "You can also click topics and links, and scroll with the mouse wheel.\n");
+             "[input:+|Arrows]: navigate / scroll.\n[input:A|Enter]: select / open.\n"
+             "[input:B|Esc]: back / close.\n");
+    auto &menus = manual.topics.back().runs[0].text;
+    menus += keyboard ? (es ? "[key:Shift] + [key:Tab] / [key:Tab]: enlace anterior / siguiente.\n"
+                            : "[key:Shift] + [key:Tab] / [key:Tab]: previous / next link.\n")
+                      : (es ? "[input:LB] / [input:RB]: enlace anterior / siguiente.\n"
+                            : "[input:LB] / [input:RB]: previous / next link.\n");
+    menus +=
+        es ? "[key:Backspace]: volver. [key:Home]: indice.\n"
+             "[key:PgUp] / [key:PgDn]: desplazar pagina.\n"
+             "En esta ayuda, mover en horizontal elige panel; en vertical, temas o texto.\n"
+             "[input:MouseLeft]: temas / enlaces. [input:Wheel]: desplazar.\n"
+           : "[key:Backspace]: back. [key:Home]: contents.\n"
+             "[key:PgUp] / [key:PgDn]: scroll page.\n"
+             "In this viewer, horizontal movement selects panes; vertical browses or scrolls.\n"
+             "[input:MouseLeft]: topics / links. [input:Wheel]: scroll.\n";
     return manual;
 }
 
@@ -126,6 +163,8 @@ class HelpViewer : public CWnd
     std::vector<Piece> pieces;
     std::vector<int> links;
     int contentHeight = 0;
+    int controlsStyle = -1;
+    int controllerStyle = MFXGLYPH_XBOX;
 
     HelpViewer(Manual value, bool reference) : manual(std::move(value)), controls(reference)
     {
@@ -157,7 +196,17 @@ class HelpViewer : public CWnd
         links.clear();
         int x = 0, y = 0, line = ODA_UI_HELP_LINE_HEIGHT;
         const int width = page.right - page.left - 2 * ODA_UI_HELP_TEXT_INSET;
+        std::size_t lineStart = 0;
+        auto alignLine = [&] {
+            if (controls)
+                for (std::size_t i = lineStart; i < pieces.size(); ++i)
+                    ::OffsetRect(
+                        &pieces[i].rect, 0,
+                        std::max(0, (line - 2 - (pieces[i].rect.bottom - pieces[i].rect.top)) / 2));
+            lineStart = pieces.size();
+        };
         auto newline = [&] {
+            alignLine();
             x = 0;
             y += line;
             line = ODA_UI_HELP_LINE_HEIGHT;
@@ -195,6 +244,38 @@ class HelpViewer : public CWnd
                 }
             };
             for (std::size_t p = 0; p < run.text.size();) {
+                // Only our Controls text has glyph markup; original manuals stay literal.
+                if (controls &&
+                    (run.text.compare(p, 5, "[key:") == 0 || run.text.compare(p, 5, "[pad:") == 0 ||
+                     run.text.compare(p, 7, "[input:") == 0)) {
+                    const bool key = run.text.compare(p, 5, "[key:") == 0;
+                    const bool pad = run.text.compare(p, 5, "[pad:") == 0;
+                    const auto end = run.text.find(']', p);
+                    if (end == std::string::npos)
+                        throw std::logic_error("Unterminated Controls glyph reference");
+                    const auto value =
+                        run.text.substr(p + (key || pad ? 5 : 7), end - p - (key || pad ? 5 : 7));
+                    const auto separator = value.find('|');
+                    Piece piece;
+                    piece.font = run.font;
+                    piece.run = int(n);
+                    piece.glyph = true;
+                    piece.style = key ? MFXGLYPH_KEYBOARD : pad ? controllerStyle : -1;
+                    piece.button = key ? "" : value.substr(0, separator);
+                    piece.keyboard = key                              ? value
+                                     : separator == std::string::npos ? ""
+                                                                      : value.substr(separator + 1);
+                    const SIZE size = MfxInputGlyphSize(
+                        piece.button.c_str(),
+                        piece.keyboard.empty() ? nullptr : piece.keyboard.c_str(), piece.style);
+                    if (x && x + size.cx > width) newline();
+                    piece.rect = {x, y, x + size.cx, y + size.cy};
+                    pieces.push_back(std::move(piece));
+                    x += size.cx;
+                    line = std::max(line, int(size.cy) + 2);
+                    p = end + 1;
+                    continue;
+                }
                 if (run.text[p] == '\n') {
                     newline();
                     ++p;
@@ -207,7 +288,7 @@ class HelpViewer : public CWnd
                 }
                 std::size_t end = p + 1;
                 while (end < run.text.size() && run.text[end] != ' ' && run.text[end] != '\n' &&
-                       run.text[end] != '\t')
+                       run.text[end] != '\t' && !(controls && run.text[end] == '['))
                     ++end;
                 place(run.text.substr(p, end - p));
                 p = end;
@@ -223,6 +304,7 @@ class HelpViewer : public CWnd
             ::SelectObject(dc, old);
             if (y > 1024 * 1024) throw std::runtime_error("Help topic layout is too large");
         }
+        alignLine();
         contentHeight = y + line;
         scroll = std::clamp(scroll, 0, std::max(0, contentHeight - (page.bottom - page.top)));
     }
@@ -277,6 +359,13 @@ class HelpViewer : public CWnd
     void MfxCtlPaint() override
     {
         if (!IsWindowVisible()) return;
+        const int connectedStyle = controls ? MfxPlatControllerGlyphStyle() : MFXGLYPH_XBOX;
+        if (controls &&
+            (controlsStyle != MfxInputGlyphStyle() || controllerStyle != connectedStyle)) {
+            controlsStyle = MfxInputGlyphStyle();
+            controllerStyle = connectedStyle;
+            manual = controls_manual();
+        }
         HDC dc = MfxScreenDC();
         MfxTouchHold();
         const RECT r = m_hWnd->rc;
@@ -336,12 +425,16 @@ class HelpViewer : public CWnd
         }
         ::SelectObject(dc, old);
         for (const auto &piece : pieces) {
-            if (controls && topic == 1) break;
             const int x = page.left + ODA_UI_HELP_TEXT_INSET + piece.rect.left;
             const int y = page.top + piece.rect.top - scroll;
             if (y >= page.bottom || y + piece.rect.bottom - piece.rect.top <= page.top) continue;
             const auto &run = manual.topics[topic].runs[piece.run];
-            if (piece.image >= 0) {
+            if (piece.glyph) {
+                if (y >= page.top && y + piece.rect.bottom - piece.rect.top <= page.bottom)
+                    MfxDrawInputGlyph(dc, x, y, piece.button.c_str(),
+                                      piece.keyboard.empty() ? nullptr : piece.keyboard.c_str(),
+                                      piece.style);
+            } else if (piece.image >= 0) {
                 const auto &image = manual.images[piece.image];
                 for (int py = std::max(0, page.top - y); py < image.height && y + py < page.bottom;
                      ++py)
@@ -366,46 +459,13 @@ class HelpViewer : public CWnd
                 ::SelectObject(dc, previous);
             }
         }
-        if (controls && topic == 1) {
-            const bool es = MfxIsSpanish();
-            const auto module = MfxModulePath().stem().u8string();
-            const MFXHINT actions[] = {
-                {"+", es ? "Andar" : "Walk", "Arrows"},
-                {"A", es ? "Atacar" : "Attack", "Space"},
-                {"B", es ? "Empujar" : "Push", "Shift"},
-                {"X", es ? "Usar objeto" : "Use item", oda::console_ui() ? "I" : "Mouse"},
-                {"Y",
-                 module == "DESKADV" ? (es ? "Mapa" : "Map") : (es ? "Localizador" : "Locator"),
-                 module == "DESKADV" ? "M" : "L"},
-                {"LB RB", es ? "Inventario" : "Inventory", oda::console_ui() ? "Q E" : "Mouse"},
-                {"Start", oda::console_ui() ? (es ? "Menu" : "Menu") : (es ? "Pausa" : "Pause"),
-                 oda::console_ui() ? "Esc" : "P"}};
-            const int top = page.top + 6;
-            for (int i = 0; i < 7; ++i)
-                MfxDrawHintStripFrame(dc, page.left, top + i * 22, page.right, top + i * 22 + 20,
-                                      &actions[i], 1);
-            const auto previous = ::SelectObject(dc, (HGDIOBJ)fonts[0]);
-            ::SetTextColor(dc, RGB(0, 0, 0));
-            const char *notes[] = {es ? "Stick izq.: andar. Stick der.: raton."
-                                      : "Left stick: walk. Right stick: mouse.",
-                                   es ? "RT/R2/ZR: clic. LT/L2/ZL: clic derecho."
-                                      : "RT/R2/ZR: click. LT/L2/ZL: right click.",
-                                   es ? "Simbolos del ultimo dispositivo."
-                                      : "Glyphs follow the last device used.",
-                                   es ? "Botones por posicion, no por letra."
-                                      : "Buttons follow position, not letter."};
-            for (int i = 0; i < 4; ++i)
-                ::TextOutA(dc, page.left + ODA_UI_HELP_TEXT_INSET, top + 162 + i * 16, notes[i],
-                           int(std::char_traits<char>::length(notes[i])));
-            ::SelectObject(dc, previous);
-        }
         const auto previous = ::SelectObject(dc, (HGDIOBJ)fonts[0]);
         ::SetTextColor(dc, RGB(0, 0, 0));
         const char *hint =
             MfxIsSpanish()
                 ? "Esc: volver/cerrar  Izq/Der: panel  Flechas: mover  Tab: enlace  Intro: abrir"
                 : "Esc: back/close  Left/Right: pane  Up/Down: move  Tab: link  Enter: open";
-        if (MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD) {
+        if (!controls && MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD) {
             std::string text = hint;
             SIZE size{};
             do {

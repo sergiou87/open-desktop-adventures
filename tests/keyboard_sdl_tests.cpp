@@ -382,6 +382,38 @@ class Driver : public CWnd
             MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
             check(pixels == rendered[style], "alternating cached glyph families preserve pixels");
         }
+        MfxSetInputGlyphStyle(MFXGLYPH_PLAYSTATION);
+        const MFXHINT fixedKey{"A", "Confirm", nullptr, MFXGLYPH_KEYBOARD};
+        MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &fixedKey, 1);
+        check(pixels == rendered[MFXGLYPH_KEYBOARD] && MfxInputGlyphStyle() == MFXGLYPH_PLAYSTATION,
+              "explicit keyboard references use keycaps without changing active controller");
+        for (const int family : {MFXGLYPH_XBOX, MFXGLYPH_NINTENDO, MFXGLYPH_PLAYSTATION}) {
+            MfxSetInputGlyphStyle(family);
+            const char *names[] = {family == MFXGLYPH_XBOX       ? "LT"
+                                   : family == MFXGLYPH_NINTENDO ? "ZL"
+                                                                 : "L2",
+                                   family == MFXGLYPH_XBOX       ? "RT"
+                                   : family == MFXGLYPH_NINTENDO ? "ZR"
+                                                                 : "R2"};
+            for (int i = 0; i < 2; ++i) {
+                const MFXHINT trigger{i ? "RT" : "LT", "Click"};
+                MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &trigger, 1);
+                const auto actual = pixels;
+                const MFXHINT named{names[i], "Click"};
+                MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &named, 1);
+                check(actual == pixels, "trigger glyph follows controller family");
+            }
+        }
+        std::vector<std::vector<BYTE>> mouse;
+        for (const char *button : {"MouseLeft", "MouseRight", "Wheel"}) {
+            const MFXHINT hint{button, ""};
+            MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
+            for (const auto &other : mouse)
+                check(other != pixels, "mouse glyph identifies its button or wheel");
+            mouse.push_back(pixels);
+        }
+        MfxSetInputGlyphStyle(MFXGLYPH_XBOX);
+        MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
         const auto reference = pixels;
         strip.nWidth = width - 3;
         for (const auto offset :
@@ -456,6 +488,8 @@ class Driver : public CWnd
 #endif
             check(MfxInputGlyphStyle() == expected,
                   "SDL device identity selects the originating controller's glyph family");
+            check(MfxPlatControllerGlyphStyle() == expected,
+                  "controller reference detects the connected controller family");
             queue_key(SDLK_F2, true, true);
             drain_input();
             check(MfxInputGlyphStyle() == expected,
@@ -465,6 +499,8 @@ class Driver : public CWnd
             queue_pad(pad_rb, false, id);
             drain_input();
             check(MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD, "button release cannot change glyphs");
+            check(MfxPlatControllerGlyphStyle() == expected,
+                  "keyboard use must not change connected-controller reference glyphs");
 #if ODA_SDL_VERSION == 2
             SDL_GameControllerClose(controller);
             check(SDL_JoystickDetachVirtual(index) == 0, "detach virtual controller");
@@ -475,6 +511,17 @@ class Driver : public CWnd
             drain_input();
         }
 #endif
+#if ODA_SDL_VERSION == 3
+        int connected = 0;
+        auto *ids = SDL_GetGamepads(&connected);
+        check(ids != nullptr, "enumerate connected controllers");
+        SDL_free(ids);
+#else
+        const int connected = SDL_NumJoysticks();
+#endif
+        if (!connected)
+            check(MfxPlatControllerGlyphStyle() == MFXGLYPH_XBOX,
+                  "controller reference defaults to Xbox without connected controllers");
         press(pad_rb); // unknown device id
         check(MfxInputGlyphStyle() == MFXGLYPH_XBOX, "unknown controller uses Xbox glyphs");
         controller_ui::state = {};
@@ -568,7 +615,15 @@ class Driver : public CWnd
             queue_key(key, true);
             queue_key(key, false);
         };
-        switch (helpStep++) {
+        auto capturePage = [&](const char *name) {
+            MfxPaintIfDirty();
+            if (const char *prefix = getenv("ODA_TEST_CAPTURE"))
+                check(MfxWriteDibBMP(MfxScreenDC(),
+                                     (std::string(prefix) + name + ".bmp").c_str()) != 0,
+                      "capture Controls glyph page");
+        };
+        const int step = helpStep++;
+        switch (!helpControls && step >= 4 ? 8 : step) {
         case 0:
             helpInitial = g_mfxFocus->text ? g_mfxFocus->text : "";
             check(!helpInitial.empty(), "help viewer has its manual title");
@@ -576,6 +631,20 @@ class Driver : public CWnd
                       RGB(255, 255, 255),
                   "help page must actually be painted over the game");
             if (helpControls) {
+                MfxPaintIfDirty();
+                const int left = g_mfxFocus->rc.left + ODA_UI_HELP_PADDING +
+                                 ODA_UI_HELP_INDEX_WIDTH + ODA_UI_HELP_PADDING +
+                                 ODA_UI_HELP_TEXT_INSET;
+                const int top = g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP + 2;
+                for (int x = left; x < left + 12; ++x)
+                    check(GetPixel(MfxScreenDC(), x, top) == RGB(0, 0, 0),
+                          "Keyboard reference must paint a keycap, not plain key names");
+                capturePage("controls-keyboard");
+                tap(SDLK_PAGEDOWN);
+                drain_input();
+                capturePage("controls-keyboard-bottom");
+                tap(SDLK_HOME);
+                drain_input();
                 queue_pad(pad_down, true);
                 drain_input();
                 queue_pad(pad_down, false);
@@ -590,9 +659,8 @@ class Driver : public CWnd
                   "help topic list responds to keyboard navigation");
             if (helpControls)
                 check(std::string(g_mfxFocus->text) ==
-                          helpInitial + " - " +
-                              (MfxIsSpanish() ? "Dispositivo actual" : "Current input"),
-                      "one controller tap selects Current input without skipping to Inventory");
+                          helpInitial + " - " + (MfxIsSpanish() ? "Mando" : "Game controller"),
+                      "one controller tap selects Game controller without skipping to Inventory");
             MfxPaintIfDirty();
             if (helpControls && getenv("ODA_TEST_HELP_BENCHMARK")) {
                 constexpr int frames = 10;
@@ -617,6 +685,33 @@ class Driver : public CWnd
                     std::string(prefix) + (helpControls ? "controls.bmp" : "manual.bmp");
                 check(MfxWriteDibBMP(MfxScreenDC(), file.c_str()) != 0,
                       "capture original manual viewer");
+            }
+            if (helpControls) {
+                const int style = MfxInputGlyphStyle();
+                auto pagePixels = [&] {
+                    MfxPaintIfDirty();
+                    MFXDIB frame{};
+                    check(MfxGetDCDib(MfxScreenDC(), &frame), "controller reference framebuffer");
+                    const auto rc = g_mfxFocus->rc;
+                    const int left = rc.left + ODA_UI_HELP_PADDING + ODA_UI_HELP_INDEX_WIDTH +
+                                     ODA_UI_HELP_PADDING;
+                    std::vector<BYTE> pixels;
+                    for (int y = rc.top + ODA_UI_HELP_BODY_TOP;
+                         y < rc.bottom - ODA_UI_HELP_FOOTER_HEIGHT; ++y)
+                        pixels.insert(pixels.end(), frame.pBits + y * MfxDIBPitch(&frame) + left,
+                                      frame.pBits + y * MfxDIBPitch(&frame) + rc.right -
+                                          ODA_UI_HELP_PADDING);
+                    return pixels;
+                };
+                const auto reference = pagePixels();
+                for (const int family :
+                     {MFXGLYPH_KEYBOARD, MFXGLYPH_PLAYSTATION, MFXGLYPH_NINTENDO, MFXGLYPH_XBOX}) {
+                    MfxSetInputGlyphStyle(family);
+                    check(pagePixels() == reference,
+                          "Game controller reference stays controller-only across input changes");
+                    capturePage(("controls-input-" + std::to_string(family)).c_str());
+                }
+                MfxSetInputGlyphStyle(style);
             }
             tap(SDLK_RIGHT);
             tap(SDLK_PAGEDOWN);
@@ -651,6 +746,12 @@ class Driver : public CWnd
             queue_pad(pad_b, true);
             queue_pad(pad_b, false);
             break;
+        case 4:
+            if (helpControls) {
+                tap(SDLK_DOWN);
+                break;
+            }
+            [[fallthrough]];
         default:
             if (!console) {
                 const int x = g_mfxFocus->rc.right - 13, y = g_mfxFocus->rc.top + 12;
@@ -659,6 +760,19 @@ class Driver : public CWnd
             } else {
                 tap(SDLK_ESCAPE);
             }
+            break;
+        case 5:
+            check(helpControls, "unexpected manual navigation phase");
+            capturePage("controls-inventory");
+            tap(SDLK_DOWN);
+            break;
+        case 6:
+            capturePage("controls-menus");
+            tap(SDLK_PAGEDOWN);
+            break;
+        case 7:
+            capturePage("controls-menus-bottom");
+            tap(SDLK_ESCAPE);
             break;
         }
     }
