@@ -34,6 +34,8 @@ struct Pressed {
 };
 
 Binding g_aBindings[MFXPAD_COUNT];
+int g_glyphStyle = MFXGLYPH_XBOX;
+bool g_keyboardHandled[256]{};
 Pressed g_aPressed[MFXPAD_COUNT];
 bool g_aHeld[MFXPAD_COUNT];
 int g_nMoveVk;     // gameplay: the held 8-way movement key
@@ -258,6 +260,43 @@ void MfxPadBindPauseMenu(int nButton)
 
 int MfxPadDialogContext(void) { return DialogContext(); }
 
+int MfxInputGlyphStyle() { return g_glyphStyle; }
+
+void MfxSetInputGlyphStyle(int style)
+{
+    if (style < MFXGLYPH_XBOX || style > MFXGLYPH_PLAYSTATION) style = MFXGLYPH_XBOX;
+    if (g_glyphStyle == style) return;
+    g_glyphStyle = style;
+    MfxSetDirty();
+}
+
+bool MfxPadKeyboard(int key, bool down)
+{
+    if (!oda::console_ui() || key < 0 || key >= 256) return false;
+    if (!down && g_keyboardHandled[key]) {
+        g_keyboardHandled[key] = false;
+        return true;
+    }
+    if (!down || DialogContext() || !g_pfnHandler || (g_mfxKeyState[VK_CONTROL] & 0x80) ||
+        (g_mfxKeyState[VK_MENU] & 0x80))
+        return false;
+    int button = -1;
+    switch (key) {
+    case VK_UP: button = MFXPAD_UP; break;
+    case VK_DOWN: button = MFXPAD_DOWN; break;
+    case VK_LEFT: button = MFXPAD_LEFT; break;
+    case VK_RIGHT: button = MFXPAD_RIGHT; break;
+    case VK_RETURN: button = MFXPAD_A; break;
+    case VK_ESCAPE: button = MFXPAD_B; break;
+    case VK_OEM_4: button = MFXPAD_LB; break;
+    case VK_OEM_6: button = MFXPAD_RB; break;
+    case 'I': button = MFXPAD_X; break;
+    }
+    if (button < 0 || !g_pfnHandler(button, 1, g_keyboardHandled[key])) return false;
+    g_keyboardHandled[key] = true;
+    return true;
+}
+
 void MfxPadSetHandler(MFXPADHANDLER pfnHandler) { g_pfnHandler = pfnHandler; }
 
 void MfxPadPointer(int nType, int x, int y) { PushPointer(nType, x, y); }
@@ -265,6 +304,7 @@ void MfxPadPointer(int nType, int x, int y) { PushPointer(nType, x, y); }
 // New application: forget held state without emitting releases to windows that are gone.
 void MfxPadReset()
 {
+    memset(g_keyboardHandled, 0, sizeof g_keyboardHandled);
     memset(g_aPressed, 0, sizeof g_aPressed);
     memset(g_aHeld, 0, sizeof g_aHeld);
     memset(g_aStick, 0, sizeof g_aStick);
@@ -275,6 +315,9 @@ void MfxPadReset()
 
 void MfxPadInput(const MFXPLATEVENT *pEv)
 {
+    if (pEv->nType == MFXPLAT_EV_PADDOWN ||
+        (pEv->nType == MFXPLAT_EV_PADAXIS && abs(pEv->x) > kStickDeadZone))
+        MfxSetInputGlyphStyle(pEv->nChar);
     if (pEv->nType == MFXPLAT_EV_PADAXIS) {
         if (pEv->nVk == 0 || pEv->nVk == 1) g_aStick[pEv->nVk] = pEv->x;
         return;

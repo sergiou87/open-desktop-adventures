@@ -334,6 +334,8 @@ typedef struct tagOPENFILENAME {
 #define VK_F8 0x77
 #define VK_F9 0x78
 #define VK_F10 0x79
+#define VK_OEM_4 0xDB
+#define VK_OEM_6 0xDD
 // mouse-key flags
 #define MK_LBUTTON 0x0001
 #define MK_RBUTTON 0x0002

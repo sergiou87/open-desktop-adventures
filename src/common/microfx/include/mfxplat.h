@@ -36,10 +36,17 @@ extern "C" {
 // pixels (the backend divides its window coords by the integer scale it was given at Init).
 // Key events carry Win32 VK codes — the VK mapping is the backend's job precisely because a
 // port chooses it (SDL keyboard here, button/touch mapping on a handheld).
+enum MFXGLYPHSTYLE {
+    MFXGLYPH_XBOX = 0,
+    MFXGLYPH_KEYBOARD,
+    MFXGLYPH_NINTENDO,
+    MFXGLYPH_PLAYSTATION
+};
+
 enum {
     MFXPLAT_EV_NONE = 0,
     MFXPLAT_EV_QUIT,      // window close / OS quit request
-    MFXPLAT_EV_KEYDOWN,   // nVk
+    MFXPLAT_EV_KEYDOWN,   // nVk (0 = unmapped physical key), x = OS auto-repeat flag
     MFXPLAT_EV_KEYUP,     // nVk
     MFXPLAT_EV_CHAR,      // nChar (ASCII < 0x80 — the cheat-code buffer path)
     MFXPLAT_EV_MOUSEMOVE, // x, y
@@ -79,7 +86,7 @@ enum {
 typedef struct MFXPLATEVENT {
     int nType; // MFXPLAT_EV_*
     int nVk;   // KEYDOWN/KEYUP
-    int nChar; // CHAR
+    int nChar; // CHAR; PADDOWN/PADUP/PADAXIS: MFXGLYPHSTYLE of the originating controller
     int x, y;  // mouse events, game pixels
 } MFXPLATEVENT;
 

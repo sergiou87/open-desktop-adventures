@@ -314,10 +314,17 @@ inline void draw_hints(CDeskcppView *view, CDeskcppDoc *document, MFXDIB *frame,
 #else
         const char *map = es ? "Localizador" : "Locator";
 #endif
-        hints = {{"+", es ? "Andar" : "Walk"},      {"A", es ? "Atacar" : "Attack"},
-                 {"B", es ? "Empujar" : "Push"},    {"LB RB", es ? "Objeto" : "Item"},
-                 {"X", es ? "Usar" : "Use"},        {"Y", map},
-                 {"Start", es ? "Men\xFA" : "Menu"}};
+        hints = {{"+", es ? "Andar" : "Walk", "Arrows"},
+                 {"A", es ? "Atacar" : "Attack", "Space"},
+                 {"B", es ? "Empujar" : "Push", "Shift"},
+                 {"LB RB", es ? "Objeto" : "Item", "[ ]"},
+                 {"X", es ? "Usar" : "Use", "I"},
+#ifdef ODA_CONTROLLER_INDY
+                 {"Y", map, "M"},
+#else
+                 {"Y", map, "L"},
+#endif
+                 {"Start", es ? "Men\xFA" : "Menu", "Esc"}};
     }
     const RECT &play = document->playRect;
     const RECT &scroll = document->scrollRc;

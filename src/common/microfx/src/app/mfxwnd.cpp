@@ -14,6 +14,7 @@
 
 #include "mfxwnd.h"
 #include <mfxpad.h>
+#include <mfxplat.h>
 #include <mfxruntime.h>
 #include <microfx.h>
 #include <string.h>
@@ -315,9 +316,11 @@ int GlyphWidth(HFONT font, const char *label)
 
 // A filled controller-button glyph, plotted per pixel so the circle/pill is exactly symmetric:
 // colored fill, 1px black rim, and the white label centered on its inked pixels.
-int DrawGlyph(HDC dc, HFONT font, int x, int centerY, const char *label, COLORREF fill)
+int DrawGlyph(HDC dc, HFONT font, int x, int centerY, const char *label, COLORREF fill,
+              bool keycap = false, char symbol = 0)
 {
-    const int width = GlyphWidth(font, label), height = GlyphHeight(font);
+    const int height = GlyphHeight(font);
+    const int width = symbol ? height : GlyphWidth(font, label);
     const int top = centerY - height / 2;
     const double radius = height / 2.0, cy = top + radius;
     const double leftCenter = x + radius, rightCenter = x + width - radius;
@@ -328,9 +331,32 @@ int DrawGlyph(HDC dc, HFONT font, int x, int centerY, const char *label, COLORRE
                                    : fx > rightCenter ? rightCenter
                                                       : fx;
             const double distance = sqrt((fx - nearest) * (fx - nearest) + (fy - cy) * (fy - cy));
-            if (distance > radius) continue;
-            ::SetPixel(dc, px, py, distance > radius - 1.0 ? RGB(0, 0, 0) : fill);
+            if (!keycap && distance > radius) continue;
+            const bool edge =
+                keycap ? px == x || px == x + width - 1 || py == top || py == top + height - 1
+                       : distance > radius - 1.0;
+            ::SetPixel(dc, px, py, edge ? RGB(0, 0, 0) : fill);
         }
+    if (symbol) {
+        const int c = height / 2, r = c - 3;
+        const COLORREF color = symbol == 'A'   ? RGB(100, 180, 255)
+                               : symbol == 'B' ? RGB(255, 100, 100)
+                               : symbol == 'X' ? RGB(255, 140, 220)
+                                               : RGB(80, 240, 180);
+        for (int sy = -r; sy <= r; ++sy)
+            for (int sx = -r; sx <= r; ++sx) {
+                bool ink = false;
+                if (symbol == 'A') ink = abs(sx) == abs(sy);
+                if (symbol == 'B') {
+                    const int d = sx * sx + sy * sy;
+                    ink = d <= r * r && d > (r - 1) * (r - 1);
+                }
+                if (symbol == 'X') ink = abs(sx) == r || abs(sy) == r;
+                if (symbol == 'Y') ink = sy == r || abs(2 * abs(sx) - (sy + r)) <= 1;
+                if (ink) ::SetPixel(dc, x + c + sx, top + c + sy, color);
+            }
+        return width;
+    }
     const RECT ink = TextInk(font, label);
     int inkW = ink.right - ink.left;
     const int inkH = ink.bottom - ink.top;
@@ -360,6 +386,61 @@ int DrawPad(HDC dc, int x, int centerY)
     ::FillRect(dc, &down, brush);
     ::DeleteObject((HGDIOBJ)brush);
     return 13;
+}
+
+const char *InputLabel(const char *role, const char *keyboard = nullptr)
+{
+    const int style = MfxInputGlyphStyle();
+    if (style == MFXGLYPH_KEYBOARD) {
+        if (keyboard) return keyboard;
+        if (!strcmp(role, "A")) return "Enter";
+        if (!strcmp(role, "B") || !strcmp(role, "Start")) return "Esc";
+        if (!strcmp(role, "X")) return "N";
+        if (!strcmp(role, "LB RB")) return "Tab";
+        return "Arrows";
+    }
+    if (style == MFXGLYPH_NINTENDO) {
+        if (!strcmp(role, "A")) return "B";
+        if (!strcmp(role, "B")) return "A";
+        if (!strcmp(role, "X")) return "Y";
+        if (!strcmp(role, "Y")) return "X";
+        if (!strcmp(role, "LB RB")) return "L R";
+        if (!strcmp(role, "Start")) return "+";
+    }
+    if (style == MFXGLYPH_PLAYSTATION) {
+        if (!strcmp(role, "LB RB")) return "L1 R1";
+        if (!strcmp(role, "Start")) return "Options";
+    }
+    return role;
+}
+
+bool FaceSymbol(const char *role)
+{
+    return MfxInputGlyphStyle() == MFXGLYPH_PLAYSTATION && strlen(role) == 1 &&
+           strchr("ABXY", role[0]);
+}
+
+int InputWidth(HFONT font, const char *role, const char *keyboard = nullptr)
+{
+    if (!strcmp(role, "+") && MfxInputGlyphStyle() != MFXGLYPH_KEYBOARD) return 13;
+    return FaceSymbol(role) ? GlyphHeight(font) : GlyphWidth(font, InputLabel(role, keyboard));
+}
+
+int DrawInput(HDC dc, HFONT font, int x, int centerY, const char *role,
+              const char *keyboard = nullptr)
+{
+    if (!strcmp(role, "+") && MfxInputGlyphStyle() != MFXGLYPH_KEYBOARD)
+        return DrawPad(dc, x, centerY);
+    const char *label = InputLabel(role, keyboard);
+    COLORREF fill = RGB(64, 64, 64);
+    if (MfxInputGlyphStyle() == MFXGLYPH_XBOX) {
+        if (!strcmp(role, "A")) fill = RGB(0, 150, 0);
+        if (!strcmp(role, "B")) fill = RGB(200, 0, 0);
+        if (!strcmp(role, "X")) fill = RGB(0, 90, 200);
+        if (!strcmp(role, "Y")) fill = RGB(190, 150, 0);
+    }
+    return DrawGlyph(dc, font, x, centerY, label, fill, MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD,
+                     FaceSymbol(role) ? role[0] : 0);
 }
 } // namespace
 
@@ -415,7 +496,7 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
                 SIZE label{};
                 const char *text = spanish ? hint.spanish : hint.english;
                 ::GetTextExtentPoint32A(dc, text, (int)strlen(text), &label);
-                width += (hint.glyph ? GlyphWidth(hintFont, hint.glyph) : 13) + 4 + label.cx;
+                width += InputWidth(hintFont, hint.glyph ? hint.glyph : "+") + 4 + label.cx;
                 ++count;
             }
             return width + (count > 1 ? (count - 1) * 12 : 0);
@@ -430,8 +511,7 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
         ::GetTextMetricsA(dc, &metrics);
         for (const auto &hint : all) {
             if (!(hints & hint.flag)) continue;
-            x += hint.glyph ? DrawGlyph(dc, hintFont, x, centerY, hint.glyph, hint.color)
-                            : DrawPad(dc, x, centerY);
+            x += DrawInput(dc, hintFont, x, centerY, hint.glyph ? hint.glyph : "+");
             x += 4;
             const char *text = spanish ? hint.spanish : hint.english;
             const COLORREF old = ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
@@ -456,8 +536,10 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     static std::string lastKey;
     static std::vector<BYTE> lastPixels;
     std::string key = std::to_string(width) + "x" + std::to_string(height);
+    key += ":" + std::to_string(MfxInputGlyphStyle());
     for (int i = 0; i < nHints; ++i)
-        key += std::string("|") + pHints[i].button + ":" + pHints[i].label;
+        key += std::string("|") + pHints[i].button + ":" + pHints[i].label + ":" +
+               (pHints[i].keyboard ? pHints[i].keyboard : "");
     key.append(reinterpret_cast<const char *>(pFrame->pPal), 256 * sizeof(RGBQUAD));
     const int framePitch = MfxDIBPitch(pFrame);
     auto blit = [&](const BYTE *source, int sourcePitch) {
@@ -503,13 +585,10 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     CBrush face(::GetSysColor(COLOR_3DFACE));
     ::FillRect(dc, &all, (HBRUSH)face.m_hObject);
     const int oldMode = ::SetBkMode(dc, TRANSPARENT);
-    auto glyphWidth = [&](const char *button) {
-        return !strcmp(button, "+") ? 13 : GlyphWidth(font, button);
-    };
     auto hintWidth = [&](const MFXHINT &hint) {
         SIZE label{};
         ::GetTextExtentPoint32A(dc, hint.label, (int)strlen(hint.label), &label);
-        return glyphWidth(hint.button) + 4 + (int)label.cx;
+        return InputWidth(font, hint.button, hint.keyboard) + 4 + (int)label.cx;
     };
     int shown = nHints, total = 0;
     for (;;) {
@@ -525,13 +604,7 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     const int centerY = height / 2;
     for (int i = 0; i < shown; ++i) {
         const char *button = pHints[i].button;
-        COLORREF fill = RGB(64, 64, 64);
-        if (!strcmp(button, "A")) fill = RGB(0, 150, 0);
-        if (!strcmp(button, "B")) fill = RGB(200, 0, 0);
-        if (!strcmp(button, "X")) fill = RGB(0, 90, 200);
-        if (!strcmp(button, "Y")) fill = RGB(190, 150, 0);
-        x += !strcmp(button, "+") ? DrawPad(dc, x, centerY)
-                                  : DrawGlyph(dc, font, x, centerY, button, fill);
+        x += DrawInput(dc, font, x, centerY, button, pHints[i].keyboard);
         x += 4;
         const COLORREF old = ::SetTextColor(dc, ::GetSysColor(COLOR_BTNTEXT));
         ::TextOutA(dc, x, centerY - metrics.tmHeight / 2, pHints[i].label,

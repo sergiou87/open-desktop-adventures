@@ -40,6 +40,19 @@ static SDL_Window *s_pWin = 0;
 static bool s_bVideoInitialized = false;
 static bool s_bGamepadInitialized = false;
 static MfxPadFold s_pad;
+static int MfxControllerGlyphStyle(SDL_JoystickID id)
+{
+    switch (SDL_GetGamepadTypeForID(id)) {
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4:
+    case SDL_GAMEPAD_TYPE_PS5: return MFXGLYPH_PLAYSTATION;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return MFXGLYPH_NINTENDO;
+    default: return MFXGLYPH_XBOX;
+    }
+}
 static bool s_bFullscreen = false;
 // Window-surface present placement (pixels): the frame is integer-scaled and centered, so a
 // fullscreen window letterboxes it. Mouse input maps back through the same transform.
@@ -669,6 +682,8 @@ static int MfxKeyToVk(SDL_Keycode sym)
     case SDLK_BACKSPACE: return VK_BACK;
     case SDLK_TAB: return VK_TAB;
     case SDLK_ESCAPE: return VK_ESCAPE;
+    case SDLK_LEFTBRACKET: return VK_OEM_4;
+    case SDLK_RIGHTBRACKET: return VK_OEM_6;
     case SDLK_LSHIFT:
     case SDLK_RSHIFT: return VK_SHIFT;
     case SDLK_LCTRL:
@@ -787,7 +802,8 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             if (ev.key.key == SDLK_F11) { // fullscreen toggle; the games never see F11
                 if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat)
                     MfxPlatSetFullscreen(!s_bFullscreen);
-                pEv->nType = MFXPLAT_EV_EXPOSED;
+                pEv->nType = ev.type == SDL_EVENT_KEY_DOWN ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_EXPOSED;
+                pEv->x = ev.key.repeat;
                 return 1;
             }
 #endif
@@ -796,10 +812,11 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
                 fprintf(stderr, "KEYLOG %s sdlkey=0x%x scancode=0x%x mod=0x%x -> vk=0x%x\n",
                         ev.type == SDL_EVENT_KEY_DOWN ? "DOWN" : "UP ", (unsigned)ev.key.key,
                         (unsigned)ev.key.scancode, (unsigned)ev.key.mod, vk);
-            if (!vk) break;     // unmapped key: keep polling
+            if (!vk && ev.type != SDL_EVENT_KEY_DOWN) break;
             s_bTouchActive = 0; // hardware keyboard → hide the touch overlay
             pEv->nType = (ev.type == SDL_EVENT_KEY_DOWN) ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP;
             pEv->nVk = vk;
+            pEv->x = ev.key.repeat;
             return 1;
         }
         case SDL_EVENT_TEXT_INPUT: {
@@ -828,6 +845,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP: {
             s_bTouchActive = 0;
+            s_pad.glyphStyle = MfxControllerGlyphStyle(ev.gbutton.which);
             int nPad = MfxPadButton(ev.gbutton.button);
             if (nPad >= 0) s_pad.button(nPad, ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
             if (s_pad.pop(pEv)) return 1;
@@ -835,6 +853,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         }
         case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
             s_bTouchActive = 0;
+            s_pad.glyphStyle = MfxControllerGlyphStyle(ev.gaxis.which);
             int nAxis = MfxPadAxis(ev.gaxis.axis);
             if (nAxis >= 0) s_pad.motion(nAxis, ev.gaxis.value);
             if (s_pad.pop(pEv)) return 1;

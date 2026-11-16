@@ -15,6 +15,7 @@ enum {
 };
 
 struct MfxPadFold {
+    int glyphStyle = MFXGLYPH_XBOX;
     // Hysteresis keeps a stick resting near the threshold from chattering.
     static constexpr int kPress = 16000, kRelease = 12000;
     bool dpad[4] = {}; // up, down, left, right
@@ -32,6 +33,7 @@ struct MfxPadFold {
         queue[tail] = {};
         queue[tail].nType = down ? MFXPLAT_EV_PADDOWN : MFXPLAT_EV_PADUP;
         queue[tail].nVk = button;
+        queue[tail].nChar = glyphStyle;
         tail = next;
     }
     bool pop(MFXPLATEVENT *event)
@@ -74,6 +76,7 @@ struct MfxPadFold {
             queue[tail] = {};
             queue[tail].nType = MFXPLAT_EV_PADAXIS;
             queue[tail].nVk = which - MFXPAD_AXIS_RIGHTX;
+            queue[tail].nChar = glyphStyle;
             queue[tail].x = value;
             tail = next;
             return;

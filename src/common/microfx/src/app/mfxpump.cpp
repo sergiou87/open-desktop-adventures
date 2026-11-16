@@ -319,6 +319,12 @@ int MfxPumpPlatformEvent()
     // Controller input becomes ordinary key events (mfxpad.cpp), queued ahead of new input.
     if (!MfxPadNext(&ev)) {
         if (!MfxPlatPollEvent(&ev)) return 0;
+        if (ev.nType == MFXPLAT_EV_KEYDOWN || ev.nType == MFXPLAT_EV_KEYUP) {
+            if (ev.nType == MFXPLAT_EV_KEYDOWN && !ev.x)
+                MfxSetInputGlyphStyle(MFXGLYPH_KEYBOARD);
+            if (!ev.nVk) return 1; // unmapped physical key still selects keyboard hints
+            if (MfxPadKeyboard(ev.nVk, ev.nType == MFXPLAT_EV_KEYDOWN)) return 1;
+        }
         if (ev.nType == MFXPLAT_EV_PADDOWN || ev.nType == MFXPLAT_EV_PADUP ||
             ev.nType == MFXPLAT_EV_PADAXIS) {
             MfxPadInput(&ev);

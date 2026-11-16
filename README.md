@@ -259,8 +259,9 @@ Original game controls are unchanged. The microfx UI also supports:
   Native OS file pickers retain their own keyboard controls.
 
 Closing a modal restores the previous control's focus. Inventory drag/drop and
-other original mouse-only gameplay actions still require a mouse; this does not
-add keyboard-only gameplay or implement the original Windows Help viewer.
+other original mouse-only gameplay actions still require a mouse with the
+desktop keyboard bindings. Console-mode inventory/target controls are described
+below. The original Windows Help viewer remains unimplemented.
 
 ### Console UI (`--ui console`) — in progress
 
@@ -283,6 +284,26 @@ executable:
 Game controllers work in both UI modes (SDL2 and SDL3). Controller input becomes
 the same key presses, mouse input and menu commands a desktop player produces;
 no game logic changes.
+
+Hints automatically follow the last physical keyboard press or controller input,
+including inside dialogs. Keyboard actions use keycaps; SDL-recognized Switch
+Pro/Joy-Con controllers use Nintendo labels, and PlayStation controllers use
+cross/circle/square/triangle plus L1/R1 and Options. Unknown controllers use Xbox
+glyphs. Controller-generated keyboard events and button releases do not switch
+the hints back. The choice carries across the picker-to-game handoff.
+
+Controls stay positional: south/east/west/north are Xbox A/B/X/Y, Nintendo
+B/A/Y/X, and PlayStation cross/circle/square/triangle. This does not swap the
+confirm/cancel actions to match Nintendo's menu convention.
+
+Console keyboard players retain the original movement/attack/push/map bindings
+and can also use `[` / `]` to select inventory items and `I` to use one.
+While targeting an item or choosing a map sector, arrows move the target,
+Enter selects/drops, and Escape cancels/closes. Dialogs use arrows, Tab /
+Shift+Tab, Enter and Escape (N for the middle No in Yes/No/Cancel prompts).
+These extra gameplay keys are console-only.
+
+The table below uses Xbox names; the on-screen glyphs use the active device.
 
 | Button | Playing | Dragging an item | World overview | Dialogs and menus |
 |---|---|---|---|---|

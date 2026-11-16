@@ -26,6 +26,11 @@ void MfxPadPointer(int nType, int x, int y);
 
 // True while a dialog, message box or menu owns input (controller buttons navigate it).
 int MfxPadDialogContext(void);
+// Last physical input family (MFXGLYPHSTYLE in mfxplat.h), retained across application handoffs.
+int MfxInputGlyphStyle();
+void MfxSetInputGlyphStyle(int style);
+// Console-only keyboard equivalents for the game-aware inventory/target handler.
+bool MfxPadKeyboard(int key, bool down);
 
 // A row of controller hints drawn into an overlay frame (8bpp, rows offset by yOffset): each is a
 // button glyph ("A", "B", "X", "Y", "LB RB", "Start", "+" for the D-pad) and its label. Hints
@@ -33,6 +38,7 @@ int MfxPadDialogContext(void);
 typedef struct MFXHINT {
     const char *button;
     const char *label;
+    const char *keyboard = nullptr; // override for gameplay; otherwise Enter/Esc/N/Tab/arrows
 } MFXHINT;
 void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right, int bottom,
                       const MFXHINT *pHints, int nHints);

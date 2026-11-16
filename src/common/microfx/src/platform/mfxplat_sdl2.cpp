@@ -20,6 +20,30 @@ static int s_previousVisibility = SDL_ENABLE;
 static int s_nScale = 2;
 static bool s_controllersInitialized = false;
 static MfxPadFold s_pad;
+static int MfxControllerGlyphStyle(SDL_JoystickID id)
+{
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+    SDL_GameController *controller = SDL_GameControllerFromInstanceID(id);
+    if (!controller) return MFXGLYPH_XBOX;
+    switch (SDL_GameControllerGetType(controller)) {
+    case SDL_CONTROLLER_TYPE_PS3:
+    case SDL_CONTROLLER_TYPE_PS4: return MFXGLYPH_PLAYSTATION;
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    case SDL_CONTROLLER_TYPE_PS5: return MFXGLYPH_PLAYSTATION;
+#endif
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO: return MFXGLYPH_NINTENDO;
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return MFXGLYPH_NINTENDO;
+#endif
+    default: return MFXGLYPH_XBOX;
+    }
+#else
+    (void)id;
+    return MFXGLYPH_XBOX;
+#endif
+}
 static bool s_bFullscreen = false;
 // Window-surface present placement: the frame is integer-scaled and centered, so a fullscreen
 // window letterboxes it. Mouse input maps back through the same transform. (The YODA_ACCEL
@@ -170,6 +194,10 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         return -1;
     }
     s_videoInitialized = true;
+    // Like SDL3, neutral MFXPAD_* events describe physical positions, not printed letters.
+#ifdef SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS
+    SDL_SetHintWithPriority(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0", SDL_HINT_OVERRIDE);
+#endif
     s_controllersInitialized = SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
     if (!s_controllersInitialized)
         fprintf(stderr, "microfx: game controllers unavailable: %s\n", SDL_GetError());
@@ -288,6 +316,8 @@ static int MfxKeyToVk(SDL_Keycode sym)
     case SDLK_BACKSPACE: return VK_BACK;
     case SDLK_TAB: return VK_TAB;
     case SDLK_ESCAPE: return VK_ESCAPE;
+    case SDLK_LEFTBRACKET: return VK_OEM_4;
+    case SDLK_RIGHTBRACKET: return VK_OEM_6;
     case SDLK_LSHIFT:
     case SDLK_RSHIFT: return VK_SHIFT;
     case SDLK_LCTRL:
@@ -338,13 +368,15 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_KEYUP: {
             if (ev.key.keysym.sym == SDLK_F11) { // fullscreen toggle; the games never see F11
                 if (ev.type == SDL_KEYDOWN && !ev.key.repeat) MfxPlatSetFullscreen(!s_bFullscreen);
-                pEv->nType = MFXPLAT_EV_EXPOSED;
+                pEv->nType = ev.type == SDL_KEYDOWN ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_EXPOSED;
+                pEv->x = ev.key.repeat;
                 return 1;
             }
             int vk = MfxKeyToVk(ev.key.keysym.sym);
-            if (!vk) break; // unmapped key: keep polling
+            if (!vk && ev.type != SDL_KEYDOWN) break;
             pEv->nType = (ev.type == SDL_KEYDOWN) ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_KEYUP;
             pEv->nVk = vk;
+            pEv->x = ev.key.repeat;
             return 1;
         }
         case SDL_TEXTINPUT: {
@@ -369,12 +401,14 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         }
         case SDL_CONTROLLERBUTTONDOWN:
         case SDL_CONTROLLERBUTTONUP: {
+            s_pad.glyphStyle = MfxControllerGlyphStyle(ev.cbutton.which);
             int pad = MfxPadButton(ev.cbutton.button);
             if (pad >= 0) s_pad.button(pad, ev.type == SDL_CONTROLLERBUTTONDOWN);
             if (s_pad.pop(pEv)) return 1;
             break;
         }
         case SDL_CONTROLLERAXISMOTION: {
+            s_pad.glyphStyle = MfxControllerGlyphStyle(ev.caxis.which);
             int axis = MfxPadAxis(ev.caxis.axis);
             if (axis >= 0) s_pad.motion(axis, ev.caxis.value);
             if (s_pad.pop(pEv)) return 1;

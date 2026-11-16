@@ -68,7 +68,7 @@ void drain_input()
     throw std::runtime_error("SDL input did not drain");
 }
 
-void queue_key(SDL_Keycode code, bool down)
+void queue_key(SDL_Keycode code, bool down, bool repeat = false)
 {
     SDL_Event event{};
 #if ODA_SDL_VERSION == 2
@@ -78,6 +78,7 @@ void queue_key(SDL_Keycode code, bool down)
     event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     event.key.key = code;
 #endif
+    event.key.repeat = repeat;
     check(SDL_PushEvent(&event) == 1, "cannot queue SDL keyboard event");
 }
 
@@ -132,15 +133,17 @@ constexpr PadButton pad_up = SDL_GAMEPAD_BUTTON_DPAD_UP, pad_down = SDL_GAMEPAD_
                     pad_start = SDL_GAMEPAD_BUTTON_START;
 #endif
 
-void queue_pad(PadButton button, bool down)
+void queue_pad(PadButton button, bool down, SDL_JoystickID device = 0)
 {
     SDL_Event event{};
 #if ODA_SDL_VERSION == 2
     event.type = down ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
     event.cbutton.button = static_cast<Uint8>(button);
+    event.cbutton.which = device;
 #else
     event.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
     event.gbutton.button = static_cast<Uint8>(button);
+    event.gbutton.which = device;
 #endif
     check(SDL_PushEvent(&event) == 1, "cannot queue SDL gamepad button event");
 }
@@ -285,6 +288,8 @@ class Driver : public CWnd
     // Button glyphs: a symmetric circle (one letter) or pill, label centered on its ink.
     void check_glyphs()
     {
+        const int previousStyle = MfxInputGlyphStyle();
+        MfxSetInputGlyphStyle(MFXGLYPH_XBOX);
         MFXDIB screen{};
         check(MfxGetDCDib(MfxScreenDC(), &screen) != 0, "glyph palette");
         const int width = 120, height = 20;
@@ -343,8 +348,96 @@ class Driver : public CWnd
             check(inkLeft - left == right - inkRight && inkTop - top == bottom - inkBottom,
                   name + " glyph label must be centered");
         }
+        std::vector<std::vector<BYTE>> rendered;
+        const MFXHINT hint{"A", "Confirm"};
+        for (int style :
+             {MFXGLYPH_XBOX, MFXGLYPH_KEYBOARD, MFXGLYPH_NINTENDO, MFXGLYPH_PLAYSTATION}) {
+            MfxSetInputGlyphStyle(style);
+            MfxDrawHintStrip(&strip, 0, 0, 0, width, height, &hint, 1);
+            for (const auto &other : rendered)
+                check(other != pixels,
+                      "each input family must render its own glyph, not a stale cache");
+            rendered.push_back(pixels);
+        }
+        MfxSetInputGlyphStyle(previousStyle);
     }
 
+    void check_input_families()
+    {
+#if ODA_SDL_VERSION == 3 || SDL_VERSION_ATLEAST(2, 24, 0)
+        struct Device {
+            Uint16 vendor, product;
+            int style;
+        };
+        for (const auto device : {Device{0x054c, 0x05c4, MFXGLYPH_PLAYSTATION},
+                                  Device{0x057e, 0x2009, MFXGLYPH_NINTENDO}, Device {
+                                      0x045e,
+                                      0x028e,
+                                      MFXGLYPH_XBOX
+                                  }}) {
+            SDL_VirtualJoystickDesc desc{};
+#if ODA_SDL_VERSION == 2
+            desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+            desc.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+#else
+            SDL_INIT_INTERFACE(&desc);
+            desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+#endif
+            desc.naxes = 6;
+            desc.nbuttons = 16;
+            desc.vendor_id = device.vendor;
+            desc.product_id = device.product;
+            desc.name = "Glyph regression controller";
+#if ODA_SDL_VERSION == 2
+            const int index = SDL_JoystickAttachVirtualEx(&desc);
+            check(index >= 0, "attach virtual controller");
+            auto *controller = SDL_GameControllerOpen(index);
+            check(controller, "open virtual controller");
+            const auto id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller));
+#else
+            const auto id = SDL_AttachVirtualJoystick(&desc);
+            check(id != 0, "attach virtual controller");
+            auto *controller = SDL_OpenGamepad(id);
+            check(controller, "open virtual controller");
+#endif
+            queue_key(SDLK_F2, true);
+            queue_key(SDLK_F2, false);
+            drain_input();
+            check(MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD, "keyboard press selects keycaps");
+            queue_pad(pad_rb, true, id);
+            queue_pad(pad_rb, false, id);
+            drain_input();
+#if ODA_SDL_VERSION == 2
+            // SDL2 identifies virtual devices as VIRTUAL regardless of their vendor/product.
+            const int expected = MFXGLYPH_XBOX;
+#else
+            const int expected = device.style;
+#endif
+            check(MfxInputGlyphStyle() == expected,
+                  "SDL device identity selects the originating controller's glyph family");
+            queue_key(SDLK_F2, true, true);
+            drain_input();
+            check(MfxInputGlyphStyle() == expected,
+                  "held keyboard auto-repeat cannot steal the controller glyphs");
+            queue_key(SDLK_F12, true);
+            drain_input();
+            queue_pad(pad_rb, false, id);
+            drain_input();
+            check(MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD, "button release cannot change glyphs");
+#if ODA_SDL_VERSION == 2
+            SDL_GameControllerClose(controller);
+            check(SDL_JoystickDetachVirtual(index) == 0, "detach virtual controller");
+#else
+            SDL_CloseGamepad(controller);
+            check(SDL_DetachVirtualJoystick(id), "detach virtual controller");
+#endif
+            drain_input();
+        }
+#endif
+        press(pad_rb); // unknown device id
+        check(MfxInputGlyphStyle() == MFXGLYPH_XBOX, "unknown controller uses Xbox glyphs");
+        controller_ui::state = {};
+    }
     void check_console_menu(int paused)
     {
         check_glyphs();
@@ -665,10 +758,44 @@ class Driver : public CWnd
         check(document->mode == GAME_MODE_IDLE,
               "A on an unvisited sector reaches the original sector click");
         controller_ui::state.selection = -1;
+        if (console) {
+            const auto tap = [](SDL_Keycode code) {
+                key(code, true);
+                key(code, false);
+            };
+            tap(SDLK_LEFTBRACKET);
+            int selectedWeapon = -1;
+            for (int i = 0; i < document->inventory.GetSize(); ++i)
+                if (static_cast<InventoryEntry *>(document->inventory[i])->tile == weapon)
+                    selectedWeapon = i;
+            check(selectedWeapon >= 0, "keyboard inventory fixture");
+            for (int i = 0; i < selectedWeapon; ++i)
+                tap(SDLK_RIGHTBRACKET);
+            check(controller_ui::state.selection == selectedWeapon,
+                  "keyboard brackets select the inventory item shown in keyboard hints");
+            tap(static_cast<SDL_Keycode>('i'));
+            check(view->bDrag && document->mode == GAME_MODE_DRAGGING,
+                  "I uses the selected inventory item");
+            const int column = controller_ui::state.column;
+            tap(SDLK_LEFT);
+            check(controller_ui::state.column == std::max(0, column - 1),
+                  "keyboard arrows move the item target, not the hero");
+            tap(SDLK_ESCAPE);
+            check(!view->bDrag && document->mode == GAME_MODE_IDLE,
+                  "Escape cancels item targeting instead of opening the pause menu");
+            for (const auto style :
+                 {MFXGLYPH_KEYBOARD, MFXGLYPH_NINTENDO, MFXGLYPH_PLAYSTATION, MFXGLYPH_XBOX}) {
+                MfxSetInputGlyphStyle(style);
+                const std::string name = "glyph-family-" + std::to_string(style);
+                capture(view, name.c_str());
+            }
+            controller_ui::state.selection = -1;
+        }
     }
 
     void OnCheck()
     {
+        check_input_families();
         auto *document = view->GetDocument();
         check(document->resetWorld(0x1234, 0), "fixed-seed world generation");
         for (int tick = 0; document->mode != GAME_MODE_IDLE && tick < 64; ++tick)
