@@ -92,9 +92,11 @@ class MfxDlgItem : public CWnd
     int m_dragging, m_dragOff;
     int m_hints;   // CK_DLGFRAME: console footer hints (MFX_HINT_*)
     int m_checked; // console menu: checked command
+    int m_row;     // console list row (pause menu, save slots) rather than a push button
+    CString m_selectLabel, m_backLabel, m_altLabel; // CK_DLGFRAME: footer action names
     MfxDlgItem()
         : m_kind(CK_NONE), m_align(0), m_style(0), m_iconId(0), m_hFont(0), m_hFontBold(0),
-          m_pushed(0), m_dragging(0), m_dragOff(0), m_hints(0), m_checked(0)
+          m_pushed(0), m_dragging(0), m_dragOff(0), m_hints(0), m_checked(0), m_row(0)
     {
     }
     virtual void MfxCtlPaint();
@@ -157,7 +159,10 @@ void MfxDlgItem::MfxCtlPaint()
     if (m_kind == CK_DLGFRAME && MfxConsoleTheme()) {
         MfxDrawConsolePanel(hdc, rc, m_text, m_hFontBold ? m_hFontBold : m_hFont,
                             (m_style & WS_CAPTION) == WS_CAPTION ? DLG_CAPTION : 0, m_hFont,
-                            m_hints);
+                            m_hints,
+                            m_selectLabel.IsEmpty() ? nullptr : (const char *)m_selectLabel,
+                            m_backLabel.IsEmpty() ? nullptr : (const char *)m_backLabel,
+                            m_altLabel.IsEmpty() ? nullptr : (const char *)m_altLabel);
         MfxTouchRelease(hdc);
         return;
     }
@@ -270,6 +275,46 @@ void MfxDlgItem::MfxCtlPaint()
         return;
     }
 
+    if (m_row && (m_kind == CK_BUTTON || m_kind == CK_DEFBUTTON)) {
+        // Console list row (pause menu, save slots): flat text, a check mark when set, and the
+        // console focus frame; a tab separates a right-aligned detail.
+        CBrush brFace(GetSysColor(15));
+        ::FillRect(hdc, &rc, (HBRUSH)brFace.m_hObject);
+        HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)m_hFont);
+        TEXTMETRIC tm;
+        ::GetTextMetricsA(hdc, &tm);
+        const int tab = m_text.Find('\t');
+        const CString left = tab >= 0 ? m_text.Left(tab) : m_text;
+        const CString right = tab >= 0 ? m_text.Mid(tab + 1) : CString("");
+        const int ty = rc.top + ((rc.bottom - rc.top) - tm.tmHeight) / 2;
+        int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
+        const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
+        COLORREF crOld = ::SetTextColor(hdc, textColor);
+        MfxDrawMnemonicText(hdc, rc.left + 18, ty, left, textColor);
+        if (!right.IsEmpty()) {
+            SIZE rightSize;
+            ::GetTextExtentPoint32A(hdc, right, right.GetLength(), &rightSize);
+            ::TextOutA(hdc, rc.right - 8 - rightSize.cx, ty, right, right.GetLength());
+        }
+        if (m_checked) {
+            const int cx = rc.left + 6, cy = rc.top + (rc.bottom - rc.top) / 2;
+            for (int i = 0; i < 3; ++i) {
+                ::SetPixel(hdc, cx + i, cy + i - 1, textColor);
+                ::SetPixel(hdc, cx + i, cy + i, textColor);
+            }
+            for (int i = 0; i < 5; ++i) {
+                ::SetPixel(hdc, cx + 3 + i, cy + 1 - i, textColor);
+                ::SetPixel(hdc, cx + 3 + i, cy - i, textColor);
+            }
+        }
+        if (g_mfxFocus == m_hWnd) MfxDrawConsoleFocus(hdc, rc);
+        ::SetTextColor(hdc, crOld);
+        ::SetBkMode(hdc, nOldMode);
+        if (hOldF) ::SelectObject(hdc, hOldF);
+        MfxTouchRelease(hdc);
+        return;
+    }
+
     if (m_kind == CK_BUTTON || m_kind == CK_DEFBUTTON) {
         const auto label = MfxStripMnemonic(m_text);
         RECT rcBtn = rc;
@@ -286,24 +331,6 @@ void MfxDlgItem::MfxCtlPaint()
         HGDIOBJ hOldF = ::SelectObject(hdc, (HGDIOBJ)m_hFont);
         TEXTMETRIC tm;
         ::GetTextMetricsA(hdc, &tm);
-        const int tab = m_text.Find('\t');
-        if (tab >= 0) { // console save slot: label left, detail right
-            const CString left = m_text.Left(tab), right = m_text.Mid(tab + 1);
-            const int ty = rcBtn.top + ((rcBtn.bottom - rcBtn.top) - tm.tmHeight) / 2;
-            int nOldMode = ::SetBkMode(hdc, TRANSPARENT);
-            const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
-            COLORREF crOld = ::SetTextColor(hdc, textColor);
-            ::TextOutA(hdc, rcBtn.left + 8, ty, left, left.GetLength());
-            SIZE rightSize;
-            ::GetTextExtentPoint32A(hdc, right, right.GetLength(), &rightSize);
-            ::TextOutA(hdc, rcBtn.right - 8 - rightSize.cx, ty, right, right.GetLength());
-            if (g_mfxFocus == m_hWnd) MfxDrawConsoleFocus(hdc, rc);
-            ::SetTextColor(hdc, crOld);
-            ::SetBkMode(hdc, nOldMode);
-            if (hOldF) ::SelectObject(hdc, hOldF);
-            MfxTouchRelease(hdc);
-            return;
-        }
         SIZE sz;
         ::GetTextExtentPoint32A(hdc, label, label.GetLength(), &sz);
         int tx = rcBtn.left + ((rcBtn.right - rcBtn.left) - (int)sz.cx) / 2 + (m_pushed ? 1 : 0);
@@ -312,17 +339,6 @@ void MfxDlgItem::MfxCtlPaint()
         const auto textColor = GetSysColor(m_hWnd->bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
         COLORREF crOld = ::SetTextColor(hdc, textColor);
         MfxDrawMnemonicText(hdc, tx, ty, m_text, textColor);
-        if (m_checked) { // console menu check mark, left of the caption
-            const int cx = rcBtn.left + 6, cy = rcBtn.top + (rcBtn.bottom - rcBtn.top) / 2;
-            for (int i = 0; i < 3; ++i) {
-                ::SetPixel(hdc, cx + i, cy + i - 1, textColor);
-                ::SetPixel(hdc, cx + i, cy + i, textColor);
-            }
-            for (int i = 0; i < 5; ++i) {
-                ::SetPixel(hdc, cx + 3 + i, cy + 1 - i, textColor);
-                ::SetPixel(hdc, cx + 3 + i, cy - i, textColor);
-            }
-        }
         if (g_mfxFocus == m_hWnd && MfxConsoleTheme())
             MfxDrawConsoleFocus(hdc, rc);
         else if (g_mfxFocus == m_hWnd && !label.IsEmpty()) {
@@ -602,6 +618,49 @@ struct MfxDialogState {
     HFONT font = nullptr, boldFont = nullptr;
 };
 
+// Console UI: a dialog's OK/Cancel push buttons become the A/B controller actions, named in the
+// footer by their own captions; Enter/Escape still reach them, so the original handlers run.
+// The panel then shrinks to the remaining controls, staying centered.
+static void MfxConsoleDialogLayout(HWND dialog, CWnd **items, int count, int border, int footer)
+{
+    auto *frame = count ? dynamic_cast<MfxDlgItem *>(items[0]) : nullptr;
+    if (!frame || frame->m_kind != CK_DLGFRAME) return;
+    int hidden = 0, tabStops = 0, sliders = 0;
+    int bottom = dialog->rc.top + dialog->clientInsets.top;
+    for (int i = 1; i < count; ++i) {
+        HWND h = items[i]->m_hWnd;
+        if (!MfxIsWnd(h)) continue;
+        const UINT type = h->style & BS_TYPEMASK;
+        if (dynamic_cast<CButton *>(items[i]) && (h->nId == IDOK || h->nId == IDCANCEL) &&
+            (type == BS_PUSHBUTTON || type == BS_DEFPUSHBUTTON)) {
+            CString caption;
+            items[i]->GetWindowText(caption);
+            (h->nId == IDOK ? frame->m_selectLabel : frame->m_backLabel) =
+                MfxStripMnemonic(caption);
+            items[i]->ShowWindow(SW_HIDE);
+            h->bConsoleHidden = 1;
+            ++hidden;
+            continue;
+        }
+        // The dialog itself is still hidden here, so read each control's own state.
+        if (!h->bVisible) continue;
+        if (h->rc.bottom > bottom) bottom = h->rc.bottom;
+        if ((h->style & WS_TABSTOP) && h->bEnabled) ++tabStops;
+        if (dynamic_cast<CScrollBar *>(items[i])) ++sliders;
+    }
+    frame->m_hints = MFX_HINT_SELECT | MFX_HINT_BACK | (tabStops > 1 ? MFX_HINT_FIELD : 0) |
+                     (tabStops > 1 || sliders ? MFX_HINT_MOVE : 0);
+    if (!hidden) return;
+    const int margin = 8;
+    const int delta = (dialog->rc.bottom - border - footer) - (bottom + margin);
+    if (delta <= 0) return;
+    const RECT r = dialog->rc;
+    ::SetWindowPos(dialog, nullptr, r.left, r.top + delta / 2, r.right - r.left,
+                   r.bottom - r.top - delta, SWP_NOZORDER);
+    ::SetWindowPos(frame->m_hWnd, nullptr, 0, 0, r.right - r.left, r.bottom - r.top - delta,
+                   SWP_NOMOVE | SWP_NOZORDER);
+}
+
 BOOL CDialog::Create(UINT templateId, CWnd *parent)
 {
     if (m_hWnd || m_mfxDialogState) {
@@ -819,11 +878,26 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
         aItems[nItems++] = pC;
     }
 
+    if (footer) MfxConsoleDialogLayout(m_hWnd, aItems, nItems, border, footer);
+
     // OnInitDialog (virtual: base UpdateData(FALSE)→DDX; subclass CenterWindow + SetScrollRange)
     const BOOL chooseFocus = OnInitDialog();
     ShowWindow(SW_SHOW);
     if (chooseFocus) {
         if (const auto focus = MfxFirstTabStop(m_hWnd)) ::SetFocus(focus);
+    }
+    // Console UI: the D-pad must work at once, so focus starts on the first visible control a
+    // player can operate (e.g. a slider without WS_TABSTOP) rather than a hidden OK button.
+    if (footer && (!MfxIsDlgOwned(g_mfxFocus, m_hWnd) || g_mfxFocus->bConsoleHidden)) {
+        for (int i = 0; i < nItems; ++i) {
+            HWND h = aItems[i]->m_hWnd;
+            if (!MfxIsWnd(h) || !h->bVisible || !h->bEnabled || h->bConsoleHidden) continue;
+            if (dynamic_cast<CScrollBar *>(aItems[i]) || dynamic_cast<CButton *>(aItems[i]) ||
+                dynamic_cast<CEdit *>(aItems[i])) {
+                ::SetFocus(h);
+                break;
+            }
+        }
     }
 
     // OnInitDialog done → present the dialog immediately (before the possibly-blocking wait).
@@ -1273,7 +1347,9 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     int nBtnsW = nBtn * BTN_W + (nBtn - 1) * GAP;
     int clientW = (nTextW > nBtnsW ? nTextW : nBtnsW) + 2 * PAD;
     if (clientW < 140) clientW = 140;
-    int clientH = PAD + nLines * LINE_H + PAD + BTN_H + PAD;
+    // Console UI: no buttons; the answers are controller actions named in the footer.
+    const bool bConsole = MfxConsoleTheme();
+    int clientH = PAD + nLines * LINE_H + PAD + (bConsole ? 0 : BTN_H + PAD);
     int outerW = clientW + 2 * DLG_BORDER;
     int outerH = clientH + 2 * DLG_BORDER + DLG_CAPTION + MfxConsoleFooterHeight();
     HWND hRoot = MfxRootWnd();
@@ -1298,7 +1374,10 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     pFrame->m_hFontBold = hFontBold;
     pFrame->m_text = (pszCaption && *pszCaption) ? pszCaption : "Message";
     pFrame->m_hints =
-        MFX_HINT_SELECT | (nBtn > 1 ? MFX_HINT_MOVE : 0) | (idEsc ? MFX_HINT_BACK : 0);
+        MFX_HINT_SELECT | (nBtn > 1 ? MFX_HINT_BACK : 0) | (nBtn > 2 ? MFX_HINT_ALT : 0);
+    pFrame->m_selectLabel = aBtn[0].psz;
+    if (nBtn > 1) pFrame->m_backLabel = aBtn[nBtn - 1].psz;
+    if (nBtn > 2) pFrame->m_altLabel = aBtn[1].psz;
     pFrame->Create(0, 0, WS_VISIBLE, rcDlg, &wndDlg, 0);
     aItems[nItems++] = pFrame;
 
@@ -1315,7 +1394,7 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     }
     int xBtn = winX + (outerW - nBtnsW) / 2;
     int yBtn = cliY + PAD + nLines * LINE_H + PAD;
-    for (int i = 0; i < nBtn; i++) {
+    for (int i = 0; i < nBtn && !bConsole; i++) {
         MfxDlgItem *pBtn = new MfxDlgItem;
         pBtn->m_kind = (aBtn[i].id == idDef) ? CK_DEFBUTTON : CK_BUTTON;
         pBtn->m_hFont = hFont;
@@ -1325,7 +1404,10 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
         pBtn->Create(0, pBtn->m_text, WS_VISIBLE | WS_TABSTOP, rc, &wndDlg, aBtn[i].id);
         aItems[nItems++] = pBtn;
     }
-    if (auto button = wndDlg.GetDlgItem(idDef)) button->SetFocus();
+    if (auto button = wndDlg.GetDlgItem(idDef))
+        button->SetFocus();
+    else
+        wndDlg.SetFocus();
 
     MfxSetDirty();
     MfxPaintIfDirty();
@@ -1337,6 +1419,11 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
         MSG msg;
         if (!GetMessageA(&msg, 0, 0, 0)) {
             nResult = nQuitAnswer;
+            break;
+        }
+        if (bConsole && msg.message == WM_KEYDOWN &&
+            (msg.wParam == VK_RETURN || msg.wParam == VK_ESCAPE)) {
+            nResult = msg.wParam == VK_RETURN ? (int)aBtn[0].id : (int)aBtn[nBtn - 1].id;
             break;
         }
         if (MfxDialogKey(wndDlg.m_hWnd, &msg, idDef, idEsc)) continue;
@@ -1447,6 +1534,7 @@ struct ConsoleModal {
         item->m_hFont = kind == CK_LABEL && !id ? bold : font;
         item->m_hFontBold = bold;
         item->m_text = text;
+        item->m_row = kind == CK_BUTTON;
         item->Create(0, text, WS_VISIBLE | (kind == CK_LABEL ? 0 : WS_TABSTOP), bounds, &window,
                      id);
         if (!enabled) item->EnableWindow(FALSE);

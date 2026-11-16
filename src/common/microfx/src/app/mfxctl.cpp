@@ -263,7 +263,9 @@ void CScrollBar::MfxCtlPaint()
             MfxDrawFocusRect(hdc, focus);
         }
     }
-    if (g_mfxFocus == m_hWnd && MfxConsoleTheme() && g_mfxModalDepth > 0)
+    // Console focus frame for dialog sliders, not the games' own inventory scrollbar.
+    if (g_mfxFocus == m_hWnd && MfxConsoleTheme() && m_hWnd->hParent &&
+        m_hWnd->hParent->nId != AFX_IDW_PANE_FIRST)
         MfxDrawConsoleFocus(hdc, rc);
     MfxTouchRelease(hdc);
 }

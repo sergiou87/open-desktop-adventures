@@ -153,6 +153,7 @@ void Press(int button)
             break;
         case MFXPAD_RB: pressed.vk = VK_TAB; break;
         case MFXPAD_START: pressed.vk = VK_ESCAPE; break;
+        case MFXPAD_X: pressed.vk = 'N'; break; // a message box's "No" (Yes/No/Cancel)
         default: break;
         }
     } else if (g_aBindings[button].command == kPauseMenuCommand) {

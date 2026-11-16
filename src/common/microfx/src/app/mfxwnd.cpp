@@ -234,7 +234,8 @@ int DrawPad(HDC dc, int x, int centerY)
 } // namespace
 
 void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT titleFont,
-                         int captionHeight, HFONT hintFont, int hints)
+                         int captionHeight, HFONT hintFont, int hints, const char *selectLabel,
+                         const char *backLabel, const char *altLabel)
 {
     CBrush face(::GetSysColor(COLOR_3DFACE));
     ::FillRect(dc, &bounds, (HBRUSH)face.m_hObject);
@@ -269,8 +270,12 @@ void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT
         } const all[] = {
             {MFX_HINT_MOVE, nullptr, 0, "Move", "Mover"},
             {MFX_HINT_FIELD, "LB RB", RGB(64, 64, 64), "Field", "Campo"},
-            {MFX_HINT_SELECT, "A", RGB(0, 150, 0), "Select", "Elegir"},
-            {MFX_HINT_BACK, "B", RGB(200, 0, 0), "Back", "Volver"},
+            {MFX_HINT_SELECT, "A", RGB(0, 150, 0), selectLabel ? selectLabel : "Select",
+             selectLabel ? selectLabel : "Elegir"},
+            {MFX_HINT_ALT, "X", RGB(0, 90, 200), altLabel ? altLabel : "",
+             altLabel ? altLabel : ""},
+            {MFX_HINT_BACK, "B", RGB(200, 0, 0), backLabel ? backLabel : "Back",
+             backLabel ? backLabel : "Volver"},
         };
         // Measure so the row can be centered; narrow panels drop the LB/RB, then D-pad, hints.
         auto measure = [&](int shown) {
@@ -442,7 +447,8 @@ bool MfxDialogKey(HWND dialog, MSG *message, UINT defaultId, UINT cancelId)
         return true;
     } else
         return false;
-    if (down && command && (!button || (MfxWndVisible(button) && MfxWndEnabled(button))))
+    if (down && command &&
+        (!button || ((MfxWndVisible(button) || button->bConsoleHidden) && MfxWndEnabled(button))))
         ::PostMessageA(dialog, WM_COMMAND, MAKELONG(command, BN_CLICKED), (LPARAM)button);
     return true;
 }

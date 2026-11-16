@@ -315,10 +315,14 @@ Console UI dialogs and menus:
   D-pad moves within and across columns; A runs the command exactly like a
   menu click, B/Start closes. The game is frozen while it is open, as it is
   behind every dialog. Original Pause stays available as a menu item.
-- **Dialogs and message boxes** keep their original controls and values but
-  use a console theme: a HUD-style bevel panel with a centered title, a yellow
-  frame on the focused control, and a controller-hint footer (in Spanish for
-  Spanish editions).
+- **Dialogs and message boxes** have no buttons. A (Enter) confirms and B
+  (Escape) cancels, through the dialog's own OK/Cancel handlers; the footer
+  names each action with the dialog's own captions (e.g. "A Aceptar
+  B Cancelar"). Message boxes answer OK/Yes with A, Cancel/No with B, and the
+  middle No of Yes/No/Cancel with X (or N). Remaining controls such as sliders
+  keep their original values, start focused, and show a yellow focus frame; the
+  panel is a HUD-style bevel with a centered title. Pause-menu and save-slot
+  entries are flat list rows.
 - **Save/Load World** use ten slots (`slot01.wld` … `slot10.wld`) in the same
   per-game state folder, written and read by the original save code. Load
   starts on the newest save and disables empty slots; saving over a slot asks

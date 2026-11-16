@@ -330,10 +330,10 @@ class Driver : public CWnd
               "console Load World starts on the newest saved slot");
         path = run_slots(true, {{pad_down, pad_up, pad_b}}, result);
         check(result == IDCANCEL, "B cancels the console slot list");
-        // Saving over slot 3 asks first: the default No returns to the list, B then cancels.
-        path = run_slots(false, {{pad_a}, {pad_a}, {pad_b}}, result);
+        // Saving over slot 3 asks first: B answers No and returns to the list, B then cancels.
+        path = run_slots(false, {{pad_a}, {pad_b}, {pad_b}}, result);
         check(result == IDCANCEL, "declining to overwrite keeps the existing slot");
-        path = run_slots(false, {{pad_a}, {pad_left, pad_a}}, result);
+        path = run_slots(false, {{pad_a}, {pad_a}}, result);
         check(result == IDOK && std::filesystem::u8path((const char *)path) == state / "slot03.wld",
               "accepting the overwrite prompt saves to the occupied slot");
         std::filesystem::remove(state / "slot03.wld");
@@ -380,6 +380,18 @@ class Driver : public CWnd
     void pad_step()
     {
         check(dialog && dialogStep < 3, "gamepad dialog driver stalled");
+        if (console && dialogStep == 0 && !dialogTabs) {
+            auto *ok = dialog->GetDlgItem(IDOK);
+            auto *cancel = dialog->GetDlgItem(IDCANCEL);
+            check(ok && cancel && !ok->IsWindowVisible() && !cancel->IsWindowVisible(),
+                  "console dialogs replace OK/Cancel buttons with controller actions");
+            auto *focus = dynamic_cast<CScrollBar *>(CWnd::FromHandle(g_mfxFocus));
+            check(focus && focus->GetParent() == dialog,
+                  "console dialogs start on the slider so the D-pad works at once");
+            check(GetPixel(MfxScreenDC(), focus->m_hWnd->rc.left, focus->m_hWnd->rc.top) ==
+                      RGB(255, 255, 0),
+                  "the focused console slider shows the yellow focus frame");
+        }
         switch (dialogStep++) {
         case 0:
             slider = dynamic_cast<CScrollBar *>(CWnd::FromHandle(g_mfxFocus));

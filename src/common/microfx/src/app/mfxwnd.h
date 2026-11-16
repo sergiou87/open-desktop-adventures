@@ -39,6 +39,7 @@ struct HWND__ { // a window: an MFC object + a rect in root-client coords
     HDC clientDC;
     RECT clientDCRect;
     UINT keyboardKey;
+    int bConsoleHidden; // console UI: a dialog button replaced by its A/B/X controller action
 };
 
 int MfxIsWnd(HWND h);
@@ -58,13 +59,16 @@ enum {
     MFX_HINT_SELECT = 1, // A: Enter
     MFX_HINT_BACK = 2,   // B: Escape
     MFX_HINT_MOVE = 4,   // D-pad
-    MFX_HINT_FIELD = 8   // LB/RB: Shift+Tab/Tab
+    MFX_HINT_FIELD = 8,  // LB/RB: Shift+Tab/Tab
+    MFX_HINT_ALT = 16    // X: a message box's middle answer (No in Yes/No/Cancel)
 };
 bool MfxConsoleTheme();
 int MfxConsoleFooterHeight();
 void MfxDrawConsoleFocus(HDC dc, const RECT &control);
 void MfxDrawConsolePanel(HDC dc, const RECT &bounds, const CString &title, HFONT titleFont,
-                         int captionHeight, HFONT hintFont, int hints);
+                         int captionHeight, HFONT hintFont, int hints,
+                         const char *selectLabel = nullptr, const char *backLabel = nullptr,
+                         const char *altLabel = nullptr);
 // The console pause menu (Start / Escape / F10): the game's own menu as columns of commands.
 #define MFX_WM_CONSOLE_MENU 0xBF00
 void MfxRunConsoleMenu();
