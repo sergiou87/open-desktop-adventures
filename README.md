@@ -388,9 +388,13 @@ Reader chrome and reflowed topic text use the same native bitmap GUI size as
 dialogs, retaining bold emphasis without enlarged font strikes.
 
 - Left/Right selects the topic list or page; Up/Down browses topics or scrolls.
+- The focus frame follows the active pane; the current topic remains selected
+  when the page has focus.
 - Tab / Shift+Tab (controller RB/LB) selects links; Enter/confirm opens one.
 - Home opens contents; Backspace or Escape/cancel goes back, then closes.
 - Page Up/Down and the mouse wheel scroll; topics and links can be clicked.
+- Overflowing pages show a proportional vertical scrollbar. Drag its thumb or
+  click its track to scroll; it disappears when the topic fits the viewport.
 - Desktop mode also has Back, Home and Close icons. Console mode has no buttons
   and uses a device-aware footer.
 

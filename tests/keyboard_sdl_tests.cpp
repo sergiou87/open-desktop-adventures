@@ -674,6 +674,116 @@ class Driver : public CWnd
                           ::GetPixel(dc.m_hDC, column, row),
                       "Help text must use native GUI pixels, not the enlarged font strike");
     }
+    void check_help_focus(bool topics)
+    {
+        MfxPaintIfDirty();
+        const auto rc = g_mfxFocus->rc;
+        const int left = rc.left + ODA_UI_HELP_PADDING;
+        const int top = rc.top + ODA_UI_HELP_BODY_TOP;
+        bool topicFrame = false;
+        for (int y = top; y < rc.bottom - ODA_UI_HELP_FOOTER_HEIGHT; ++y)
+            topicFrame |= ::GetPixel(MfxScreenDC(), left, y) == RGB(255, 255, 0);
+        check(topicFrame == topics, "only the active Help pane has the topic focus frame");
+        check(::GetPixel(MfxScreenDC(), left + ODA_UI_HELP_INDEX_WIDTH + ODA_UI_HELP_PADDING,
+                         top) == (topics ? RGB(255, 255, 255) : RGB(255, 255, 0)),
+              "content focus must remain visible even without a selected hyperlink");
+    }
+
+    void check_help_scrolling()
+    {
+        const HWND help = g_mfxFocus;
+        const RECT original = help->rc;
+        const std::string title = help->text;
+        auto paint = [&] {
+            MfxSetDirty();
+            MfxPaintIfDirty();
+        };
+        auto capture = [&](const char *name) {
+            if (const char *prefix = getenv("ODA_TEST_CAPTURE"))
+                check(MfxWriteDibBMP(MfxScreenDC(), (std::string(prefix) + name + ".bmp").c_str()),
+                      "capture Help scrolling");
+        };
+        auto key = [&](UINT vk) {
+            ::SendMessageA(help, WM_KEYDOWN, vk, 0);
+            paint();
+        };
+        auto track = [&] {
+            return RECT{help->rc.right - ODA_UI_HELP_PADDING - ODA_UI_HELP_SCROLLBAR_WIDTH,
+                        help->rc.top + ODA_UI_HELP_BODY_TOP, help->rc.right - ODA_UI_HELP_PADDING,
+                        help->rc.bottom - ODA_UI_HELP_FOOTER_HEIGHT};
+        };
+        auto noBar = [&] {
+            const auto bar = track();
+            for (int y = bar.top + ODA_UI_HELP_CONTENT_BORDER;
+                 y < bar.bottom - ODA_UI_HELP_CONTENT_BORDER; ++y)
+                check(::GetPixel(MfxScreenDC(), (bar.left + bar.right) / 2, y) ==
+                          RGB(255, 255, 255),
+                      "short Help topics must not reserve or draw a scrollbar");
+        };
+        auto thumb = [&] {
+            const auto bar = track();
+            std::pair<int, int> ends{-1, -1};
+            for (int y = bar.top; y < bar.bottom; ++y)
+                if (::GetPixel(MfxScreenDC(), (bar.left + bar.right) / 2, y) ==
+                    ::GetSysColor(COLOR_BTNSHADOW)) {
+                    if (ends.first < 0) ends.first = y;
+                    ends.second = y;
+                }
+            check(ends.first >= 0, "overflowing Help content must show a scroll thumb");
+            return ends;
+        };
+        auto resize = [&](int height) {
+            check(::MoveWindow(help, original.left, original.top, original.right - original.left,
+                               height, FALSE),
+                  "resize Help viewport");
+            paint();
+        };
+        key(VK_RIGHT);
+        check_help_focus(false);
+        noBar();
+        resize(130);
+        const auto first = thumb();
+        capture("help-scroll-top");
+        check(first.first == track().top && first.second < track().bottom - 1,
+              "scroll thumb starts at the top and represents the visible fraction");
+        resize(150);
+        const auto larger = thumb();
+        check(larger.second - larger.first > first.second - first.first,
+              "scroll thumb must grow with the viewport, not use a fixed size");
+        resize(130);
+        key(VK_DOWN);
+        capture("help-scroll-middle");
+        check(thumb().first > first.first, "Down scrolls the focused page and advances its thumb");
+        for (int i = 0; i < 32 && thumb().second != track().bottom - 1; ++i)
+            key(VK_NEXT);
+        check(thumb().second == track().bottom - 1, "Page Down reaches the topic's actual end");
+        const auto bottom = thumb();
+        capture("help-scroll-bottom");
+        paint();
+        check(thumb() == bottom, "reflow and repeated paints must preserve bottom scroll position");
+        const auto bar = track();
+        const int x = (bar.left + bar.right) / 2;
+        pointer(WM_LBUTTONDOWN, bar.left, (bottom.first + bottom.second) / 2);
+        drain_input();
+        check(g_mfxCapture == help, "Help scroll thumb captures its drag");
+        pointer(WM_MOUSEMOVE, x, bar.top - 10);
+        pointer(WM_LBUTTONUP, x, bar.top - 10);
+        drain_input();
+        paint();
+        check(!g_mfxCapture && thumb().first == bar.top,
+              "dragging the Help thumb reaches the top and releases capture");
+        pointer(WM_LBUTTONDOWN, x, bar.bottom - 2);
+        pointer(WM_LBUTTONUP, x, bar.bottom - 2);
+        drain_input();
+        paint();
+        check(thumb().first > bar.top && title == help->text,
+              "scrollbar track clicks page through content without changing topics");
+        resize(original.bottom - original.top);
+        capture("help-scroll-fit");
+        noBar();
+        check_help_focus(false);
+    }
+
     void help_step()
     {
         check(helpStep < 10, "help viewer did not close");
@@ -695,8 +805,11 @@ class Driver : public CWnd
         case 0:
             helpInitial = g_mfxFocus->text ? g_mfxFocus->text : "";
             check(!helpInitial.empty(), "help viewer has its manual title");
-            check(GetPixel(MfxScreenDC(), g_mfxFocus->rc.right - 10, g_mfxFocus->rc.top + 28) ==
-                      RGB(255, 255, 255),
+            check(GetPixel(MfxScreenDC(),
+                           g_mfxFocus->rc.left + ODA_UI_HELP_PADDING + ODA_UI_HELP_INDEX_WIDTH +
+                               ODA_UI_HELP_PADDING + ODA_UI_HELP_CONTENT_BORDER + 1,
+                           g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP + ODA_UI_HELP_CONTENT_BORDER +
+                               1) == RGB(255, 255, 255),
                   "help page must actually be painted over the game");
             MfxPaintIfDirty();
             check_help_text(helpSidebarText, g_mfxFocus->rc.left + ODA_UI_HELP_PADDING + 3,
@@ -707,12 +820,14 @@ class Driver : public CWnd
                 MfxPaintIfDirty();
                 const int left = g_mfxFocus->rc.left + ODA_UI_HELP_PADDING +
                                  ODA_UI_HELP_INDEX_WIDTH + ODA_UI_HELP_PADDING +
-                                 ODA_UI_HELP_TEXT_INSET;
-                const int top = g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP + 2;
+                                 ODA_UI_HELP_CONTENT_BORDER + ODA_UI_HELP_TEXT_INSET;
+                const int top =
+                    g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP + ODA_UI_HELP_CONTENT_BORDER + 2;
                 const SIZE glyph = MfxInputGlyphSize("", "Arrows", MFXGLYPH_KEYBOARD);
                 const int line = std::max(ODA_UI_HELP_LINE_HEIGHT, int(glyph.cy) + 2);
                 check_help_text(MfxIsSpanish() ? ": andar." : ": walk.", left + glyph.cx,
                                 g_mfxFocus->rc.top + ODA_UI_HELP_BODY_TOP +
+                                    ODA_UI_HELP_CONTENT_BORDER +
                                     (line - 2 - MfxGetFontMetrics(13, false).height) / 2,
                                 RGB(255, 255, 255));
                 for (int x = left; x < left + 12; ++x)
@@ -792,7 +907,19 @@ class Driver : public CWnd
                 }
                 MfxSetInputGlyphStyle(style);
             }
+            check_help_focus(true);
             tap(SDLK_RIGHT);
+            drain_input();
+            check_help_focus(false);
+            capturePage(helpControls ? "controls-content-focus" : "manual-content-focus");
+            queue_pad(pad_left, true);
+            queue_pad(pad_left, false);
+            drain_input();
+            check_help_focus(true);
+            queue_pad(pad_right, true);
+            queue_pad(pad_right, false);
+            drain_input();
+            check_help_focus(false);
             tap(SDLK_PAGEDOWN);
             {
                 SDL_Event event{};
@@ -817,11 +944,18 @@ class Driver : public CWnd
             }
             break;
         case 3:
-            if (!helpLinkTitle.empty())
+            if (!helpLinkTitle.empty()) {
                 check(g_mfxFocus->text &&
                           std::string(g_mfxFocus->text).find(helpLinkTitle) != std::string::npos,
                       "Enter follows an original internal manual hyperlink: expected " +
                           helpLinkTitle + ", got " + (g_mfxFocus->text ? g_mfxFocus->text : ""));
+                MfxPaintIfDirty();
+                for (const auto vk : {VK_HOME, VK_TAB, VK_RETURN})
+                    ::SendMessageA(g_mfxFocus, WM_KEYDOWN, vk, 0);
+                check(g_mfxFocus->text &&
+                          std::string(g_mfxFocus->text).find(helpLinkTitle) != std::string::npos,
+                      "rapid topic/link navigation must not use the previous page's link layout");
+            }
             queue_pad(pad_b, true);
             queue_pad(pad_b, false);
             break;
@@ -847,6 +981,7 @@ class Driver : public CWnd
             break;
         case 6:
             capturePage("controls-menus");
+            check_help_scrolling();
             tap(SDLK_PAGEDOWN);
             break;
         case 7:

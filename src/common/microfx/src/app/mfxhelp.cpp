@@ -158,7 +158,9 @@ class HelpViewer : public CWnd
     std::vector<std::pair<int, int>> history;
     std::vector<HFONT> fonts;
     HFONT heading = nullptr, uiFont = nullptr;
-    RECT body{}, index{}, page{};
+    RECT body{}, index{}, viewport{}, page{}, scrollTrack{}, scrollThumb{};
+    bool scrollDragging = false;
+    int scrollDragOffset = 0;
     RECT backButton{}, homeButton{}, closeButton{};
     std::vector<Piece> pieces;
     std::vector<int> links;
@@ -309,12 +311,65 @@ class HelpViewer : public CWnd
         }
         alignLine();
         contentHeight = y + line;
-        scroll = std::clamp(scroll, 0, std::max(0, contentHeight - (page.bottom - page.top)));
+    }
+
+    void drag_scroll(int y)
+    {
+        topicsFocused = false;
+        const int travel =
+            scrollTrack.bottom - scrollTrack.top - (scrollThumb.bottom - scrollThumb.top);
+        const int range = std::max(0, contentHeight - int(page.bottom - page.top));
+        if (travel > 0)
+            scroll = int(
+                std::int64_t(std::clamp(y - scrollDragOffset - int(scrollTrack.top), 0, travel)) *
+                range / travel);
+        MfxSetDirty();
+    }
+
+    void reflow(HDC dc)
+    {
+        const RECT r = m_hWnd->rc;
+        body = {r.left + ODA_UI_HELP_PADDING, r.top + ODA_UI_HELP_BODY_TOP,
+                r.right - ODA_UI_HELP_PADDING, r.bottom - ODA_UI_HELP_FOOTER_HEIGHT};
+        const int indexWidth = std::min(ODA_UI_HELP_INDEX_WIDTH, (r.right - r.left) / 3);
+        index = {body.left, body.top, body.left + indexWidth, body.bottom};
+        viewport = {index.right + ODA_UI_HELP_PADDING, body.top, body.right, body.bottom};
+        page = {viewport.left + ODA_UI_HELP_CONTENT_BORDER,
+                viewport.top + ODA_UI_HELP_CONTENT_BORDER,
+                viewport.right - ODA_UI_HELP_CONTENT_BORDER,
+                viewport.bottom - ODA_UI_HELP_CONTENT_BORDER};
+        layout(dc);
+        scrollTrack = scrollThumb = {};
+        if (contentHeight > page.bottom - page.top) {
+            const int reserved = ODA_UI_HELP_SCROLLBAR_WIDTH + ODA_UI_HELP_SCROLLBAR_GAP;
+            viewport.right -= reserved;
+            page.right -= reserved;
+            layout(dc);
+            scrollTrack = {viewport.right + ODA_UI_HELP_SCROLLBAR_GAP, body.top, body.right,
+                           body.bottom};
+            const int height = scrollTrack.bottom - scrollTrack.top;
+            const int visible = page.bottom - page.top;
+            const int thumbHeight =
+                std::clamp(int(std::int64_t(height) * visible / contentHeight),
+                           std::min(ODA_UI_HELP_SCROLLBAR_MIN_THUMB, height - 1), height - 1);
+            scroll = std::clamp(scroll, 0, contentHeight - visible);
+            const int thumbTop =
+                scrollTrack.top +
+                int(std::int64_t(scroll) * (height - thumbHeight) / (contentHeight - visible));
+            scrollThumb = {scrollTrack.left + 1, thumbTop, scrollTrack.right - 1,
+                           thumbTop + thumbHeight};
+        } else {
+            scroll = 0;
+        }
     }
 
     void open(int value, bool remember = true)
     {
         if (value < 0 || value >= int(manual.topics.size())) return;
+        if (scrollDragging) {
+            scrollDragging = false;
+            if (g_mfxCapture == m_hWnd) ::ReleaseCapture();
+        }
         if (remember && value != topic) {
             if (history.size() >= 256) history.erase(history.begin());
             history.emplace_back(topic, scroll);
@@ -348,6 +403,7 @@ class HelpViewer : public CWnd
     void select_link(bool backwards)
     {
         topicsFocused = false;
+        reflow(MfxScreenDC());
         if (links.empty()) return;
         const auto it = std::find(links.begin(), links.end(), selectedLink);
         const int current = it == links.end() ? (backwards ? 0 : -1) : int(it - links.begin());
@@ -399,22 +455,20 @@ class HelpViewer : public CWnd
                 }
             }
         }
-        body = {r.left + ODA_UI_HELP_PADDING, r.top + ODA_UI_HELP_BODY_TOP,
-                r.right - ODA_UI_HELP_PADDING, r.bottom - ODA_UI_HELP_FOOTER_HEIGHT};
-        const int indexWidth = std::min(ODA_UI_HELP_INDEX_WIDTH, (r.right - r.left) / 3);
-        index = {body.left, body.top, body.left + indexWidth, body.bottom};
-        page = {index.right + ODA_UI_HELP_PADDING, body.top, body.right, body.bottom};
+        reflow(dc);
         CBrush white(RGB(255, 255, 255));
-        ::FillRect(dc, &page, (HBRUSH)white.m_hObject);
+        const RECT content{index.right + ODA_UI_HELP_PADDING, body.top, body.right, body.bottom};
+        ::FillRect(dc, &content, (HBRUSH)white.m_hObject);
         ::SetBkMode(dc, TRANSPARENT);
-        layout(dc);
         const int first =
             std::max(0, topic - (index.bottom - index.top) / ODA_UI_HELP_TOPIC_ROW_HEIGHT + 1);
+        const bool focused = g_mfxFocus == m_hWnd;
         const auto old = ::SelectObject(dc, (HGDIOBJ)uiFont);
         for (int i = first; i < int(manual.topics.size()); ++i) {
             const RECT row{index.left, index.top + (i - first) * ODA_UI_HELP_TOPIC_ROW_HEIGHT,
                            index.right, index.top + (i - first + 1) * ODA_UI_HELP_TOPIC_ROW_HEIGHT};
             if (row.bottom > index.bottom) break;
+            if (i == topic && (!topicsFocused || !focused)) ::FillRect(dc, &row, white);
             std::string title = manual.topics[i].title;
             SIZE size{};
             while (!title.empty()) {
@@ -424,7 +478,7 @@ class HelpViewer : public CWnd
             }
             ::SetTextColor(dc, RGB(0, 0, 0));
             ::TextOutA(dc, row.left + 3, row.top + 1, title.c_str(), int(title.size()));
-            if (i == topic) MfxDrawConsoleFocus(dc, row);
+            if (i == topic && topicsFocused && focused) MfxDrawConsoleFocus(dc, row);
         }
         ::SelectObject(dc, old);
         for (const auto &piece : pieces) {
@@ -456,11 +510,17 @@ class HelpViewer : public CWnd
                     for (int px = x; px < x + piece.rect.right - piece.rect.left; ++px)
                         ::SetPixel(dc, px, y + piece.rect.bottom - piece.rect.top - 1,
                                    RGB(0, 80, 180));
-                if (!topicsFocused && piece.run == selectedLink)
+                if (!topicsFocused && focused && piece.run == selectedLink)
                     MfxDrawConsoleFocus(dc, RECT{x, y, x + piece.rect.right - piece.rect.left,
                                                  y + piece.rect.bottom - piece.rect.top});
                 ::SelectObject(dc, previous);
             }
+        }
+        if (!topicsFocused && focused) MfxDrawConsoleFocus(dc, viewport);
+        if (scrollTrack.bottom > scrollTrack.top) {
+            CBrush track(::GetSysColor(COLOR_3DFACE)), thumb(::GetSysColor(COLOR_BTNSHADOW));
+            ::FillRect(dc, &scrollTrack, track);
+            ::FillRect(dc, &scrollThumb, thumb);
         }
         const auto previous = ::SelectObject(dc, (HGDIOBJ)uiFont);
         ::SetTextColor(dc, RGB(0, 0, 0));
@@ -496,6 +556,11 @@ class HelpViewer : public CWnd
             return 0;
         }
         if (message == WM_GETDLGCODE) return DLGC_WANTMESSAGE;
+        if (message == WM_KILLFOCUS && scrollDragging) {
+            scrollDragging = false;
+            if (g_mfxCapture == m_hWnd) ::ReleaseCapture();
+            return 0;
+        }
         if (message == WM_KEYDOWN) {
             switch (wParam) {
             case VK_ESCAPE:
@@ -538,9 +603,39 @@ class HelpViewer : public CWnd
             scroll -= wheelRemainder / 120 * (3 * ODA_UI_HELP_LINE_HEIGHT);
             wheelRemainder %= 120;
             MfxSetDirty();
-        } else if (message == WM_LBUTTONUP) {
+        } else if (message == WM_LBUTTONDOWN) {
+            reflow(MfxScreenDC());
             const POINT point{static_cast<short>(LOWORD(lParam)),
                               static_cast<short>(HIWORD(lParam))};
+            if (::PtInRect(&scrollTrack, point)) {
+                topicsFocused = false;
+                if (point.y >= scrollThumb.top && point.y < scrollThumb.bottom) {
+                    scrollDragging = true;
+                    scrollDragOffset = point.y - scrollThumb.top;
+                    ::SetCapture(m_hWnd);
+                } else {
+                    scroll += (point.y < scrollThumb.top ? -1 : 1) * (page.bottom - page.top);
+                }
+                MfxSetDirty();
+            } else if (::PtInRect(&viewport, point)) {
+                topicsFocused = false;
+                MfxSetDirty();
+            }
+        } else if (message == WM_MOUSEMOVE && scrollDragging) {
+            if (g_mfxCapture == m_hWnd)
+                drag_scroll(static_cast<short>(HIWORD(lParam)));
+            else
+                scrollDragging = false;
+        } else if (message == WM_LBUTTONUP) {
+            reflow(MfxScreenDC());
+            const POINT point{static_cast<short>(LOWORD(lParam)),
+                              static_cast<short>(HIWORD(lParam))};
+            if (scrollDragging) {
+                drag_scroll(point.y);
+                scrollDragging = false;
+                if (g_mfxCapture == m_hWnd) ::ReleaseCapture();
+                return 0;
+            }
             if (!oda::console_ui() && ::PtInRect(&closeButton, point)) {
                 done = true;
             } else if (!oda::console_ui() && ::PtInRect(&backButton, point)) {
@@ -553,9 +648,10 @@ class HelpViewer : public CWnd
                     0, topic - (index.bottom - index.top) / ODA_UI_HELP_TOPIC_ROW_HEIGHT + 1);
                 open(first + (point.y - index.top) / ODA_UI_HELP_TOPIC_ROW_HEIGHT, false);
                 topicsFocused = true;
-            } else if (::PtInRect(&page, point)) {
+            } else if (::PtInRect(&viewport, point) || ::PtInRect(&scrollTrack, point)) {
                 topicsFocused = false;
                 for (const auto &piece : pieces) {
+                    if (!::PtInRect(&page, point)) break;
                     RECT rect = piece.rect;
                     ::OffsetRect(&rect, page.left + ODA_UI_HELP_TEXT_INSET, page.top - scroll);
                     if (::PtInRect(&rect, point) &&

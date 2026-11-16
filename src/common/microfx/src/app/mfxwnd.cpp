@@ -175,14 +175,13 @@ void MfxDrawConsoleFocus(HDC dc, const RECT &control)
         const RECT r{control.left + ring, control.top + ring, control.right - ring,
                      control.bottom - ring};
         if (r.right - r.left < 2 || r.bottom - r.top < 2) return;
-        for (int x = r.left; x < r.right; ++x) {
-            ::SetPixel(dc, x, r.top, colors[ring]);
-            ::SetPixel(dc, x, r.bottom - 1, colors[ring]);
-        }
-        for (int y = r.top; y < r.bottom; ++y) {
-            ::SetPixel(dc, r.left, y, colors[ring]);
-            ::SetPixel(dc, r.right - 1, y, colors[ring]);
-        }
+        CBrush brush(colors[ring]);
+        const RECT edges[] = {{r.left, r.top, r.right, r.top + 1},
+                              {r.left, r.bottom - 1, r.right, r.bottom},
+                              {r.left, r.top + 1, r.left + 1, r.bottom - 1},
+                              {r.right - 1, r.top + 1, r.right, r.bottom - 1}};
+        for (const auto &edge : edges)
+            ::FillRect(dc, &edge, brush);
     }
 }
 
