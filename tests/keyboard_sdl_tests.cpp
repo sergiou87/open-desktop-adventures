@@ -1619,6 +1619,50 @@ class Driver : public CWnd
 #endif
     }
 
+#ifndef ODA_LANGUAGE_INDY
+    void check_load_during_speech()
+    {
+        constexpr UINT loadWorld = 0x800A;
+        auto *doc = view->GetDocument();
+        const auto path = MfxStateDirectory() / "slot01.wld";
+        std::filesystem::remove(path);
+        struct RemoveSave {
+            const std::filesystem::path &path;
+            ~RemoveSave() { std::filesystem::remove(path); }
+        } removeSave{path};
+
+        doc->mode = GAME_MODE_IDLE;
+        slotScript = {{pad_a}};
+        slotStep = 0;
+        check(SetTimer(3, 10, nullptr) == 3, "save slot driver timer");
+        view->SendMessage(WM_COMMAND, ID_FILE_SAVE);
+        KillTimer(3);
+        check(slotStep == 1 && std::filesystem::exists(path), "write a real Yoda saved world");
+
+        const auto savedSeed = doc->seed;
+        ++doc->seed;
+        g_strOpenWld = path.u8string().c_str();
+        g_bOpenWld = TRUE;
+        check(view->PostMessage(WM_COMMAND, loadWorld), "queue load for active conversation");
+        queue_key(SDLK_ESCAPE, true);
+        queue_key(SDLK_ESCAPE, false);
+        view->m_state760 = 0;
+        check(view->showConversation("Hello there.", doc->actorX, doc->actorY, FALSE),
+              "Yoda speech can still be dismissed after a load attempt");
+        check(doc->seed != savedSeed && g_bOpenWld,
+              "load must not replace the world inside the speech loop");
+        check(!view->m_pSpeechDlg && !view->m_edit.IsWindowVisible() &&
+                  !view->m_button1.IsWindowVisible() && !view->m_button2.IsWindowVisible() &&
+                  !view->m_button3.IsWindowVisible(),
+              "closing speech removes all of its controls");
+        drain_input();
+
+        view->SendMessage(WM_COMMAND, loadWorld);
+        check(doc->seed == savedSeed && doc->mode == GAME_MODE_WORLD_START && !g_bOpenWld,
+              "the same saved world loads once speech closes");
+    }
+#endif
+
     void OnCheck()
     {
         // Physical controllers connected to the developer's machine must not inject stick
@@ -1843,6 +1887,9 @@ class Driver : public CWnd
             document->mode = GAME_MODE_IDLE;
             check_controller_layer(weapon);
             check_mouse_capture();
+#ifndef ODA_LANGUAGE_INDY
+            check_load_during_speech();
+#endif
             completed = true;
             PostQuitMessage(0);
             return;

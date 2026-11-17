@@ -261,7 +261,11 @@ BOOL CDeskcppView::showConversation(const CString &text, int x, int y, BOOL fixe
     m_pState->mode = GAME_MODE_DIALOG;
     BOOL result = controller.RunModal();
     if (!result) {
+#ifdef ODA_PORTABLE
+        m_pSpeechDlg = nullptr;
+#else
         // Original failure leaves the borrowed View72 pointer dangling.
+#endif
         m_pState->mode = GAME_MODE_IDLE;
         m_bBusy = FALSE;
         return FALSE;

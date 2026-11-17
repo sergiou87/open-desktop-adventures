@@ -49,7 +49,7 @@ class CDeskcppView : public CView
     CDeskcppDoc *GetDocument();
     CDeskScrollBar *m_pScrollBar;
     CDeskcppDoc *m_pState;
-    ConversationController *m_pSpeechDlg;
+    ConversationController *m_pSpeechDlg = nullptr;
     int m_bBusy;
     int theme, curOn;
     // Unrecovered trivial view state [88,92); zero semantic/data credit.

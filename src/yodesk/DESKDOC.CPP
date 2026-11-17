@@ -5231,6 +5231,14 @@ void CDeskcppDoc::OnLoadGame()
     int savedMode;
     fileDlg = NULL;
 
+    pos = GetFirstViewPosition();
+    view = pos != NULL ? static_cast<CDeskcppView *>(GetNextView(pos)) : nullptr;
+#ifdef ODA_PORTABLE
+    // A queued command can reach the speech loop even when Load World is disabled.
+    // Its callers can still be using objects owned by the current world.
+    if (view && view->m_pSpeechDlg) return;
+#endif
+
     if (result != 0 || g_bOpenWld)
         answer = IDYES;
     else
@@ -5261,9 +5269,6 @@ void CDeskcppDoc::OnLoadGame()
         fileName = g_strOpenWld;
     }
 
-    pos = GetFirstViewPosition();
-    view = NULL;
-    if (pos != NULL) view = (CDeskcppView *)GetNextView(pos);
     savedMode = mode;
     if (savedMode == GAME_MODE_SCRIPT) {
         delete fileDlg;

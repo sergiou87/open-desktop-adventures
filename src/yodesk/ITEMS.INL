@@ -771,6 +771,14 @@ void CDeskcppDoc::OnUpdateNewWorld(CCmdUI *pCmdUI)
 // Their code and compiler tables earn no implemented-body or matching credit.
 void CDeskcppDoc::OnUpdateLoadGame(CCmdUI *pCmdUI)
 {
+#ifdef ODA_PORTABLE
+    // Focus changes can temporarily replace GAME_MODE_DIALOG with GAME_MODE_SUSPENDED.
+    POSITION pos = GetFirstViewPosition();
+    if (pos && static_cast<CDeskcppView *>(GetNextView(pos))->m_pSpeechDlg) {
+        pCmdUI->Enable(FALSE);
+        return;
+    }
+#endif
     switch (mode) {
     case GAME_MODE_SCRIPT:
     case GAME_MODE_DRAGGING:

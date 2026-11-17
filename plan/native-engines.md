@@ -163,6 +163,9 @@ runtime parameters and require no runtime files or FreeType.
   also delivered after speech restores gameplay. This stops the restored
   walking mode before another heartbeat can bump the same NPC again, without
   changing the engine's conversation state or introducing a cooldown.
+  Load World stays unavailable until the conversation closes, even if a focus
+  change suspends the game. A queued load command cannot replace the world
+  while the conversation and its caller still use it.
 - Hint rendering retains a bounded set of palette/device-aware rows and copies
   clipped spans in bulk. GDI memoizes nearest-color indices per DC, checking the
   current logical/DIB palette including reserved flags before reuse. This avoids
