@@ -190,6 +190,11 @@ extern "C" void MfxPlatSetFullscreen(int bOn)
 }
 
 extern "C" int MfxPlatGetFullscreen(void) { return s_bFullscreen; }
+extern "C" int MfxPlatCanSelectFolder(void) { return 0; }
+extern "C" int MfxPlatShowFolderDialog(const char *, char *, int)
+{
+    return MFXPLAT_FILE_DIALOG_UNAVAILABLE;
+}
 
 extern "C" int MfxPlatControllerGlyphStyle(void)
 {

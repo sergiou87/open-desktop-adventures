@@ -107,6 +107,9 @@ int MfxPlatFitScale(int nW, int nH);
 // MfxPlatInit; F11 toggles it on SDL backends. Backends without the concept ignore it.
 void MfxPlatSetFullscreen(int bOn);
 int MfxPlatGetFullscreen(void);
+// Same result codes as the native file dialog; unsupported backends use launcher CLI paths.
+int MfxPlatCanSelectFolder(void);
+int MfxPlatShowFolderDialog(const char *directory, char *output, int capacity);
 // Connected controller family (most recently used, otherwise first); Xbox when none/unknown.
 int MfxPlatControllerGlyphStyle(void);
 

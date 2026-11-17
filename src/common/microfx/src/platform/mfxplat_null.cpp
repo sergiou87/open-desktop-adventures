@@ -12,6 +12,8 @@ void MfxPlatShutdown(void) {}
 int MfxPlatFitScale(int, int) { return 0; }
 void MfxPlatSetFullscreen(int) {}
 int MfxPlatGetFullscreen(void) { return 0; }
+int MfxPlatCanSelectFolder(void) { return 0; }
+int MfxPlatShowFolderDialog(const char *, char *, int) { return MFXPLAT_FILE_DIALOG_UNAVAILABLE; }
 int MfxPlatControllerGlyphStyle(void) { return MFXGLYPH_XBOX; }
 int MfxPlatPollEvent(MFXPLATEVENT *pEv)
 {

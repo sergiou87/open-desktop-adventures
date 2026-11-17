@@ -447,6 +447,50 @@ static void SDLCALL MfxSdl3FileCb(void *pUser, const char *const *paList, int /*
     static_cast<MfxFileDialogResult *>(pUser)->complete(paList, paList ? nullptr : SDL_GetError());
 }
 
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+static int MfxSdl3WaitDialog(MfxFileDialogResult &result)
+{
+    while (result.status() == MfxFileDialogResult::pending) {
+        SDL_PumpEvents();
+        SDL_Delay(10);
+    }
+    // Drop focus churn accumulated by the native panel, then reactivate its parent.
+    // A stale lone FOCUS_LOST can otherwise leave the original game paused indefinitely.
+    SDL_PumpEvents();
+    SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_LOST);
+    SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_GAINED);
+    SDL_RaiseWindow(s_pWin);
+    return result.status();
+}
+#endif
+
+extern "C" int MfxPlatCanSelectFolder(void)
+{
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    return 0;
+#else
+    return 1;
+#endif
+}
+
+extern "C" int MfxPlatShowFolderDialog(const char *directory, char *output, int capacity)
+{
+    if (!output || capacity <= 0) {
+        SDL_Log("Folder dialog requires a valid output buffer");
+        return MFXPLAT_FILE_DIALOG_ERROR;
+    }
+    output[0] = 0;
+    if (!s_pWin) return MFXPLAT_FILE_DIALOG_UNAVAILABLE;
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    return MFXPLAT_FILE_DIALOG_UNAVAILABLE;
+#else
+    MfxFileDialogResult result(output, static_cast<std::size_t>(capacity));
+    SDL_ShowOpenFolderDialog(MfxSdl3FileCb, &result, s_pWin,
+                             directory && *directory ? directory : nullptr, false);
+    return MfxSdl3WaitDialog(result);
+#endif
+}
+
 extern "C" int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *pszExt,
                                      const char *pszDef, char *pszOut, int nOutSize)
 {
@@ -483,23 +527,7 @@ extern "C" int MfxPlatShowFileDialog(int bOpen, const char *pszDir, const char *
     else
         SDL_ShowSaveFileDialog(MfxSdl3FileCb, &res, s_pWin, aFilters, 2, location.c_str());
 
-    while (res.status() == MfxFileDialogResult::pending) {
-        SDL_PumpEvents();
-        SDL_Delay(10);
-    }
-
-    // The panel stole keyboard focus, queueing FOCUS_LOST (and maybe FOCUS_GAINED) that the
-    // spin above never polled. If we let the neutral pump drain a lone stale FOCUS_LOST later,
-    // CMainFrame::OnActivate pauses the game (nFrameMode=0/bBusy=1 → stuck on STUP) with no
-    // matching activate to wake it (SDL doesn't reliably re-emit FOCUS_GAINED on panel close).
-    // Drop the whole focus churn and re-raise: the game window IS active now, so it should
-    // simply stay in its pre-dialog state.
-    SDL_PumpEvents();
-    SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_LOST);
-    SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_GAINED);
-    SDL_RaiseWindow(s_pWin);
-
-    return res.status();
+    return MfxSdl3WaitDialog(res);
 #endif // !__EMSCRIPTEN__
 }
 

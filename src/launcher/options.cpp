@@ -40,8 +40,6 @@ Options parse_options(int argc, const char *const *argv)
             throw std::runtime_error("Unknown option: " + arg);
         }
     }
-    if (!result.help && !result.indydesk && !result.yodesk)
-        throw std::runtime_error("Specify at least one of --indydesk or --yodesk.");
     return result;
 }
 
@@ -50,7 +48,8 @@ const char *usage()
     return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--ui MODE]\n"
            "                          [--fullscreen] [--verify]\n"
            "\n"
-           "Provide at least one original game installation; quote paths containing spaces.\n"
+           "Use saved game folders, or choose originals in the first-run setup screen.\n"
+           "Each game path overrides its saved folder; quote paths containing spaces.\n"
            "English/Spanish editions are detected automatically; either can be supplied per game.\n"
            "  --indydesk FOLDER   Original DESKADV.EXE, DESKTOP.DAW, and referenced audio\n"
            "  --yodesk FOLDER     Original YODESK.EXE, YODESK.DTA, and referenced SFX audio\n"

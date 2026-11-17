@@ -1,5 +1,6 @@
 #include "installations.h"
 #include "options.h"
+#include "game_setup.h"
 #ifdef ODA_HAS_INDY_ENGINE
 #include "indy_runtime.h"
 #endif
@@ -12,6 +13,7 @@
 #include <microfx/include/mfxresources.h>
 #include <microfx/include/mfxruntime.h>
 #ifdef ODA_HAS_MICROFX_UI
+#include "setup_app.h"
 #include <microfx/include/mfxfonts.h>
 extern "C" void MfxPlatSetFullscreen(int bOn); // mfxplat.h (needs the shim include path)
 #endif
@@ -69,12 +71,14 @@ std::filesystem::path game_state(const oda::Installation &installation)
     return user_state(name.c_str());
 }
 
-#ifdef ODA_HAS_GAME_PICKER
-// Closes the picker's window if no engine took it over (quit, errors).
+#ifdef ODA_HAS_MICROFX_UI
+// Closes a retained setup/picker window if no next application took it over.
 struct HandedOffWindow {
-    ~HandedOffWindow() { oda::picker::release_handed_off_window(); }
+    ~HandedOffWindow() { oda::release_setup_window(); }
 };
+#endif
 
+#ifdef ODA_HAS_GAME_PICKER
 // The in-window picker built from both games' art; the system dialog remains the fallback.
 int pick_game(const std::vector<oda::Installation> &installations)
 {
@@ -120,12 +124,52 @@ int run_launcher(int argc, char **argv)
         MfxPlatSetFullscreen(options.fullscreen);
         MfxInitializeFonts();
 #endif
-        std::vector<oda::Installation> installations;
-        if (options.indydesk)
-            installations.push_back(
-                oda::verify_installation(oda::Game::indydesk, *options.indydesk));
-        if (options.yodesk)
-            installations.push_back(oda::verify_installation(oda::Game::yodesk, *options.yodesk));
+        const auto configuration = user_state("launcher") / "games.cfg";
+        oda::GamePaths saved;
+        std::string configuration_error;
+        if (!options.indydesk || !options.yodesk) {
+            try {
+                saved = oda::load_game_paths(configuration);
+            } catch (const std::exception &error) {
+                if (options.verify) throw;
+                configuration_error = error.what();
+                std::cerr << "desktop-adventures: " << configuration_error << '\n';
+            }
+        }
+        oda::GameSetup setup(oda::resolve_game_paths(options, saved));
+        if (options.verify && setup.needs_setup()) {
+            for (const auto &source : setup.sources)
+                if (!source.error.empty()) throw std::runtime_error(source.error);
+            throw std::runtime_error(
+                "No game folders configured. Supply --indydesk/--yodesk or run setup without --verify.");
+        }
+        std::unique_ptr<SdlLifetime> sdl;
+#ifdef ODA_HAS_MICROFX_UI
+        HandedOffWindow handed_off_window;
+#endif
+        if (!options.verify) {
+            if (!oda::sdl::initialize_video())
+                throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
+            sdl = std::make_unique<SdlLifetime>();
+            if (setup.needs_setup() || !configuration_error.empty()) {
+#ifdef ODA_HAS_MICROFX_UI
+                std::string notice = configuration_error;
+                for (const auto &source : setup.sources)
+                    if (!source.error.empty()) {
+                        std::cerr << "desktop-adventures: " << source.error << '\n';
+                        if (notice.empty())
+                            notice = "A game folder is invalid. Choose a replacement or clear it.";
+                    }
+                if (!oda::run_game_setup(setup, configuration, notice)) return 0;
+#else
+                throw std::runtime_error(
+                    "Game setup requires a UI build. Supply valid --indydesk/--yodesk folders.");
+#endif
+            } else if (options.indydesk || options.yodesk) {
+                oda::save_game_paths(configuration, setup.verified_paths());
+            }
+        }
+        auto installations = setup.installations();
         for (const auto &installation : installations) {
             MfxResourceScope resources(
                 installation.resources,
@@ -147,11 +191,7 @@ int run_launcher(int argc, char **argv)
             std::cout << "Verification only; no engine launched.\n";
             return 0;
         }
-        if (!oda::sdl::initialize_video())
-            throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
-        SdlLifetime sdl;
 #ifdef ODA_HAS_GAME_PICKER
-        HandedOffWindow handed_off_window;
         int selected = installations.size() == 1 ? 0 : pick_game(installations);
 #else
         int selected = installations.size() == 1 ? 0 : select_game();

@@ -154,13 +154,42 @@ Keep formatting-only commits separate from behavior changes.
 ## Original files and startup
 
 Supply your own original games. They are never downloaded, copied into the
-repository, embedded in binaries, or executed. At least one folder is required:
+repository, embedded in binaries, or executed. Launch without arguments to choose
+your original game folders, or supply them directly:
 
 ```sh
+./build/desktop-adventures
 ./build/desktop-adventures --indydesk "/games/Indiana Jones"
 ./build/desktop-adventures --yodesk "/games/Yoda Stories"
 ./build/desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
+
+The first-run screen needs no original assets and uses the same desktop/console
+window size as the games. Choose either game's folder or both; each selection
+is immediately fingerprinted and checked. Verified folders get a green check
+and edition label; invalid data shows an error dialog. **Start** enables as soon
+as one game is valid. **Clear** removes a selection, so one valid game can be
+started even if the other folder needs repair. Keyboard Tab/Enter/Escape and
+controller D-pad/LB/RB, confirm/cancel navigate the setup controls.
+
+SDL3 desktop builds use a native folder dialog on Windows, Linux and macOS.
+On SDL2, Android and browser builds, folder selection is unavailable: supply
+paths with `--indydesk` / `--yodesk` instead. The screen explains this limitation.
+
+Verified paths are saved in `OpenDesktopAdventures/launcher/games.cfg` under
+SDL's per-user preference directory (for example
+`~/Library/Application Support/OpenDesktopAdventures/launcher/games.cfg` on
+macOS). Only paths are stored, not original assets. Each command-line game path
+overrides that game's saved path; each omitted path independently uses its saved
+value, even when the other game was passed explicitly. Successful command-line
+launches remember verified paths too. `--help` does not read settings;
+`--verify` uses the same fallback without opening a GUI or saving configuration.
+
+Missing, moved, mismatched or corrupt game data opens the setup/repair screen
+instead of launching that installation. A malformed configuration also opens
+setup with an explanation; it is replaced only after Start succeeds. Cancelling
+setup never changes saved paths. Configuration write failures stay visible and
+do not report a successful Start.
 
 Two installations open the game picker. A single installation skips
 selection. Both engines run directly in `desktop-adventures`; no sibling

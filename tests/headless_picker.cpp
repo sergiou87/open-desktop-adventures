@@ -17,6 +17,7 @@ const char *pickerExtension = "WLD";
 bool interactivePlatform = false;
 void (*platformIdleProbe)() = nullptr;
 void (*platformPresentProbe)(const MFXDIB *) = nullptr;
+int (*platformFolderDialog)(const char *, char *, int) = nullptr;
 static int platformPolls = 0;
 static std::deque<MFXPLATEVENT> platformEvents;
 
@@ -45,6 +46,13 @@ void MfxPlatShutdown() {}
 int MfxPlatFitScale(int, int) { return 0; }
 void MfxPlatSetFullscreen(int) {}
 int MfxPlatGetFullscreen(void) { return 0; }
+int MfxPlatCanSelectFolder(void) { return oda::test::platformFolderDialog != nullptr; }
+int MfxPlatShowFolderDialog(const char *directory, char *output, int capacity)
+{
+    return oda::test::platformFolderDialog
+               ? oda::test::platformFolderDialog(directory, output, capacity)
+               : MFXPLAT_FILE_DIALOG_UNAVAILABLE;
+}
 int MfxPlatControllerGlyphStyle(void) { return MFXGLYPH_XBOX; }
 int MfxPlatPollEvent(MFXPLATEVENT *event)
 {

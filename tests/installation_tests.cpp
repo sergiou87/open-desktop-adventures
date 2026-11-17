@@ -1,5 +1,6 @@
 #include "installations.h"
 #include "options.h"
+#include "game_setup.h"
 
 #include <chrono>
 #include <fstream>
@@ -130,6 +131,21 @@ void test_hashes_and_installations()
     check(verified.language == "en" && verified.verified_files == 3 &&
               verified.resources.find(2, 1)->data[0] == 'E',
           "English installation and resources");
+    oda::GameSetup setup({root, root / "absent"}, editions);
+    check(setup.can_start() && setup.needs_setup() && setup.sources[0].installation &&
+              !setup.sources[1].error.empty() && setup.verified_paths().indydesk &&
+              !setup.verified_paths().yodesk,
+          "one valid game can start, but an invalid second path requires repair");
+    setup.choose(0, root / "wrong");
+    check(!setup.can_start() && !setup.sources[0].installation && !setup.sources[0].error.empty(),
+          "a failed replacement cannot keep a stale verified installation");
+    setup.choose(0, root);
+    setup.clear(1);
+    check(setup.can_start() && !setup.needs_setup() &&
+              setup.sources[0].directory == fs::canonical(root),
+          "verified single-game setup uses an absolute canonical folder");
+    setup.clear(0);
+    check(!setup.can_start() && setup.needs_setup(), "empty setup requires an original game");
     check(fs::current_path() != root, "verification must not change cwd");
     write(root / "sfx" / "sound.wav", "other");
     rejects([&] { oda::verify_installation(oda::Game::indydesk, root, editions); },
@@ -178,8 +194,8 @@ void test_options()
     check(both.indydesk && both.yodesk && both.verify, "both games and verification");
     check(options({"oda", "--yodesk", "Yoda"}).yodesk.has_value(), "Yoda only");
     check(options({"oda", "--help"}).help, "help without game folders");
-    rejects([] { options({"oda"}); }, "Specify at least one");
-    rejects([] { options({"oda", "--verify"}); }, "Specify at least one");
+    check(!options({"oda"}).indydesk && !options({"oda"}).yodesk, "no paths enters setup");
+    check(options({"oda", "--verify"}).verify, "verification may use configured paths");
     rejects([] { options({"oda", "--indydesk"}); }, "Missing folder");
     rejects([] { options({"oda", "--indydesk", ""}); }, "Missing folder");
     rejects([] { options({"oda", "--indydesk", "--yodesk", "Yoda"}); }, "Missing folder");
@@ -201,6 +217,57 @@ void test_options()
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "console", "--ui", "desktop"}); },
             "Duplicate option");
 }
+
+void test_game_paths()
+{
+    TemporaryDirectory temporary;
+    const auto file = temporary.path / "launcher" / "games.cfg";
+    check(!oda::load_game_paths(file).indydesk, "missing configuration is a first launch");
+    const oda::GamePaths paths{temporary.path / fs::u8path(u8"Indy \u00e9 with spaces"),
+                               temporary.path / "Yoda\\quoted\"path"};
+    oda::save_game_paths(file, paths);
+    auto saved = oda::load_game_paths(file);
+    check(saved.indydesk == paths.indydesk && saved.yodesk == paths.yodesk,
+          "saved absolute UTF-8 paths, spaces, quotes and backslashes must round-trip");
+    auto resolved = oda::resolve_game_paths(options({"oda", "--indydesk", "Explicit Indy"}), saved);
+    check(resolved.indydesk == fs::path("Explicit Indy") && resolved.yodesk == paths.yodesk,
+          "each missing CLI path falls back independently to configuration");
+    resolved = oda::resolve_game_paths(options({"oda", "--yodesk", "Explicit Yoda"}), saved);
+    check(resolved.indydesk == paths.indydesk && resolved.yodesk == fs::path("Explicit Yoda"),
+          "explicit Yoda must override only its saved path");
+    resolved = oda::resolve_game_paths(options({"oda"}), saved);
+    check(resolved.indydesk == paths.indydesk && resolved.yodesk == paths.yodesk,
+          "no CLI paths uses both saved games");
+    oda::save_game_paths(file, {paths.indydesk, {}});
+    saved = oda::load_game_paths(file);
+    check(saved.indydesk == paths.indydesk && !saved.yodesk,
+          "replacing configuration must persist clearing one game");
+    for (const auto &entry : fs::directory_iterator(file.parent_path()))
+        check(entry.path() == file, "successful save leaves no staging files or directories");
+    const auto occupied = fs::path(file.string() + ".tmp-0");
+    fs::create_directory(occupied);
+    write(occupied / "owned-by-another-writer", "preserve");
+    oda::save_game_paths(file, paths);
+    check(fs::exists(occupied / "owned-by-another-writer") &&
+              oda::load_game_paths(file).yodesk == paths.yodesk &&
+              !fs::exists(file.string() + ".tmp-1"),
+          "concurrent staging directories are not shared, overwritten or removed");
+    write(file, "bad header\n");
+    rejects([&] { oda::load_game_paths(file); }, "Invalid launcher configuration");
+    write(file, "Open Desktop Adventures paths 1\nindydesk \"relative\"\n");
+    rejects([&] { oda::load_game_paths(file); }, "must be absolute");
+    write(file, "Open Desktop Adventures paths 1\nunknown \"path\"\n");
+    rejects([&] { oda::load_game_paths(file); }, "Invalid game path");
+    write(file, "Open Desktop Adventures paths 1\nindydesk \"unterminated");
+    rejects([&] { oda::load_game_paths(file); }, "Invalid game path");
+    write(file, std::string(65537, 'x'));
+    rejects([&] { oda::load_game_paths(file); }, "too large");
+    const auto directory = temporary.path / "replace-directory";
+    fs::create_directory(directory);
+    rejects([&] { oda::save_game_paths(directory, paths); }, "");
+    check(fs::is_directory(directory) && !fs::exists(directory.string() + ".tmp-0"),
+          "failed replacement preserves its destination and cleans up the temporary file");
+}
 } // namespace
 
 int main()
@@ -208,6 +275,7 @@ int main()
     try {
         test_hashes_and_installations();
         test_options();
+        test_game_paths();
         std::cout << "Installation and option tests passed\n";
         return 0;
     } catch (const std::exception &error) {

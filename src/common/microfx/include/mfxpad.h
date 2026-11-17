@@ -19,7 +19,7 @@ void MfxConsoleMenuExclude(unsigned nCommand);
 // held gameplay direction's auto-repeat) and returns nonzero to consume them; releases follow.
 // Ordinary microfx modals/menus bypass the handler and use standard dialog bindings.
 typedef int (*MFXPADHANDLER)(int nButton, int bDown, int bRepeat);
-// Some original engines run speech in their own loop instead of a CDialog.
+// Engines or launcher screens can run their own navigation loop instead of a CDialog.
 typedef int (*MFXPADCONTEXT)(void);
 void MfxPadSetHandler(MFXPADHANDLER pfnHandler, MFXPADCONTEXT pfnDialogContext = nullptr);
 
