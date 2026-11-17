@@ -82,7 +82,7 @@ struct MusicProbe {
     bool frameReady = false;
     void poll()
     {
-        check(GetTickCount() - started < 8000, "picker music script stalled");
+        check(GetTickCount() - started < 12000, "picker music script stalled");
         switch (step) {
         case 0:
             if (!frameReady) break;
@@ -108,7 +108,7 @@ struct MusicProbe {
         case 3:
             if (GetTickCount() - switched < 600) break;
             check(channels[15] && musicStops == 0 && waveMusicStarts == 1,
-                  "returning to a game on cooldown must keep its current fanfare playing");
+                  "returning before the hover delay must keep its current fanfare playing");
             move(120, 160);
             ++step;
             break;
@@ -122,8 +122,39 @@ struct MusicProbe {
             break;
         case 5:
             if (GetTickCount() - switched < 600) break;
-            check(midiPlaying && musicStops == 1 && waveMusicStarts == 1,
-                  "hovering a game on cooldown must not silence another game's fanfare");
+            check(!midiPlaying && channels[15] && musicStops == 2 && waveMusicStarts == 2,
+                  "returning to Yoda after the hover delay must replace Indy's music immediately");
+            move(120, 160);
+            ++step;
+            break;
+        case 6:
+            if (midiStarts < 2) break;
+            check(midiPlaying && !channels[15] && musicStops == 3,
+                  "returning to Indy must also replace recently played Yoda music");
+            move(180, 160);
+            switched = GetTickCount();
+            ++step;
+            break;
+        case 7:
+            if (GetTickCount() - switched < 150) break;
+            check(midiPlaying && musicStops == 3 && waveMusicStarts == 2,
+                  "briefly crossing Yoda must not interrupt Indy's music");
+            move(120, 160);
+            switched = GetTickCount();
+            ++step;
+            break;
+        case 8:
+            if (GetTickCount() - switched < 2800) break;
+            check(midiPlaying && midiStarts == 2 && musicStops == 3,
+                  "returning to currently playing Indy must not restart its fanfare");
+            move(180, 160);
+            switched = GetTickCount();
+            ++step;
+            break;
+        case 9:
+            if (GetTickCount() - switched < 600) break;
+            check(!midiPlaying && channels[15] && waveMusicStarts == 3 && musicStops == 4,
+                  "switching after Indy's estimated duration must still stop its MIDI playback");
             quit();
             ++step;
             break;
@@ -437,7 +468,7 @@ int main(int argc, char **argv)
             oda::test::platformIdleProbe = [] { musicProbe->poll(); };
             oda::test::platformPresentProbe = [](const MFXDIB *) { musicProbe->frameReady = true; };
             check(oda::picker::run_game_picker(setup) == oda::picker::Choice::quit &&
-                      probe.step == 6,
+                      probe.step == 10,
                   "picker music scenarios must finish without launching a game");
         }
         oda::test::platformIdleProbe = nullptr;

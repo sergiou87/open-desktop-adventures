@@ -107,7 +107,6 @@ constexpr DWORD head_shake_ms = 720;
 
 // Soundscape: a hero's flourish after the pointer rests on him, and life in both worlds.
 constexpr DWORD flourish_delay_ms = 450;
-constexpr DWORD flourish_cooldown_ms = 9000;
 constexpr DWORD first_ambient_ms = 2200;
 constexpr DWORD ambient_min_gap_ms = 3800;
 constexpr DWORD ambient_extra_gap_ms = 4600;
@@ -530,8 +529,6 @@ class PickerView : public CView
     bool flourish_pending_ = false;
     int flourish_side_ = side_none;
     DWORD flourish_until_ = 0;
-    DWORD flourish_played_at_[2] = {};
-    bool flourish_played_[2] = {};
     DWORD next_ambient_ = first_ambient_ms;
     int acting_companion_ = side_none;
     DWORD companion_since_ = 0;
@@ -767,17 +764,18 @@ void PickerView::play_flourish(int side)
         return;
     }
     flourish_side_ = side;
-    flourish_played_at_[side] = now();
-    flourish_played_[side] = true;
 }
 
 void PickerView::stop_flourish()
 {
     flourish_pending_ = false;
-    if (flourish_side_ == side_indy) {
+    // Estimated flourish duration only gates ambience; native MIDI can outlive it.
+    // Stop both possible sources even after that estimate clears flourish_side_.
+    if (indy_flourish_open_) {
         std::string command = std::string("stop ") + indy_flourish_alias;
         mciSendStringA(command.c_str(), nullptr, 0, nullptr);
-    } else if (flourish_side_ == side_yoda && mixer_) {
+    }
+    if (mixer_) {
         WaveMixFlushChannel(mixer_, music_channel, 0);
     }
     flourish_side_ = side_none;
@@ -808,7 +806,7 @@ void PickerView::play_ambient()
 }
 
 // Resting the pointer on a hero plays his game's flourish; the worlds make small noises while
-// nothing else is playing. Replace a flourish only once the next hero passes dwell/cooldown,
+// nothing else is playing. Replace a flourish only once the next hero passes the hover delay,
 // not on a brief pointer crossing that might never start another fanfare.
 void PickerView::update_sound()
 {
@@ -821,8 +819,7 @@ void PickerView::update_sound()
     if (flourish_side_ != side_none && time >= flourish_until_) flourish_side_ = side_none;
     if (flourish_pending_ && time - hover_since_ >= flourish_delay_ms) {
         flourish_pending_ = false;
-        if (!flourish_played_[hover_] || time - flourish_played_at_[hover_] >= flourish_cooldown_ms)
-            play_flourish(hover_);
+        if (flourish_side_ != hover_) play_flourish(hover_);
     }
     if (acting_companion_ != side_none && time - companion_since_ >= companion_act_ms)
         acting_companion_ = side_none;

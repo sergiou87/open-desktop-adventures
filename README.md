@@ -200,9 +200,10 @@ Windows static colors.
 
 - Hover a hero or his inventory item to lean the rift his way
   and see the game's title in a speech bubble. Resting there briefly plays his
-  game's flourish: Indy's MIDI fanfare or Yoda Stories' WAV. Briefly crossing the
-  other hero, or hovering a game whose fanfare is on cooldown, does not cut off
-  the current music; it changes only when another fanfare is ready to start.
+  game's flourish: Indy's MIDI fanfare or Yoda Stories' WAV. Switching games
+  replaces the music after the same brief delay in either direction, without a
+  per-game cooldown. Briefly crossing the other hero and returning does not
+  interrupt or restart the current fanfare.
 - Both worlds stay alive: the rift opens with Yoda Stories' Force sound, R2-D2
   swivels and beeps beside Luke, and a roaring jaguar peeks in at Indy's side
   just as often. These ambient sounds pause while a flourish plays.
