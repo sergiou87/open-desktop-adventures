@@ -167,7 +167,7 @@ void draw_hints(MFXDIB *frame, int yOffset)
     const bool spanish = g_scene->language == Language::spanish;
     const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Arrows"},
                              {"A", spanish ? "Jugar" : "Play", "Enter"},
-                             {"Start", spanish ? "Men\xFA" : "Menu", "F10"}};
+                             {"Start", spanish ? "Men\xFA" : "Menu", "Esc"}};
     const int top = play_rect.bottom + ODA_UI_PLAY_BEVEL + 3;
     MfxDrawHintStrip(frame, yOffset, play_rect.left - ODA_UI_PLAY_BEVEL, top,
                      scroll_rect.right + ODA_UI_PANEL_BEVEL, top + 20, hints, 3);

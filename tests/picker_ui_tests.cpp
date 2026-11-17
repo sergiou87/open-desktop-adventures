@@ -250,6 +250,7 @@ struct ConsoleProbe {
     int step = 0;
     int style = MFXGLYPH_XBOX;
     bool spanish = false;
+    bool checkedEscape = false;
     std::array<bool, 4> hintStyles{};
     void check_hints(const MFXDIB &frame)
     {
@@ -268,7 +269,7 @@ struct ConsoleProbe {
         expected.nHeight = height;
         const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Arrows"},
                                  {"A", spanish ? "Jugar" : "Play", "Enter"},
-                                 {"Start", spanish ? "Men\xFA" : "Menu", "F10"}};
+                                 {"Start", spanish ? "Men\xFA" : "Menu", "Esc"}};
         MfxDrawHintStrip(&expected, 0, 0, 0, width, height, hints, 3);
         bool changed = false;
         for (int y = 0; y < height; ++y)
@@ -321,12 +322,22 @@ struct ConsoleProbe {
         }
         case 1:
             if (!g_mfxModalDepth) break;
-            check(MfxIsWnd(g_mfxFocus) && g_mfxFocus->nId, "Start opens the picker's pause menu");
-            pad(MFXPAD_B);
+            check(MfxIsWnd(g_mfxFocus) && g_mfxFocus->nId,
+                  "Start and Escape open the picker's pause menu");
+            if (checkedEscape)
+                key(VK_ESCAPE);
+            else
+                pad(MFXPAD_B);
             ++step;
             break;
         case 2:
             if (g_mfxModalDepth) break;
+            if (!checkedEscape) {
+                checkedEscape = true;
+                key(VK_ESCAPE);
+                step = 1;
+                break;
+            }
             pad(MFXPAD_UP);
             ++step;
             break;
