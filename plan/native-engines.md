@@ -159,6 +159,10 @@ runtime parameters and require no runtime files or FreeType.
   The game adapter consumes controller Up/Down when the corresponding speech
   scroll button is hidden, avoiding the original keyboard handler's unset
   short-speech scroll state without changing the engine or keyboard behavior.
+  If a controller walk direction is released inside that loop, its release is
+  also delivered after speech restores gameplay. This stops the restored
+  walking mode before another heartbeat can bump the same NPC again, without
+  changing the engine's conversation state or introducing a cooldown.
 - Hint rendering retains a bounded set of palette/device-aware rows and copies
   clipped spans in bulk. GDI memoizes nearest-color indices per DC, checking the
   current logical/DIB palette including reserved flags before reuse. This avoids

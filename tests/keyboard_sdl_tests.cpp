@@ -1499,12 +1499,12 @@ class Driver : public CWnd
         struct SpeechCase {
             int lines;
             PadButton close;
+            bool walking = false;
         };
-        for (const auto speech :
-             {SpeechCase{2, pad_a}, {3, pad_b}, {4, pad_a}, {5, pad_b}, {8, pad_a}, {8, pad_b}, {
-                  8,
-                  pad_start
-              }}) {
+        const SpeechCase cases[] = {{2, pad_a},     {3, pad_b},       {4, pad_a},
+                                    {5, pad_b},     {8, pad_a},       {8, pad_b},
+                                    {8, pad_start}, {8, pad_a, true}, { 8, pad_b, true }};
+        for (const auto speech : cases) {
             static bool primedShortSpeech;
             primedShortSpeech = false;
             MfxSetPresentOverlay([](MFXDIB *frame, int offset) {
@@ -1529,22 +1529,32 @@ class Driver : public CWnd
                         SDL_Delay(10);
                     return !done.load();
                 };
-                auto tap = [&](PadButton button) {
+                auto send = [&](PadButton button, bool down) {
                     try {
-                        queue_pad(button, true);
-                        queue_pad(button, false);
+                        queue_pad(button, down);
                     } catch (const std::exception &) {
                         inputFailed = true;
                     }
                 };
+                auto tap = [&](PadButton button) {
+                    send(button, true);
+                    send(button, false);
+                };
                 if (!wait(200)) return;
-                tap(pad_down);
-                if (!wait(150)) return;
-                tap(pad_down);
-                if (!wait(150)) return;
-                tap(pad_up);
-                if (!wait(150)) return;
-                tap(speech.close);
+                if (speech.walking) {
+                    send(pad_up, false);
+                    if (!wait(150)) return;
+                    send(speech.close, true);
+                    if (wait(500)) send(speech.close, false);
+                } else {
+                    tap(pad_down);
+                    if (!wait(150)) return;
+                    tap(pad_down);
+                    if (!wait(150)) return;
+                    tap(pad_up);
+                    if (!wait(150)) return;
+                    tap(speech.close);
+                }
                 if (!wait(1000)) return;
                 timeout = true;
                 try {
@@ -1563,6 +1573,18 @@ class Driver : public CWnd
                     if (thread.joinable()) thread.join();
                 }
             } join{done, input};
+            if (speech.walking) {
+                queue_pad(pad_up, true);
+                for (int i = 0; i < 32 && view->m_nMoveKey != VK_UP; ++i) {
+                    MSG message{};
+                    if (MfxGetPostedMsg(&message))
+                        DispatchMessageA(&message);
+                    else
+                        MfxPumpPlatformEvent();
+                }
+                check(document->mode == GAME_MODE_WALKING && view->m_nMoveKey == VK_UP,
+                      "controller approach must start walking before speech");
+            }
             view->m_state760 = 0;
             CString text;
             for (int line = 0; line < speech.lines; ++line) {
@@ -1579,9 +1601,16 @@ class Driver : public CWnd
                 !inputFailed && !timeout,
                 "Yoda speech must close with controller confirm/cancel/Start, not timeout Escape");
             check(
-                view->m_edit.m_mfxFirstLine == (speech.lines > 5 ? 1 : 0),
+                view->m_edit.m_mfxFirstLine == (speech.lines > 5 && !speech.walking ? 1 : 0),
                 "controller arrows scroll long Yoda speech, never fitting two-to-five-line bubbles");
             drain_input();
+            if (speech.walking) {
+                check(document->mode == GAME_MODE_IDLE && !(g_mfxKeyState[VK_UP] & 0x80),
+                      "direction released inside speech must stop restored gameplay walking "
+                      "before confirm is released or another heartbeat runs");
+                queue_pad(speech.close, false);
+                drain_input();
+            }
             check(!MfxPadDialogContext() && !g_mfxModalDepth && !view->m_bBusy &&
                       !view->m_pSpeechDlg && !MfxMenuActive() && document->mode == mode &&
                       document->actorX == x && document->actorY == y && !g_mfxCapture,

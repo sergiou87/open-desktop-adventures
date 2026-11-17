@@ -48,6 +48,8 @@ DWORD g_tPointer;
 int g_nPointerRemX, g_nPointerRemY; // sub-pixel pointer travel, in 1/32768 pixel
 MFXPADHANDLER g_pfnHandler;
 MFXPADCONTEXT g_pfnDialogContext;
+bool g_engineDialog;
+int g_engineDialogMove;
 MFXPLATEVENT g_aQueue[64];
 int g_nHead, g_nTail;
 
@@ -106,6 +108,15 @@ void Reconcile()
     const DWORD now = GetTickCount();
     const bool dialog = DialogContext();
     const int move = dialog ? 0 : MoveVk();
+    const bool engineDialog = g_pfnDialogContext && g_pfnDialogContext();
+    if (engineDialog && !g_engineDialog) g_engineDialogMove = g_nMoveVk;
+    if (!engineDialog && g_engineDialog) {
+        // The engine restores its pre-speech mode after consuming releases in its own loop.
+        // Deliver the stopped direction to gameplay too, before another walking heartbeat.
+        if (!move && g_engineDialogMove) Push(MFXPLAT_EV_KEYUP, g_engineDialogMove);
+        g_engineDialogMove = 0;
+    }
+    g_engineDialog = engineDialog;
     if (move != g_nMoveVk) {
         if (g_nMoveVk) Push(MFXPLAT_EV_KEYUP, g_nMoveVk);
         if (move) Push(MFXPLAT_EV_KEYDOWN, move);
@@ -307,6 +318,8 @@ void MfxPadSetHandler(MFXPADHANDLER pfnHandler, MFXPADCONTEXT pfnDialogContext)
 {
     g_pfnHandler = pfnHandler;
     g_pfnDialogContext = pfnDialogContext;
+    g_engineDialog = false;
+    g_engineDialogMove = 0;
 }
 
 void MfxPadPointer(int nType, int x, int y) { PushPointer(nType, x, y); }
@@ -320,6 +333,8 @@ void MfxPadReset()
     memset(g_aStick, 0, sizeof g_aStick);
     g_nMoveVk = g_nNavigateVk = 0;
     g_nHandlerDir = -1;
+    g_engineDialog = false;
+    g_engineDialogMove = 0;
     g_nHead = g_nTail = 0;
 }
 
