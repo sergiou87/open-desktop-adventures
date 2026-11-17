@@ -47,6 +47,7 @@ int g_aStick[2];
 DWORD g_tPointer;
 int g_nPointerRemX, g_nPointerRemY; // sub-pixel pointer travel, in 1/32768 pixel
 MFXPADHANDLER g_pfnHandler;
+MFXPADCONTEXT g_pfnDialogContext;
 MFXPLATEVENT g_aQueue[64];
 int g_nHead, g_nTail;
 
@@ -67,7 +68,10 @@ void Push(int type, int vk) { PushEvent(type, vk); }
 // Queued pointer events are in whole-window space, like the backend's.
 void PushPointer(int type, int x, int y) { PushEvent(type, 0, x, y + MFX_MENUBAR_H); }
 
-bool DialogContext() { return g_mfxModalDepth > 0 || MfxMenuActive(); }
+bool DialogContext()
+{
+    return g_mfxModalDepth > 0 || MfxMenuActive() || (g_pfnDialogContext && g_pfnDialogContext());
+}
 
 bool IsDirection(int button) { return button >= MFXPAD_UP && button <= MFXPAD_RIGHT; }
 
@@ -297,7 +301,11 @@ bool MfxPadKeyboard(int key, bool down)
     return true;
 }
 
-void MfxPadSetHandler(MFXPADHANDLER pfnHandler) { g_pfnHandler = pfnHandler; }
+void MfxPadSetHandler(MFXPADHANDLER pfnHandler, MFXPADCONTEXT pfnDialogContext)
+{
+    g_pfnHandler = pfnHandler;
+    g_pfnDialogContext = pfnDialogContext;
+}
 
 void MfxPadPointer(int nType, int x, int y) { PushPointer(nType, x, y); }
 

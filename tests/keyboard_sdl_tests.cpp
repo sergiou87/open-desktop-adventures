@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <atomic>
+#include <thread>
 #include <vector>
 #include <fstream>
 #include <filesystem>
@@ -1485,6 +1487,75 @@ class Driver : public CWnd
               "keyboard movement resumes after a scrollbar click");
     }
 
+    void check_controller_speech()
+    {
+#ifndef ODA_LANGUAGE_INDY
+        auto *document = view->GetDocument();
+        const auto mode = document->mode;
+        const auto x = document->actorX, y = document->actorY;
+        for (const auto close : {pad_a, pad_b, pad_start}) {
+            std::atomic<bool> done{false}, timeout{false}, inputFailed{false};
+            std::thread input([&] {
+                auto wait = [&](int ms) {
+                    for (int elapsed = 0; elapsed < ms && !done; elapsed += 10)
+                        SDL_Delay(10);
+                    return !done.load();
+                };
+                auto tap = [&](PadButton button) {
+                    try {
+                        queue_pad(button, true);
+                        queue_pad(button, false);
+                    } catch (const std::exception &) {
+                        inputFailed = true;
+                    }
+                };
+                if (!wait(200)) return;
+                tap(pad_down);
+                if (!wait(150)) return;
+                tap(pad_down);
+                if (!wait(150)) return;
+                tap(pad_up);
+                if (!wait(150)) return;
+                tap(close);
+                if (!wait(1000)) return;
+                timeout = true;
+                try {
+                    queue_key(SDLK_ESCAPE, true);
+                    queue_key(SDLK_ESCAPE, false);
+                } catch (const std::exception &) {
+                    inputFailed = true;
+                }
+            });
+            struct Join {
+                std::atomic<bool> &done;
+                std::thread &thread;
+                ~Join()
+                {
+                    done = true;
+                    if (thread.joinable()) thread.join();
+                }
+            } join{done, input};
+            view->m_state760 = 0;
+            check(view->showConversation("Speech one.\nSpeech two.\nSpeech three.\nSpeech four.\n"
+                                         "Speech five.\nSpeech six.\nSpeech seven.\nSpeech eight.",
+                                         document->actorX, document->actorY, FALSE),
+                  "original Yoda conversation runs");
+            done = true;
+            input.join();
+            check(
+                !inputFailed && !timeout,
+                "Yoda speech must close with controller confirm/cancel/Start, not timeout Escape");
+            check(view->m_edit.m_mfxFirstLine == 1,
+                  "two controller Down taps and one Up tap scroll Yoda speech exactly one line");
+            drain_input();
+            check(!MfxPadDialogContext() && !g_mfxModalDepth && !view->m_bBusy &&
+                      !view->m_pSpeechDlg && !MfxMenuActive() && document->mode == mode &&
+                      document->actorX == x && document->actorY == y && !g_mfxCapture,
+                  "Yoda speech must restore gameplay without movement or opening the pause menu");
+        }
+#endif
+    }
+
     void OnCheck()
     {
         // Physical controllers connected to the developer's machine must not inject stick
@@ -1506,6 +1577,7 @@ class Driver : public CWnd
         check(document->mode == GAME_MODE_IDLE, "world entry must complete");
         view->KillTimer(view->m_nTimer);
         drain_input();
+        check_controller_speech();
         CDifficultyDlg difficulty(view);
         difficulty.m_nDifficulty = 50;
         check_dialog(difficulty);

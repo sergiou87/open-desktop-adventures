@@ -317,6 +317,10 @@ The table below uses Xbox names; the on-screen glyphs use the active device.
 | Start | Pause menu (console UI) / original Pause command (desktop UI) | — | — | Escape |
 | Right stick, RT, LT | Mouse pointer, left click, right click | ← | ← | ← |
 
+Speech bubbles also use dialog bindings: Up/Down scroll, A confirms, and B or
+Start closes. Yoda's custom speech loop uses these bindings in both UI modes,
+without changing its original mouse behavior.
+
 - "Use" is the original inventory click: most items start a drag, Indy's map
   and Yoda's locator open the overview. While dragging, the target cursor
   covers the playfield's tiles; moving right past its edge reaches the weapon

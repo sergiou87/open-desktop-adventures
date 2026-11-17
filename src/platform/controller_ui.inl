@@ -32,6 +32,17 @@ inline CDeskcppView *active_view()
     return frame ? static_cast<CDeskcppView *>(frame->GetActiveView()) : nullptr;
 }
 
+inline int dialog_context()
+{
+#ifdef ODA_CONTROLLER_INDY
+    return 0; // Indy speech already enters CDialog's modal context.
+#else
+    auto *view = active_view();
+    return view && view->GetDocument() && view->GetDocument()->mode == GAME_MODE_DIALOG &&
+           view->m_bBusy && view->m_pSpeechDlg;
+#endif
+}
+
 inline int document_map_column(CDeskcppDoc *document)
 {
 #ifdef ODA_CONTROLLER_INDY
@@ -369,7 +380,7 @@ inline void draw(MFXDIB *frame, int yOffset)
 inline void install()
 {
     state = {};
-    MfxPadSetHandler(handle);
+    MfxPadSetHandler(handle, dialog_context);
     MfxSetPresentOverlay(draw);
 }
 } // namespace controller_ui

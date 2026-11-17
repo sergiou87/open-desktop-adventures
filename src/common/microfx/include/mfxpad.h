@@ -18,7 +18,9 @@ void MfxConsoleMenuExclude(unsigned nCommand);
 // A game-aware layer gets every gameplay-context press first (bRepeat for a held direction's
 // auto-repeat) and returns nonzero to consume it; its release is then delivered to it too.
 typedef int (*MFXPADHANDLER)(int nButton, int bDown, int bRepeat);
-void MfxPadSetHandler(MFXPADHANDLER pfnHandler);
+// Some original engines run speech in their own loop instead of a CDialog.
+typedef int (*MFXPADCONTEXT)(void);
+void MfxPadSetHandler(MFXPADHANDLER pfnHandler, MFXPADCONTEXT pfnDialogContext = nullptr);
 
 // Synthesizes pointer input (MFXPLAT_EV_MOUSEMOVE/LDOWN/LUP/RDOWN/RUP) at game-view coordinates,
 // exactly as a real mouse would deliver it.

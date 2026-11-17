@@ -152,6 +152,10 @@ runtime parameters and require no runtime files or FreeType.
   never interpreted in original manual text. Cached glyphs share the hint renderer.
 - Controller repeats run only after pending physical input is processed, so a
   button release queued during a slow redraw cannot become an extra menu step.
+- Yoda's original speech loop is reported as a controller dialog context while
+  its conversation is active. Directions scroll, confirm/cancel close, and
+  Start cancels instead of opening the gameplay menu. This does not change
+  modal depth, original speech filtering, timers or mouse-down dismissal.
 - Hint rendering retains a bounded set of palette/device-aware rows and copies
   clipped spans in bulk. GDI memoizes nearest-color indices per DC, checking the
   current logical/DIB palette including reserved flags before reuse. This avoids
