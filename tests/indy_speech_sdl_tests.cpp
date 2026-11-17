@@ -146,6 +146,7 @@ struct MapFrameProbe {
     RECT play{};
     std::array<unsigned char, VIEWPORT_SIZE> baseline{};
     bool hintFrame = false, dismissedFrame = false, shifted = false;
+    bool closing = false, incompleteDismissal = false;
 
     const unsigned char *row(const MFXDIB &dib, int chrome) const
     {
@@ -214,11 +215,14 @@ class Driver : public CWnd
             check(now - townStarted < 5000, "map town hint did not open and close");
             if (auto *hint = view->m_pSpeechDlg) {
                 if (mapProbe.hintFrame && !mapHintClosed) {
+                    mapProbe.closing = true;
                     click(hint->m_btnOK);
                     mapHintClosed = true;
                 }
             } else if (mapHintClosed && mapProbe.dismissedFrame) {
                 MfxSetPresentOverlay(nullptr);
+                check(!mapProbe.incompleteDismissal,
+                      "presented an incomplete map after destroying its hint bubble");
                 check(!mapProbe.shifted, "presented map shifted while opening or closing town hint");
                 check(view->mapOn && view->GetDocument()->mode == GAME_MODE_SCREEN,
                       "closing a town hint must leave the map open");
@@ -273,13 +277,18 @@ class Driver : public CWnd
         std::memcpy(mapProbe.baseline.data(), mapProbe.row(dib, 0), mapProbe.baseline.size());
         view->ReleaseDC(dc);
         MfxSetPresentOverlay([](MFXDIB *frame, int chrome) {
-            if (mapProbe.view->m_pSpeechDlg)
+            const auto *hint = mapProbe.view->m_pSpeechDlg;
+            if (hint && hint->m_hWnd)
                 mapProbe.hintFrame = true;
-            else if (mapProbe.hintFrame)
+            else if (!hint && mapProbe.closing)
                 mapProbe.dismissedFrame = true;
             if (std::memcmp(mapProbe.row(*frame, chrome), mapProbe.baseline.data(),
-                            mapProbe.baseline.size()) != 0)
-                mapProbe.shifted = true;
+                            mapProbe.baseline.size()) != 0) {
+                if (mapProbe.closing && (!hint || !hint->m_hWnd))
+                    mapProbe.incompleteDismissal = true;
+                else
+                    mapProbe.shifted = true;
+            }
         });
 
         constexpr int cellCenter = MAP_MARGIN + MAP_CELL_SIZE / 2;
