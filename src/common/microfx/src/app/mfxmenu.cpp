@@ -158,18 +158,21 @@ static void MfxMenuParse()
         g_aTop[options].strText = MfxStripMnemonic(g_aTop[options].strCaption);
     }
     auto &top = g_aTop[options];
-    const int position = top.nFirst + top.nCount;
-    for (int i = g_nItems; i > position; --i)
-        g_aItems[i] = g_aItems[i - 1];
-    ++g_nItems;
+    const int added = top.nCount ? 2 : 1;
+    if (g_nItems + added > MAX_ITEMS) return;
+    const int position = top.nFirst;
+    for (int i = g_nItems - 1; i >= position; --i)
+        g_aItems[i + added] = g_aItems[i];
+    g_nItems += added;
     auto &item = g_aItems[position];
     item = MfxMenuItem{};
     item.nCmdId = MFX_ID_GAME_FOLDERS;
     item.strCaption = MfxIsSpanish() ? "Carpetas de &juegos..." : "Game &folders...";
     item.strText = MfxStripMnemonic(item.strCaption);
-    ++top.nCount;
+    if (added == 2) g_aItems[position + 1] = MfxMenuItem{};
+    top.nCount += added;
     for (int i = options + 1; i < g_nTop; ++i)
-        ++g_aTop[i].nFirst;
+        g_aTop[i].nFirst += added;
 }
 
 // ── chrome bar: its own tiny DC/DIBSection, palette resynced to the live game DC every redraw ──

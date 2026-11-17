@@ -176,6 +176,7 @@ controller D-pad/LB/RB, confirm/cancel navigate the setup controls.
 
 Open **Options > Game folders...** in the dual launcher or either game (the same
 entries appear in the console pause menu) to edit these paths later.
+It is the first Options entry, followed by a separator in the games only.
 **Save** applies the changes; **Cancel** leaves both the configuration and the
 running application unchanged. In a game, its own folder is labeled **Currently
 playing - folder locked** and cannot be changed or removed; the other game's

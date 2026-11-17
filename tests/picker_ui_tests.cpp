@@ -439,6 +439,7 @@ int main(int argc, char **argv)
             static bool ready = false;
             MfxSetGameFoldersHandler([&] {
                 check(MfxMenuTopText(1) == "Options" && MfxMenuTopText(2) == "Help" &&
+                          MfxMenuItemCount(1) == 1 &&
                           MfxMenuItemCommand(1, 0) == MFX_ID_GAME_FOLDERS,
                       "launcher Game folders belongs in Options before Help");
                 return ++calls == 2;

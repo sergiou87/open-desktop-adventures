@@ -113,15 +113,20 @@ void drive_editor()
                 if (MfxMenuItemCommand(top, i) == MFX_ID_GAME_FOLDERS) {
                     check(MfxMenuTopText(top) == "Options",
                           "Game folders belongs in Options, not File");
+                    check(i == 0, "Game folders is first in Options");
                     found = true;
                 }
         check(found, "Game folders is present in Options");
         check(MfxMenuItemCount(0) == 1 && MfxMenuItemCommand(0, 0) == 0x1234,
               "File menu stays unchanged");
         if (editScenario >= 2)
-            check(MfxMenuTopCount() == 3 && MfxMenuItemCount(1) == 2 &&
+            check(MfxMenuTopCount() == 3 && MfxMenuItemCount(1) == 3 &&
+                      MfxMenuItemCommand(1, 1) == 0 && MfxMenuItemText(1, 1).IsEmpty() &&
+                      MfxMenuItemText(1, 2) == "Unused option" &&
                       MfxMenuItemText(2, 0) == "Unused help",
-                  "existing Options and following Help entries are preserved");
+                  "separator precedes original Options entries and preserves following Help");
+        else
+            check(MfxMenuItemCount(1) == 1, "launcher Options has no separator");
         CCmdUI state;
         state.m_nID = MFX_ID_GAME_FOLDERS;
         check(MfxQueryCmdUI(&state) && state.m_bEnabled,
