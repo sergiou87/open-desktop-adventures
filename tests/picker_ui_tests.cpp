@@ -189,6 +189,16 @@ void pad(int button)
     }
 }
 
+void key(UINT vk)
+{
+    for (int type : {MFXPLAT_EV_KEYDOWN, MFXPLAT_EV_KEYUP}) {
+        MFXPLATEVENT event{};
+        event.nType = type;
+        event.nVk = vk;
+        oda::test::queue_platform_event(event);
+    }
+}
+
 // Console UI: the picker shares the 640x360 menu-less layout, Start opens the pause menu built
 // from its own menu, and the D-pad plus A choose a game.
 struct ConsoleProbe {
@@ -213,7 +223,7 @@ struct ConsoleProbe {
         expected.pBits = pixels.data();
         expected.nWidth = expected.nPitch = width;
         expected.nHeight = height;
-        const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Left Right"},
+        const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Arrows"},
                                  {"A", spanish ? "Jugar" : "Play", "Enter"},
                                  {"Start", spanish ? "Men\xFA" : "Menu", "F10"}};
         MfxDrawHintStrip(&expected, 0, 0, 0, width, height, hints, 3);
@@ -228,6 +238,17 @@ struct ConsoleProbe {
             }
         check(changed, "picker hints must be composited without changing scene pixels");
         hintStyles[MfxInputGlyphStyle()] = true;
+    }
+    void check_selected(int selected)
+    {
+        MfxSetDirty();
+        MfxPaintIfDirty();
+        const auto &items = oda::layout::current().inventory;
+        for (int row = 0; row < 2; ++row)
+            check(GetPixel(MfxScreenDC(), items.left + ODA_UI_ICON_SIZE + 5,
+                           items.top + row * ODA_UI_INVENTORY_ROW_HEIGHT) ==
+                      GetSysColor(row == selected ? COLOR_BTNSHADOW : COLOR_BTNHIGHLIGHT),
+                  "vertical picker navigation must highlight the correct game");
     }
     void poll()
     {
@@ -262,6 +283,26 @@ struct ConsoleProbe {
             break;
         case 2:
             if (g_mfxModalDepth) break;
+            pad(MFXPAD_UP);
+            ++step;
+            break;
+        case 3:
+            check_selected(0);
+            key(VK_DOWN);
+            ++step;
+            break;
+        case 4:
+            check_selected(1);
+            key(VK_UP);
+            ++step;
+            break;
+        case 5:
+            check_selected(0);
+            pad(MFXPAD_DOWN);
+            ++step;
+            break;
+        case 6:
+            check_selected(1);
             pad(MFXPAD_RIGHT);
             pad(MFXPAD_A);
             ++step;
@@ -358,8 +399,8 @@ int main(int argc, char **argv)
             };
             const auto choice = oda::picker::run_game_picker(setup);
             oda::set_ui_mode(oda::UiMode::desktop);
-            check(choice == oda::picker::Choice::yoda && probe.step == 3,
-                  "D-pad right and A must choose Yoda in the console picker");
+            check(choice == oda::picker::Choice::yoda && probe.step == 7,
+                  "keyboard/controller vertical navigation and A must choose the selected game");
             check(std::all_of(probe.hintStyles.begin(), probe.hintStyles.end(),
                               [](bool shown) { return shown; }),
                   "picker hints cover keyboard, Xbox, Nintendo and PlayStation input");

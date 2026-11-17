@@ -364,7 +364,8 @@ Console UI dialogs and menus:
 
 - **Game picker**: with both games supplied, the picker uses the same 640x360
   layout (so the window keeps its size when a game starts). D-pad or arrows
-  pick a side, A/Space/Enter choose, and Start/F10 open its pause menu
+  pick a game (Up/Left for Indy, Down/Right for Yoda), A/Space/Enter choose,
+  and Start/F10 open its pause menu
   (Game ▸ Exit); Escape quits. A console-only hint strip shows selection,
   play and menu bindings with glyphs for the last-used input device.
 

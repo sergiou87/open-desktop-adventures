@@ -166,7 +166,7 @@ void draw_hints(MFXDIB *frame, int yOffset)
 {
     if (!console_ui() || !g_scene || MfxPadDialogContext()) return;
     const bool spanish = g_scene->language == Language::spanish;
-    const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Left Right"},
+    const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Arrows"},
                              {"A", spanish ? "Jugar" : "Play", "Enter"},
                              {"Start", spanish ? "Men\xFA" : "Menu", "F10"}};
     const int top = play_rect.bottom + ODA_UI_PLAY_BEVEL + 3;
@@ -890,7 +890,9 @@ void PickerView::OnKeyDown(UINT key, UINT, UINT)
 {
     if (chosen_ != side_none) return;
     switch (key) {
+    case VK_UP:
     case VK_LEFT: hover_ = side_indy; break;
+    case VK_DOWN:
     case VK_RIGHT: hover_ = side_yoda; break;
     case VK_RETURN:
     case VK_SPACE: choose(hover_); break;
