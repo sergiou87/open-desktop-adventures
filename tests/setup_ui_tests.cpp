@@ -5,6 +5,8 @@
 #include "mfxwnd.h"
 #include <mfxfonts.h>
 #include <mfxpad.h>
+#include <mfxruntime.h>
+#include <mfxresources.h>
 #include <microfx.h>
 
 #include <chrono>
@@ -42,12 +44,15 @@ int folderStatus = MFXPLAT_FILE_DIALOG_SELECTED;
 int step = 0;
 bool ready = false, repair = false, cancelled = false, saveFailure = false, unavailable = false;
 bool controllerNavigation = false;
+CWnd *editor = nullptr;
+int editScenario = -1;
+std::optional<oda::Game> playing;
 
 CWnd *control(UINT id)
 {
     auto *frame = static_cast<CFrameWnd *>(AfxGetMainWnd());
     check(frame && frame->GetActiveView(), "setup frame/view");
-    auto *result = frame->GetActiveView()->GetDlgItem(id);
+    auto *result = (editor ? editor : frame->GetActiveView())->GetDlgItem(id);
     check(result != nullptr, "setup control exists");
     return result;
 }
@@ -95,8 +100,79 @@ void snapshot(const char *name)
         check(MfxWriteDibBMP(MfxScreenDC(), path.c_str()), "setup capture");
     }
 }
+
+void drive_editor()
+{
+    if (!ready) return;
+    check(step < 12, "folder editor script stalled");
+    if (step == 0) {
+        ++step;
+        bool found = false;
+        for (int i = 0; i < MfxMenuItemCount(0); ++i)
+            found |= MfxMenuItemCommand(0, i) == MFX_ID_GAME_FOLDERS;
+        check(found, "Game folders is present in the application's menu");
+        CCmdUI state;
+        state.m_nID = MFX_ID_GAME_FOLDERS;
+        check(MfxQueryCmdUI(&state) && state.m_bEnabled,
+              "Game folders command is enabled without an engine handler");
+        if (oda::console_ui())
+            key(VK_ESCAPE);
+        else
+            ::PostMessageA(MfxRootWnd(), WM_COMMAND, MFX_ID_GAME_FOLDERS, 0);
+        return;
+    }
+    if (!editor) {
+        // The console menu selects its first enabled entry (our generated folders command).
+        key(VK_RETURN);
+        return;
+    }
+    const int locked = playing == oda::Game::yodesk ? 1 : 0;
+    const UINT lockedChoose = locked ? choose_yoda : choose_indy;
+    const UINT lockedRemove = locked ? clear_yoda : clear_indy;
+    const UINT otherRemove = locked ? clear_indy : clear_yoda;
+    const UINT otherChoose = locked ? choose_indy : choose_yoda;
+    switch (step++) {
+    case 1:
+        check(g_mfxModalDepth == 1, "folder editor owns modal input");
+        if (playing) {
+            check(!control(lockedChoose)->IsWindowEnabled() &&
+                      !control(lockedRemove)->IsWindowEnabled(),
+                  "currently playing folder cannot be changed or removed");
+            ::PostMessageA(editor->m_hWnd, WM_COMMAND, lockedChoose, 0);
+            ::PostMessageA(editor->m_hWnd, WM_COMMAND, lockedRemove, 0);
+        } else {
+            check(control(choose_indy)->IsWindowEnabled() &&
+                      control(choose_yoda)->IsWindowEnabled(),
+                  "launcher allows changing either game");
+        }
+        snapshot(playing ? "folders-locked" : "folders-launcher");
+        click(otherRemove);
+        break;
+    case 2:
+        check(model->sources[0].installation && model->sources[1].installation,
+              "editing works on a copy until Save");
+        if (editScenario == 3) {
+            choose(otherChoose, invalid);
+        } else if (editScenario == 2) {
+            pad(MFXPAD_B);
+        } else {
+            control(start_game)->SetFocus();
+            pad(MFXPAD_A);
+        }
+        break;
+    case 3:
+        check(g_mfxModalDepth == 2, "invalid edited path opens a nested error dialog");
+        key(VK_RETURN);
+        break;
+    default: key(VK_ESCAPE); break;
+    }
+}
 void drive()
 {
+    if (editScenario >= 0) {
+        drive_editor();
+        return;
+    }
     if (!ready || !MfxPadDialogContext()) return;
     check(step < 16, "setup script stalled");
     if (cancelled) {
@@ -202,6 +278,92 @@ void drive()
     }
 }
 
+class EditorHostView : public CView
+{
+    void OnDraw(CDC *) override {}
+};
+
+void test_editor(const fs::path &file, const std::vector<oda::Edition> &editions)
+{
+    // A tiny host menu. The real engines and picker receive the same injected entry.
+    oda::Resource menu{{4}, {2}, 0x0409, {0, 0, 0, 0}};
+    auto word = [&](unsigned value) {
+        menu.data.push_back(value & 255);
+        menu.data.push_back(value >> 8);
+    };
+    auto label = [&](const std::u16string &text) {
+        for (auto c : text)
+            word(c);
+        word(0);
+    };
+    word(0x90);
+    label(u"&File");
+    word(0x80);
+    word(0x1234); // Unhandled: disabled, so the generated entry is first selectable.
+    label(u"Unused");
+    auto resources = oda::ExecutableResources::from_entries(oda::ExecutableResources::Format::pe,
+                                                            {std::move(menu)});
+    for (int scenario = 0; scenario < 4; ++scenario) {
+        oda::test::platformIdleProbe = drive;
+        editScenario = scenario;
+        playing = scenario == 0   ? std::optional<oda::Game>{}
+                  : scenario == 1 ? oda::Game::yodesk
+                                  : oda::Game::indydesk;
+        oda::GameSetup setup({indy, yoda}, editions);
+        model = &setup;
+        oda::save_game_paths(file, setup.verified_paths());
+        const auto initial = oda::load_game_paths(file);
+        step = 0;
+        ready = false;
+        bool accepted = false, returned = false;
+        MfxResourceScope resourceScope(resources);
+        CWinApp app("Folder editor host");
+        auto *frame = new CFrameWnd;
+        auto *view = new EditorHostView;
+        const auto bounds = oda::layout::current().client;
+        check(frame->Create(nullptr, "Host", WS_VISIBLE, bounds, nullptr, 1) &&
+                  view->Create(nullptr, "Host", WS_VISIBLE | WS_CHILD, bounds, frame,
+                               AFX_IDW_PANE_FIRST),
+              "create folder editor host");
+        app.m_pMainWnd = frame;
+        frame->SetActiveView(view, FALSE);
+        view->SetFocus();
+        MfxSetGameFoldersHandler([&] {
+            oda::test::platformIdleProbe = [] {
+                if (!editor && g_mfxModalDepth == 1 && MfxIsWnd(g_mfxFocus))
+                    editor = g_mfxFocus->hParent->pWnd;
+                drive();
+            };
+            const auto focused = g_mfxFocus;
+            accepted = oda::edit_game_setup(setup, file, playing);
+            check(g_mfxModalDepth == 0 && g_mfxFocus == focused && frame->GetActiveView() == view,
+                  "folder editor restores focus, modal depth and active game view");
+            editor = nullptr;
+            returned = true;
+            ::PostQuitMessage(0);
+            return accepted;
+        });
+        MfxPadResetBindings();
+        app.Run();
+        app.ExitInstance();
+        MfxSetGameFoldersHandler({});
+        check(returned && accepted == (scenario < 2), "Save accepts and Cancel discards edits");
+        const auto saved = oda::load_game_paths(file);
+        if (accepted) {
+            const bool yodaLocked = playing == oda::Game::yodesk;
+            check(yodaLocked ? !saved.indydesk && saved.yodesk == initial.yodesk
+                             : saved.indydesk == initial.indydesk && !saved.yodesk,
+                  "Save applies other game's removal without changing the locked folder");
+        } else {
+            check(saved.indydesk == initial.indydesk && saved.yodesk == initial.yodesk &&
+                      setup.sources[0].installation && setup.sources[1].installation,
+                  "Cancel preserves saved paths and live model, including after invalid edits");
+        }
+        check(!MfxRootWnd() && !g_mfxModalDepth, "editor host releases all windows");
+    }
+    editScenario = -1;
+}
+
 void run(bool console)
 {
     TemporaryDirectory temporary;
@@ -277,6 +439,9 @@ void run(bool console)
         check(!AfxGetApp() && !MfxRootWnd() && !g_mfxModalDepth,
               "setup must release its application/window/modal state before game handoff");
     }
+    oda::test::platformFolderDialog = folderDialog;
+    oda::test::platformIdleProbe = drive;
+    test_editor(temporary.path / "editor" / "games.cfg", editions);
     oda::test::platformIdleProbe = nullptr;
     oda::test::platformPresentProbe = nullptr;
     oda::test::platformFolderDialog = nullptr;

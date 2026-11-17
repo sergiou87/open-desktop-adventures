@@ -1,6 +1,7 @@
 #include "installations.h"
 #include "indy_runtime.h"
 #include "yoda_runtime.h"
+#include "setup_app.h"
 
 #include "sdl_host.h"
 
@@ -20,7 +21,7 @@ struct SdlLifetime {
 int run_test(int argc, char **argv)
 {
     try {
-        if (argc != 4)
+        if (argc != 4 && argc != 5)
             throw std::runtime_error(
                 "Usage: native_engine_tests indydesk|yodesk ORIGINAL_FOLDER STATE_FOLDER");
         const std::string name = argv[1];
@@ -33,6 +34,36 @@ int run_test(int argc, char **argv)
         const auto game = name == "indydesk" ? oda::Game::indydesk : oda::Game::yodesk;
         auto installation = oda::verify_installation(game, std::filesystem::u8path(argv[2]));
         const auto state = std::filesystem::absolute(std::filesystem::u8path(argv[3]));
+        oda::GameSetup setup(game == oda::Game::indydesk
+                                 ? oda::GamePaths{installation.directory, {}}
+                                 : oda::GamePaths{{}, installation.directory});
+        bool opened = false;
+        const bool folders = argc == 5;
+        if (folders) {
+            oda::set_ui_mode(std::string(argv[4]) == "folders-console" ? oda::UiMode::console
+                                                                       : oda::UiMode::desktop);
+            MfxSetGameFoldersHandler([&] {
+                opened = true;
+                const auto module = MfxModulePath();
+                const auto root = MfxRootWnd();
+                for (const bool down : {true, false}) {
+                    SDL_Event event{};
+#if ODA_SDL_VERSION == 2
+                    event.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+                    event.key.keysym.sym = SDLK_ESCAPE;
+#else
+                    event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+                    event.key.key = SDLK_ESCAPE;
+#endif
+                    if (SDL_PushEvent(&event) != 1) throw std::runtime_error(SDL_GetError());
+                }
+                if (oda::edit_game_setup(setup, state / "folders.cfg", game) ||
+                    MfxRootWnd() != root || MfxModulePath() != module || g_mfxModalDepth)
+                    throw std::runtime_error("Folder editor did not resume the same engine");
+                ::PostQuitMessage(0);
+                return false;
+            });
+        }
         int result = 1;
         if (game == oda::Game::indydesk) {
 #ifdef ODA_HAS_INDY_ENGINE
@@ -47,6 +78,8 @@ int run_test(int argc, char **argv)
             throw std::runtime_error("Yoda is disabled in this test build");
 #endif
         }
+        MfxSetGameFoldersHandler({});
+        if (folders && !opened) throw std::runtime_error("Engine did not open Game folders");
         if (AfxGetApp() || MfxRootWnd() || !MfxModulePath().empty())
             throw std::runtime_error("Native engine retained application/window/path state");
         return result;

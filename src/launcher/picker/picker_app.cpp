@@ -475,6 +475,7 @@ class PickerView : public CView
     afx_msg void OnPlayIndy() { choose(side_indy); }
     afx_msg void OnPlayYoda() { choose(side_yoda); }
     afx_msg void OnExit() { quit(); }
+    afx_msg void OnGameFolders();
     afx_msg void OnAbout();
     DECLARE_MESSAGE_MAP()
 
@@ -561,6 +562,7 @@ BEGIN_MESSAGE_MAP(PickerView, CView)
     ON_COMMAND(command_play_indy, OnPlayIndy)
     ON_COMMAND(command_play_yoda, OnPlayYoda)
     ON_COMMAND(command_exit, OnExit)
+    ON_COMMAND(MFX_ID_GAME_FOLDERS, OnGameFolders)
     ON_COMMAND(command_about, OnAbout)
 END_MESSAGE_MAP()
 
@@ -690,6 +692,15 @@ void PickerView::quit()
 {
     g_scene->choice = Choice::quit;
     KillTimer(timer_id);
+    ::PostQuitMessage(0);
+}
+
+void PickerView::OnGameFolders()
+{
+    if (!MfxShowGameFolders()) return;
+    g_scene->choice = Choice::folders_changed;
+    KillTimer(timer_id);
+    MfxHandOffWindow(0);
     ::PostQuitMessage(0);
 }
 

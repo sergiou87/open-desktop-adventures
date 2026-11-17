@@ -1003,6 +1003,27 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
     return 0;
 }
 
+static std::function<bool()> g_gameFoldersHandler;
+
+void MfxSetGameFoldersHandler(std::function<bool()> handler)
+{
+    g_gameFoldersHandler = std::move(handler);
+}
+
+bool MfxGameFoldersAvailable() { return bool(g_gameFoldersHandler); }
+
+bool MfxShowGameFolders()
+{
+    if (!g_gameFoldersHandler || g_mfxModalDepth) return false;
+    try {
+        return g_gameFoldersHandler();
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "desktop-adventures: %s\n", error.what());
+        AfxMessageBox(error.what(), MB_ICONSTOP);
+        return false;
+    }
+}
+
 // MFC WM_COMMAND routing order: active view → document → frame → app (CView::OnCmdMsg tries
 // GetDocument() before falling through to its parent frame). CDocument is a CCmdTarget but NOT
 // a CWnd, so it can't ride the CWnd-typed aTargets/MfxCallEntry path the other targets use below
@@ -1057,6 +1078,7 @@ static LRESULT MfxDispatchCommand(CWnd *pWnd, WPARAM wParam, LPARAM lParam)
             }
         }
     }
+    if (nID == MFX_ID_GAME_FOLDERS && nCode == CN_COMMAND) MfxShowGameFolders();
     return 0;
 }
 
@@ -1073,6 +1095,10 @@ BOOL MfxQueryCmdUI(CCmdUI *pCmdUI)
     CCmdTarget *aTargets[4] = {(CCmdTarget *)pView, (CCmdTarget *)pDoc, (CCmdTarget *)pFrame,
                                (CCmdTarget *)AfxGetApp()};
     UINT nID = pCmdUI->m_nID;
+    if (nID == MFX_ID_GAME_FOLDERS) {
+        pCmdUI->Enable(MfxGameFoldersAvailable());
+        return TRUE;
+    }
     int bHaveCommand = 0;
     for (int i = 0; i < 4; i++) {
         if (!aTargets[i]) continue;

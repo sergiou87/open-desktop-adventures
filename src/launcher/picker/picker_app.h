@@ -11,7 +11,7 @@ class ExecutableResources;
 namespace oda::picker
 {
 
-enum class Choice { quit = -1, indy = 0, yoda = 1 };
+enum class Choice { folders_changed = -2, quit = -1, indy = 0, yoda = 1 };
 
 struct PickerSetup {
     std::filesystem::path indy_directory;

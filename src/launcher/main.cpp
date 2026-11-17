@@ -103,6 +103,7 @@ int pick_game(const std::vector<oda::Installation> &installations)
                   << "); using the system chooser.\n";
         return select_game();
     }
+    if (choice == oda::picker::Choice::folders_changed) return -2;
     if (choice == oda::picker::Choice::quit) return -1;
     const auto game = choice == oda::picker::Choice::indy ? oda::Game::indydesk : oda::Game::yodesk;
     for (std::size_t index = 0; index < installations.size(); ++index)
@@ -158,7 +159,8 @@ int run_launcher(int argc, char **argv)
                     if (!source.error.empty()) {
                         std::cerr << "desktop-adventures: " << source.error << '\n';
                         if (notice.empty())
-                            notice = "A game folder is invalid. Choose another folder or remove it.";
+                            notice =
+                                "A game folder is invalid. Choose another folder or remove it.";
                     }
                 if (!oda::run_game_setup(setup, configuration, notice)) return 0;
 #else
@@ -191,13 +193,28 @@ int run_launcher(int argc, char **argv)
             std::cout << "Verification only; no engine launched.\n";
             return 0;
         }
-#ifdef ODA_HAS_GAME_PICKER
-        int selected = installations.size() == 1 ? 0 : pick_game(installations);
-#else
-        int selected = installations.size() == 1 ? 0 : select_game();
+#ifdef ODA_HAS_MICROFX_UI
+        std::optional<oda::Game> playing;
+        struct FoldersMenu {
+            ~FoldersMenu() { MfxSetGameFoldersHandler({}); }
+        } folders_menu;
+        MfxSetGameFoldersHandler(
+            [&] { return oda::edit_game_setup(setup, configuration, playing); });
 #endif
+        int selected;
+        do {
+            installations = setup.installations();
+#ifdef ODA_HAS_GAME_PICKER
+            selected = installations.size() == 1 ? 0 : pick_game(installations);
+#else
+            selected = installations.size() == 1 ? 0 : select_game();
+#endif
+        } while (selected == -2);
         if (selected < 0) return 0;
         auto &installation = installations.at(static_cast<std::size_t>(selected));
+#ifdef ODA_HAS_MICROFX_UI
+        playing = installation.game;
+#endif
         const auto state = game_state(installation);
         if (installation.game == oda::Game::yodesk) {
 #ifdef ODA_HAS_YODA_ENGINE

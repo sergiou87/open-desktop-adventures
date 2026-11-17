@@ -76,6 +76,8 @@ class SetupView : public CView
     std::string notice;
     bool &accepted;
     bool done = false;
+    bool editing = false;
+    std::optional<Game> playing;
     CButton choose[2], clear[2], start, cancel;
     CFont regular, bold;
 
@@ -110,11 +112,12 @@ class SetupView : public CView
         }
         const int top = footer_top();
         const int exitLeft = bounds.right - ODA_UI_SETUP_PADDING - 80;
-        if (!start.Create("&Play", WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
+        if (!start.Create(editing ? "&Save" : "&Play",
+                          WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
                           RECT{exitLeft - 8 - ODA_UI_SETUP_BUTTON_WIDTH, top, exitLeft - 8,
                                top + ODA_UI_SETUP_BUTTON_HEIGHT},
                           this, start_game) ||
-            !cancel.Create("E&xit", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
+            !cancel.Create(editing ? "&Cancel" : "E&xit", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
                            RECT{exitLeft, top, bounds.right - ODA_UI_SETUP_PADDING,
                                 top + ODA_UI_SETUP_BUTTON_HEIGHT},
                            this, IDCANCEL))
@@ -151,10 +154,13 @@ class SetupView : public CView
         for (int i = 0; i < 2; ++i) {
             const bool selected = setup.sources[i].directory.has_value();
             choose[i].SetWindowText(choose_label(i, selected));
-            clear[i].EnableWindow(selected);
+            choose[i].EnableWindow(!locked(i) && MfxPlatCanSelectFolder());
+            clear[i].EnableWindow(selected && !locked(i));
         }
         MfxSetDirty();
     }
+
+    bool locked(std::size_t index) const { return playing == setup.sources[index].game; }
 
     static int width_of(HDC dc, const std::string &value)
     {
@@ -271,19 +277,28 @@ class SetupView : public CView
         const int width = right - left;
         const COLORREF green = RGB(0, 120, 56), red = RGB(184, 28, 28), gray = RGB(112, 112, 112);
         MfxTouchHold();
-        MfxDrawConsolePanel(dc, bounds, "Welcome to Open Desktop Adventures", bold, 23, regular,
-                            MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK, "Choose", "Exit");
+        MfxDrawConsolePanel(dc, bounds,
+                            editing ? "Game folders" : "Welcome to Open Desktop Adventures", bold,
+                            23, regular, MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK, "Choose",
+                            editing ? "Cancel" : "Exit");
         const auto font = ::SelectObject(dc, regular);
         ::SetBkMode(dc, TRANSPARENT);
         const int intro = ODA_UI_SETUP_INTRO_TOP;
         if (notice.empty()) {
             ::SetTextColor(dc, RGB(0, 0, 0));
-            text(dc, left, intro, "Show us where your original games are installed.", width);
-            ::SetTextColor(dc, RGB(72, 72, 72));
-            text(dc, left, intro + 16,
-                 "One game is enough to play; you can add the other later. English and Spanish "
-                 "editions work.",
+            text(dc, left, intro,
+                 editing ? "Choose or change your original game folders."
+                         : "Show us where your original games are installed.",
                  width);
+            ::SetTextColor(dc, RGB(72, 72, 72));
+            text(
+                dc, left, intro + 16,
+                playing
+                    ? "The game you are playing is locked until you exit. Other folders can be changed."
+                : editing
+                    ? "Changes apply when you save. Keep at least one game ready to play."
+                    : "One game is enough to play; you can add the other later. English and Spanish editions work.",
+                width);
         } else {
             const RECT banner{left, intro - 2, right, ODA_UI_SETUP_FIRST_ROW - 6};
             card(dc, banner, red);
@@ -314,9 +329,10 @@ class SetupView : public CView
             ::SelectObject(dc, regular);
             ::SetTextColor(dc, color);
             const std::string status =
-                state == 1 ? std::string("Ready to play - ") +
-                                 (source.installation->language == "es" ? "Spanish" : "English") +
-                                 " edition"
+                locked(i)    ? "Currently playing - folder locked"
+                : state == 1 ? std::string("Ready to play - ") +
+                                   (source.installation->language == "es" ? "Spanish" : "English") +
+                                   " edition"
                 : state == 2 ? "This folder does not contain a supported edition"
                              : "Optional - not added yet";
             text(dc, textLeft, top + 30, status, textRight - textLeft);
@@ -342,6 +358,7 @@ class SetupView : public CView
 
     void browse(std::size_t index)
     {
+        if (locked(index)) return;
         std::array<char, 32768> selected{};
         const auto &source = setup.sources[index];
         const std::string directory = source.directory ? source.directory->u8string() : "";
@@ -369,12 +386,14 @@ class SetupView : public CView
     void OnChooseYoda() { browse(1); }
     void OnClearIndy()
     {
+        if (locked(0)) return;
         setup.clear(0);
         notice.clear();
         refresh();
     }
     void OnClearYoda()
     {
+        if (locked(1)) return;
         setup.clear(1);
         notice.clear();
         refresh();
@@ -455,4 +474,63 @@ bool run_game_setup(GameSetup &setup, const std::filesystem::path &configuration
 }
 
 void release_setup_window() { MfxReleaseHandedOffWindow(); }
+
+bool edit_game_setup(GameSetup &setup, const std::filesystem::path &configuration,
+                     std::optional<Game> playing)
+{
+    if (!MfxRootWnd()) throw std::runtime_error("Game folders requires an active window");
+    struct Modal {
+        HWND focus = g_mfxFocus;
+        Modal()
+        {
+            ::ReleaseCapture();
+            ++g_mfxModalDepth;
+        }
+        ~Modal()
+        {
+            --g_mfxModalDepth;
+            if (MfxIsWnd(focus)) ::SetFocus(focus);
+            MfxSetDirty();
+            MfxPaintIfDirty();
+            MfxRefreshPointer();
+        }
+    } modal;
+    GameSetup draft = setup;
+    bool accepted = false;
+    SetupView view(draft, configuration, {}, accepted);
+    view.editing = true;
+    view.playing = playing;
+    if (!view.Create(nullptr, "Game folders", WS_CHILD | WS_VISIBLE, layout::current().client,
+                     AfxGetMainWnd(), 0))
+        throw std::runtime_error("Cannot create game folders window");
+    view.initialize();
+    ::SetFocus(MfxFirstTabStop(view.m_hWnd));
+    MfxSetDirty();
+    MfxPaintIfDirty();
+    while (!view.done) {
+        MSG message{};
+        if (!GetMessageA(&message, nullptr, 0, 0)) break;
+        auto owner = message.hwnd;
+        while (MfxIsWnd(owner) && owner != view.m_hWnd)
+            owner = owner->hParent;
+        if (owner != view.m_hWnd) continue;
+        if (MfxDialogKey(view.m_hWnd, &message, start_game, IDCANCEL)) continue;
+        if (message.hwnd == view.m_hWnd && message.message == WM_COMMAND) {
+            // Handle only this dialog's commands, never route them through the running game.
+            switch (LOWORD(message.wParam)) {
+            case choose_indy: view.OnChooseIndy(); break;
+            case choose_yoda: view.OnChooseYoda(); break;
+            case clear_indy: view.OnClearIndy(); break;
+            case clear_yoda: view.OnClearYoda(); break;
+            case start_game: view.OnStart(); break;
+            case IDCANCEL: view.OnCancel(); break;
+            }
+        } else {
+            DispatchMessageA(&message);
+        }
+    }
+    view.DestroyWindow();
+    if (accepted) setup.sources = std::move(draft.sources);
+    return accepted;
+}
 } // namespace oda

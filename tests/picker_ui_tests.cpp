@@ -431,7 +431,29 @@ int main(int argc, char **argv)
         setup.yoda_language = oda::installation_language(yoda);
         MfxInitializeFonts();
         oda::test::interactivePlatform = true;
-        if (argc == 5 && std::string(argv[4]) == "console") {
+        if (argc == 5 &&
+            (std::string(argv[4]) == "folders" || std::string(argv[4]) == "folders-console")) {
+            oda::set_ui_mode(std::string(argv[4]) == "folders-console" ? oda::UiMode::console
+                                                                       : oda::UiMode::desktop);
+            static int calls = 0, sent = 0;
+            static bool ready = false;
+            MfxSetGameFoldersHandler([&] { return ++calls == 2; });
+            // Cancel leaves the live picker intact; Save exits with a refresh request.
+            oda::test::platformPresentProbe = [](const MFXDIB *) { ready = true; };
+            oda::test::platformIdleProbe = [] {
+                Sleep(2);
+                if (ready && sent <= calls && sent < 2) {
+                    ++sent;
+                    ::PostMessageA(MfxRootWnd(), WM_COMMAND, MFX_ID_GAME_FOLDERS, 0);
+                }
+            };
+            const auto choice = oda::picker::run_game_picker(setup);
+            MfxSetGameFoldersHandler({});
+            check(choice == oda::picker::Choice::folders_changed && calls == 2,
+                  "saved folder edits request picker reload; cancellation does not exit it");
+            oda::picker::release_handed_off_window();
+            oda::set_ui_mode(oda::UiMode::desktop);
+        } else if (argc == 5 && std::string(argv[4]) == "console") {
             oda::set_ui_mode(oda::UiMode::console);
             MfxSetInputGlyphStyle(MFXGLYPH_XBOX);
             ConsoleProbe probe;

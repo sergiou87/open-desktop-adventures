@@ -4,7 +4,14 @@
 #include "../../game_ui_mode.h"
 
 #include <filesystem>
+#include <functional>
 #include <string>
+
+constexpr unsigned MFX_ID_GAME_FOLDERS = 0xBF10;
+// Supplied by the launcher; true means paths were saved and the picker should reload.
+void MfxSetGameFoldersHandler(std::function<bool()> handler);
+bool MfxGameFoldersAvailable();
+bool MfxShowGameFolders();
 
 class MfxRuntimeScope
 {

@@ -1,7 +1,7 @@
 // microfx app/ — the visible menu bar (H4 M5 tail, docs/phase-h4-sdl.md). Parses the game's own
 // RT_MENU id=2 template (File/Options/Window/Help — the same resource the WIN32 build's real
-// system menu bar reads) — no synthesized menu, so labels/command ids/shortcut hints/checkable
-// items all come straight from the game's data.
+// system menu bar reads). Original labels/command ids/shortcut hints/checkable items come
+// straight from the game's data; the launcher adds its Game folders command to the first menu.
 //
 // Two coordinate worlds, kept strictly apart so no game drawing assumption ever moves:
 //   - the BAR ITSELF lives in its own small chrome HDC/DIBSection (own palette, resynced to the
@@ -136,6 +136,13 @@ static void MfxMenuParse()
             }
             top.nCount++;
             if (iFlags & 0x80) break; // MF_END: last item of this popup
+        }
+        if (g_nTop == 0 && MfxGameFoldersAvailable() && g_nItems < MAX_ITEMS) {
+            MfxMenuItem &item = g_aItems[g_nItems++];
+            item.nCmdId = MFX_ID_GAME_FOLDERS;
+            item.strCaption = MfxIsSpanish() ? "Carpetas de &juegos..." : "Game &folders...";
+            item.strText = MfxStripMnemonic(item.strCaption);
+            ++top.nCount;
         }
         g_nTop++;
         if (wFlags & 0x80) break; // MF_END on the popup header: last top-level entry

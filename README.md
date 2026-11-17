@@ -174,6 +174,14 @@ one game is ready. **Remove** clears a selection, so one ready game can be
 played even if the other folder needs repair. Keyboard Tab/Enter/Escape and
 controller D-pad/LB/RB, confirm/cancel navigate the setup controls.
 
+Open **Game folders...** from the dual launcher's Game menu or either game's File
+menu (the same entries appear in the console pause menu) to edit these paths later.
+**Save** applies the changes; **Cancel** leaves both the configuration and the
+running application unchanged. In a game, its own folder is labeled **Currently
+playing - folder locked** and cannot be changed or removed; the other game's
+folder remains editable. From the launcher, both folders are editable and saving
+refreshes game selection immediately.
+
 SDL3 desktop builds use a native folder dialog on Windows, Linux and macOS.
 On SDL2, Android and browser builds, folder selection is unavailable: supply
 paths with `--indydesk` / `--yodesk` instead. The screen explains this limitation.
