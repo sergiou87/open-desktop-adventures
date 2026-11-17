@@ -437,7 +437,12 @@ int main(int argc, char **argv)
                                                                        : oda::UiMode::desktop);
             static int calls = 0, sent = 0;
             static bool ready = false;
-            MfxSetGameFoldersHandler([&] { return ++calls == 2; });
+            MfxSetGameFoldersHandler([&] {
+                check(MfxMenuTopText(1) == "Options" && MfxMenuTopText(2) == "Help" &&
+                          MfxMenuItemCommand(1, 0) == MFX_ID_GAME_FOLDERS,
+                      "launcher Game folders belongs in Options before Help");
+                return ++calls == 2;
+            });
             // Cancel leaves the live picker intact; Save exits with a refresh request.
             oda::test::platformPresentProbe = [](const MFXDIB *) { ready = true; };
             oda::test::platformIdleProbe = [] {

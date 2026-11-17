@@ -44,6 +44,16 @@ int run_test(int argc, char **argv)
                                                                        : oda::UiMode::desktop);
             MfxSetGameFoldersHandler([&] {
                 opened = true;
+                bool found = false;
+                for (int top = 0; top < MfxMenuTopCount(); ++top)
+                    for (int item = 0; item < MfxMenuItemCount(top); ++item)
+                        if (MfxMenuItemCommand(top, item) == MFX_ID_GAME_FOLDERS) {
+                            if (MfxMenuTopText(top) != "Options" &&
+                                MfxMenuTopText(top) != "Opciones")
+                                throw std::runtime_error("Game folders is outside Options");
+                            found = true;
+                        }
+                if (!found) throw std::runtime_error("Game folders is missing from Options");
                 const auto module = MfxModulePath();
                 const auto root = MfxRootWnd();
                 for (const bool down : {true, false}) {

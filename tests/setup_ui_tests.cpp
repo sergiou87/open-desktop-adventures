@@ -108,9 +108,20 @@ void drive_editor()
     if (step == 0) {
         ++step;
         bool found = false;
-        for (int i = 0; i < MfxMenuItemCount(0); ++i)
-            found |= MfxMenuItemCommand(0, i) == MFX_ID_GAME_FOLDERS;
-        check(found, "Game folders is present in the application's menu");
+        for (int top = 0; top < MfxMenuTopCount(); ++top)
+            for (int i = 0; i < MfxMenuItemCount(top); ++i)
+                if (MfxMenuItemCommand(top, i) == MFX_ID_GAME_FOLDERS) {
+                    check(MfxMenuTopText(top) == "Options",
+                          "Game folders belongs in Options, not File");
+                    found = true;
+                }
+        check(found, "Game folders is present in Options");
+        check(MfxMenuItemCount(0) == 1 && MfxMenuItemCommand(0, 0) == 0x1234,
+              "File menu stays unchanged");
+        if (editScenario >= 2)
+            check(MfxMenuTopCount() == 3 && MfxMenuItemCount(1) == 2 &&
+                      MfxMenuItemText(2, 0) == "Unused help",
+                  "existing Options and following Help entries are preserved");
         CCmdUI state;
         state.m_nID = MFX_ID_GAME_FOLDERS;
         check(MfxQueryCmdUI(&state) && state.m_bEnabled,
@@ -301,8 +312,22 @@ void test_editor(const fs::path &file, const std::vector<oda::Edition> &editions
     word(0x80);
     word(0x1234); // Unhandled: disabled, so the generated entry is first selectable.
     label(u"Unused");
+    const auto withoutOptions = menu;
+    menu.data[4] = 0x10; // File is no longer the final popup.
+    word(0x10);
+    label(u"&Options");
+    word(0x80);
+    word(0x1234);
+    label(u"Unused option");
+    word(0x90);
+    label(u"&Help");
+    word(0x80);
+    word(0x1234);
+    label(u"Unused help");
     auto resources = oda::ExecutableResources::from_entries(oda::ExecutableResources::Format::pe,
                                                             {std::move(menu)});
+    const auto minimalResources = oda::ExecutableResources::from_entries(
+        oda::ExecutableResources::Format::pe, {withoutOptions});
     for (int scenario = 0; scenario < 4; ++scenario) {
         oda::test::platformIdleProbe = drive;
         editScenario = scenario;
@@ -316,7 +341,7 @@ void test_editor(const fs::path &file, const std::vector<oda::Edition> &editions
         step = 0;
         ready = false;
         bool accepted = false, returned = false;
-        MfxResourceScope resourceScope(resources);
+        MfxResourceScope resourceScope(scenario < 2 ? minimalResources : resources);
         CWinApp app("Folder editor host");
         auto *frame = new CFrameWnd;
         auto *view = new EditorHostView;

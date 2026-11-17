@@ -1,7 +1,7 @@
 // microfx app/ — the visible menu bar (H4 M5 tail, docs/phase-h4-sdl.md). Parses the game's own
 // RT_MENU id=2 template (File/Options/Window/Help — the same resource the WIN32 build's real
 // system menu bar reads). Original labels/command ids/shortcut hints/checkable items come
-// straight from the game's data; the launcher adds its Game folders command to the first menu.
+// straight from the game's data; the launcher adds its Game folders command to Options.
 //
 // Two coordinate worlds, kept strictly apart so no game drawing assumption ever moves:
 //   - the BAR ITSELF lives in its own small chrome HDC/DIBSection (own palette, resynced to the
@@ -137,16 +137,39 @@ static void MfxMenuParse()
             top.nCount++;
             if (iFlags & 0x80) break; // MF_END: last item of this popup
         }
-        if (g_nTop == 0 && MfxGameFoldersAvailable() && g_nItems < MAX_ITEMS) {
-            MfxMenuItem &item = g_aItems[g_nItems++];
-            item.nCmdId = MFX_ID_GAME_FOLDERS;
-            item.strCaption = MfxIsSpanish() ? "Carpetas de &juegos..." : "Game &folders...";
-            item.strText = MfxStripMnemonic(item.strCaption);
-            ++top.nCount;
-        }
         g_nTop++;
         if (wFlags & 0x80) break; // MF_END on the popup header: last top-level entry
     }
+    if (!MfxGameFoldersAvailable() || g_nItems >= MAX_ITEMS) return;
+    int options = -1;
+    for (int i = 0; i < g_nTop; ++i)
+        if (g_aTop[i].strText == "Options" || g_aTop[i].strText == "Opciones") options = i;
+    if (options < 0) {
+        if (g_nTop >= MAX_TOP) return;
+        // The launcher has no original Options menu. Add it after Game, before Help.
+        options = g_nTop > 1 ? 1 : g_nTop;
+        const int first = options < g_nTop ? g_aTop[options].nFirst : g_nItems;
+        for (int i = g_nTop; i > options; --i)
+            g_aTop[i] = g_aTop[i - 1];
+        ++g_nTop;
+        g_aTop[options] = MfxMenuTop{};
+        g_aTop[options].nFirst = first;
+        g_aTop[options].strCaption = MfxIsSpanish() ? "&Opciones" : "&Options";
+        g_aTop[options].strText = MfxStripMnemonic(g_aTop[options].strCaption);
+    }
+    auto &top = g_aTop[options];
+    const int position = top.nFirst + top.nCount;
+    for (int i = g_nItems; i > position; --i)
+        g_aItems[i] = g_aItems[i - 1];
+    ++g_nItems;
+    auto &item = g_aItems[position];
+    item = MfxMenuItem{};
+    item.nCmdId = MFX_ID_GAME_FOLDERS;
+    item.strCaption = MfxIsSpanish() ? "Carpetas de &juegos..." : "Game &folders...";
+    item.strText = MfxStripMnemonic(item.strCaption);
+    ++top.nCount;
+    for (int i = options + 1; i < g_nTop; ++i)
+        ++g_aTop[i].nFirst;
 }
 
 // ── chrome bar: its own tiny DC/DIBSection, palette resynced to the live game DC every redraw ──
