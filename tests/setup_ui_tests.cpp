@@ -253,7 +253,7 @@ void run(bool console)
         model = &setup;
         const bool accepted = oda::run_game_setup(
             setup, file,
-            repair ? "A game folder is invalid. Choose a replacement or clear it." : "");
+            repair ? "A game folder is invalid. Choose another folder or remove it." : "");
         oda::release_setup_window();
         check(accepted == (!cancelled && !saveFailure), "setup accepts Start and cancels cleanly");
         if (saveFailure) {

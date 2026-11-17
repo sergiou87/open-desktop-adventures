@@ -77,7 +77,7 @@ int run(int argc, char **argv)
                 };
                 if (done) return;
                 if (start) {
-                    // Skip Choose Indy, Clear Indy and Choose Yoda where browsing is supported.
+                    // Skip Choose Indy, Remove Indy and Choose Yoda where browsing is supported.
                     const int tabs = MfxPlatCanSelectFolder() ? 3 : 1;
                     for (int i = 0; i < tabs; ++i)
                         key(SDLK_TAB);

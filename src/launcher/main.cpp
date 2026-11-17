@@ -158,7 +158,7 @@ int run_launcher(int argc, char **argv)
                     if (!source.error.empty()) {
                         std::cerr << "desktop-adventures: " << source.error << '\n';
                         if (notice.empty())
-                            notice = "A game folder is invalid. Choose a replacement or clear it.";
+                            notice = "A game folder is invalid. Choose another folder or remove it.";
                     }
                 if (!oda::run_game_setup(setup, configuration, notice)) return 0;
 #else

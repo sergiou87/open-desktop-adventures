@@ -165,11 +165,13 @@ your original game folders, or supply them directly:
 ```
 
 The first-run screen needs no original assets and uses the same desktop/console
-window size as the games. Choose either game's folder or both; each selection
-is immediately fingerprinted and checked. Verified folders get a green check
-and edition label; invalid data shows an error dialog. **Start** enables as soon
-as one game is valid. **Clear** removes a selection, so one valid game can be
-started even if the other folder needs repair. Keyboard Tab/Enter/Escape and
+window size as the games. Each game has a card with a status icon, its edition
+and the selected folder (home directories shown as `~`, long paths shortened in
+the middle). Choose either game's folder or both; each selection is immediately
+fingerprinted and checked. Ready games turn green with their edition; invalid
+data turns the card red and shows an error dialog. **Play** enables as soon as
+one game is ready. **Remove** clears a selection, so one ready game can be
+played even if the other folder needs repair. Keyboard Tab/Enter/Escape and
 controller D-pad/LB/RB, confirm/cancel navigate the setup controls.
 
 SDL3 desktop builds use a native folder dialog on Windows, Linux and macOS.
@@ -187,9 +189,9 @@ launches remember verified paths too. `--help` does not read settings;
 
 Missing, moved, mismatched or corrupt game data opens the setup/repair screen
 instead of launching that installation. A malformed configuration also opens
-setup with an explanation; it is replaced only after Start succeeds. Cancelling
+setup with an explanation; it is replaced only after Play succeeds. Cancelling
 setup never changes saved paths. Configuration write failures stay visible and
-do not report a successful Start.
+do not report a successful Play.
 
 Two installations open the game picker. A single installation skips
 selection. Both engines run directly in `desktop-adventures`; no sibling

@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
 #include <memory>
 #include <stdexcept>
 
@@ -90,29 +92,30 @@ class SetupView : public CView
             !bold.Attach(::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")))
             throw std::runtime_error("Cannot create setup fonts");
         const auto bounds = layout::current().client;
-        const int left = ODA_UI_SETUP_PADDING, width = ODA_UI_SETUP_BUTTON_WIDTH;
+        const int right = bounds.right - ODA_UI_SETUP_PADDING - ODA_UI_SETUP_CARD_INSET;
+        const int left = right - ODA_UI_SETUP_BUTTON_WIDTH;
         for (int i = 0; i < 2; ++i) {
-            const int top = ODA_UI_SETUP_FIRST_ROW + i * ODA_UI_SETUP_ROW_HEIGHT + 35;
-            if (!choose[i].Create(i ? "Choose &Yoda folder..." : "Choose &Indy folder...",
-                                  WS_VISIBLE | WS_CHILD | WS_TABSTOP,
-                                  RECT{left, top, left + width, top + ODA_UI_SETUP_BUTTON_HEIGHT},
-                                  this, i ? choose_yoda : choose_indy) ||
-                !clear[i].Create("Clear", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
-                                 RECT{left + width + 8, top, left + width + 72,
-                                      top + ODA_UI_SETUP_BUTTON_HEIGHT},
+            const int top = card_top(i) + ODA_UI_SETUP_CARD_INSET + 2;
+            const int second = top + ODA_UI_SETUP_BUTTON_HEIGHT + 8;
+            if (!choose[i].Create(choose_label(i), WS_VISIBLE | WS_CHILD | WS_TABSTOP,
+                                  RECT{left, top, right, top + ODA_UI_SETUP_BUTTON_HEIGHT}, this,
+                                  i ? choose_yoda : choose_indy) ||
+                !clear[i].Create("Remove", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
+                                 RECT{left, second, right, second + ODA_UI_SETUP_BUTTON_HEIGHT},
                                  this, i ? clear_yoda : clear_indy))
                 throw std::runtime_error("Cannot create setup folder controls");
             choose[i].EnableWindow(MfxPlatCanSelectFolder());
             choose[i].SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
             clear[i].SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
         }
-        const int top = bounds.bottom - ODA_UI_SETUP_FOOTER_HEIGHT;
-        if (!start.Create(
-                "&Start", WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
-                RECT{bounds.right - 190, top, bounds.right - 110, top + ODA_UI_SETUP_BUTTON_HEIGHT},
-                this, start_game) ||
+        const int top = footer_top();
+        const int exitLeft = bounds.right - ODA_UI_SETUP_PADDING - 80;
+        if (!start.Create("&Play", WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                          RECT{exitLeft - 8 - ODA_UI_SETUP_BUTTON_WIDTH, top, exitLeft - 8,
+                               top + ODA_UI_SETUP_BUTTON_HEIGHT},
+                          this, start_game) ||
             !cancel.Create("E&xit", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
-                           RECT{bounds.right - 98, top, bounds.right - ODA_UI_SETUP_PADDING,
+                           RECT{exitLeft, top, bounds.right - ODA_UI_SETUP_PADDING,
                                 top + ODA_UI_SETUP_BUTTON_HEIGHT},
                            this, IDCANCEL))
             throw std::runtime_error("Cannot create setup Start/Exit controls");
@@ -121,87 +124,218 @@ class SetupView : public CView
         refresh();
     }
 
+    static const char *choose_label(int index, bool selected = false)
+    {
+        if (index) return selected ? "Change &Yoda..." : "Choose &Yoda...";
+        return selected ? "Change &Indy..." : "Choose &Indy...";
+    }
+
+    static int footer_top()
+    {
+        return layout::current().client.bottom - MfxConsoleFooterHeight() -
+               ODA_UI_SETUP_FOOTER_HEIGHT +
+               (ODA_UI_SETUP_FOOTER_HEIGHT - ODA_UI_SETUP_BUTTON_HEIGHT) / 2;
+    }
+
+    // Taller layouts (console) spread the cards evenly over the space above the footer.
+    static int card_top(int index)
+    {
+        const int extra = std::max(0, footer_top() - 12 - ODA_UI_SETUP_FIRST_ROW -
+                                          ODA_UI_SETUP_ROW_HEIGHT - ODA_UI_SETUP_CARD_HEIGHT);
+        return ODA_UI_SETUP_FIRST_ROW + extra / 3 + index * (ODA_UI_SETUP_ROW_HEIGHT + extra / 3);
+    }
+
     void refresh()
     {
         start.EnableWindow(setup.can_start());
-        for (int i = 0; i < 2; ++i)
-            clear[i].EnableWindow(setup.sources[i].directory.has_value());
+        for (int i = 0; i < 2; ++i) {
+            const bool selected = setup.sources[i].directory.has_value();
+            choose[i].SetWindowText(choose_label(i, selected));
+            clear[i].EnableWindow(selected);
+        }
         MfxSetDirty();
     }
 
-    void text(HDC dc, int x, int y, std::string value, int width)
+    static int width_of(HDC dc, const std::string &value)
     {
         SIZE size{};
         ::GetTextExtentPoint32A(dc, value.c_str(), int(value.size()), &size);
-        if (size.cx > width) {
-            std::size_t first = 0, last = value.size();
-            while (first < last) {
-                const auto middle = first + (last - first + 1) / 2;
-                const auto clipped = value.substr(0, middle) + "...";
-                ::GetTextExtentPoint32A(dc, clipped.c_str(), int(clipped.size()), &size);
-                if (size.cx <= width)
-                    first = middle;
-                else
-                    last = middle - 1;
-            }
-            value.resize(first);
-            value += "...";
+        return size.cx;
+    }
+
+    // Long folder paths keep both ends: the drive/home prefix and the game folder name.
+    static std::string fit(HDC dc, std::string value, int width, bool middle = false)
+    {
+        if (width_of(dc, value) <= width) return value;
+        auto clip = [&](std::size_t count) {
+            if (!middle) return value.substr(0, count) + "...";
+            const auto tail = std::min(value.size(), count - count / 3);
+            return value.substr(0, count - tail) + "..." + value.substr(value.size() - tail);
+        };
+        std::size_t first = 0, last = value.size();
+        while (first < last) {
+            const auto count = first + (last - first + 1) / 2;
+            if (width_of(dc, clip(count)) <= width)
+                first = count;
+            else
+                last = count - 1;
         }
-        ::TextOutA(dc, x, y, value.c_str(), int(value.size()));
+        return clip(first);
+    }
+
+    static void text(HDC dc, int x, int y, const std::string &value, int width, bool middle = false)
+    {
+        const auto shown = fit(dc, value, width, middle);
+        ::TextOutA(dc, x, y, shown.c_str(), int(shown.size()));
+    }
+
+    static std::string friendly_path(const std::filesystem::path &path)
+    {
+        auto value = path.u8string();
+#ifdef _WIN32
+        const char *home = std::getenv("USERPROFILE");
+#else
+        const char *home = std::getenv("HOME");
+#endif
+        if (!home || !*home) return value;
+        std::string prefix = home;
+        while (prefix.size() > 1 && (prefix.back() == '/' || prefix.back() == '\\'))
+            prefix.pop_back();
+        if (value == prefix) return "~";
+        if (value.size() > prefix.size() && value.compare(0, prefix.size(), prefix) == 0 &&
+            (value[prefix.size()] == '/' || value[prefix.size()] == '\\'))
+            return "~" + value.substr(prefix.size());
+        return value;
+    }
+
+    static void fill(HDC dc, const RECT &rect, COLORREF color)
+    {
+        CBrush brush(color);
+        ::FillRect(dc, &rect, brush);
+    }
+
+    static void line(HDC dc, COLORREF color, std::initializer_list<POINT> points, int dy = 0)
+    {
+        CPen pen(PS_SOLID, 1, color);
+        const auto old = ::SelectObject(dc, pen);
+        auto point = points.begin();
+        ::MoveToEx(dc, point->x, point->y + dy, nullptr);
+        for (++point; point != points.end(); ++point)
+            ::LineTo(dc, point->x, point->y + dy);
+        ::SelectObject(dc, old);
+    }
+
+    static void disc(HDC dc, int x, int y, int size, COLORREF outline, COLORREF inside)
+    {
+        CBrush brush(inside);
+        CPen pen(PS_SOLID, 1, outline);
+        const auto oldBrush = ::SelectObject(dc, brush);
+        const auto oldPen = ::SelectObject(dc, pen);
+        ::RoundRect(dc, x, y, x + size, y + size, size, size);
+        ::SelectObject(dc, oldPen);
+        ::SelectObject(dc, oldBrush);
+    }
+
+    // A recessed white card with a status-colored accent stripe.
+    static void card(HDC dc, const RECT &rect, COLORREF accent)
+    {
+        fill(dc, rect, RGB(255, 255, 255));
+        line(dc, ::GetSysColor(COLOR_BTNSHADOW),
+             {{rect.left, rect.bottom - 1}, {rect.left, rect.top}, {rect.right - 1, rect.top}});
+        line(dc, ::GetSysColor(COLOR_BTNHIGHLIGHT),
+             {{rect.right - 1, rect.top},
+              {rect.right - 1, rect.bottom - 1},
+              {rect.left, rect.bottom - 1}});
+        fill(dc, RECT{rect.left + 1, rect.top + 1, rect.left + 5, rect.bottom - 1}, accent);
+    }
+
+    // A round status icon: check (ready), exclamation mark (problem) or empty ring (optional).
+    static void status_icon(HDC dc, int x, int y, int state, COLORREF color)
+    {
+        const COLORREF white = RGB(255, 255, 255);
+        disc(dc, x, y, 16, color, state ? color : white);
+        if (!state) disc(dc, x + 1, y + 1, 14, color, white);
+        for (int dy = 0; dy < 2 && state == 1; ++dy)
+            line(dc, white, {{x + 4, y + 7}, {x + 7, y + 10}, {x + 12, y + 5}}, dy);
+        if (state == 2) {
+            fill(dc, RECT{x + 7, y + 3, x + 9, y + 10}, white);
+            fill(dc, RECT{x + 7, y + 11, x + 9, y + 13}, white);
+        }
     }
 
     void OnDraw(CDC *drawing) override
     {
         HDC dc = drawing->m_hDC;
         const RECT bounds = layout::current().client;
-        const int left = ODA_UI_SETUP_PADDING, width = bounds.right - 2 * left;
+        const int left = ODA_UI_SETUP_PADDING, right = bounds.right - ODA_UI_SETUP_PADDING;
+        const int width = right - left;
+        const COLORREF green = RGB(0, 120, 56), red = RGB(184, 28, 28), gray = RGB(112, 112, 112);
         MfxTouchHold();
-        MfxDrawConsolePanel(dc, bounds, "Open Desktop Adventures", bold, 23, regular, 0);
+        MfxDrawConsolePanel(dc, bounds, "Welcome to Open Desktop Adventures", bold, 23, regular,
+                            MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK, "Choose", "Exit");
         const auto font = ::SelectObject(dc, regular);
         ::SetBkMode(dc, TRANSPARENT);
-        ::SetTextColor(dc, RGB(0, 0, 0));
-        text(dc, left, 36, "Original game data is required. No original games are included.",
-             width);
-        text(dc, left, 51,
-             "Choose one or both game folders. English and Spanish editions are supported.", width);
-        ::SetTextColor(dc, RGB(150, 0, 0));
-        text(dc, left, 67, notice, width);
+        const int intro = ODA_UI_SETUP_INTRO_TOP;
+        if (notice.empty()) {
+            ::SetTextColor(dc, RGB(0, 0, 0));
+            text(dc, left, intro, "Show us where your original games are installed.", width);
+            ::SetTextColor(dc, RGB(72, 72, 72));
+            text(dc, left, intro + 16,
+                 "One game is enough to play; you can add the other later. English and Spanish "
+                 "editions work.",
+                 width);
+        } else {
+            const RECT banner{left, intro - 2, right, ODA_UI_SETUP_FIRST_ROW - 6};
+            card(dc, banner, red);
+            status_icon(dc, left + 14, (banner.top + banner.bottom) / 2 - 8, 2, red);
+            ::SetTextColor(dc, red);
+            ::SelectObject(dc, bold);
+            text(dc, left + 38, banner.top + 4, "Some game data needs your attention", width - 46);
+            ::SelectObject(dc, regular);
+            ::SetTextColor(dc, RGB(0, 0, 0));
+            text(dc, left + 38, banner.top + 19, notice, width - 46);
+        }
+        static const char *const titles[] = {"Indiana Jones and his Desktop Adventures",
+                                             "Star Wars: Yoda Stories"};
+        static const char *const expected[] = {"Look for the folder with DESKADV.EXE",
+                                               "Look for the folder with YODESK.EXE"};
         for (int i = 0; i < 2; ++i) {
             const auto &source = setup.sources[i];
-            const int top = ODA_UI_SETUP_FIRST_ROW + i * ODA_UI_SETUP_ROW_HEIGHT;
+            const int state = source.installation ? 1 : source.error.empty() ? 0 : 2;
+            const COLORREF color = state == 1 ? green : state == 2 ? red : gray;
+            const int top = card_top(i);
+            card(dc, RECT{left, top, right, top + ODA_UI_SETUP_CARD_HEIGHT}, color);
+            const int x = left + 14, textLeft = x + 24;
+            const int textRight = right - ODA_UI_SETUP_CARD_INSET - ODA_UI_SETUP_BUTTON_WIDTH - 12;
+            status_icon(dc, x, top + 11, state, color);
             ::SetTextColor(dc, RGB(0, 0, 0));
             ::SelectObject(dc, bold);
-            text(dc, left, top,
-                 i ? "Star Wars: Yoda Stories" : "Indiana Jones and his Desktop Adventures",
-                 width - 125);
+            text(dc, textLeft, top + 12, titles[i], textRight - textLeft);
             ::SelectObject(dc, regular);
-            std::string status =
-                source.installation ? (source.installation->language == "es" ? "Verified (Spanish)"
-                                                                             : "Verified (English)")
-                : source.error.empty() ? "Not selected"
-                                       : "Invalid folder";
-            ::SetTextColor(dc, source.installation    ? RGB(0, 110, 0)
-                               : source.error.empty() ? RGB(0, 0, 0)
-                                                      : RGB(150, 0, 0));
-            text(dc, bounds.right - 126, top, status, 110);
-            if (source.installation) {
-                const int x = bounds.right - 140;
-                CPen check(PS_SOLID, 1, RGB(0, 110, 0));
-                const auto old = ::SelectObject(dc, check);
-                ::MoveToEx(dc, x, top + 7, nullptr);
-                ::LineTo(dc, x + 3, top + 10);
-                ::LineTo(dc, x + 10, top + 3);
-                ::SelectObject(dc, old);
-            }
-            ::SetTextColor(dc, RGB(0, 0, 0));
-            text(dc, left, top + 17,
-                 source.directory ? source.directory->u8string() : "No folder selected", width);
+            ::SetTextColor(dc, color);
+            const std::string status =
+                state == 1 ? std::string("Ready to play - ") +
+                                 (source.installation->language == "es" ? "Spanish" : "English") +
+                                 " edition"
+                : state == 2 ? "This folder does not contain a supported edition"
+                             : "Optional - not added yet";
+            text(dc, textLeft, top + 30, status, textRight - textLeft);
+            ::SetTextColor(dc, source.directory ? RGB(48, 48, 48) : gray);
+            text(dc, textLeft, top + 50,
+                 source.directory ? friendly_path(*source.directory) : expected[i],
+                 textRight - textLeft, true);
         }
-        ::SetTextColor(dc, RGB(0, 0, 0));
-        const char *hint = MfxPlatCanSelectFolder()
-                               ? "Select at least one valid game to start."
-                               : "Use --indydesk / --yodesk to supply folders on this platform.";
-        text(dc, left, bounds.bottom - ODA_UI_SETUP_FOOTER_HEIGHT - 18, hint, width);
+        const int ready = int(setup.installations().size());
+        ::SetTextColor(dc, ready ? green : RGB(64, 64, 64));
+        const char *hint = ready == 2   ? "Both games are ready."
+                           : ready == 1 ? "1 game ready."
+                           : MfxPlatCanSelectFolder()
+                               ? "Add at least one game to play."
+                               : "Start with --indydesk or --yodesk to add a game.";
+        TEXTMETRIC metrics{};
+        ::GetTextMetricsA(dc, &metrics);
+        text(dc, left, footer_top() + (ODA_UI_SETUP_BUTTON_HEIGHT - metrics.tmHeight) / 2, hint,
+             width - ODA_UI_SETUP_BUTTON_WIDTH - 100);
         ::SelectObject(dc, font);
         MfxTouchRelease(dc);
     }
