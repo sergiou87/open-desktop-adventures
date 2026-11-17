@@ -3,6 +3,7 @@
 #include "headless_picker.h"
 
 #include <array>
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -12,6 +13,7 @@
 
 #include <afxwin.h>
 #include <mfxfonts.h>
+#include <mfxpad.h>
 #include "mfxwnd.h"
 #include "game_layout.h"
 #include <mfxruntime.h>
@@ -193,6 +195,40 @@ struct ConsoleProbe {
     DWORD started = GetTickCount();
     bool frameReady = false;
     int step = 0;
+    int style = MFXGLYPH_XBOX;
+    bool spanish = false;
+    std::array<bool, 4> hintStyles{};
+    void check_hints(const MFXDIB &frame)
+    {
+        MFXDIB underlying{};
+        check(MfxGetDCDib(MfxScreenDC(), &underlying), "picker hint underlying framebuffer");
+        const auto &layout = oda::layout::console_layout;
+        const int left = layout.play.left - ODA_UI_PLAY_BEVEL;
+        const int top = layout.play.bottom + ODA_UI_PLAY_BEVEL + 3;
+        const int right = layout.scrollbar.right + ODA_UI_PANEL_BEVEL;
+        const int width = right - left, height = 20;
+        std::vector<BYTE> pixels(width * height);
+        MFXDIB expected = frame;
+        expected.pPal = underlying.pPal;
+        expected.pBits = pixels.data();
+        expected.nWidth = expected.nPitch = width;
+        expected.nHeight = height;
+        const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Left Right"},
+                                 {"A", spanish ? "Jugar" : "Play", "Enter"},
+                                 {"Start", spanish ? "Men\xFA" : "Menu", "F10"}};
+        MfxDrawHintStrip(&expected, 0, 0, 0, width, height, hints, 3);
+        bool changed = false;
+        for (int y = 0; y < height; ++y)
+            for (int x = 0; x < width; ++x) {
+                const int offset = (top + y) * MfxDIBPitch(&frame) + left + x;
+                check(frame.pBits[offset] == pixels[y * width + x],
+                      "console picker must present device-aware navigation/play/menu glyph hints");
+                changed |= frame.pBits[offset] !=
+                           underlying.pBits[(top + y) * MfxDIBPitch(&underlying) + left + x];
+            }
+        check(changed, "picker hints must be composited without changing scene pixels");
+        hintStyles[MfxInputGlyphStyle()] = true;
+    }
     void poll()
     {
         check(GetTickCount() - started < 8000, "console picker script stalled");
@@ -209,6 +245,11 @@ struct ConsoleProbe {
                       GetPixel(MfxScreenDC(), layout.play.left - ODA_UI_PLAY_BEVEL,
                                layout.play.top + 20) == GetSysColor(COLOR_BTNSHADOW),
                   "console picker must draw its frame around the console playfield");
+            if (!hintStyles[style]) break;
+            if (style < MFXGLYPH_PLAYSTATION) {
+                MfxSetInputGlyphStyle(++style);
+                break;
+            }
             pad(MFXPAD_START);
             ++step;
             break;
@@ -296,16 +337,32 @@ int main(int argc, char **argv)
         oda::test::interactivePlatform = true;
         if (argc == 5 && std::string(argv[4]) == "console") {
             oda::set_ui_mode(oda::UiMode::console);
+            MfxSetInputGlyphStyle(MFXGLYPH_XBOX);
             ConsoleProbe probe;
+            probe.spanish = setup.indy_language == oda::Language::spanish &&
+                            setup.yoda_language == oda::Language::spanish;
             consoleProbe = &probe;
             oda::test::platformIdleProbe = [] { consoleProbe->poll(); };
-            oda::test::platformPresentProbe = [](const MFXDIB *) {
+            oda::test::platformPresentProbe = [](const MFXDIB *frame) {
                 consoleProbe->frameReady = true;
+                if (!g_mfxModalDepth && consoleProbe->step == 0) consoleProbe->check_hints(*frame);
+                if (g_mfxModalDepth) {
+                    MFXDIB screen{};
+                    check(MfxGetDCDib(MfxScreenDC(), &screen), "picker modal framebuffer");
+                    for (int y = 0; y < screen.nHeight; ++y)
+                        for (int x = 0; x < screen.nWidth; ++x)
+                            check(frame->pBits[y * MfxDIBPitch(frame) + x] ==
+                                      screen.pBits[y * MfxDIBPitch(&screen) + x],
+                                  "picker hint overlay must not cover the pause menu");
+                }
             };
             const auto choice = oda::picker::run_game_picker(setup);
             oda::set_ui_mode(oda::UiMode::desktop);
             check(choice == oda::picker::Choice::yoda && probe.step == 3,
                   "D-pad right and A must choose Yoda in the console picker");
+            check(std::all_of(probe.hintStyles.begin(), probe.hintStyles.end(),
+                              [](bool shown) { return shown; }),
+                  "picker hints cover keyboard, Xbox, Nintendo and PlayStation input");
             oda::picker::release_handed_off_window();
         } else if (argc == 5) {
             const std::string mode = argv[4];
