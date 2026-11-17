@@ -156,6 +156,9 @@ runtime parameters and require no runtime files or FreeType.
   its conversation is active. Directions scroll, confirm/cancel close, and
   Start cancels instead of opening the gameplay menu. This does not change
   modal depth, original speech filtering, timers or mouse-down dismissal.
+  The game adapter consumes controller Up/Down when the corresponding speech
+  scroll button is hidden, avoiding the original keyboard handler's unset
+  short-speech scroll state without changing the engine or keyboard behavior.
 - Hint rendering retains a bounded set of palette/device-aware rows and copies
   clipped spans in bulk. GDI memoizes nearest-color indices per DC, checking the
   current logical/DIB palette including reserved flags before reuse. This avoids

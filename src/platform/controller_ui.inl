@@ -209,6 +209,16 @@ inline int handle(int button, int down, int)
     CDeskcppDoc *document = view->GetDocument();
     const bool direction = button >= MFXPAD_UP && button <= MFXPAD_RIGHT;
 
+#ifndef ODA_CONTROLLER_INDY
+    if (dialog_context()) {
+        // Yoda's keyboard loop calls OnUp/OnDown even for speech without scroll buttons.
+        // Controller navigation must not reach those handlers unless scrolling is offered.
+        if (button == MFXPAD_UP) return !view->m_button2.IsWindowVisible();
+        if (button == MFXPAD_DOWN) return !view->m_button3.IsWindowVisible();
+        return 0;
+    }
+#endif
+
     if (in_overview(document)) {
         if (!state.overview) {
             state.overview = true;

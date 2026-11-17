@@ -15,8 +15,9 @@ void MfxPadBindPauseMenu(int nButton); // console UI: open the console pause men
 // TV); cleared with each application session.
 void MfxConsoleMenuExclude(unsigned nCommand);
 
-// A game-aware layer gets every gameplay-context press first (bRepeat for a held direction's
-// auto-repeat) and returns nonzero to consume it; its release is then delivered to it too.
+// A game-aware layer gets gameplay and its own engine-dialog presses first (bRepeat for a
+// held gameplay direction's auto-repeat) and returns nonzero to consume them; releases follow.
+// Ordinary microfx modals/menus bypass the handler and use standard dialog bindings.
 typedef int (*MFXPADHANDLER)(int nButton, int bDown, int bRepeat);
 // Some original engines run speech in their own loop instead of a CDialog.
 typedef int (*MFXPADCONTEXT)(void);

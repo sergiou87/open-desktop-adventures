@@ -25,6 +25,9 @@
 #include "TILE.H"
 #include "ZENTITY.H"
 #include "mfxwnd.h"
+#ifndef ODA_LANGUAGE_INDY
+#include "CONVERSE.H"
+#endif
 #include "DIFFDLG.H"
 #include "SPEEDDLG.H"
 #include "WORLDDLG.H"
@@ -1493,7 +1496,32 @@ class Driver : public CWnd
         auto *document = view->GetDocument();
         const auto mode = document->mode;
         const auto x = document->actorX, y = document->actorY;
-        for (const auto close : {pad_a, pad_b, pad_start}) {
+        struct SpeechCase {
+            int lines;
+            PadButton close;
+        };
+        for (const auto speech :
+             {SpeechCase{2, pad_a}, {3, pad_b}, {4, pad_a}, {5, pad_b}, {8, pad_a}, {8, pad_b}, {
+                  8,
+                  pad_start
+              }}) {
+            static bool primedShortSpeech;
+            primedShortSpeech = false;
+            MfxSetPresentOverlay([](MFXDIB *frame, int offset) {
+                auto *active = controller_ui::active_view();
+                auto *bubble = active ? active->m_pSpeechDlg : nullptr;
+                if (!primedShortSpeech && bubble && active->m_edit.IsWindowVisible() &&
+                    !bubble->m_bScrollable) {
+                    // The original leaves this field unset for short speech. Model a possible
+                    // reused-stack value explicitly instead of depending on undefined bytes.
+                    bubble->m_nBottomLine = 0;
+                    primedShortSpeech = true;
+                }
+                controller_ui::draw(frame, offset);
+            });
+            struct RestoreOverlay {
+                ~RestoreOverlay() { MfxSetPresentOverlay(controller_ui::draw); }
+            } restoreOverlay;
             std::atomic<bool> done{false}, timeout{false}, inputFailed{false};
             std::thread input([&] {
                 auto wait = [&](int ms) {
@@ -1516,7 +1544,7 @@ class Driver : public CWnd
                 if (!wait(150)) return;
                 tap(pad_up);
                 if (!wait(150)) return;
-                tap(close);
+                tap(speech.close);
                 if (!wait(1000)) return;
                 timeout = true;
                 try {
@@ -1536,17 +1564,23 @@ class Driver : public CWnd
                 }
             } join{done, input};
             view->m_state760 = 0;
-            check(view->showConversation("Speech one.\nSpeech two.\nSpeech three.\nSpeech four.\n"
-                                         "Speech five.\nSpeech six.\nSpeech seven.\nSpeech eight.",
-                                         document->actorX, document->actorY, FALSE),
+            CString text;
+            for (int line = 0; line < speech.lines; ++line) {
+                if (line) text += "\n";
+                text += "Speech line.";
+            }
+            check(view->showConversation(text, document->actorX, document->actorY, FALSE),
                   "original Yoda conversation runs");
             done = true;
             input.join();
+            check(speech.lines > 5 || primedShortSpeech,
+                  "short speech regression must cover the original unset scroll field");
             check(
                 !inputFailed && !timeout,
                 "Yoda speech must close with controller confirm/cancel/Start, not timeout Escape");
-            check(view->m_edit.m_mfxFirstLine == 1,
-                  "two controller Down taps and one Up tap scroll Yoda speech exactly one line");
+            check(
+                view->m_edit.m_mfxFirstLine == (speech.lines > 5 ? 1 : 0),
+                "controller arrows scroll long Yoda speech, never fitting two-to-five-line bubbles");
             drain_input();
             check(!MfxPadDialogContext() && !g_mfxModalDepth && !view->m_bBusy &&
                       !view->m_pSpeechDlg && !MfxMenuActive() && document->mode == mode &&

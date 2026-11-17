@@ -130,7 +130,9 @@ void Press(int button)
         return;
     }
     const bool dialog = DialogContext();
-    if (!dialog && g_pfnHandler && g_pfnHandler(button, 1, 0)) {
+    const bool engineDialog =
+        !g_mfxModalDepth && !MfxMenuActive() && g_pfnDialogContext && g_pfnDialogContext();
+    if ((!dialog || engineDialog) && g_pfnHandler && g_pfnHandler(button, 1, 0)) {
         pressed.handled = true;
         g_aPressed[button] = pressed;
         if (IsDirection(button)) {

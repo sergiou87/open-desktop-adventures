@@ -317,7 +317,8 @@ The table below uses Xbox names; the on-screen glyphs use the active device.
 | Start | Pause menu (console UI) / original Pause command (desktop UI) | — | — | Escape |
 | Right stick, RT, LT | Mouse pointer, left click, right click | ← | ← | ← |
 
-Speech bubbles also use dialog bindings: Up/Down scroll, A confirms, and B or
+Speech bubbles also use dialog bindings: Up/Down scroll when scroll buttons are
+present, A confirms, and B or
 Start closes. Yoda's custom speech loop uses these bindings in both UI modes,
 without changing its original mouse behavior.
 
