@@ -277,12 +277,13 @@ class SetupView : public CView
         const int width = right - left;
         const COLORREF green = RGB(0, 120, 56), red = RGB(184, 28, 28), gray = RGB(112, 112, 112);
         MfxTouchHold();
+        const auto color = ::SetTextColor(dc, RGB(0, 0, 0));
+        const auto mode = ::SetBkMode(dc, TRANSPARENT);
         MfxDrawConsolePanel(dc, bounds,
                             editing ? "Game folders" : "Welcome to Open Desktop Adventures", bold,
                             23, regular, MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK, "Choose",
                             editing ? "Cancel" : "Exit");
         const auto font = ::SelectObject(dc, regular);
-        ::SetBkMode(dc, TRANSPARENT);
         const int intro = ODA_UI_SETUP_INTRO_TOP;
         if (notice.empty()) {
             ::SetTextColor(dc, RGB(0, 0, 0));
@@ -353,6 +354,8 @@ class SetupView : public CView
         text(dc, left, footer_top() + (ODA_UI_SETUP_BUTTON_HEIGHT - metrics.tmHeight) / 2, hint,
              width - ODA_UI_SETUP_BUTTON_WIDTH - 100);
         ::SelectObject(dc, font);
+        ::SetTextColor(dc, color);
+        ::SetBkMode(dc, mode);
         MfxTouchRelease(dc);
     }
 

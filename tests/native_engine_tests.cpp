@@ -37,7 +37,7 @@ int run_test(int argc, char **argv)
         oda::GameSetup setup(game == oda::Game::indydesk
                                  ? oda::GamePaths{installation.directory, {}}
                                  : oda::GamePaths{{}, installation.directory});
-        bool opened = false;
+        bool opened = false, drawingRestored = true;
         const bool folders = argc == 5;
         if (folders) {
             oda::set_ui_mode(std::string(argv[4]) == "folders-console" ? oda::UiMode::console
@@ -61,6 +61,11 @@ int run_test(int argc, char **argv)
                 if (!found) throw std::runtime_error("Game folders is missing from Options");
                 const auto module = MfxModulePath();
                 const auto root = MfxRootWnd();
+                const auto dc = MfxScreenDC();
+                const auto textColor = ::SetTextColor(dc, RGB(0, 0, 0));
+                ::SetTextColor(dc, textColor);
+                const auto backgroundMode = ::SetBkMode(dc, TRANSPARENT);
+                ::SetBkMode(dc, backgroundMode);
                 for (const bool down : {true, false}) {
                     SDL_Event event{};
 #if ODA_SDL_VERSION == 2
@@ -75,6 +80,8 @@ int run_test(int argc, char **argv)
                 if (oda::edit_game_setup(setup, state / "folders.cfg", game) ||
                     MfxRootWnd() != root || MfxModulePath() != module || g_mfxModalDepth)
                     throw std::runtime_error("Folder editor did not resume the same engine");
+                drawingRestored = ::SetTextColor(dc, textColor) == textColor &&
+                                  ::SetBkMode(dc, backgroundMode) == backgroundMode;
                 ::PostQuitMessage(0);
                 return false;
             });
@@ -95,6 +102,8 @@ int run_test(int argc, char **argv)
         }
         MfxSetGameFoldersHandler({});
         if (folders && !opened) throw std::runtime_error("Engine did not open Game folders");
+        if (!drawingRestored)
+            throw std::runtime_error("Game folders changed the inventory drawing color or mode");
         if (AfxGetApp() || MfxRootWnd() || !MfxModulePath().empty())
             throw std::runtime_error("Native engine retained application/window/path state");
         return result;
