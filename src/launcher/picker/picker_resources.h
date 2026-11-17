@@ -17,7 +17,7 @@ enum : std::uint16_t {
     command_about = 0x7104,
 };
 
-inline constexpr const char *picker_title = "Desktop Adventures";
+inline constexpr const char *picker_title = "Open Desktop Adventures";
 
 oda::ExecutableResources picker_resources(const oda::ExecutableResources &base,
                                           Language language = Language::english);

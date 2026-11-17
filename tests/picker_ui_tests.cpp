@@ -42,8 +42,20 @@ void quit()
     oda::test::queue_platform_event(event);
 }
 
+void check_title()
+{
+    CString title;
+    check(AfxGetApp() && AfxGetApp()->m_pMainWnd, "picker main window");
+    // The native window title comes from the application name, not the logical frame text.
+    check(std::string(AfxGetApp()->m_pszAppName) == "Open Desktop Adventures",
+          "picker native window must use the port project title");
+    check(title.LoadString(0xE000) && title == "Open Desktop Adventures",
+          "picker title resource must use the same project name");
+}
+
 void check_layout()
 {
+    check_title();
     MFXDIB screen{};
     check(MfxGetDCDib(MfxScreenDC(), &screen) && screen.nWidth == 525 && screen.nHeight == 314,
           "picker must match both games' shared client size");
@@ -256,6 +268,7 @@ struct ConsoleProbe {
         switch (step) {
         case 0: {
             if (!frameReady) break;
+            check_title();
             MFXDIB screen{};
             const auto &layout = oda::layout::console_layout;
             check(MfxGetDCDib(MfxScreenDC(), &screen) && screen.nWidth == layout.client_width &&
