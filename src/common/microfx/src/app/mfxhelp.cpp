@@ -522,22 +522,7 @@ class HelpViewer : public CWnd
             ::FillRect(dc, &scrollTrack, track);
             ::FillRect(dc, &scrollThumb, thumb);
         }
-        const auto previous = ::SelectObject(dc, (HGDIOBJ)uiFont);
-        ::SetTextColor(dc, RGB(0, 0, 0));
-        const char *hint =
-            MfxIsSpanish()
-                ? "Esc: volver/cerrar  Izq/Der: panel  Flechas: mover  Tab: enlace  Intro: abrir"
-                : "Esc: back/close  Left/Right: pane  Up/Down: move  Tab: link  Enter: open";
-        if (!controls && MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD) {
-            std::string text = hint;
-            SIZE size{};
-            do {
-                ::GetTextExtentPoint32A(dc, text.c_str(), int(text.size()), &size);
-                if (size.cx <= r.right - r.left - 16) break;
-                text.pop_back();
-            } while (!text.empty());
-            ::TextOutA(dc, r.left + 8, r.bottom - 19, text.c_str(), int(text.size()));
-        } else {
+        if (oda::console_ui()) {
             const MFXHINT hints[] = {{"+", MfxIsSpanish() ? "Mover" : "Move"},
                                      {"A", MfxIsSpanish() ? "Abrir" : "Open"},
                                      {"B", MfxIsSpanish() ? "Volver" : "Back"},
@@ -545,7 +530,6 @@ class HelpViewer : public CWnd
             MfxDrawHintStripFrame(dc, r.left + 5, r.bottom - 23, r.right - 5, r.bottom - 3, hints,
                                   4);
         }
-        ::SelectObject(dc, previous);
         MfxTouchRelease(dc);
     }
 

@@ -674,6 +674,55 @@ class Driver : public CWnd
                           ::GetPixel(dc.m_hDC, column, row),
                       "Help text must use native GUI pixels, not the enlarged font strike");
     }
+    void check_help_footer()
+    {
+        const int previous = MfxInputGlyphStyle();
+        for (const int style : {MFXGLYPH_KEYBOARD, MFXGLYPH_XBOX}) {
+            MfxSetInputGlyphStyle(style);
+            MfxPaintIfDirty();
+            MFXDIB screen{};
+            check(MfxGetDCDib(MfxScreenDC(), &screen), "Help footer framebuffer");
+            const auto r = g_mfxFocus->rc;
+            const int left = r.left + 5, top = r.bottom - 23;
+            const int width = r.right - 5 - left, height = 20;
+            const COLORREF background = ::GetSysColor(COLOR_3DFACE);
+            BYTE face = 0;
+            bool found = false;
+            for (int i = 0; i < 256; ++i)
+                if (RGB(screen.pPal[i].rgbRed, screen.pPal[i].rgbGreen, screen.pPal[i].rgbBlue) ==
+                    background) {
+                    face = BYTE(i);
+                    found = true;
+                    break;
+                }
+            check(found, "Help footer background color");
+            std::vector<BYTE> pixels(width * height, face);
+            MFXDIB expected = screen;
+            expected.nWidth = expected.nPitch = width;
+            expected.nHeight = height;
+            expected.pBits = pixels.data();
+            if (console) {
+                const MFXHINT hints[] = {{"+", MfxIsSpanish() ? "Mover" : "Move"},
+                                         {"A", MfxIsSpanish() ? "Abrir" : "Open"},
+                                         {"B", MfxIsSpanish() ? "Volver" : "Back"},
+                                         {"LB RB", MfxIsSpanish() ? "Enlace" : "Link"}};
+                MfxDrawHintStrip(&expected, 0, 0, 0, width, height, hints, 4);
+            }
+            for (int y = 0; y < height; ++y)
+                for (int x = 0; x < width; ++x) {
+                    const auto actual =
+                        screen.pPal[screen.pBits[(top + y) * MfxDIBPitch(&screen) + left + x]];
+                    const auto reference = screen.pPal[pixels[y * width + x]];
+                    check(actual.rgbRed == reference.rgbRed &&
+                              actual.rgbGreen == reference.rgbGreen &&
+                              actual.rgbBlue == reference.rgbBlue,
+                          "Help and Controls hints must use glyphs only in console mode");
+                }
+        }
+        MfxSetInputGlyphStyle(previous);
+        MfxPaintIfDirty();
+    }
+
     void check_help_focus(bool topics)
     {
         MfxPaintIfDirty();
@@ -805,6 +854,7 @@ class Driver : public CWnd
         case 0:
             helpInitial = g_mfxFocus->text ? g_mfxFocus->text : "";
             check(!helpInitial.empty(), "help viewer has its manual title");
+            check_help_footer();
             check(GetPixel(MfxScreenDC(),
                            g_mfxFocus->rc.left + ODA_UI_HELP_PADDING + ODA_UI_HELP_INDEX_WIDTH +
                                ODA_UI_HELP_PADDING + ODA_UI_HELP_CONTENT_BORDER + 1,

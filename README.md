@@ -405,7 +405,9 @@ references use inline glyphs, including shortcuts, triggers, mouse buttons and
 the footer. The Keyboard topic always shows keycaps. Game controller uses the
 connected controller's Xbox/Nintendo/PlayStation glyphs, defaulting to Xbox/XInput
 when none is connected; keyboard input does not turn that page into keycaps.
-Other device-aware references and the footer follow the active input.
+Other device-aware references follow the active input. Help and Controls show
+navigation hints only in console mode, using keycaps for keyboard input and
+controller glyphs for gamepad input.
 
 Gameplay is paused while either reference is open, and previous focus is
 restored when it closes. Game logic is unchanged.
