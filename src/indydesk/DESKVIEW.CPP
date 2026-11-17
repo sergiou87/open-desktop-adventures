@@ -298,8 +298,14 @@ void CDeskcppView::OnDraw(CDC *dc)
 
     // The original returns here without restoring the selected palette.
     if (!DRAW_STATE->bitmap) return;
+    int sourceX = DRAW_STATE->viewport.left;
+    int sourceY = DRAW_STATE->viewport.top;
+#ifdef ODA_PORTABLE
+    // Modal hints repaint the view while the overview still occupies the bitmap at (0, 0).
+    if (mapOn) sourceX = sourceY = 0;
+#endif
     DRAW_STATE->bitmap->blitTo(dc, DRAW_STATE->playRect.left, DRAW_STATE->playRect.top, 0x120,
-                               0x120, DRAW_STATE->viewport.left, DRAW_STATE->viewport.top);
+                               0x120, sourceX, sourceY);
     dc->SelectPalette(old, FALSE);
 
     if (this->m_pState && DRAW_STATE->loadCount == 0) {

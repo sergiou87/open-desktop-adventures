@@ -372,6 +372,10 @@ cancelled drags and release over menu chrome. The original Indy speech fixture
 now scrolls and accepts via real pointer/notification routing, not direct calls
 to its handlers. No original game handlers or rules change.
 
+When an Indy map hint opens or closes, the portable view repaints the overview
+from the bitmap origin, not the scrolled room viewport. The SDL speech fixture
+checks presented map pixels across a town hint in both layouts.
+
 Indy's speech rendering now uses distinct stock-font contracts: a newly acquired
 DC carries 16-pixel `SYSTEM_FONT` metrics, while the resource's 8-point GUI font
 uses the embedded 13-pixel strike. This restores the original spacing for its

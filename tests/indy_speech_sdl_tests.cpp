@@ -1,18 +1,25 @@
 #include "installations.h"
 #include "sdl_host.h"
 
+#include <array>
 #include <atomic>
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
 #include <thread>
 
 #include <afxwin.h>
 #include <mfxfonts.h>
+#include <mfxpad.h>
 #include <mfxresources.h>
+#include <microfx.h>
 #include <mfxruntime.h>
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
+#include "GAMESIZE.H"
 #include "SPEECH.H"
+#include "TILE.H"
+#include "WORLD.H"
 #include "game_layout.h"
 #include "ZENTITY.H"
 #include "mfxwnd.h"
@@ -132,6 +139,21 @@ BEGIN_MESSAGE_MAP(Speech, CSpeechDlg)
 END_MESSAGE_MAP()
 
 int completed = 0;
+
+// Probe a strip below the town hint, outside both the speech bubble and player marker.
+struct MapFrameProbe {
+    CDeskcppView *view = nullptr;
+    RECT play{};
+    std::array<unsigned char, VIEWPORT_SIZE> baseline{};
+    bool hintFrame = false, dismissedFrame = false, shifted = false;
+
+    const unsigned char *row(const MFXDIB &dib, int chrome) const
+    {
+        return dib.pBits + (play.bottom - MAP_CELL_SIZE + chrome) * MfxDIBPitch(&dib) + play.left;
+    }
+};
+MapFrameProbe mapProbe;
+
 class Driver : public CWnd
 {
   public:
@@ -139,7 +161,7 @@ class Driver : public CWnd
     DWORD townStarted = 0, speechSeen = 0, closedAt = 0;
     int conversations = 0;
     POINT npc{}, closePoint{};
-    bool townCompleted = false;
+    bool townCompleted = false, mapHintClosed = false, mapCompleted = false;
     void OnSpeech()
     {
         auto *document = view->GetDocument();
@@ -188,6 +210,24 @@ class Driver : public CWnd
     void OnTimer(UINT)
     {
         const auto now = GetTickCount();
+        if (townCompleted) {
+            check(now - townStarted < 5000, "map town hint did not open and close");
+            if (auto *hint = view->m_pSpeechDlg) {
+                if (mapProbe.hintFrame && !mapHintClosed) {
+                    click(hint->m_btnOK);
+                    mapHintClosed = true;
+                }
+            } else if (mapHintClosed && mapProbe.dismissedFrame) {
+                MfxSetPresentOverlay(nullptr);
+                check(!mapProbe.shifted, "presented map shifted while opening or closing town hint");
+                check(view->mapOn && view->GetDocument()->mode == GAME_MODE_SCREEN,
+                      "closing a town hint must leave the map open");
+                mapCompleted = true;
+                KillTimer(2);
+                PostQuitMessage(0);
+            }
+            return;
+        }
         check(now - townStarted < 5000, "town conversation did not return to idle");
         CSpeechDlg *speech = nullptr;
         for (HWND window = g_mfxFocus; MfxIsWnd(window); window = window->hParent) {
@@ -216,8 +256,39 @@ class Driver : public CWnd
                   view->m_mouse.x == closePoint.x && view->m_mouse.y == closePoint.y,
               "closing speech must update exposed-view input and leave original gameplay idle");
         townCompleted = true;
-        KillTimer(2);
-        PostQuitMessage(0);
+        auto *doc = view->GetDocument();
+        check(doc->viewport.left || doc->viewport.top, "map test requires a scrolled town");
+        check(view->KillTimer(view->m_nTimer), "pause map marker blink for frame comparison");
+        if (doc->inventory.GetSize() == 0 ||
+            static_cast<InventoryEntry *>(doc->inventory[0])->tile != doc->resources[TILE_ID_MAP])
+            view->activateTile(static_cast<Tile *>(doc->resources[TILE_ID_MAP]));
+        view->OnKeyDown('M', 1, 0);
+        check(view->mapOn && doc->mode == GAME_MODE_SCREEN, "open original world map");
+
+        mapProbe.view = view;
+        mapProbe.play = doc->playRect;
+        auto *dc = view->GetDC();
+        MFXDIB dib{};
+        check(MfxGetDCDib(dc->m_hDC, &dib), "read original map frame");
+        std::memcpy(mapProbe.baseline.data(), mapProbe.row(dib, 0), mapProbe.baseline.size());
+        view->ReleaseDC(dc);
+        MfxSetPresentOverlay([](MFXDIB *frame, int chrome) {
+            if (mapProbe.view->m_pSpeechDlg)
+                mapProbe.hintFrame = true;
+            else if (mapProbe.hintFrame)
+                mapProbe.dismissedFrame = true;
+            if (std::memcmp(mapProbe.row(*frame, chrome), mapProbe.baseline.data(),
+                            mapProbe.baseline.size()) != 0)
+                mapProbe.shifted = true;
+        });
+
+        constexpr int cellCenter = MAP_MARGIN + MAP_CELL_SIZE / 2;
+        const int x = doc->playRect.left + doc->column * MAP_CELL_SIZE + cellCenter;
+        const int y = doc->playRect.top + doc->row * MAP_CELL_SIZE + cellCenter;
+        townStarted = now;
+        pointer(WM_MOUSEMOVE, x, y);
+        pointer(WM_LBUTTONDOWN, x, y);
+        pointer(WM_LBUTTONUP, x, y);
     }
     DECLARE_MESSAGE_MAP()
 };
@@ -254,8 +325,8 @@ int run(int argc, char **argv)
               "speech driver window");
         check(driver.PostMessage(WM_COMMAND, 0x9fff), "speech driver command");
         const auto result = app.Run();
-        check(completed == 6 && driver.townCompleted,
-              "original speech did not complete real SDL input and town conversation cases");
+        check(completed == 6 && driver.townCompleted && driver.mapCompleted,
+              "original speech did not complete SDL input, town conversation and map hint cases");
         std::cout << "Original modal speech accepts SDL clicks with and without game capture\n";
         return result;
     } catch (const std::exception &error) {
