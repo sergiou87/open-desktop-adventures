@@ -14,6 +14,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <vector>
+#ifdef __vita__
+#include <malloc.h>
+#include <psp2/kernel/clib.h>
+#include <psp2/kernel/dmac.h>
+#endif
 
 static SDL_Window *s_pWin = 0;
 static bool s_videoInitialized = false;
@@ -118,6 +123,92 @@ static int MfxPadAxis(Uint8 axis)
 // difference post-batching — kept opt-in. YODA_VSYNC=1 re-adds SDL_RENDERER_PRESENTVSYNC.
 static SDL_Renderer *s_pRen = 0;
 static SDL_Texture *s_pFrameTex = 0;
+#ifdef __vita__
+static SDL_Texture *s_pFrameTexPair[2] = {0, 0};
+static int s_nFrameTexIdx = 0;
+static uint16_t *s_pVitaRgb565 = 0;
+static size_t s_nVitaRgb565Pixels = 0;
+
+static void MfxCompositeImageRgb565(const MFXIMG *image, uint16_t *pixels, int width, int height,
+                                    int x0, int y0)
+{
+    if (!image || !image->pIdx || !pixels) return;
+    for (int y = 0; y < image->nHeight; ++y) {
+        const int dy = y0 + y;
+        if (dy < 0 || dy >= height) continue;
+        uint16_t *row = pixels + (size_t)dy * width;
+        for (int x = 0; x < image->nWidth; ++x) {
+            const int dx = x0 + x;
+            if (dx < 0 || dx >= width) continue;
+            const size_t n = (size_t)y * image->nWidth + x;
+            if (image->pMask && image->pMask[n] && MfxCompositeImagePixel(image, n, 0) == 0)
+                continue;
+            const uint16_t dst = row[dx];
+            const COLORREF bg =
+                RGB(((dst >> 11) & 0x1fu) << 3, ((dst >> 5) & 0x3fu) << 2, (dst & 0x1fu) << 3);
+            const COLORREF color = MfxCompositeImagePixel(image, n, bg);
+            row[dx] = (uint16_t)(((GetRValue(color) >> 3) << 11) | ((GetGValue(color) >> 2) << 5) |
+                                 (GetBValue(color) >> 3));
+        }
+    }
+}
+#endif
+
+static void MfxDestroyFrameTextures(void)
+{
+#ifdef __vita__
+    for (int i = 0; i < 2; ++i) {
+        if (s_pFrameTexPair[i]) {
+            SDL_DestroyTexture(s_pFrameTexPair[i]);
+            s_pFrameTexPair[i] = 0;
+        }
+    }
+    s_pFrameTex = 0;
+    s_nFrameTexIdx = 0;
+#else
+    if (s_pFrameTex) {
+        SDL_DestroyTexture(s_pFrameTex);
+        s_pFrameTex = 0;
+    }
+#endif
+    s_nTexW = 0;
+    s_nTexH = 0;
+}
+
+static bool MfxCreateFrameTextures(int w, int h)
+{
+    MfxDestroyFrameTextures();
+    if (!s_pRen || w <= 0 || h <= 0) return false;
+#ifdef __vita__
+    for (int i = 0; i < 2; ++i) {
+        s_pFrameTexPair[i] =
+            SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
+        if (!s_pFrameTexPair[i]) {
+            MfxDestroyFrameTextures();
+            return false;
+        }
+    }
+    s_nFrameTexIdx = 0;
+    s_pFrameTex = s_pFrameTexPair[0];
+    const size_t needPixels = (size_t)w * (size_t)h;
+    if (needPixels > s_nVitaRgb565Pixels) {
+        free(s_pVitaRgb565);
+        s_pVitaRgb565 = (uint16_t *)memalign(64, needPixels * sizeof(uint16_t));
+        s_nVitaRgb565Pixels = s_pVitaRgb565 ? needPixels : 0;
+        if (!s_pVitaRgb565) {
+            MfxDestroyFrameTextures();
+            return false;
+        }
+    }
+#else
+    s_pFrameTex =
+        SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+    if (!s_pFrameTex) return false;
+#endif
+    s_nTexW = w;
+    s_nTexH = h;
+    return true;
+}
 
 static void MfxMapPointer(float wx, float wy, int *px, int *py)
 {
@@ -194,15 +285,10 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     }
 #endif
     if (s_pRen) {
-        if (s_pFrameTex) SDL_DestroyTexture(s_pFrameTex);
-        s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
-                                        SDL_TEXTUREACCESS_STREAMING, nW, nH);
-        if (!s_pFrameTex) {
+        if (!MfxCreateFrameTextures(nW, nH)) {
             fprintf(stderr, "microfx: cannot resize frame texture: %s\n", SDL_GetError());
             return -1;
         }
-        s_nTexW = nW;
-        s_nTexH = nH;
     }
     return 1;
 }
@@ -491,6 +577,11 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 #else
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // nearest — chunky pixel-art look
 #endif
+#ifdef __vita__
+        // VitaSDK's sdl2_vitagl lists opengles2 before VITA gxm; force native GXM so
+        // RGB565 streaming textures map directly to VRAM without glTexSubImage2D overhead.
+        SDL_SetHint(SDL_HINT_RENDER_DRIVER, "VITA gxm");
+#endif
         Uint32 nRenFlags = SDL_RENDERER_ACCELERATED;
 #if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
         nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
@@ -498,21 +589,13 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         if (getenv("YODA_VSYNC")) nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
 #endif
         s_pRen = SDL_CreateRenderer(s_pWin, -1, nRenFlags);
-        if (s_pRen) {
-            s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
-                                            SDL_TEXTUREACCESS_STREAMING, nW, nH);
-            s_nTexW = nW;
-            s_nTexH = nH;
-        }
+        if (s_pRen) MfxCreateFrameTextures(nW, nH);
         if (!s_pRen || !s_pFrameTex) {
             fprintf(stderr,
                     "microfx: YODA_ACCEL renderer init failed (%s) — "
                     "falling back to window-surface present\n",
                     SDL_GetError());
-            if (s_pFrameTex) {
-                SDL_DestroyTexture(s_pFrameTex);
-                s_pFrameTex = 0;
-            }
+            MfxDestroyFrameTextures();
             if (s_pRen) {
                 SDL_DestroyRenderer(s_pRen);
                 s_pRen = 0;
@@ -536,10 +619,12 @@ extern "C" void MfxPlatShutdown(void)
     }
     nCache = 0;
     s_previousCursor = nullptr;
-    if (s_pFrameTex) {
-        SDL_DestroyTexture(s_pFrameTex);
-        s_pFrameTex = 0;
-    }
+    MfxDestroyFrameTextures();
+#ifdef __vita__
+    free(s_pVitaRgb565);
+    s_pVitaRgb565 = 0;
+    s_nVitaRgb565Pixels = 0;
+#endif
     if (s_pRen) {
         SDL_DestroyRenderer(s_pRen);
         s_pRen = 0;
@@ -863,15 +948,64 @@ static void MfxDrawFpsSurface(SDL_Surface *winSurf, unsigned fps, const MfxViewp
 
 static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
 {
-    if (!s_pFrameTex || s_nTexW != pDib->nWidth || s_nTexH != pDib->nHeight) {
-        if (s_pFrameTex) SDL_DestroyTexture(s_pFrameTex);
-        s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
-                                        SDL_TEXTUREACCESS_STREAMING, pDib->nWidth, pDib->nHeight);
-        s_nTexW = pDib->nWidth;
-        s_nTexH = pDib->nHeight;
-    }
+    if (!s_pFrameTex || s_nTexW != pDib->nWidth || s_nTexH != pDib->nHeight)
+        MfxCreateFrameTextures(pDib->nWidth, pDib->nHeight);
     if (!s_pFrameTex) return;
 
+#ifdef __vita__
+    // Convert 8-bit indexed DIB into 64-byte-aligned cached RAM as RGB565, then burst-DMA
+    // into alternating double-buffered GXM streaming textures to avoid uncached CDRAM writes
+    // and GPU present stalls.
+    uint16_t aRgb565[256];
+    for (int i = 0; i < 256; i++)
+        aRgb565[i] =
+            (uint16_t)(((pDib->pPal[i].rgbRed >> 3) << 11) | ((pDib->pPal[i].rgbGreen >> 2) << 5) |
+                       (pDib->pPal[i].rgbBlue >> 3));
+
+    const int dibPitch = MfxDIBPitch(pDib);
+    if ((pDib->nWidth & 1) == 0) {
+        const int pairs = pDib->nWidth >> 1;
+        for (int y = 0; y < pDib->nHeight; y++) {
+            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
+            auto *pDst32 = reinterpret_cast<uint32_t *>(s_pVitaRgb565 + (size_t)y * pDib->nWidth);
+            for (int x = 0; x < pairs; x++) {
+                const uint32_t p0 = aRgb565[pSrcRow[0]];
+                const uint32_t p1 = aRgb565[pSrcRow[1]];
+                pDst32[x] = p0 | (p1 << 16);
+                pSrcRow += 2;
+            }
+        }
+    } else {
+        for (int y = 0; y < pDib->nHeight; y++) {
+            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
+            uint16_t *pDstRow = s_pVitaRgb565 + (size_t)y * pDib->nWidth;
+            for (int x = 0; x < pDib->nWidth; x++)
+                pDstRow[x] = aRgb565[pSrcRow[x]];
+        }
+    }
+    if (s_softCursorActive)
+        MfxCompositeImageRgb565(&s_softCursor, s_pVitaRgb565, pDib->nWidth, pDib->nHeight,
+                                xCur - s_xHot, yCur - s_yHot);
+
+    s_nFrameTexIdx ^= 1;
+    s_pFrameTex = s_pFrameTexPair[s_nFrameTexIdx];
+    void *pPix;
+    int nPitch;
+    if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch) == 0) {
+        const size_t rowBytes = (size_t)pDib->nWidth * sizeof(uint16_t);
+        if ((size_t)nPitch == rowBytes) {
+            sceDmacMemcpy(pPix, s_pVitaRgb565, rowBytes * (size_t)pDib->nHeight);
+        } else {
+            for (int y = 0; y < pDib->nHeight; y++)
+                sceClibMemcpy((Uint8 *)pPix + (size_t)y * nPitch,
+                              s_pVitaRgb565 + (size_t)y * pDib->nWidth, rowBytes);
+        }
+        SDL_UnlockTexture(s_pFrameTex);
+    } else {
+        fprintf(stderr, "microfx: cannot lock frame texture: %s\n", SDL_GetError());
+        return;
+    }
+#else
     Uint32 aArgb[256];
     for (int i = 0; i < 256; i++)
         aArgb[i] = 0xff000000u | ((Uint32)pDib->pPal[i].rgbRed << 16) |
@@ -894,6 +1028,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         fprintf(stderr, "microfx: cannot lock frame texture: %s\n", SDL_GetError());
         return;
     }
+#endif
 
     int outW = 0, outH = 0, ptsW = 0, ptsH = 0;
     SDL_GetRendererOutputSize(s_pRen, &outW, &outH);
