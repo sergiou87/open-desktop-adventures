@@ -28,6 +28,12 @@ if(NINTENDO_SWITCH OR VITA OR PSP)
     endif()
     if(ODA_BUILD_MICROFX_UI AND (ODA_BUILD_YODA OR ODA_BUILD_INDY))
         pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
+        if(VITA)
+            # SDL2_mixer.pc also pulls in SDL2/vitashark after PkgConfig::SDL2; append the
+            # missing vitashark stubs here too so they appear after libvitashark.a.
+            set_property(TARGET PkgConfig::SDL2_MIXER APPEND PROPERTY
+                INTERFACE_LINK_LIBRARIES SceShaccCgExt SceShaccCg_stub taihen_stub)
+        endif()
         if(NOT TARGET SDL2_mixer)
             add_library(SDL2_mixer INTERFACE)
             target_link_libraries(SDL2_mixer INTERFACE PkgConfig::SDL2_MIXER)
