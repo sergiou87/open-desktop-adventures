@@ -439,12 +439,23 @@ const char *InputLabel(const char *role, const char *keyboard, int style)
         if (!strcmp(role, "Back")) return "-";
     }
     if (style == MFXGLYPH_PLAYSTATION) {
+#if defined(__vita__) || defined(__PSP__)
+        if (!strcmp(role, "LB RB")) return "L R";
+        if (!strcmp(role, "LB")) return "L";
+        if (!strcmp(role, "RB")) return "R";
+        if (!strcmp(role, "LT")) return "L2";
+        if (!strcmp(role, "RT")) return "R2";
+        if (!strcmp(role, "Start")) return "Start";
+        if (!strcmp(role, "Back")) return "Select";
+#else
         if (!strcmp(role, "LB RB")) return "L1 R1";
         if (!strcmp(role, "LB")) return "L1";
         if (!strcmp(role, "RB")) return "R1";
         if (!strcmp(role, "LT")) return "L2";
         if (!strcmp(role, "RT")) return "R2";
         if (!strcmp(role, "Start")) return "Options";
+        if (!strcmp(role, "Back")) return "Share";
+#endif
     }
     return role;
 }
