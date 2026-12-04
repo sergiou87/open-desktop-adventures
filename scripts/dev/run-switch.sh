@@ -35,7 +35,8 @@ fi
 
 echo "Uploading to sdmc:/switch/open-desktop-adventures/desktop-adventures.nro on $1 (Ctrl+C stops logs)..."
 echo "Note: sdmc:/switch/open-desktop-adventures/ must exist on the SD card (create once via FTP/USB/NX-Shell)."
-exec docker run --rm --platform linux/amd64 \
+docker rm -f oda-nxlink >/dev/null 2>&1 || true
+exec docker run --rm --init --name oda-nxlink --platform linux/amd64 \
     -u "$(id -u):$(id -g)" \
     --publish 28771:28771/tcp \
     -v "${ROOT}/out/switch:/switch:ro" \
