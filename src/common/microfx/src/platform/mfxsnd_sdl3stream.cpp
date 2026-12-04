@@ -54,6 +54,10 @@ static SDL_AudioStream *s_pMusicStream = nullptr;
 static const AdlMidiSong *s_adlCurrentSong = nullptr;
 static bool s_adlPlaying = false;
 
+static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
+static constexpr int kAdlGainNum = 11;  // 2.2x output gain to match full-scale PCM WAV tracks
+static constexpr int kAdlGainDen = 5;
+
 static void SDLCALL AdlStreamCallback(void *userdata, SDL_AudioStream *stream, int additionalAmount,
                                       int /*totalAmount*/)
 {
@@ -73,6 +77,14 @@ static void SDLCALL AdlStreamCallback(void *userdata, SDL_AudioStream *stream, i
             s_adlPlaying = false;
             break;
         }
+        for (int i = 0; i < played; ++i) {
+            int v = (static_cast<int>(buffer[i]) * kAdlGainNum) / kAdlGainDen;
+            if (v > 32767)
+                v = 32767;
+            else if (v < -32768)
+                v = -32768;
+            buffer[i] = static_cast<short>(v);
+        }
         SDL_PutAudioStreamData(stream, buffer, played * static_cast<int>(sizeof(short)));
         remaining -= played * static_cast<int>(sizeof(short));
     }
@@ -85,7 +97,9 @@ static bool AdlMidiEnsureReady(void)
     s_adlPlayer = adl_init(44100);
     if (!s_adlPlayer) return false;
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_NUKED);
-    adl_setNumChips(s_adlPlayer, 2);
+    adl_setNumChips(s_adlPlayer, 4);
+    adl_setBank(s_adlPlayer, kAdlMidiBank);
+    adl_setNumFourOpsChn(s_adlPlayer, -1);
     adl_setSoftPanEnabled(s_adlPlayer, 1);
     adl_setLoopEnabled(s_adlPlayer, 0);
 

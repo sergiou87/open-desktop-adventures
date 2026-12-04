@@ -41,6 +41,22 @@ static int s_mixFreq = 44100;
 static Uint16 s_mixFormat = AUDIO_S16SYS;
 static int s_mixChannels = 2;
 
+static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
+static constexpr int kAdlGainNum = 11;  // 2.2x output gain to match full-scale PCM WAV tracks
+static constexpr int kAdlGainDen = 5;
+
+static void AdlApplyGainS16(short *samples, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        int v = (static_cast<int>(samples[i]) * kAdlGainNum) / kAdlGainDen;
+        if (v > 32767)
+            v = 32767;
+        else if (v < -32768)
+            v = -32768;
+        samples[i] = static_cast<short>(v);
+    }
+}
+
 static void AdlMusicHook(void *udata, Uint8 *stream, int len)
 {
     auto *player = static_cast<ADL_MIDIPlayer *>(udata);
@@ -48,8 +64,12 @@ static void AdlMusicHook(void *udata, Uint8 *stream, int len)
 
     if (s_mixFormat == AUDIO_S16SYS && s_mixChannels == 2) {
         const int sampleCount = len / static_cast<int>(sizeof(short));
-        const int played = adl_play(player, sampleCount, reinterpret_cast<short *>(stream));
-        if (played <= 0) s_adlPlaying = false;
+        auto *out = reinterpret_cast<short *>(stream);
+        const int played = adl_play(player, sampleCount, out);
+        if (played <= 0)
+            s_adlPlaying = false;
+        else
+            AdlApplyGainS16(out, played);
         return;
     }
 
@@ -70,7 +90,35 @@ static void AdlMusicHook(void *udata, Uint8 *stream, int len)
     if (frames <= 0) return;
     Uint8 *right = (channels > 1) ? (stream + fmt.containerSize) : stream;
     const int played = adl_playFormat(player, frames * 2, stream, right, &fmt);
-    if (played <= 0) s_adlPlaying = false;
+    if (played <= 0) {
+        s_adlPlaying = false;
+        return;
+    }
+    const int totalSamples = (played / 2) * channels;
+    if (s_mixFormat == AUDIO_F32SYS) {
+        auto *out = reinterpret_cast<float *>(stream);
+        constexpr float gain = static_cast<float>(kAdlGainNum) / static_cast<float>(kAdlGainDen);
+        for (int i = 0; i < totalSamples; ++i) {
+            float v = out[i] * gain;
+            if (v > 1.0f)
+                v = 1.0f;
+            else if (v < -1.0f)
+                v = -1.0f;
+            out[i] = v;
+        }
+    } else if (s_mixFormat == AUDIO_S32SYS) {
+        auto *out = reinterpret_cast<int32_t *>(stream);
+        for (int i = 0; i < totalSamples; ++i) {
+            int64_t v = (static_cast<int64_t>(out[i]) * kAdlGainNum) / kAdlGainDen;
+            if (v > INT32_MAX)
+                v = INT32_MAX;
+            else if (v < INT32_MIN)
+                v = INT32_MIN;
+            out[i] = static_cast<int32_t>(v);
+        }
+    } else {
+        AdlApplyGainS16(reinterpret_cast<short *>(stream), totalSamples);
+    }
 }
 
 static bool AdlMidiInit(void)
@@ -91,8 +139,10 @@ static bool AdlMidiInit(void)
     adl_setNumChips(s_adlPlayer, 1);
 #else
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_NUKED);
-    adl_setNumChips(s_adlPlayer, 2);
+    adl_setNumChips(s_adlPlayer, 4);
 #endif
+    adl_setBank(s_adlPlayer, kAdlMidiBank);
+    adl_setNumFourOpsChn(s_adlPlayer, -1);
     adl_setSoftPanEnabled(s_adlPlayer, 1);
     adl_setLoopEnabled(s_adlPlayer, 0);
     return true;
