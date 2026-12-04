@@ -98,6 +98,15 @@ inline MfxViewport MfxComputeViewport(int outW, int outH, int frameW, int frameH
     return vp;
 }
 
+// Below 2x non-integer scaling (e.g. Vita 960x544 at ~1.5x or PSP 480x272 at ~0.75x),
+// nearest-neighbor drops or unevenly doubles 1px bitmap font strokes.
+inline bool MfxDisplayNeedsLinearFilter(int frameW, int frameH, const MfxViewport &vp)
+{
+    if (frameW <= 0 || frameH <= 0 || vp.w <= 0 || vp.h <= 0) return false;
+    if ((vp.w % frameW == 0) && (vp.h % frameH == 0)) return false;
+    return vp.w < frameW * 2 || vp.h < frameH * 2;
+}
+
 inline void MfxMapViewportPoint(float outX, float outY, const MfxViewport &vp, int frameW,
                                 int frameH, int *px, int *py)
 {

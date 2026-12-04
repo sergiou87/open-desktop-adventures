@@ -1367,6 +1367,11 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     s_presentFrameW = pDib->nWidth;
     s_presentFrameH = pDib->nHeight;
 
+    SDL_SetTextureScaleMode(s_pFrameTex,
+                            MfxDisplayNeedsLinearFilter(pDib->nWidth, pDib->nHeight, vp)
+                                ? SDL_SCALEMODE_LINEAR
+                                : SDL_SCALEMODE_NEAREST);
+
     SDL_SetRenderDrawColor(s_pRen, 0, 0, 0, 255);
     SDL_RenderClear(s_pRen);
     SDL_FRect dst = {(float)vp.x, (float)vp.y, (float)vp.w, (float)vp.h};

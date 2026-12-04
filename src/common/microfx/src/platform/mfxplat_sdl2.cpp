@@ -486,7 +486,11 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
     wantRenderer = true;
 #endif
     if (wantRenderer) {
+#if defined(__vita__) || defined(__PSP__)
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1"); // linear — readable 1px fonts below 2x
+#else
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // nearest — chunky pixel-art look
+#endif
         Uint32 nRenFlags = SDL_RENDERER_ACCELERATED;
 #if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
         nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
@@ -900,6 +904,13 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     s_presentViewport = vp;
     s_presentFrameW = pDib->nWidth;
     s_presentFrameH = pDib->nHeight;
+
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+    SDL_SetTextureScaleMode(s_pFrameTex,
+                            MfxDisplayNeedsLinearFilter(pDib->nWidth, pDib->nHeight, vp)
+                                ? SDL_ScaleModeLinear
+                                : SDL_ScaleModeNearest);
+#endif
 
     SDL_SetRenderDrawColor(s_pRen, 0, 0, 0, 255);
     SDL_RenderClear(s_pRen);
