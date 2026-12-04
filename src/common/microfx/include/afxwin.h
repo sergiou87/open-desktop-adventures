@@ -1567,9 +1567,10 @@ AFX_MODULE_STATE *AfxGetModuleState();
 // ── MSVC-4.2-compatible rand()/srand() ───────────────────────────────────────────────────────
 // Worldgen seeds srand(worldSeed) and consumes rand() heavily; the same seed must produce the
 // same world as the /MT-static-CRT Win32 build (the M0 log-diff oracle), so the game TUs'
-// rand/srand are redirected to the exact MSVC CRT LCG. Declared before the defines so a later
-// <cstdlib> `using ::rand;` still resolves. Every game TU includes this header, so all call
-// sites are covered.
+// rand/srand are redirected to the exact MSVC CRT LCG. Pull <cstdlib>/<algorithm> first so
+// std::random_shuffle() doesn't see `std::rand` rewritten to `std::mfx_rand` under GCC 16+.
+#include <algorithm>
+#include <cstdlib>
 extern "C" int mfx_rand(void);
 extern "C" void mfx_srand(unsigned int nSeed);
 #define rand mfx_rand

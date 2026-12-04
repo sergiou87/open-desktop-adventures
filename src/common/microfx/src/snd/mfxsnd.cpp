@@ -46,9 +46,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#ifdef _WIN32
-#define strcasecmp _stricmp // MSVC spelling (declared in <string.h>); mac/Linux get the BSD name
-#endif
+
+static bool MciStrCaseEq(const char *a, const char *b)
+{
+    while (*a != '\0' && *b != '\0') {
+        if (tolower(static_cast<unsigned char>(*a)) != tolower(static_cast<unsigned char>(*b)))
+            return false;
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
 
 static bool s_bSndLog;
 #define SNDLOG(args)                                                                               \
@@ -253,7 +261,7 @@ static void MciCloseAll()
 static MciSequencer *MciFindAlias(const char *pszAlias)
 {
     for (int i = 0; i < kMaxSequencers; i++)
-        if (s_aSeq[i].pMusic != NULL && strcasecmp(s_aSeq[i].szAlias, pszAlias) == 0)
+        if (s_aSeq[i].pMusic != NULL && MciStrCaseEq(s_aSeq[i].szAlias, pszAlias))
             return &s_aSeq[i];
     return NULL;
 }
@@ -279,12 +287,12 @@ MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, HWND /*hwndC
     char szVerb[16], szArg[256], szAlias[64];
     const char *p = MciToken(cmd, szVerb, sizeof szVerb);
 
-    if (strcasecmp(szVerb, "open") == 0) {
+    if (MciStrCaseEq(szVerb, "open")) {
         p = MciToken(p, szArg, sizeof szArg); // "sequencer!<file>" (or bare file)
         char szKw[16];
         p = MciToken(p, szKw, sizeof szKw); // "alias"
         MciToken(p, szAlias, sizeof szAlias);
-        if (strcasecmp(szKw, "alias") != 0 || szAlias[0] == 0) return 1;
+        if (!MciStrCaseEq(szKw, "alias") || szAlias[0] == 0) return 1;
         if (MciFindAlias(szAlias)) return 1;
         const char *pszFile = strchr(szArg, '!');
         pszFile = (pszFile != NULL) ? pszFile + 1 : szArg;
@@ -311,7 +319,7 @@ MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, HWND /*hwndC
         return 1;
     }
 
-    if (strcasecmp(szVerb, "play") == 0) {
+    if (MciStrCaseEq(szVerb, "play")) {
         MciToken(p, szAlias, sizeof szAlias); // trailing "from 1" ignored (= from start)
         MciSequencer *pSeq = MciFindAlias(szAlias);
         if (pSeq == NULL) return 1;
@@ -324,7 +332,7 @@ MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, HWND /*hwndC
         return 0;
     }
 
-    if (strcasecmp(szVerb, "stop") == 0) {
+    if (MciStrCaseEq(szVerb, "stop")) {
         MciToken(p, szAlias, sizeof szAlias);
         auto *sequence = MciFindAlias(szAlias);
         if (!sequence) return 1;
@@ -335,7 +343,7 @@ MCIERROR mciSendStringA(LPCSTR cmd, LPSTR /*ret*/, UINT /*cchRet*/, HWND /*hwndC
         return 0;
     }
 
-    if (strcasecmp(szVerb, "close") == 0) {
+    if (MciStrCaseEq(szVerb, "close")) {
         MciToken(p, szAlias, sizeof szAlias);
         MciSequencer *pSeq = MciFindAlias(szAlias);
         if (pSeq == NULL) return 1;

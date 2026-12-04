@@ -10,6 +10,7 @@
 #include <SDL_mixer.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static bool s_bLog;
 static bool s_audioInitialized = false;
@@ -22,6 +23,16 @@ static bool s_deviceOpen = false;
             fflush(stderr);                                                                        \
         }                                                                                          \
     } while (0)
+
+static bool HasNativeMidiDecoder(void)
+{
+    const int count = Mix_GetNumMusicDecoders();
+    for (int i = 0; i < count; ++i) {
+        const char *name = Mix_GetMusicDecoder(i);
+        if (name != NULL && strcmp(name, "NATIVEMIDI") == 0) return true;
+    }
+    return false;
+}
 
 extern "C" int MfxSndPlatOpen(void)
 {
@@ -45,7 +56,7 @@ extern "C" int MfxSndPlatOpen(void)
         MfxSndPlatClose();
         return 0;
     }
-    if (!Mix_HasMusicDecoder("NATIVEMIDI"))
+    if (!HasNativeMidiDecoder())
         fprintf(stderr, "microfx audio: native MIDI unavailable; WAV effects remain supported\n");
     return 1;
 }
@@ -86,7 +97,7 @@ extern "C" void MfxSndPlatHalt(int nChannel) { Mix_HaltChannel(nChannel); }
 
 extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
 {
-    if (!s_deviceOpen || !Mix_HasMusicDecoder("NATIVEMIDI")) {
+    if (!s_deviceOpen || !HasNativeMidiDecoder()) {
         fprintf(stderr, "microfx audio: no OS-native MIDI decoder is available\n");
         return nullptr;
     }

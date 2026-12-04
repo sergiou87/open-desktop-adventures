@@ -19,8 +19,11 @@
 #define FAR
 #define NEAR
 #ifndef _MSC_VER
+#undef __stdcall
 #define __stdcall
+#undef __cdecl
 #define __cdecl
+#undef __fastcall
 #define __fastcall
 #endif
 

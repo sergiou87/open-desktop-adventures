@@ -57,7 +57,10 @@ class Reader
     std::string text(std::size_t size)
     {
         const auto *p = reinterpret_cast<const char *>(take(size));
-        return std::string(p, strnlen(p, size));
+        std::size_t len = 0;
+        while (len < size && p[len] != '\0')
+            ++len;
+        return std::string(p, len);
     }
 
   private:
