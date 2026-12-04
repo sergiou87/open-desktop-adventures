@@ -29,10 +29,62 @@ bool within(const fs::path &root, const fs::path &path)
     return true;
 }
 
+std::size_t console_device_prefix_length(const std::string &raw)
+{
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    const auto colon = raw.find(":/");
+    if (colon != std::string::npos && colon > 0 && raw.find('/') > colon) return colon + 2;
+#else
+    (void)raw;
+#endif
+    return 0;
+}
+
+bool is_relative_path(const fs::path &path)
+{
+    if (console_device_prefix_length(path.u8string()) > 0) return false;
+    return path.is_relative();
+}
+
+fs::path canonical_path(const fs::path &path)
+{
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    return path.lexically_normal();
+#else
+    return fs::canonical(path);
+#endif
+}
+
+fs::path weakly_canonical_path(const fs::path &path)
+{
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    return path.lexically_normal();
+#else
+    return fs::weakly_canonical(path);
+#endif
+}
+
+fs::path absolute_path(const fs::path &path)
+{
+    if (!is_relative_path(path)) return path.lexically_normal();
+    return fs::absolute(path);
+}
+
 fs::path existing_case(fs::path path)
 {
-    auto current = path.root_path();
-    for (const auto &component : path.relative_path()) {
+    const auto raw = path.u8string();
+    const auto prefixLen = console_device_prefix_length(raw);
+    fs::path current;
+    fs::path remainder;
+    if (prefixLen > 0) {
+        current = fs::u8path(raw.substr(0, prefixLen));
+        remainder = fs::u8path(raw.substr(prefixLen));
+    } else {
+        current = path.root_path();
+        remainder = path.relative_path();
+    }
+    for (const auto &component : remainder) {
+        if (component.empty() || component == ".") continue;
         std::error_code error;
         if (!fs::is_directory(current.empty() ? fs::path(".") : current, error)) return path;
         fs::path found;
@@ -66,15 +118,15 @@ MfxRuntimeScope::MfxRuntimeScope(const std::filesystem::path &assets,
         throw std::runtime_error("Game asset folder is not a directory");
     auto result = std::make_unique<Paths>();
     result->language = language;
-    result->assets = std::filesystem::canonical(assets);
-    result->state = std::filesystem::weakly_canonical(std::filesystem::absolute(state));
+    result->assets = canonical_path(assets);
+    result->state = weakly_canonical_path(absolute_path(state));
     if (within(result->assets, result->state) || within(result->state, result->assets))
         throw std::runtime_error("Original assets and writable state folders must not overlap");
     auto module = std::filesystem::u8path(module_name);
     if (module.empty() || module.filename() != module || module == "." || module == "..")
         throw std::invalid_argument("Invalid game module name");
     std::filesystem::create_directories(result->state);
-    result->state = std::filesystem::canonical(result->state);
+    result->state = canonical_path(result->state);
     result->module = result->assets / module;
     module.replace_extension(".INI");
     result->profile = result->state / module;
@@ -90,7 +142,7 @@ std::filesystem::path MfxResolvePath(const std::string &value, bool write)
     auto path = std::filesystem::u8path(normalized);
     if (!paths) return path;
     if (path.empty()) return denied(path);
-    if (path.is_relative()) {
+    if (is_relative_path(path)) {
         for (const auto &part : path)
             if (part == "..") return denied(path);
         const bool saved_world = fold(path.extension().u8string()) == ".wld";
@@ -98,7 +150,7 @@ std::filesystem::path MfxResolvePath(const std::string &value, bool write)
         path = root / path;
     }
     path = path.lexically_normal();
-    auto resolved = std::filesystem::weakly_canonical(existing_case(path));
+    auto resolved = weakly_canonical_path(existing_case(path));
     if (write && within(paths->assets, resolved)) return denied(resolved);
     if (!write && within(paths->assets, path) && !within(paths->assets, resolved))
         return denied(resolved);

@@ -153,6 +153,15 @@ std::string hex_digest(const unsigned char *digest, unsigned size)
     return result.str();
 }
 
+fs::path canonical_path(const fs::path &path)
+{
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    return path.lexically_normal();
+#else
+    return fs::canonical(path);
+#endif
+}
+
 } // namespace
 
 const char *game_title(Game game)
@@ -243,7 +252,7 @@ fs::path resolve_file(const fs::path &root, const std::string &relative)
     const auto requested = fs::u8path(relative);
     if (requested.empty() || requested.is_absolute() || requested.has_root_path())
         throw std::runtime_error("Invalid relative asset path: " + relative);
-    const auto canonical_root = fs::canonical(root);
+    const auto canonical_root = canonical_path(root);
     auto current = canonical_root;
     for (const auto &component : requested) {
         if (component == "." || component == "..")
@@ -260,7 +269,7 @@ fs::path resolve_file(const fs::path &root, const std::string &relative)
         if (matches.size() != 1)
             throw std::runtime_error("Ambiguous case-insensitive asset path: " +
                                      (current / component).u8string());
-        current = fs::canonical(matches.front());
+        current = canonical_path(matches.front());
         if (!within(canonical_root, current))
             throw std::runtime_error("Asset symlink escapes game folder: " + relative);
     }
@@ -274,7 +283,7 @@ Installation verify_installation(Game game, const fs::path &directory,
 {
     if (!fs::is_directory(directory))
         throw std::runtime_error("Game folder is not a directory: " + directory.u8string());
-    auto root = fs::canonical(directory);
+    auto root = canonical_path(directory);
     auto executable = resolve_file(root, executable_name(game));
     auto executable_bytes = ExecutableResources::read_file(executable);
     auto executable_hash = sha256_bytes(executable_bytes);
