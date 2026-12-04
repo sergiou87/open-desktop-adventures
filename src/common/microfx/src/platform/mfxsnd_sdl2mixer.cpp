@@ -42,8 +42,8 @@ static Uint16 s_mixFormat = AUDIO_S16SYS;
 static int s_mixChannels = 2;
 
 static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
-static constexpr int kAdlGainNum = 11;  // 2.2x output gain to match full-scale PCM WAV tracks
-static constexpr int kAdlGainDen = 5;
+static constexpr int kAdlGainNum = 3;   // 1.5x output gain to match WAV level without clipping
+static constexpr int kAdlGainDen = 2;
 
 static void AdlApplyGainS16(short *samples, int count)
 {
@@ -137,6 +137,9 @@ static bool AdlMidiInit(void)
 #ifdef __PSP__
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX);
     adl_setNumChips(s_adlPlayer, 1);
+#elif defined(__vita__)
+    adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX);
+    adl_setNumChips(s_adlPlayer, 2);
 #else
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_NUKED);
     adl_setNumChips(s_adlPlayer, 4);
@@ -180,7 +183,12 @@ extern "C" int MfxSndPlatOpen(void)
     s_audioInitialized = true;
     Mix_Init(MIX_INIT_MID);
     s_mixerInitialized = true;
-    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 1024) != 0) {
+#if defined(__vita__) || defined(__PSP__)
+    constexpr int kAudioChunkSize = 2048;
+#else
+    constexpr int kAudioChunkSize = 1024;
+#endif
+    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, kAudioChunkSize) != 0) {
         fprintf(stderr, "microfx audio: Mix_OpenAudio: %s\n", Mix_GetError());
         MfxSndPlatClose();
         return 0;

@@ -55,8 +55,8 @@ static const AdlMidiSong *s_adlCurrentSong = nullptr;
 static bool s_adlPlaying = false;
 
 static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
-static constexpr int kAdlGainNum = 11;  // 2.2x output gain to match full-scale PCM WAV tracks
-static constexpr int kAdlGainDen = 5;
+static constexpr int kAdlGainNum = 3;   // 1.5x output gain to match WAV level without clipping
+static constexpr int kAdlGainDen = 2;
 
 static void SDLCALL AdlStreamCallback(void *userdata, SDL_AudioStream *stream, int additionalAmount,
                                       int /*totalAmount*/)
