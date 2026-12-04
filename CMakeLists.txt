@@ -369,15 +369,62 @@ if(ODA_BUILD_LAUNCHER)
         target_link_libraries(picker_tests PRIVATE oda_picker_core)
         add_test(NAME game_picker_core COMMAND picker_tests)
     endif()
+    # Generate platform-specific icons from single source of truth (assets/icon.png).
+    set(ODA_ICON_SRC "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png")
+    set(ODA_ICON_GEN "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_icons.py")
+    set(ODA_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+
+    function(oda_generate_icon TARGET_NAME OUT_DIR RESULT_VAR)
+        set(${RESULT_VAR} FALSE PARENT_SCOPE)
+        if(NOT EXISTS "${ODA_ICON_SRC}" OR NOT Python3_FOUND)
+            return()
+        endif()
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ODA_ICON_SRC}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ODA_ICON_GEN}")
+        execute_process(
+            COMMAND "${Python3_EXECUTABLE}" "${ODA_ICON_GEN}"
+                    --src "${ODA_ICON_SRC}"
+                    --out "${OUT_DIR}"
+                    --target "${TARGET_NAME}"
+            RESULT_VARIABLE _icon_rc
+            ERROR_VARIABLE _icon_err
+        )
+        if(_icon_rc EQUAL 0)
+            set(${RESULT_VAR} TRUE PARENT_SCOPE)
+        else()
+            message(WARNING "Icon generation (${TARGET_NAME}) failed: ${_icon_err}")
+        endif()
+    endfunction()
+
+    if(NOT NINTENDO_SWITCH AND NOT VITA AND NOT PSP)
+        if(WIN32)
+            oda_generate_icon(windows "${ODA_GEN_DIR}" ODA_WIN_ICON_OK)
+            if(ODA_WIN_ICON_OK)
+                target_sources(desktop-adventures PRIVATE "${ODA_GEN_DIR}/open-desktop-adventures.rc")
+            endif()
+        elseif(UNIX AND NOT APPLE)
+            oda_generate_icon(linux "${ODA_GEN_DIR}" ODA_LINUX_ICON_OK)
+        endif()
+    endif()
+
     if(NINTENDO_SWITCH)
         nx_generate_nacp(desktop-adventures.nacp
             NAME "Open Desktop Adventures"
             AUTHOR "sergiou87"
             VERSION "${PROJECT_VERSION}"
         )
-        nx_create_nro(desktop-adventures
-            NACP desktop-adventures.nacp
-        )
+        oda_generate_icon(switch "${ODA_GEN_DIR}/switch" ODA_SWITCH_ICON_OK)
+        if(ODA_SWITCH_ICON_OK)
+            nx_create_nro(desktop-adventures
+                NACP desktop-adventures.nacp
+                ICON "${ODA_GEN_DIR}/switch/switch-icon.jpg"
+            )
+        else()
+            nx_create_nro(desktop-adventures
+                NACP desktop-adventures.nacp
+            )
+        endif()
     elseif(VITA)
         # Reserve 64 KiB headroom after segment 0 so vita-elf-create always has
         # room for SCE metadata even when .text/.rodata ends near a 64 KiB boundary.
@@ -389,18 +436,62 @@ if(ODA_BUILD_LAUNCHER)
             SceSysmodule_stub
         )
         vita_create_self(eboot.bin desktop-adventures)
-        vita_create_vpk(desktop-adventures.vpk "ODAA00001" eboot.bin
-            VERSION "00.10"
-            NAME "Open Desktop Adventures"
-        )
+        foreach(_vita_asset bg.png startup.png pic0.png)
+            if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/${_vita_asset}")
+                set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                    "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/${_vita_asset}")
+            endif()
+        endforeach()
+        oda_generate_icon(vita "${ODA_GEN_DIR}/vita" ODA_VITA_ICON_OK)
+        if(ODA_VITA_ICON_OK)
+            set(_ODA_VITA_PIC0_ARGS)
+            if(EXISTS "${ODA_GEN_DIR}/vita/pic0.png")
+                set(_ODA_VITA_PIC0_ARGS FILE "${ODA_GEN_DIR}/vita/pic0.png" sce_sys/pic0.png)
+            endif()
+            vita_create_vpk(open-desktop-adventures.vpk "ODAA00001" eboot.bin
+                VERSION "00.10"
+                NAME "Open Desktop Adventures"
+                FILE "${ODA_GEN_DIR}/vita/icon0.png" sce_sys/icon0.png
+                ${_ODA_VITA_PIC0_ARGS}
+                FILE "${ODA_GEN_DIR}/vita/bg.png" sce_sys/livearea/contents/bg.png
+                FILE "${ODA_GEN_DIR}/vita/startup.png" sce_sys/livearea/contents/startup.png
+                FILE "${ODA_GEN_DIR}/vita/template.xml" sce_sys/livearea/contents/template.xml
+            )
+        else()
+            vita_create_vpk(open-desktop-adventures.vpk "ODAA00001" eboot.bin
+                VERSION "00.10"
+                NAME "Open Desktop Adventures"
+            )
+        endif()
     elseif(PSP)
-        create_pbp_file(
-            TARGET desktop-adventures
-            TITLE "Open Desktop Adventures"
-            VERSION "00.10"
-            MEMSIZE 1
-            BUILD_PRX
-        )
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/icon0.png")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/icon0.png")
+        endif()
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
+        endif()
+        oda_generate_icon(psp "${ODA_GEN_DIR}/psp" ODA_PSP_ICON_OK)
+        if(ODA_PSP_ICON_OK)
+            create_pbp_file(
+                TARGET desktop-adventures
+                TITLE "Open Desktop Adventures"
+                VERSION "00.10"
+                ICON_PATH "${ODA_GEN_DIR}/psp/icon0.png"
+                BACKGROUND_PATH "${ODA_GEN_DIR}/psp/pic1.png"
+                MEMSIZE 1
+                BUILD_PRX
+            )
+        else()
+            create_pbp_file(
+                TARGET desktop-adventures
+                TITLE "Open Desktop Adventures"
+                VERSION "00.10"
+                MEMSIZE 1
+                BUILD_PRX
+            )
+        endif()
     endif()
     install(TARGETS desktop-adventures RUNTIME DESTINATION bin)
 endif()

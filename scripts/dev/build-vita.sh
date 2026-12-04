@@ -49,13 +49,13 @@ LOG="${ROOT}/build_logs/vita-build-$(date +%Y%m%d-%H%M%S).log"
 
             rm -rf /src/out/vita
             mkdir -p /src/out/vita/debug
-            cp /src/out/build/vita/desktop-adventures.vpk /src/out/vita/desktop-adventures.vpk
+            cp /src/out/build/vita/open-desktop-adventures.vpk /src/out/vita/open-desktop-adventures.vpk
             cp /src/out/build/vita/eboot.bin /src/out/vita/eboot.bin
             cp /src/out/build/vita/desktop-adventures /src/out/vita/debug/desktop-adventures.elf
             printf "%s\n" "ODAA00001" > /src/out/vita/title-id.txt
         '
 } 2>&1 | tee "${LOG}"
 
-echo "Vita build ready: ${ROOT}/out/vita/desktop-adventures.vpk"
+echo "Vita build ready: ${ROOT}/out/vita/open-desktop-adventures.vpk"
 echo "Vita eboot ready: ${ROOT}/out/vita/eboot.bin"
 echo "Build log: ${LOG}"

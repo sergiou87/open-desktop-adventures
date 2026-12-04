@@ -62,7 +62,7 @@ ctest --test-dir build-vcpkg -C Release --output-on-failure
 
 The native-build CI matrix covers both SDL APIs on macOS, Linux, and Windows,
 plus SDL2 console builds for Nintendo Switch (`desktop-adventures.nro`),
-PlayStation Vita (`desktop-adventures.vpk`), and PlayStation Portable (`EBOOT.PBP`).
+PlayStation Vita (`open-desktop-adventures.vpk`), and PlayStation Portable (`EBOOT.PBP`).
 It builds both engines, runs only asset-free contracts on desktop hosts, and smoke-tests the
 installed launcher. Linux's manifest enables X11 and ALSA; Wayland conformance
 remains separate. Windows uses MSVC with `x64-windows-static` and

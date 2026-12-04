@@ -15,13 +15,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def deploy(address, mode):
     directory = ROOT / "out/vita"
-    source = directory / ("desktop-adventures.vpk" if mode == "vpksend" else "eboot.bin")
+    source = directory / ("open-desktop-adventures.vpk" if mode == "vpksend" else "eboot.bin")
     if not source.is_file() or not source.stat().st_size:
         raise ValueError("Vita build missing. Run bash scripts/dev/build-vita.sh first.")
     title_id = (directory / "title-id.txt").read_text().strip()
     if not re.fullmatch(r"[A-Z0-9]{9}", title_id):
         raise ValueError("Invalid Vita title ID in out/vita/title-id.txt; rebuild before uploading.")
-    target = "/ux0:/data/desktop-adventures.vpk" if mode == "vpksend" else f"/ux0:/app/{title_id}/eboot.bin"
+    target = "/ux0:/data/open-desktop-adventures.vpk" if mode == "vpksend" else f"/ux0:/app/{title_id}/eboot.bin"
     print(f"Uploading {source.name} to {address}:1337{target}", flush=True)
     with ftplib.FTP() as ftp:
         ftp.connect(address, 1337, timeout=30)
