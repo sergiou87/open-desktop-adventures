@@ -78,13 +78,20 @@ class SetupView : public CView
     bool done = false;
     bool editing = false;
     std::optional<Game> playing;
+    std::optional<FixedGameDirectories> fixed;
     CButton choose[2], clear[2], start, cancel;
     CFont regular, bold;
 
     SetupView(GameSetup &value, const std::filesystem::path &file, const std::string &message,
-              bool &result)
-        : setup(value), configuration(file), notice(message), accepted(result)
+              bool &result, std::optional<FixedGameDirectories> fixedDirs = std::nullopt)
+        : setup(value), configuration(file), notice(message), accepted(result),
+          fixed(std::move(fixedDirs))
     {
+    }
+
+    const std::string &fixed_path(int index) const
+    {
+        return index ? fixed->yodesk : fixed->indydesk;
     }
 
     void initialize()
@@ -94,35 +101,42 @@ class SetupView : public CView
             !bold.Attach(::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")))
             throw std::runtime_error("Cannot create setup fonts");
         const auto bounds = layout::current().client;
-        const int right = bounds.right - ODA_UI_SETUP_PADDING - ODA_UI_SETUP_CARD_INSET;
-        const int left = right - ODA_UI_SETUP_BUTTON_WIDTH;
-        for (int i = 0; i < 2; ++i) {
-            const int top = card_top(i) + ODA_UI_SETUP_CARD_INSET + 2;
-            const int second = top + ODA_UI_SETUP_BUTTON_HEIGHT + 8;
-            if (!choose[i].Create(choose_label(i), WS_VISIBLE | WS_CHILD | WS_TABSTOP,
-                                  RECT{left, top, right, top + ODA_UI_SETUP_BUTTON_HEIGHT}, this,
-                                  i ? choose_yoda : choose_indy) ||
-                !clear[i].Create("Remove", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
-                                 RECT{left, second, right, second + ODA_UI_SETUP_BUTTON_HEIGHT},
-                                 this, i ? clear_yoda : clear_indy))
-                throw std::runtime_error("Cannot create setup folder controls");
-            choose[i].EnableWindow(MfxPlatCanSelectFolder());
-            choose[i].SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
-            clear[i].SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
+        if (!fixed) {
+            const int right = bounds.right - ODA_UI_SETUP_PADDING - ODA_UI_SETUP_CARD_INSET;
+            const int left = right - ODA_UI_SETUP_BUTTON_WIDTH;
+            for (int i = 0; i < 2; ++i) {
+                const int top = card_top(i) + ODA_UI_SETUP_CARD_INSET + 2;
+                const int second = top + ODA_UI_SETUP_BUTTON_HEIGHT + 8;
+                if (!choose[i].Create(choose_label(i), WS_VISIBLE | WS_CHILD | WS_TABSTOP,
+                                      RECT{left, top, right, top + ODA_UI_SETUP_BUTTON_HEIGHT},
+                                      this, i ? choose_yoda : choose_indy) ||
+                    !clear[i].Create("Remove", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
+                                     RECT{left, second, right, second + ODA_UI_SETUP_BUTTON_HEIGHT},
+                                     this, i ? clear_yoda : clear_indy))
+                    throw std::runtime_error("Cannot create setup folder controls");
+                choose[i].EnableWindow(MfxPlatCanSelectFolder());
+                choose[i].SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
+                clear[i].SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
+            }
         }
         const int top = footer_top();
         const int exitLeft = bounds.right - ODA_UI_SETUP_PADDING - 80;
-        if (!start.Create(editing ? "&Save" : "&Play",
-                          WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
-                          RECT{exitLeft - 8 - ODA_UI_SETUP_BUTTON_WIDTH, top, exitLeft - 8,
-                               top + ODA_UI_SETUP_BUTTON_HEIGHT},
-                          this, start_game) ||
-            !cancel.Create(editing ? "&Cancel" : "E&xit", WS_VISIBLE | WS_CHILD | WS_TABSTOP,
+        const bool showStart = !fixed || setup.can_start();
+        if (showStart) {
+            if (!start.Create(editing ? "&Save" : "&Play",
+                              WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                              RECT{exitLeft - 8 - ODA_UI_SETUP_BUTTON_WIDTH, top, exitLeft - 8,
+                                   top + ODA_UI_SETUP_BUTTON_HEIGHT},
+                              this, start_game))
+                throw std::runtime_error("Cannot create setup Start control");
+            start.SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
+        }
+        if (!cancel.Create(editing ? "&Cancel" : "E&xit",
+                           WS_VISIBLE | WS_CHILD | WS_TABSTOP | (showStart ? 0 : BS_DEFPUSHBUTTON),
                            RECT{exitLeft, top, bounds.right - ODA_UI_SETUP_PADDING,
                                 top + ODA_UI_SETUP_BUTTON_HEIGHT},
                            this, IDCANCEL))
-            throw std::runtime_error("Cannot create setup Start/Exit controls");
-        start.SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
+            throw std::runtime_error("Cannot create setup Exit control");
         cancel.SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
         refresh();
     }
@@ -150,12 +164,14 @@ class SetupView : public CView
 
     void refresh()
     {
-        start.EnableWindow(setup.can_start());
-        for (int i = 0; i < 2; ++i) {
-            const bool selected = setup.sources[i].directory.has_value();
-            choose[i].SetWindowText(choose_label(i, selected));
-            choose[i].EnableWindow(!locked(i) && MfxPlatCanSelectFolder());
-            clear[i].EnableWindow(selected && !locked(i));
+        if (start.m_hWnd) start.EnableWindow(setup.can_start());
+        if (!fixed) {
+            for (int i = 0; i < 2; ++i) {
+                const bool selected = setup.sources[i].directory.has_value();
+                choose[i].SetWindowText(choose_label(i, selected));
+                choose[i].EnableWindow(!locked(i) && MfxPlatCanSelectFolder());
+                clear[i].EnableWindow(selected && !locked(i));
+            }
         }
         MfxSetDirty();
     }
@@ -279,22 +295,28 @@ class SetupView : public CView
         MfxTouchHold();
         const auto color = ::SetTextColor(dc, RGB(0, 0, 0));
         const auto mode = ::SetBkMode(dc, TRANSPARENT);
+        const int panelHints =
+            fixed ? (setup.can_start() ? (MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK)
+                                       : MFX_HINT_BACK)
+                  : (MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK);
+        const char *primaryHint = fixed ? (setup.can_start() ? "Select" : nullptr) : "Choose";
         MfxDrawConsolePanel(dc, bounds,
                             editing ? "Game folders" : "Welcome to Open Desktop Adventures", bold,
-                            23, regular, MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK, "Choose",
-                            editing ? "Cancel" : "Exit");
+                            23, regular, panelHints, primaryHint, editing ? "Cancel" : "Exit");
         const auto font = ::SelectObject(dc, regular);
         const int intro = ODA_UI_SETUP_INTRO_TOP;
         if (notice.empty()) {
             ::SetTextColor(dc, RGB(0, 0, 0));
             text(dc, left, intro,
-                 editing ? "Choose or change your original game folders."
-                         : "Show us where your original games are installed.",
+                 fixed     ? "Copy your original game files to the folders below."
+                 : editing ? "Choose or change your original game folders."
+                           : "Show us where your original games are installed.",
                  width);
             ::SetTextColor(dc, RGB(72, 72, 72));
             text(
                 dc, left, intro + 16,
-                playing
+                fixed ? "One game is enough to play. English and Spanish editions work."
+                : playing
                     ? "The game you are playing is locked until you exit. Other folders can be changed."
                 : editing
                     ? "Changes apply when you save. Keep at least one game ready to play."
@@ -315,6 +337,7 @@ class SetupView : public CView
                                              "Star Wars: Yoda Stories"};
         static const char *const expected[] = {"Look for the folder with DESKADV.EXE",
                                                "Look for the folder with YODESK.EXE"};
+        static const char *const expectedExe[] = {"DESKADV.EXE", "YODESK.EXE"};
         for (int i = 0; i < 2; ++i) {
             const auto &source = setup.sources[i];
             const int state = source.installation ? 1 : source.error.empty() ? 0 : 2;
@@ -322,7 +345,9 @@ class SetupView : public CView
             const int top = card_top(i);
             card(dc, RECT{left, top, right, top + ODA_UI_SETUP_CARD_HEIGHT}, color);
             const int x = left + 14, textLeft = x + 24;
-            const int textRight = right - ODA_UI_SETUP_CARD_INSET - ODA_UI_SETUP_BUTTON_WIDTH - 12;
+            const int textRight =
+                fixed ? (right - ODA_UI_SETUP_CARD_INSET)
+                      : (right - ODA_UI_SETUP_CARD_INSET - ODA_UI_SETUP_BUTTON_WIDTH - 12);
             status_icon(dc, x, top + 11, state, color);
             ::SetTextColor(dc, RGB(0, 0, 0));
             ::SelectObject(dc, bold);
@@ -335,24 +360,32 @@ class SetupView : public CView
                                    (source.installation->language == "es" ? "Spanish" : "English") +
                                    " edition"
                 : state == 2 ? "This folder does not contain a supported edition"
+                : fixed      ? "Not found"
                              : "Optional - not added yet";
             text(dc, textLeft, top + 30, status, textRight - textLeft);
-            ::SetTextColor(dc, source.directory ? RGB(48, 48, 48) : gray);
-            text(dc, textLeft, top + 50,
-                 source.directory ? friendly_path(*source.directory) : expected[i],
-                 textRight - textLeft, true);
+            ::SetTextColor(dc, (source.directory || fixed) ? RGB(48, 48, 48) : gray);
+            const std::string pathLine =
+                fixed ? (state == 0 ? std::string("Copy ") + expectedExe[i] + " and game data to " +
+                                          fixed_path(i)
+                                    : fixed_path(i))
+                      : (source.directory ? friendly_path(*source.directory) : expected[i]);
+            text(dc, textLeft, top + 50, pathLine, textRight - textLeft, true);
         }
         const int ready = int(setup.installations().size());
         ::SetTextColor(dc, ready ? green : RGB(64, 64, 64));
         const char *hint = ready == 2   ? "Both games are ready."
                            : ready == 1 ? "1 game ready."
+                           : fixed      ? "Copy at least one game, then restart."
                            : MfxPlatCanSelectFolder()
                                ? "Add at least one game to play."
                                : "Start with --indydesk or --yodesk to add a game.";
         TEXTMETRIC metrics{};
         ::GetTextMetricsA(dc, &metrics);
+        const int hintWidth = (fixed && !setup.can_start())
+                                  ? (width - 92)
+                                  : (width - ODA_UI_SETUP_BUTTON_WIDTH - 100);
         text(dc, left, footer_top() + (ODA_UI_SETUP_BUTTON_HEIGHT - metrics.tmHeight) / 2, hint,
-             width - ODA_UI_SETUP_BUTTON_WIDTH - 100);
+             hintWidth);
         ::SelectObject(dc, font);
         ::SetTextColor(dc, color);
         ::SetBkMode(dc, mode);
@@ -404,12 +437,14 @@ class SetupView : public CView
     void OnStart()
     {
         if (!setup.can_start()) return; // Mirrors the disabled Start control.
-        try {
-            save_game_paths(configuration, setup.verified_paths());
-        } catch (const std::exception &error) {
-            std::fprintf(stderr, "desktop-adventures: %s\n", error.what());
-            AfxMessageBox(error.what(), MB_ICONSTOP);
-            return;
+        if (!fixed) {
+            try {
+                save_game_paths(configuration, setup.verified_paths());
+            } catch (const std::exception &error) {
+                std::fprintf(stderr, "desktop-adventures: %s\n", error.what());
+                AfxMessageBox(error.what(), MB_ICONSTOP);
+                return;
+            }
         }
         accepted = done = true;
     }
@@ -417,10 +452,11 @@ class SetupView : public CView
     void OnSetup()
     {
         ::SetFocus(MfxFirstTabStop(m_hWnd));
+        const UINT defaultId = (fixed && !setup.can_start()) ? IDCANCEL : start_game;
         while (!done) {
             MSG message{};
             if (!GetMessageA(&message, nullptr, 0, 0)) break;
-            if (!MfxDialogKey(m_hWnd, &message, start_game, IDCANCEL)) DispatchMessageA(&message);
+            if (!MfxDialogKey(m_hWnd, &message, defaultId, IDCANCEL)) DispatchMessageA(&message);
         }
         if (accepted) MfxHandOffWindow(0);
         ::PostQuitMessage(0);
@@ -445,7 +481,7 @@ class SetupApp : public CWinApp
 } // namespace
 
 bool run_game_setup(GameSetup &setup, const std::filesystem::path &configuration,
-                    const std::string &notice)
+                    const std::string &notice, std::optional<FixedGameDirectories> fixed)
 {
     if (AfxGetApp()) throw std::runtime_error("Cannot start game setup inside another application");
     const auto state = configuration.parent_path();
@@ -458,7 +494,8 @@ bool run_game_setup(GameSetup &setup, const std::filesystem::path &configuration
     } lifetime{app};
     bool accepted = false;
     auto frame = std::make_unique<SetupFrame>();
-    auto view = std::make_unique<SetupView>(setup, configuration, notice, accepted);
+    auto view =
+        std::make_unique<SetupView>(setup, configuration, notice, accepted, std::move(fixed));
     const RECT bounds = layout::current().client;
     if (!frame->Create(nullptr, "Open Desktop Adventures", WS_VISIBLE | WS_SYSMENU, bounds, nullptr,
                        1) ||

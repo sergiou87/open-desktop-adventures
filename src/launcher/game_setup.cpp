@@ -100,6 +100,19 @@ void save_game_paths(const std::filesystem::path &file, const GamePaths &paths)
     cleanup();
 }
 
+std::optional<FixedGameDirectories> fixed_console_game_directories()
+{
+#if defined(__SWITCH__)
+    return FixedGameDirectories{"sdmc:/indydesk", "sdmc:/yodesk"};
+#elif defined(__vita__)
+    return FixedGameDirectories{"ux0:/data/indydesk", "ux0:/data/yodesk"};
+#elif defined(__PSP__)
+    return FixedGameDirectories{"ms0:/indydesk", "ms0:/yodesk"};
+#else
+    return std::nullopt;
+#endif
+}
+
 GamePaths resolve_game_paths(const Options &options, const GamePaths &saved)
 {
     return {options.indydesk ? options.indydesk : saved.indydesk,

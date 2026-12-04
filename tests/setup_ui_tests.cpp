@@ -42,7 +42,8 @@ oda::GameSetup *model;
 fs::path indy, yoda, invalid, nextFolder;
 int folderStatus = MFXPLAT_FILE_DIALOG_SELECTED;
 int step = 0;
-bool ready = false, repair = false, cancelled = false, saveFailure = false, unavailable = false;
+bool ready = false, repair = false, cancelled = false, saveFailure = false, unavailable = false,
+     fixedConsole = false;
 bool controllerNavigation = false;
 CWnd *editor = nullptr;
 int editScenario = -1;
@@ -194,7 +195,16 @@ void drive()
     if (!ready || !MfxPadDialogContext()) return;
     check(step < 16, "setup script stalled");
     if (cancelled) {
-        if (unavailable)
+        if (fixedConsole) {
+            auto *frame = static_cast<CFrameWnd *>(AfxGetMainWnd());
+            auto *view = frame ? frame->GetActiveView() : nullptr;
+            check(view != nullptr, "fixed console setup view");
+            check(!view->GetDlgItem(choose_indy) && !view->GetDlgItem(clear_indy) &&
+                      !view->GetDlgItem(choose_yoda) && !view->GetDlgItem(clear_yoda) &&
+                      !view->GetDlgItem(start_game),
+                  "fixed console setup omits choose/remove/start controls when no game is found");
+            check(control(IDCANCEL)->IsWindowEnabled(), "fixed console setup keeps Exit enabled");
+        } else if (unavailable)
             check(!control(choose_indy)->IsWindowEnabled() &&
                       !control(choose_yoda)->IsWindowEnabled(),
                   "unsupported folder pickers leave explicit CLI instructions, not active buttons");
@@ -428,15 +438,16 @@ void run(bool console)
     oda::test::platformIdleProbe = drive;
     oda::test::platformPresentProbe = [](const MFXDIB *) { ready = true; };
     const auto folderDialog = oda::test::platformFolderDialog;
-    for (const int scenario : {0, 1, 2, 3, 4}) {
+    for (const int scenario : {0, 1, 2, 3, 4, 5}) {
         step = 0;
         ready = false;
         repair = scenario == 1;
-        cancelled = scenario == 2 || scenario == 4;
+        cancelled = scenario == 2 || scenario == 4 || scenario == 5;
         saveFailure = scenario == 3;
         unavailable = scenario == 4;
+        fixedConsole = scenario == 5;
         controllerNavigation = false;
-        oda::test::platformFolderDialog = unavailable ? nullptr : folderDialog;
+        oda::test::platformFolderDialog = (unavailable || fixedConsole) ? nullptr : folderDialog;
         const auto file = temporary.path / ("config-" + std::to_string(scenario)) / "games.cfg";
         if (scenario == 2) oda::save_game_paths(file, {indy, yoda});
         oda::GameSetup setup(repair        ? oda::GamePaths{invalid, yoda}
@@ -445,9 +456,13 @@ void run(bool console)
                              editions);
         if (saveFailure) fs::create_directories(file);
         model = &setup;
+        const std::optional<oda::FixedGameDirectories> fixed =
+            fixedConsole
+                ? std::optional<oda::FixedGameDirectories>{{"sdmc:/indydesk", "sdmc:/yodesk"}}
+                : std::nullopt;
         const bool accepted = oda::run_game_setup(
             setup, file,
-            repair ? "A game folder is invalid. Choose another folder or remove it." : "");
+            repair ? "A game folder is invalid. Choose another folder or remove it." : "", fixed);
         oda::release_setup_window();
         check(accepted == (!cancelled && !saveFailure), "setup accepts Start and cancels cleanly");
         if (saveFailure) {

@@ -75,12 +75,12 @@ explicitly in `.github/workflows/build.yml`.
 ### Console builds (Nintendo Switch, PS Vita, PSP)
 
 Console builds automatically select SDL2 (`pkg-config` `sdl2` + `SDL2_mixer`),
-default to `--ui console`, and auto-discover `indydesk/` and `yodesk/` game data
-folders inside their platform data directory:
+default to `--ui console`, and read original game data from fixed console
+directories:
 
-- **Nintendo Switch** (`devkitpro/devkita64`): `sdmc:/switch/open-desktop-adventures/`
-- **PlayStation Vita** (`vitasdk/vitasdk`): `ux0:/data/open-desktop-adventures/`
-- **PlayStation Portable** (`pspdev/pspdev`): `ms0:/PSP/GAME/open-desktop-adventures/`
+- **Nintendo Switch** (`devkitpro/devkita64`): `sdmc:/indydesk` and `sdmc:/yodesk`
+- **PlayStation Vita** (`vitasdk/vitasdk`): `ux0:/data/indydesk` and `ux0:/data/yodesk`
+- **PlayStation Portable** (`pspdev/pspdev`): `ms0:/indydesk` and `ms0:/yodesk`
 
 With Docker installed, build and deploy targets are available via `make`:
 

@@ -13,6 +13,12 @@ struct GamePaths {
     std::optional<std::filesystem::path> indydesk, yodesk;
 };
 
+struct FixedGameDirectories {
+    std::string indydesk;
+    std::string yodesk;
+};
+
+std::optional<FixedGameDirectories> fixed_console_game_directories();
 GamePaths load_game_paths(const std::filesystem::path &file);
 void save_game_paths(const std::filesystem::path &file, const GamePaths &paths);
 GamePaths resolve_game_paths(const Options &options, const GamePaths &saved);

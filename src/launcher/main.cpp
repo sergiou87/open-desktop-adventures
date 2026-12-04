@@ -186,26 +186,23 @@ int run_launcher(int argc, char **argv)
         });
         MfxInitializeFonts();
 #endif
+        const auto fixed_console = oda::fixed_console_game_directories();
         oda::GamePaths saved;
         std::string configuration_error;
         if (!options.indydesk || !options.yodesk) {
-            try {
-                saved = oda::load_game_paths(configuration);
-            } catch (const std::exception &error) {
-                if (options.verify) throw;
-                configuration_error = error.what();
-                std::cerr << "desktop-adventures: " << configuration_error << '\n';
-            }
-            const auto consoleRoot = console_data_root();
-            if (!consoleRoot.empty()) {
+            if (fixed_console) {
                 std::error_code ec;
-                if (!options.indydesk && !saved.indydesk) {
-                    const auto candidate = consoleRoot / "indydesk";
-                    if (std::filesystem::is_directory(candidate, ec)) saved.indydesk = candidate;
-                }
-                if (!options.yodesk && !saved.yodesk) {
-                    const auto candidate = consoleRoot / "yodesk";
-                    if (std::filesystem::is_directory(candidate, ec)) saved.yodesk = candidate;
+                if (!options.indydesk && std::filesystem::is_directory(fixed_console->indydesk, ec))
+                    saved.indydesk = std::filesystem::u8path(fixed_console->indydesk);
+                if (!options.yodesk && std::filesystem::is_directory(fixed_console->yodesk, ec))
+                    saved.yodesk = std::filesystem::u8path(fixed_console->yodesk);
+            } else {
+                try {
+                    saved = oda::load_game_paths(configuration);
+                } catch (const std::exception &error) {
+                    if (options.verify) throw;
+                    configuration_error = error.what();
+                    std::cerr << "desktop-adventures: " << configuration_error << '\n';
                 }
             }
         }
@@ -232,14 +229,16 @@ int run_launcher(int argc, char **argv)
                         std::cerr << "desktop-adventures: " << source.error << '\n';
                         if (notice.empty())
                             notice =
-                                "A game folder is invalid. Choose another folder or remove it.";
+                                fixed_console
+                                    ? "Check the game files in the folder shown below."
+                                    : "A game folder is invalid. Choose another folder or remove it.";
                     }
-                if (!oda::run_game_setup(setup, configuration, notice)) return 0;
+                if (!oda::run_game_setup(setup, configuration, notice, fixed_console)) return 0;
 #else
                 throw std::runtime_error(
                     "Game setup requires a UI build. Supply valid --indydesk/--yodesk folders.");
 #endif
-            } else if (options.indydesk || options.yodesk) {
+            } else if (!fixed_console && (options.indydesk || options.yodesk)) {
                 oda::save_game_paths(configuration, setup.verified_paths());
             }
         }
@@ -270,8 +269,9 @@ int run_launcher(int argc, char **argv)
         struct FoldersMenu {
             ~FoldersMenu() { MfxSetGameFoldersHandler({}); }
         } folders_menu;
-        MfxSetGameFoldersHandler(
-            [&] { return oda::edit_game_setup(setup, configuration, playing); });
+        if (!fixed_console)
+            MfxSetGameFoldersHandler(
+                [&] { return oda::edit_game_setup(setup, configuration, playing); });
 #endif
         int selected;
         do {
