@@ -34,7 +34,7 @@ struct Pressed {
 };
 
 Binding g_aBindings[MFXPAD_COUNT];
-int g_glyphStyle = MFXGLYPH_XBOX;
+int g_glyphStyle = MFXGLYPH_DEFAULT;
 bool g_keyboardHandled[256]{};
 Pressed g_aPressed[MFXPAD_COUNT];
 bool g_aHeld[MFXPAD_COUNT];
@@ -281,7 +281,7 @@ int MfxInputGlyphStyle() { return g_glyphStyle; }
 
 void MfxSetInputGlyphStyle(int style)
 {
-    if (style < MFXGLYPH_XBOX || style > MFXGLYPH_PLAYSTATION) style = MFXGLYPH_XBOX;
+    if (style < MFXGLYPH_XBOX || style > MFXGLYPH_PLAYSTATION) style = MFXGLYPH_DEFAULT;
     if (g_glyphStyle == style) return;
     g_glyphStyle = style;
     MfxSetDirty();

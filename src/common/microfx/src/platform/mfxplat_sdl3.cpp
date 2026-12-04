@@ -817,13 +817,14 @@ static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVE
 // ── game controller (all platforms) ─────────────────────────────────────────────────────────
 // Controllers produce neutral MFXPAD_* transitions (s_pad); the game mapping is mfxpad.cpp's.
 
-static int MfxPadButton(Uint8 button)
+static int MfxPadButton(Uint8 button, int glyphStyle)
 {
+    const bool nintendo = (glyphStyle == MFXGLYPH_NINTENDO);
     switch (button) {
-    case SDL_GAMEPAD_BUTTON_SOUTH: return MFXPAD_A;
-    case SDL_GAMEPAD_BUTTON_EAST: return MFXPAD_B;
-    case SDL_GAMEPAD_BUTTON_WEST: return MFXPAD_X;
-    case SDL_GAMEPAD_BUTTON_NORTH: return MFXPAD_Y;
+    case SDL_GAMEPAD_BUTTON_SOUTH: return nintendo ? MFXPAD_B : MFXPAD_A;
+    case SDL_GAMEPAD_BUTTON_EAST: return nintendo ? MFXPAD_A : MFXPAD_B;
+    case SDL_GAMEPAD_BUTTON_WEST: return nintendo ? MFXPAD_Y : MFXPAD_X;
+    case SDL_GAMEPAD_BUTTON_NORTH: return nintendo ? MFXPAD_X : MFXPAD_Y;
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return MFXPAD_LB;
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return MFXPAD_RB;
     case SDL_GAMEPAD_BUTTON_BACK: return MFXPAD_BACK;
@@ -1061,7 +1062,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && SDL_IsGamepad(ev.gbutton.which))
                 s_controllerId = ev.gbutton.which;
             s_pad.glyphStyle = MfxControllerGlyphStyle(ev.gbutton.which);
-            int nPad = MfxPadButton(ev.gbutton.button);
+            int nPad = MfxPadButton(ev.gbutton.button, s_pad.glyphStyle);
             if (nPad >= 0) s_pad.button(nPad, ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
             if (s_pad.pop(pEv)) return 1;
             break;

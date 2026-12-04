@@ -526,6 +526,24 @@ class Driver : public CWnd
             check(MfxInputGlyphStyle() == MFXGLYPH_KEYBOARD, "button release cannot change glyphs");
             check(MfxPlatControllerGlyphStyle() == expected,
                   "keyboard use must not change connected-controller reference glyphs");
+#if ODA_SDL_VERSION == 3
+            auto poll_pad = [&](PadButton button) {
+                queue_pad(button, true, id);
+                queue_pad(button, false, id);
+                int padDown = -1;
+                for (int i = 0; i < 64; ++i) {
+                    MFXPLATEVENT ev{};
+                    if (!MfxPlatPollEvent(&ev)) break;
+                    if (ev.nType == MFXPLAT_EV_PADDOWN) padDown = ev.nVk;
+                }
+                return padDown;
+            };
+            const bool nintendo = (expected == MFXGLYPH_NINTENDO);
+            check(poll_pad(pad_b) == (nintendo ? MFXPAD_A : MFXPAD_B),
+                  "physical East button maps to A (confirm) on Nintendo and B otherwise");
+            check(poll_pad(pad_a) == (nintendo ? MFXPAD_B : MFXPAD_A),
+                  "physical South button maps to B (cancel) on Nintendo and A otherwise");
+#endif
 #if ODA_SDL_VERSION == 2
             SDL_GameControllerClose(controller);
             check(SDL_JoystickDetachVirtual(index) == 0, "detach virtual controller");
@@ -1632,7 +1650,7 @@ class Driver : public CWnd
         } removeSave{path};
 
         doc->mode = GAME_MODE_IDLE;
-        slotScript = {{pad_a}};
+        slotScript = {{ pad_a }};
         slotStep = 0;
         check(SetTimer(3, 10, nullptr) == 3, "save slot driver timer");
         view->SendMessage(WM_COMMAND, ID_FILE_SAVE);

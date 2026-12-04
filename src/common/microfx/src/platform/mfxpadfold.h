@@ -15,7 +15,7 @@ enum {
 };
 
 struct MfxPadFold {
-    int glyphStyle = MFXGLYPH_XBOX;
+    int glyphStyle = MFXGLYPH_DEFAULT;
     // Hysteresis keeps a stick resting near the threshold from chattering.
     static constexpr int kPress = 16000, kRelease = 12000;
     bool dpad[4] = {}; // up, down, left, right

@@ -416,16 +416,13 @@ const char *InputLabel(const char *role, const char *keyboard, int style)
         return "Arrows";
     }
     if (style == MFXGLYPH_NINTENDO) {
-        if (!strcmp(role, "A")) return "B";
-        if (!strcmp(role, "B")) return "A";
-        if (!strcmp(role, "X")) return "Y";
-        if (!strcmp(role, "Y")) return "X";
         if (!strcmp(role, "LB RB")) return "L R";
         if (!strcmp(role, "LB")) return "L";
         if (!strcmp(role, "RB")) return "R";
         if (!strcmp(role, "LT")) return "ZL";
         if (!strcmp(role, "RT")) return "ZR";
         if (!strcmp(role, "Start")) return "+";
+        if (!strcmp(role, "Back")) return "-";
     }
     if (style == MFXGLYPH_PLAYSTATION) {
         if (!strcmp(role, "LB RB")) return "L1 R1";

@@ -43,6 +43,14 @@ enum MFXGLYPHSTYLE {
     MFXGLYPH_PLAYSTATION
 };
 
+#if defined(__SWITCH__)
+#define MFXGLYPH_DEFAULT MFXGLYPH_NINTENDO
+#elif defined(__vita__) || defined(__PSP__)
+#define MFXGLYPH_DEFAULT MFXGLYPH_PLAYSTATION
+#else
+#define MFXGLYPH_DEFAULT MFXGLYPH_XBOX
+#endif
+
 enum {
     MFXPLAT_EV_NONE = 0,
     MFXPLAT_EV_QUIT,      // window close / OS quit request

@@ -166,7 +166,7 @@ class HelpViewer : public CWnd
     std::vector<int> links;
     int contentHeight = 0;
     int controlsStyle = -1;
-    int controllerStyle = MFXGLYPH_XBOX;
+    int controllerStyle = MFXGLYPH_DEFAULT;
 
     HelpViewer(Manual value, bool reference) : manual(std::move(value)), controls(reference)
     {
@@ -418,7 +418,7 @@ class HelpViewer : public CWnd
     void MfxCtlPaint() override
     {
         if (!IsWindowVisible()) return;
-        const int connectedStyle = controls ? MfxPlatControllerGlyphStyle() : MFXGLYPH_XBOX;
+        const int connectedStyle = controls ? MfxPlatControllerGlyphStyle() : MFXGLYPH_DEFAULT;
         if (controls &&
             (controlsStyle != MfxInputGlyphStyle() || controllerStyle != connectedStyle)) {
             controlsStyle = MfxInputGlyphStyle();

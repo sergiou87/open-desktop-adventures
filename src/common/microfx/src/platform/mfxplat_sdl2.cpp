@@ -25,7 +25,13 @@ static MfxPadFold s_pad;
 static SDL_JoystickID s_controllerId = -1;
 static int MfxControllerGlyphStyle(SDL_JoystickID id)
 {
-#if SDL_VERSION_ATLEAST(2, 0, 12)
+#if defined(__SWITCH__)
+    (void)id;
+    return MFXGLYPH_NINTENDO;
+#elif defined(__vita__) || defined(__PSP__)
+    (void)id;
+    return MFXGLYPH_PLAYSTATION;
+#elif SDL_VERSION_ATLEAST(2, 0, 12)
     SDL_GameController *controller = SDL_GameControllerFromInstanceID(id);
     auto type = controller ? SDL_GameControllerGetType(controller) : SDL_CONTROLLER_TYPE_UNKNOWN;
     if (!controller)
@@ -70,13 +76,14 @@ static MfxViewport s_presentViewport{};
 static int s_presentFrameW = 0, s_presentFrameH = 0;
 static float s_fPixelsPerPoint = 1.0f;
 
-static int MfxPadButton(Uint8 button)
+static int MfxPadButton(Uint8 button, int glyphStyle)
 {
+    const bool nintendo = (glyphStyle == MFXGLYPH_NINTENDO);
     switch (button) {
-    case SDL_CONTROLLER_BUTTON_A: return MFXPAD_A;
-    case SDL_CONTROLLER_BUTTON_B: return MFXPAD_B;
-    case SDL_CONTROLLER_BUTTON_X: return MFXPAD_X;
-    case SDL_CONTROLLER_BUTTON_Y: return MFXPAD_Y;
+    case SDL_CONTROLLER_BUTTON_A: return nintendo ? MFXPAD_B : MFXPAD_A;
+    case SDL_CONTROLLER_BUTTON_B: return nintendo ? MFXPAD_A : MFXPAD_B;
+    case SDL_CONTROLLER_BUTTON_X: return nintendo ? MFXPAD_Y : MFXPAD_X;
+    case SDL_CONTROLLER_BUTTON_Y: return nintendo ? MFXPAD_X : MFXPAD_Y;
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return MFXPAD_LB;
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return MFXPAD_RB;
     case SDL_CONTROLLER_BUTTON_BACK: return MFXPAD_BACK;
@@ -387,6 +394,11 @@ extern "C" int MfxPlatShowFolderDialog(const char *, char *, int)
 
 extern "C" int MfxPlatControllerGlyphStyle(void)
 {
+#if defined(__SWITCH__)
+    return MFXGLYPH_NINTENDO;
+#elif defined(__vita__) || defined(__PSP__)
+    return MFXGLYPH_PLAYSTATION;
+#else
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) return MFXGLYPH_XBOX;
     auto *last = s_controllerId >= 0 ? SDL_GameControllerFromInstanceID(s_controllerId) : nullptr;
     if (last && SDL_GameControllerGetAttached(last)) return MfxControllerGlyphStyle(s_controllerId);
@@ -396,6 +408,7 @@ extern "C" int MfxPlatControllerGlyphStyle(void)
         if (SDL_IsGameController(i))
             return MfxControllerGlyphStyle(SDL_JoystickGetDeviceInstanceID(i));
     return MFXGLYPH_XBOX;
+#endif
 }
 
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
@@ -669,7 +682,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
                 SDL_GameControllerFromInstanceID(ev.cbutton.which))
                 s_controllerId = ev.cbutton.which;
             s_pad.glyphStyle = MfxControllerGlyphStyle(ev.cbutton.which);
-            int pad = MfxPadButton(ev.cbutton.button);
+            int pad = MfxPadButton(ev.cbutton.button, s_pad.glyphStyle);
             if (pad >= 0) s_pad.button(pad, ev.type == SDL_CONTROLLERBUTTONDOWN);
             if (s_pad.pop(pEv)) return 1;
             break;
