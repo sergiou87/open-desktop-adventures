@@ -140,7 +140,9 @@ static void MfxMenuParse()
         g_nTop++;
         if (wFlags & 0x80) break; // MF_END on the popup header: last top-level entry
     }
-    if (!MfxGameFoldersAvailable() || g_nItems >= MAX_ITEMS) return;
+    const bool hasFolders = MfxGameFoldersAvailable();
+    const int customCount = hasFolders ? 2 : 1;
+    if (g_nItems + customCount > MAX_ITEMS) return;
     int options = -1;
     for (int i = 0; i < g_nTop; ++i)
         if (g_aTop[i].strText == "Options" || g_aTop[i].strText == "Opciones") options = i;
@@ -158,18 +160,26 @@ static void MfxMenuParse()
         g_aTop[options].strText = MfxStripMnemonic(g_aTop[options].strCaption);
     }
     auto &top = g_aTop[options];
-    const int added = top.nCount ? 2 : 1;
+    const int added = customCount + (top.nCount ? 1 : 0);
     if (g_nItems + added > MAX_ITEMS) return;
     const int position = top.nFirst;
     for (int i = g_nItems - 1; i >= position; --i)
         g_aItems[i + added] = g_aItems[i];
     g_nItems += added;
-    auto &item = g_aItems[position];
-    item = MfxMenuItem{};
-    item.nCmdId = MFX_ID_GAME_FOLDERS;
-    item.strCaption = MfxIsSpanish() ? "Carpetas de &juegos..." : "Game &folders...";
-    item.strText = MfxStripMnemonic(item.strCaption);
-    if (added == 2) g_aItems[position + 1] = MfxMenuItem{};
+    int slot = position;
+    if (hasFolders) {
+        auto &folders = g_aItems[slot++];
+        folders = MfxMenuItem{};
+        folders.nCmdId = MFX_ID_GAME_FOLDERS;
+        folders.strCaption = MfxIsSpanish() ? "Carpetas de &juegos..." : "Game &folders...";
+        folders.strText = MfxStripMnemonic(folders.strCaption);
+    }
+    auto &display = g_aItems[slot++];
+    display = MfxMenuItem{};
+    display.nCmdId = MFX_ID_DISPLAY_OPTIONS;
+    display.strCaption = MfxIsSpanish() ? "Opciones de &pantalla..." : "&Display options...";
+    display.strText = MfxStripMnemonic(display.strCaption);
+    if (top.nCount) g_aItems[slot] = MfxMenuItem{};
     top.nCount += added;
     for (int i = options + 1; i < g_nTop; ++i)
         g_aTop[i].nFirst += added;

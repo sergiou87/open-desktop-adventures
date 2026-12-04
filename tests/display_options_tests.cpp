@@ -1,8 +1,11 @@
 #include <mfxplat.h>
+#include "display_config.h"
 #include "mfxdisplay_helper.h"
 
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <vector>
 
@@ -146,6 +149,39 @@ void testBackendDefaultsAndPresent()
     MfxPlatShutdown();
 }
 
+void testDisplayConfigPersistence()
+{
+    const auto tempPath = std::filesystem::temp_directory_path() / "oda_display_options_test.cfg";
+    std::error_code ec;
+    std::filesystem::remove(tempPath, ec);
+
+    // Missing file returns defaults.
+    const auto defaults = oda::load_display_config(tempPath, MFXPLAT_WINDOW_WINDOWED);
+    check(defaults.window_mode == MFXPLAT_WINDOW_WINDOWED, "default config window_mode");
+    check(defaults.scaling_mode == MFXPLAT_SCALING_ASPECT_FIT, "default config scaling_mode");
+    check(defaults.resolution_width == 0 && defaults.resolution_height == 0,
+          "default config resolution 0x0");
+    check(!defaults.show_fps, "default config show_fps false");
+
+    // Save + reload roundtrip.
+    oda::DisplayConfig saved;
+    saved.window_mode = MFXPLAT_WINDOW_FULLSCREEN;
+    saved.resolution_width = 1920;
+    saved.resolution_height = 1080;
+    saved.scaling_mode = MFXPLAT_SCALING_ASPECT_FILL;
+    saved.show_fps = true;
+    oda::save_display_config(tempPath, saved);
+
+    const auto loaded = oda::load_display_config(tempPath, MFXPLAT_WINDOW_WINDOWED);
+    check(loaded.window_mode == MFXPLAT_WINDOW_FULLSCREEN, "roundtrip window_mode");
+    check(loaded.resolution_width == 1920 && loaded.resolution_height == 1080,
+          "roundtrip resolution");
+    check(loaded.scaling_mode == MFXPLAT_SCALING_ASPECT_FILL, "roundtrip scaling_mode");
+    check(loaded.show_fps, "roundtrip show_fps");
+
+    std::filesystem::remove(tempPath, ec);
+}
+
 } // namespace
 
 int main()
@@ -153,5 +189,6 @@ int main()
     testViewportMath();
     testFpsCounter();
     testBackendDefaultsAndPresent();
+    testDisplayConfigPersistence();
     return g_failures ? 1 : 0;
 }

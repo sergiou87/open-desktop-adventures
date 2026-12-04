@@ -439,9 +439,10 @@ int main(int argc, char **argv)
             static bool ready = false;
             MfxSetGameFoldersHandler([&] {
                 check(MfxMenuTopText(1) == "Options" && MfxMenuTopText(2) == "Help" &&
-                          MfxMenuItemCount(1) == 1 &&
-                          MfxMenuItemCommand(1, 0) == MFX_ID_GAME_FOLDERS,
-                      "launcher Game folders belongs in Options before Help");
+                          MfxMenuItemCount(1) == 2 &&
+                          MfxMenuItemCommand(1, 0) == MFX_ID_GAME_FOLDERS &&
+                          MfxMenuItemCommand(1, 1) == MFX_ID_DISPLAY_OPTIONS,
+                      "launcher Game folders and Display options belong in Options before Help");
                 return ++calls == 2;
             });
             // Cancel leaves the live picker intact; Save exits with a refresh request.

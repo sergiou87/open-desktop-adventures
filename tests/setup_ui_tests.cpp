@@ -120,13 +120,15 @@ void drive_editor()
         check(MfxMenuItemCount(0) == 1 && MfxMenuItemCommand(0, 0) == 0x1234,
               "File menu stays unchanged");
         if (editScenario >= 2)
-            check(MfxMenuTopCount() == 3 && MfxMenuItemCount(1) == 3 &&
-                      MfxMenuItemCommand(1, 1) == 0 && MfxMenuItemText(1, 1).IsEmpty() &&
-                      MfxMenuItemText(1, 2) == "Unused option" &&
+            check(MfxMenuTopCount() == 3 && MfxMenuItemCount(1) == 4 &&
+                      MfxMenuItemCommand(1, 1) == MFX_ID_DISPLAY_OPTIONS &&
+                      MfxMenuItemCommand(1, 2) == 0 && MfxMenuItemText(1, 2).IsEmpty() &&
+                      MfxMenuItemText(1, 3) == "Unused option" &&
                       MfxMenuItemText(2, 0) == "Unused help",
                   "separator precedes original Options entries and preserves following Help");
         else
-            check(MfxMenuItemCount(1) == 1, "launcher Options has no separator");
+            check(MfxMenuItemCount(1) == 2 && MfxMenuItemCommand(1, 1) == MFX_ID_DISPLAY_OPTIONS,
+                  "launcher Options has Game folders and Display options without a separator");
         CCmdUI state;
         state.m_nID = MFX_ID_GAME_FOLDERS;
         check(MfxQueryCmdUI(&state) && state.m_bEnabled,

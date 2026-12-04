@@ -51,11 +51,12 @@ int run_test(int argc, char **argv)
                             if (MfxMenuTopText(top) != "Options" &&
                                 MfxMenuTopText(top) != "Opciones")
                                 throw std::runtime_error("Game folders is outside Options");
-                            if (item != 0 || MfxMenuItemCount(top) < 3 ||
-                                MfxMenuItemCommand(top, 1) != 0 ||
-                                !MfxMenuItemText(top, 1).IsEmpty())
+                            if (item != 0 || MfxMenuItemCount(top) < 4 ||
+                                MfxMenuItemCommand(top, 1) != MFX_ID_DISPLAY_OPTIONS ||
+                                MfxMenuItemCommand(top, 2) != 0 ||
+                                !MfxMenuItemText(top, 2).IsEmpty())
                                 throw std::runtime_error(
-                                    "Game folders must be first, followed by a separator");
+                                    "Game folders and Display options must be first, followed by a separator");
                             found = true;
                         }
                 if (!found) throw std::runtime_error("Game folders is missing from Options");

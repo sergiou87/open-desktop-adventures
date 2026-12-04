@@ -58,6 +58,7 @@ if(ODA_BUILD_MICROFX_UI)
     target_link_libraries(oda_microfx_gdi PUBLIC oda_microfx_core)
     add_library(oda_microfx_ui STATIC
         src/common/microfx/src/app/mfxctl.cpp
+        src/common/microfx/src/app/mfxdisplay.cpp
         src/common/microfx/src/app/mfxdlg.cpp
         src/common/microfx/src/app/mfxhelp.cpp
         src/common/microfx/src/app/mfxmenu.cpp
@@ -119,10 +120,12 @@ if(ODA_BUILD_MICROFX_UI)
         add_library(oda_microfx_backend INTERFACE)
         target_link_libraries(oda_microfx_backend INTERFACE oda_microfx_ui ${oda_microfx_backend_target})
         if(BUILD_TESTING)
-            add_executable(display_options_tests tests/display_options_tests.cpp)
+            add_executable(display_options_tests tests/display_options_tests.cpp
+                src/launcher/display_config.cpp)
             target_include_directories(display_options_tests PRIVATE
                 src/common/microfx/include
-                src/common/microfx/src/platform)
+                src/common/microfx/src/platform
+                src/launcher)
             target_link_libraries(display_options_tests PRIVATE ${oda_microfx_backend_target})
             add_test(NAME display_options_backend COMMAND display_options_tests)
             set_tests_properties(display_options_backend PROPERTIES
@@ -244,7 +247,7 @@ if(ODA_BUILD_LAUNCHER)
     add_library(oda_installations src/launcher/installations.cpp)
     target_include_directories(oda_installations PUBLIC src/launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_link_libraries(oda_installations PUBLIC oda_resources PRIVATE OpenSSL::Crypto)
-    add_library(oda_game_setup STATIC src/launcher/game_setup.cpp)
+    add_library(oda_game_setup STATIC src/launcher/game_setup.cpp src/launcher/display_config.cpp)
     target_link_libraries(oda_game_setup PUBLIC oda_installations)
     add_library(oda_picker_core STATIC
         src/launcher/picker/artwork.cpp

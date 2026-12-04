@@ -1004,6 +1004,7 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
 }
 
 static std::function<bool()> g_gameFoldersHandler;
+static std::function<void()> g_displayOptionsSavedHandler;
 
 void MfxSetGameFoldersHandler(std::function<bool()> handler)
 {
@@ -1011,6 +1012,21 @@ void MfxSetGameFoldersHandler(std::function<bool()> handler)
 }
 
 bool MfxGameFoldersAvailable() { return bool(g_gameFoldersHandler); }
+
+void MfxSetDisplayOptionsSavedHandler(std::function<void()> handler)
+{
+    g_displayOptionsSavedHandler = std::move(handler);
+}
+
+void MfxNotifyDisplayOptionsChanged()
+{
+    if (!g_displayOptionsSavedHandler) return;
+    try {
+        g_displayOptionsSavedHandler();
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "microfx: display options save failed: %s\n", error.what());
+    }
+}
 
 bool MfxShowGameFolders()
 {
@@ -1079,6 +1095,7 @@ static LRESULT MfxDispatchCommand(CWnd *pWnd, WPARAM wParam, LPARAM lParam)
         }
     }
     if (nID == MFX_ID_GAME_FOLDERS && nCode == CN_COMMAND) MfxShowGameFolders();
+    if (nID == MFX_ID_DISPLAY_OPTIONS && nCode == CN_COMMAND) MfxShowDisplayOptions();
     return 0;
 }
 
@@ -1097,6 +1114,10 @@ BOOL MfxQueryCmdUI(CCmdUI *pCmdUI)
     UINT nID = pCmdUI->m_nID;
     if (nID == MFX_ID_GAME_FOLDERS) {
         pCmdUI->Enable(MfxGameFoldersAvailable());
+        return TRUE;
+    }
+    if (nID == MFX_ID_DISPLAY_OPTIONS) {
+        pCmdUI->Enable(TRUE);
         return TRUE;
     }
     int bHaveCommand = 0;

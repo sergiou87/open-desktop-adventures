@@ -46,6 +46,25 @@ void MfxPlatShutdown() {}
 int MfxPlatFitScale(int, int) { return 0; }
 void MfxPlatSetFullscreen(int) {}
 int MfxPlatGetFullscreen(void) { return 0; }
+int MfxPlatSupportsWindowMode(void) { return 1; }
+int MfxPlatDefaultWindowMode(void) { return MFXPLAT_WINDOW_WINDOWED; }
+int MfxPlatGetWindowMode(void) { return MFXPLAT_WINDOW_WINDOWED; }
+void MfxPlatSetWindowMode(int) {}
+const char *MfxPlatWindowModeName(int) { return "Windowed"; }
+int MfxPlatGetResolutionCount(void) { return 0; }
+int MfxPlatGetResolutionIndex(void) { return 0; }
+void MfxPlatSetResolutionIndex(int) {}
+void MfxPlatGetResolution(int *w, int *h)
+{
+    if (w) *w = 0;
+    if (h) *h = 0;
+}
+void MfxPlatSetResolution(int, int) {}
+int MfxPlatGetScalingMode(void) { return MFXPLAT_SCALING_ASPECT_FIT; }
+void MfxPlatSetScalingMode(int) {}
+const char *MfxPlatScalingModeName(int) { return "Normal"; }
+int MfxPlatGetShowFps(void) { return 0; }
+void MfxPlatSetShowFps(int) {}
 int MfxPlatCanSelectFolder(void) { return oda::test::platformFolderDialog != nullptr; }
 int MfxPlatShowFolderDialog(const char *directory, char *output, int capacity)
 {

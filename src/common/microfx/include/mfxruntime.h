@@ -8,10 +8,15 @@
 #include <string>
 
 constexpr unsigned MFX_ID_GAME_FOLDERS = 0xBF10;
+constexpr unsigned MFX_ID_DISPLAY_OPTIONS = 0xBF11;
 // Supplied by the launcher; true means paths were saved and the picker should reload.
 void MfxSetGameFoldersHandler(std::function<bool()> handler);
 bool MfxGameFoldersAvailable();
 bool MfxShowGameFolders();
+// Invoked whenever the user changes a display option in the Display options dialog.
+void MfxSetDisplayOptionsSavedHandler(std::function<void()> handler);
+void MfxNotifyDisplayOptionsChanged();
+void MfxShowDisplayOptions();
 
 class MfxRuntimeScope
 {

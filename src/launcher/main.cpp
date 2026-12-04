@@ -1,3 +1,4 @@
+#include "display_config.h"
 #include "installations.h"
 #include "options.h"
 #include "game_setup.h"
@@ -15,7 +16,18 @@
 #ifdef ODA_HAS_MICROFX_UI
 #include "setup_app.h"
 #include <microfx/include/mfxfonts.h>
-extern "C" void MfxPlatSetFullscreen(int bOn); // mfxplat.h (needs the shim include path)
+extern "C" {
+void MfxPlatSetFullscreen(int bOn);
+int MfxPlatDefaultWindowMode(void);
+int MfxPlatGetWindowMode(void);
+void MfxPlatSetWindowMode(int nMode);
+void MfxPlatGetResolution(int *pnWidth, int *pnHeight);
+void MfxPlatSetResolution(int nWidth, int nHeight);
+int MfxPlatGetScalingMode(void);
+void MfxPlatSetScalingMode(int nMode);
+int MfxPlatGetShowFps(void);
+void MfxPlatSetShowFps(int bEnabled);
+}
 #endif
 
 #include "sdl_host.h"
@@ -121,11 +133,27 @@ int run_launcher(int argc, char **argv)
             return 0;
         }
         oda::set_ui_mode(options.ui);
+        const auto launcher_dir = user_state("launcher");
+        const auto configuration = launcher_dir / "games.cfg";
 #ifdef ODA_HAS_MICROFX_UI
-        MfxPlatSetFullscreen(options.fullscreen);
+        const auto display_configuration = launcher_dir / "display.cfg";
+        const auto display =
+            oda::load_display_config(display_configuration, MfxPlatDefaultWindowMode());
+        MfxPlatSetResolution(display.resolution_width, display.resolution_height);
+        MfxPlatSetScalingMode(display.scaling_mode);
+        MfxPlatSetShowFps(display.show_fps ? 1 : 0);
+        MfxPlatSetWindowMode(display.window_mode);
+        if (options.fullscreen) MfxPlatSetFullscreen(1);
+        MfxSetDisplayOptionsSavedHandler([display_configuration]() {
+            oda::DisplayConfig current;
+            current.window_mode = MfxPlatGetWindowMode();
+            MfxPlatGetResolution(&current.resolution_width, &current.resolution_height);
+            current.scaling_mode = MfxPlatGetScalingMode();
+            current.show_fps = MfxPlatGetShowFps() != 0;
+            oda::save_display_config(display_configuration, current);
+        });
         MfxInitializeFonts();
 #endif
-        const auto configuration = user_state("launcher") / "games.cfg";
         oda::GamePaths saved;
         std::string configuration_error;
         if (!options.indydesk || !options.yodesk) {
