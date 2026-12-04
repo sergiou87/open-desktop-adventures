@@ -82,6 +82,22 @@ folders inside their platform data directory:
 - **PlayStation Vita** (`vitasdk/vitasdk`): `ux0:/data/open-desktop-adventures/`
 - **PlayStation Portable** (`pspdev/pspdev`): `ms0:/PSP/GAME/open-desktop-adventures/`
 
+With Docker installed, build and deploy targets are available via `make`:
+
+```sh
+make build-switch
+make run-switch SWITCH_IP=<switch-ip>
+
+make build-vita
+make vpksend-vita VITA_IP=<vita-ip>   # first install via VitaShell
+make run-vita VITA_IP=<vita-ip>       # upload eboot.bin + launch via vitacompanion
+make send-vita VITA_IP=<vita-ip>      # upload eboot.bin only
+
+make build-psp
+```
+
+Built artifacts are placed under `out/switch/`, `out/vita/`, and `out/psp/`.
+
 ### SDL2 and native MIDI
 
 Select one SDL API per build; the default remains SDL3:

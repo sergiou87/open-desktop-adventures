@@ -1,0 +1,12 @@
+ARG VITA_SDK_IMAGE
+FROM ${VITA_SDK_IMAGE}
+
+RUN if ! command -v python3 >/dev/null 2>&1; then \
+        if command -v apt-get >/dev/null 2>&1; then \
+            apt-get update -qq && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*; \
+        elif command -v apk >/dev/null 2>&1; then \
+            apk add --no-cache python3; \
+        fi; \
+    fi \
+    && PKG_CONFIG_LIBDIR="${VITASDK}/arm-vita-eabi/lib/pkgconfig" \
+    sh -c 'if ! pkg-config --exists sdl2 SDL2_mixer; then vdpm sdl2 sdl2_mixer; fi'

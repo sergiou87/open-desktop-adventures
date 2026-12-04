@@ -1,0 +1,12 @@
+ARG SWITCH_SDK_IMAGE
+FROM ${SWITCH_SDK_IMAGE}
+
+RUN apt-get update -qq \
+    && apt-get install -y --no-install-recommends python3 python3-pil \
+    && rm -rf /var/lib/apt/lists/* \
+    && dkp-pacman -Syu --noconfirm --needed \
+        switch-cmake \
+        switch-pkg-config \
+        switch-sdl2 \
+        switch-sdl2_mixer \
+    && dkp-pacman -Scc --noconfirm

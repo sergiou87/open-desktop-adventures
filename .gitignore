@@ -1,4 +1,6 @@
 /build*/
+/build_logs/
+/out/
 .DS_Store
 *.user
 __pycache__/
