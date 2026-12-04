@@ -569,6 +569,73 @@ class Driver : public CWnd
         check(MfxInputGlyphStyle() == MFXGLYPH_XBOX, "unknown controller uses Xbox glyphs");
         controller_ui::state = {};
     }
+    void check_touch_as_mouse()
+    {
+        auto push_finger = [](Uint32 type, SDL_FingerID finger, float x, float y) {
+            SDL_Event event{};
+            event.type = type;
+#if ODA_SDL_VERSION == 2
+            event.tfinger.touchId = 0;
+            event.tfinger.fingerId = finger;
+#else
+            event.tfinger.touchID = 1;
+            event.tfinger.fingerID = finger;
+#endif
+            event.tfinger.x = x;
+            event.tfinger.y = y;
+            check(SDL_PushEvent(&event) == 1, "cannot queue SDL touch event");
+        };
+        auto poll_one = []() {
+            MFXPLATEVENT ev{};
+            MfxPlatPollEvent(&ev);
+            return ev;
+        };
+#if ODA_SDL_VERSION == 2
+        constexpr Uint32 fingerDown = SDL_FINGERDOWN;
+        constexpr Uint32 fingerMotion = SDL_FINGERMOTION;
+        constexpr Uint32 fingerUp = SDL_FINGERUP;
+#else
+        constexpr Uint32 fingerDown = SDL_EVENT_FINGER_DOWN;
+        constexpr Uint32 fingerMotion = SDL_EVENT_FINGER_MOTION;
+        constexpr Uint32 fingerUp = SDL_EVENT_FINGER_UP;
+#endif
+        push_finger(fingerDown, 1, 0.25f, 0.25f);
+        auto ev = poll_one();
+        check(ev.nType == MFXPLAT_EV_LDOWN, "primary finger down maps to left button down");
+        const int downX = ev.x, downY = ev.y;
+
+        push_finger(fingerDown, 2, 0.75f, 0.75f);
+        check(poll_one().nType == MFXPLAT_EV_NONE,
+              "secondary finger down must not hijack an active touch drag");
+
+        push_finger(fingerMotion, 1, 0.50f, 0.50f);
+        ev = poll_one();
+        check(ev.nType == MFXPLAT_EV_MOUSEMOVE && ev.x > downX && ev.y > downY,
+              "primary finger motion maps to mouse drag");
+
+        push_finger(fingerUp, 2, 0.75f, 0.75f);
+        check(poll_one().nType == MFXPLAT_EV_NONE,
+              "secondary finger up must not end primary touch drag");
+
+        push_finger(fingerUp, 1, 0.50f, 0.50f);
+        ev = poll_one();
+        check(ev.nType == MFXPLAT_EV_LUP && ev.x > downX && ev.y > downY,
+              "primary finger up maps to left button up");
+
+        SDL_Event synth{};
+#if ODA_SDL_VERSION == 2
+        synth.type = SDL_MOUSEBUTTONDOWN;
+        synth.button.which = SDL_TOUCH_MOUSEID;
+        synth.button.button = SDL_BUTTON_LEFT;
+#else
+        synth.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+        synth.button.which = SDL_TOUCH_MOUSEID;
+        synth.button.button = SDL_BUTTON_LEFT;
+#endif
+        check(SDL_PushEvent(&synth) == 1, "cannot queue synthesized touch mouse event");
+        check(poll_one().nType == MFXPLAT_EV_NONE,
+              "SDL touch-synthesized mouse events must be ignored to prevent double clicks");
+    }
     void check_console_menu()
     {
         check_glyphs();
@@ -1695,6 +1762,7 @@ class Driver : public CWnd
             nullptr);
 #endif
         check_input_families();
+        check_touch_as_mouse();
         auto *document = view->GetDocument();
         check(document->resetWorld(0x1234, 0), "fixed-seed world generation");
         for (int tick = 0; document->mode != GAME_MODE_IDLE && tick < 64; ++tick)

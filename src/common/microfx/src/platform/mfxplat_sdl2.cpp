@@ -119,16 +119,30 @@ static int MfxPadAxis(Uint8 axis)
 static SDL_Renderer *s_pRen = 0;
 static SDL_Texture *s_pFrameTex = 0;
 
-static void MfxMapPointer(int wx, int wy, int *px, int *py)
+static void MfxMapPointer(float wx, float wy, int *px, int *py)
 {
     if (s_presentViewport.w > 0 && s_presentViewport.h > 0 && s_presentFrameW > 0 &&
         s_presentFrameH > 0) {
-        MfxMapViewportPoint((float)wx * s_fPixelsPerPoint, (float)wy * s_fPixelsPerPoint,
-                            s_presentViewport, s_presentFrameW, s_presentFrameH, px, py);
+        MfxMapViewportPoint(wx * s_fPixelsPerPoint, wy * s_fPixelsPerPoint, s_presentViewport,
+                            s_presentFrameW, s_presentFrameH, px, py);
     } else {
-        *px = wx / s_nScale;
-        *py = wy / s_nScale;
+        *px = (int)wx / s_nScale;
+        *py = (int)wy / s_nScale;
     }
+}
+
+static bool s_touchActive = false;
+static SDL_FingerID s_touchFingerId = 0;
+
+static void MfxMapTouch(float nx, float ny, int *px, int *py)
+{
+    int w = 0, h = 0;
+    if (s_pWin) SDL_GetWindowSize(s_pWin, &w, &h);
+    if (w <= 0 || h <= 0) {
+        w = s_nW * s_nScale;
+        h = s_nH * s_nScale;
+    }
+    MfxMapPointer(nx * (float)w, ny * (float)h, px, py);
 }
 
 // soft-cursor state (MfxPlatSetCursor decides; MfxPlatPresent composites)
@@ -162,6 +176,7 @@ static void MfxForgetCursors(void)
 static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
 {
     MfxForgetCursors();
+    s_touchActive = false;
     s_nScale = (nScale >= 1) ? nScale : 1;
     s_nW = nW;
     s_nH = nH;
@@ -427,6 +442,11 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 #ifdef SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS
     SDL_SetHintWithPriority(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0", SDL_HINT_OVERRIDE);
 #endif
+    // Route touch events directly to left-click/drag so we never double-fire with SDL's
+    // synthesized mouse events and can filter secondary fingers / Vita rear touchpad.
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+    s_touchActive = false;
     s_controllersInitialized = SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
     if (!s_controllersInitialized)
         fprintf(stderr, "microfx: game controllers unavailable: %s\n", SDL_GetError());
@@ -633,8 +653,10 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
                 pEv->nType = MFXPLAT_EV_EXPOSED;
             } else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
                 pEv->nType = MFXPLAT_EV_FOCUS;
-            else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                s_touchActive = false;
                 pEv->nType = MFXPLAT_EV_UNFOCUS;
+            }
             if (pEv->nType != MFXPLAT_EV_NONE) return 1;
             break; // other window events: keep polling
         case SDL_KEYDOWN:
@@ -696,9 +718,43 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             if (s_pad.pop(pEv)) return 1;
             break;
         }
+        case SDL_FINGERDOWN:
+#ifdef __vita__
+            if (ev.tfinger.touchId != 0) break; // ignore rear touchpad
+#endif
+            if (!s_touchActive) {
+                s_touchActive = true;
+                s_touchFingerId = ev.tfinger.fingerId;
+                pEv->nType = MFXPLAT_EV_LDOWN;
+                MfxMapTouch(ev.tfinger.x, ev.tfinger.y, &pEv->x, &pEv->y);
+                return 1;
+            }
+            break;
+        case SDL_FINGERMOTION:
+#ifdef __vita__
+            if (ev.tfinger.touchId != 0) break;
+#endif
+            if (s_touchActive && ev.tfinger.fingerId == s_touchFingerId) {
+                pEv->nType = MFXPLAT_EV_MOUSEMOVE;
+                MfxMapTouch(ev.tfinger.x, ev.tfinger.y, &pEv->x, &pEv->y);
+                return 1;
+            }
+            break;
+        case SDL_FINGERUP:
+#ifdef __vita__
+            if (ev.tfinger.touchId != 0) break;
+#endif
+            if (s_touchActive && ev.tfinger.fingerId == s_touchFingerId) {
+                s_touchActive = false;
+                pEv->nType = MFXPLAT_EV_LUP;
+                MfxMapTouch(ev.tfinger.x, ev.tfinger.y, &pEv->x, &pEv->y);
+                return 1;
+            }
+            break;
         case SDL_MOUSEMOTION:
+            if (ev.motion.which == SDL_TOUCH_MOUSEID) break;
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;
-            MfxMapPointer(ev.motion.x, ev.motion.y, &pEv->x, &pEv->y);
+            MfxMapPointer((float)ev.motion.x, (float)ev.motion.y, &pEv->x, &pEv->y);
             return 1;
         case SDL_MOUSEWHEEL: pEv->nType = MFXPLAT_EV_WHEEL;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
@@ -711,6 +767,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             return 1;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP: {
+            if (ev.button.which == SDL_TOUCH_MOUSEID) break;
             int bDown = (ev.type == SDL_MOUSEBUTTONDOWN);
             if (ev.button.button == SDL_BUTTON_LEFT)
                 pEv->nType = bDown ? MFXPLAT_EV_LDOWN : MFXPLAT_EV_LUP;
@@ -725,7 +782,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             else if (!(SDL_GetMouseState(0, 0) &
                        (SDL_BUTTON(SDL_BUTTON_LEFT) | SDL_BUTTON(SDL_BUTTON_RIGHT))))
                 SDL_CaptureMouse(SDL_FALSE);
-            MfxMapPointer(ev.button.x, ev.button.y, &pEv->x, &pEv->y);
+            MfxMapPointer((float)ev.button.x, (float)ev.button.y, &pEv->x, &pEv->y);
             return 1;
         }
         }

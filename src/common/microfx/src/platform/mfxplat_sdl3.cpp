@@ -215,10 +215,13 @@ static void MfxForgetCursors(void)
     s_cursorCount = 0;
 }
 
+static void MfxResetTouch(void);
+
 // An application handoff: the next application takes over the live window.
 static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
 {
     MfxForgetCursors();
+    MfxResetTouch();
     s_nScale = (nScale >= 1) ? nScale : 1;
     s_nW = nW;
     s_nH = nH;
@@ -486,12 +489,13 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
     if (!s_bGamepadInitialized)
         fprintf(stderr, "microfx: optional gamepad initialization: %s\n", SDL_GetError());
 
-    Uint32 nWinFlags = 0;
-#ifdef __ANDROID__
-    // The whole touch surface is ours: turn OFF SDL's touch↔mouse synthesis so a finger only
-    // moves the game cursor when WE route it there (the button overlay claims corner touches).
+    // Route touch events directly to left-click/drag on all platforms so we never double-fire
+    // with SDL's synthesized mouse events (and on Android, corner buttons claim touches first).
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+
+    Uint32 nWinFlags = 0;
+#ifdef __ANDROID__
     nWinFlags = SDL_WINDOW_FULLSCREEN; // Android ignores the requested size → fullscreen
 #else
     if (MfxDisplaySupportsWindowMode()) nWinFlags |= SDL_WINDOW_RESIZABLE;
@@ -557,6 +561,7 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 
 extern "C" void MfxPlatShutdown(void)
 {
+    MfxResetTouch();
     s_bSoftCursor = false;
     s_softCursor = {};
     if (s_bVideoInitialized) {
@@ -739,23 +744,45 @@ static int MfxInBtn(const MfxTouchBtn *b, float x, float y)
     float dx = x - b->cx, dy = y - b->cy;
     return dx * dx + dy * dy <= b->r * b->r;
 }
+#endif // __ANDROID__
 
-// finger ownership (multitouch): each of the three roles is claimed by at most one finger id.
-static SDL_FingerID s_fidMouse = 0, s_fidShift = 0, s_fidSpace = 0;
-static int s_bMouse = 0, s_bShift = 0, s_bSpace = 0; // is that role currently held?
-static int s_bPressShift = 0, s_bPressSpace = 0;     // overlay highlight state
+// finger ownership (multitouch): primary finger drives left-click/drag on all touchscreens;
+// on Android, Shift/Space overlay buttons claim corner fingers too.
+static SDL_FingerID s_fidMouse = 0;
+static int s_bMouse = 0;
+#ifdef __ANDROID__
+static SDL_FingerID s_fidShift = 0, s_fidSpace = 0;
+static int s_bShift = 0, s_bSpace = 0;           // is that role currently held?
+static int s_bPressShift = 0, s_bPressSpace = 0; // overlay highlight state
+#endif
+
+static void MfxResetTouch(void)
+{
+    s_bMouse = 0;
+#ifdef __ANDROID__
+    s_bShift = s_bSpace = 0;
+    s_bPressShift = s_bPressSpace = 0;
+#endif
+}
 
 // A finger event → at most one neutral event. Returns 1 if pEv was filled.
 static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVENT *pEv)
 {
-    s_bTouchActive = 1; // touch is the active input → show the overlay
     int w = 0, h = 0;
-    SDL_GetWindowSize(s_pWin, &w, &h);
+    if (s_pWin) SDL_GetWindowSize(s_pWin, &w, &h);
+    if (w <= 0 || h <= 0) {
+        w = s_nW * s_nScale;
+        h = s_nH * s_nScale;
+    }
     float wx = tf->x * w, wy = tf->y * h; // normalised → window points
+#ifdef __ANDROID__
+    s_bTouchActive = 1; // touch is the active input → show the overlay
     MfxTouchBtn bShift, bSpace;
     MfxComputeButtons(&bShift, &bSpace);
+#endif
 
     if (nType == 0) { // FINGER_DOWN
+#ifdef __ANDROID__
         if (!s_bShift && MfxInBtn(&bShift, wx, wy)) {
             s_bShift = 1;
             s_fidShift = tf->fingerID;
@@ -772,6 +799,7 @@ static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVE
             pEv->nVk = VK_SPACE;
             return 1;
         }
+#endif
         if (!s_bMouse) { // first free finger drives the cursor (walk/interact/drag)
             s_bMouse = 1;
             s_fidMouse = tf->fingerID;
@@ -787,9 +815,10 @@ static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVE
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;
             return 1;
         }
-        return 0; // a button finger sliding: keep it held
+        return 0; // a button or secondary finger sliding: ignore
     }
     // nType == 2 → FINGER_UP / FINGER_CANCELED
+#ifdef __ANDROID__
     if (s_bShift && tf->fingerID == s_fidShift) {
         s_bShift = 0;
         s_bPressShift = 0;
@@ -804,6 +833,7 @@ static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVE
         pEv->nVk = VK_SPACE;
         return 1;
     }
+#endif
     if (s_bMouse && tf->fingerID == s_fidMouse) {
         s_bMouse = 0;
         MfxScaleXY(wx, wy, &pEv->x, &pEv->y);
@@ -812,7 +842,6 @@ static int MfxHandleFinger(const SDL_TouchFingerEvent *tf, int nType, MFXPLATEVE
     }
     return 0;
 }
-#endif // __ANDROID__
 
 // ── game controller (all platforms) ─────────────────────────────────────────────────────────
 // Controllers produce neutral MFXPAD_* transitions (s_pad); the game mapping is mfxpad.cpp's.
@@ -1007,7 +1036,10 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             pEv->nType = MFXPLAT_EV_EXPOSED;
             return 1;
         case SDL_EVENT_WINDOW_FOCUS_GAINED: pEv->nType = MFXPLAT_EV_FOCUS; return 1;
-        case SDL_EVENT_WINDOW_FOCUS_LOST: pEv->nType = MFXPLAT_EV_UNFOCUS; return 1;
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            MfxResetTouch();
+            pEv->nType = MFXPLAT_EV_UNFOCUS;
+            return 1;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP: {
 #ifndef __ANDROID__
@@ -1077,7 +1109,6 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             if (s_pad.pop(pEv)) return 1;
             break;
         }
-#ifdef __ANDROID__
         case SDL_EVENT_FINGER_DOWN:
             if (MfxHandleFinger(&ev.tfinger, 0, pEv)) return 1;
             break;
@@ -1088,8 +1119,8 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_EVENT_FINGER_CANCELED:
             if (MfxHandleFinger(&ev.tfinger, 2, pEv)) return 1;
             break;
-#endif
         case SDL_EVENT_MOUSE_MOTION:
+            if (ev.motion.which == SDL_TOUCH_MOUSEID) break;
             pEv->nType = MFXPLAT_EV_MOUSEMOVE;
             s_bTouchActive = 0; // a real mouse → hide the touch overlay
             MfxScaleXY(ev.motion.x, ev.motion.y, &pEv->x, &pEv->y);
@@ -1105,6 +1136,7 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
             return 1;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP: {
+            if (ev.button.which == SDL_TOUCH_MOUSEID) break;
             int bDown = (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
             s_bTouchActive = 0;
             int bLeft = (ev.button.button == SDL_BUTTON_LEFT);
