@@ -33,7 +33,6 @@ void MfxPlatSetShowFps(int bEnabled);
 #include "sdl_host.h"
 
 #ifdef __vita__
-#include <psp2/power.h>
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #endif
 #ifdef __PSP__
@@ -159,11 +158,6 @@ int run_launcher(int argc, char **argv)
     try {
 #ifdef __PSP__
         scePowerSetClockFrequency(333, 333, 166);
-#elif defined(__vita__)
-        scePowerSetArmClockFrequency(444);
-        scePowerSetBusClockFrequency(222);
-        scePowerSetGpuClockFrequency(222);
-        scePowerSetGpuXbarClockFrequency(166);
 #endif
         auto options = oda::parse_options(argc, argv);
         if (options.help) {
