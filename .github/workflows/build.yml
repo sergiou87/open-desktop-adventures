@@ -86,3 +86,98 @@ jobs:
         run: cmake --install build/native --config Release --prefix build/stage
       - name: Smoke installed executable
         run: ./build/stage/bin/desktop-adventures --help
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-desktop-adventures-${{ matrix.os }}-sdl${{ matrix.sdl }}
+          path: build/stage/
+          if-no-files-found: error
+
+  build-switch:
+    name: nintendo-switch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Switch SDL2 portlibs
+        run: dkp-pacman -Syu --noconfirm --needed switch-cmake switch-pkg-config switch-sdl2 switch-sdl2_mixer
+      - name: Configure & build (Nintendo Switch)
+        run: |
+          /opt/devkitpro/portlibs/switch/bin/aarch64-none-elf-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - name: Stage NRO artifact
+        run: |
+          test -s build/desktop-adventures.nro
+          mkdir -p dist
+          cp build/desktop-adventures.nro dist/
+      - name: Upload Switch NRO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-desktop-adventures-switch
+          path: dist/
+          if-no-files-found: error
+
+  build-vita:
+    name: ps-vita
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: vitasdk/vitasdk:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PS Vita SDL2 portlibs
+        run: |
+          export PKG_CONFIG_LIBDIR="$VITASDK/arm-vita-eabi/lib/pkgconfig"
+          if ! pkg-config --exists sdl2 SDL2_mixer; then
+            vdpm sdl2 sdl2_mixer
+          fi
+      - name: Configure & build (PS Vita)
+        run: |
+          export PKG_CONFIG_LIBDIR="$VITASDK/arm-vita-eabi/lib/pkgconfig"
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - name: Stage VPK artifact
+        run: |
+          test -s build/desktop-adventures.vpk
+          mkdir -p dist
+          cp build/desktop-adventures.vpk dist/
+      - name: Upload PS Vita VPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-desktop-adventures-vita
+          path: dist/
+          if-no-files-found: error
+
+  build-psp:
+    name: playstation-portable
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: pspdev/pspdev:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure & build (PSP)
+        run: |
+          psp-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - name: Stage EBOOT.PBP artifact
+        run: |
+          test -s build/EBOOT.PBP
+          mkdir -p dist
+          cp build/EBOOT.PBP dist/
+      - name: Upload PSP EBOOT.PBP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-desktop-adventures-psp
+          path: dist/
+          if-no-files-found: error

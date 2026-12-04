@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(NINTENDO_SWITCH OR VITA OR PSP)
+    option(BUILD_TESTING "Build the testing tree." OFF)
+endif()
 include(CTest)
 option(ODA_BUILD_LAUNCHER "Build the SDL desktop launcher" ON)
 option(ODA_BUILD_MICROFX_UI "Build GDI/window compatibility with embedded bitmap fonts" ON)
@@ -240,13 +243,12 @@ if(ODA_BUILD_MICROFX_UI)
 endif()
 
 if(ODA_BUILD_LAUNCHER)
-    find_package(OpenSSL REQUIRED COMPONENTS Crypto)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/known-files.tsv)
     file(READ assets/known-files.tsv ODA_KNOWN_FILES)
     configure_file(src/launcher/known_files.h.in generated/known_files.h @ONLY)
     add_library(oda_installations src/launcher/installations.cpp)
     target_include_directories(oda_installations PUBLIC src/launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-    target_link_libraries(oda_installations PUBLIC oda_resources PRIVATE OpenSSL::Crypto)
+    target_link_libraries(oda_installations PUBLIC oda_resources)
     add_library(oda_game_setup STATIC src/launcher/game_setup.cpp src/launcher/display_config.cpp)
     target_link_libraries(oda_game_setup PUBLIC oda_installations)
     add_library(oda_picker_core STATIC
@@ -358,6 +360,39 @@ if(ODA_BUILD_LAUNCHER)
         add_executable(picker_tests tests/picker_tests.cpp)
         target_link_libraries(picker_tests PRIVATE oda_picker_core)
         add_test(NAME game_picker_core COMMAND picker_tests)
+    endif()
+    if(NINTENDO_SWITCH)
+        nx_generate_nacp(desktop-adventures.nacp
+            NAME "Open Desktop Adventures"
+            AUTHOR "sergiou87"
+            VERSION "${PROJECT_VERSION}"
+        )
+        nx_create_nro(desktop-adventures
+            NACP desktop-adventures.nacp
+        )
+    elseif(VITA)
+        # Reserve 64 KiB headroom after segment 0 so vita-elf-create always has
+        # room for SCE metadata even when .text/.rodata ends near a 64 KiB boundary.
+        target_link_options(desktop-adventures PRIVATE
+            -Wl,--defsym=__sce_headroom=0x10000
+        )
+        target_link_libraries(desktop-adventures PRIVATE
+            SceKernelDmacMgr_stub
+            SceSysmodule_stub
+        )
+        vita_create_self(eboot.bin desktop-adventures)
+        vita_create_vpk(desktop-adventures.vpk "ODAA00001" eboot.bin
+            VERSION "00.10"
+            NAME "Open Desktop Adventures"
+        )
+    elseif(PSP)
+        create_pbp_file(
+            TARGET desktop-adventures
+            TITLE "Open Desktop Adventures"
+            VERSION "00.10"
+            MEMSIZE 1
+            BUILD_PRX
+        )
     endif()
     install(TARGETS desktop-adventures RUNTIME DESTINATION bin)
 endif()

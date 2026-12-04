@@ -32,6 +32,15 @@ void MfxPlatSetShowFps(int bEnabled);
 
 #include "sdl_host.h"
 
+#ifdef __vita__
+unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
+#endif
+#ifdef __PSP__
+#include <pspmoduleinfo.h>
+#include <psppower.h>
+PSP_HEAP_SIZE_KB(-1024);
+#endif
+
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -67,13 +76,33 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
+std::filesystem::path console_data_root()
+{
+#if defined(__SWITCH__)
+    return std::filesystem::path("sdmc:/switch/open-desktop-adventures");
+#elif defined(__vita__)
+    return std::filesystem::path("ux0:/data/open-desktop-adventures");
+#elif defined(__PSP__)
+    return std::filesystem::path("ms0:/PSP/GAME/open-desktop-adventures");
+#else
+    return {};
+#endif
+}
+
 std::filesystem::path user_state(const char *name)
 {
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    const auto dir = console_data_root() / "state" / name;
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    return dir;
+#else
     std::unique_ptr<char, decltype(&SDL_free)> preference(
         SDL_GetPrefPath("OpenDesktopAdventures", name), SDL_free);
     if (!preference)
         throw std::runtime_error(std::string("Cannot locate user data: ") + SDL_GetError());
     return std::filesystem::u8path(preference.get());
+#endif
 }
 
 std::filesystem::path game_state(const oda::Installation &installation)
@@ -127,6 +156,9 @@ int pick_game(const std::vector<oda::Installation> &installations)
 int run_launcher(int argc, char **argv)
 {
     try {
+#ifdef __PSP__
+        scePowerSetClockFrequency(333, 333, 166);
+#endif
         auto options = oda::parse_options(argc, argv);
         if (options.help) {
             std::cout << oda::usage();
@@ -163,6 +195,18 @@ int run_launcher(int argc, char **argv)
                 if (options.verify) throw;
                 configuration_error = error.what();
                 std::cerr << "desktop-adventures: " << configuration_error << '\n';
+            }
+            const auto consoleRoot = console_data_root();
+            if (!consoleRoot.empty()) {
+                std::error_code ec;
+                if (!options.indydesk && !saved.indydesk) {
+                    const auto candidate = consoleRoot / "indydesk";
+                    if (std::filesystem::is_directory(candidate, ec)) saved.indydesk = candidate;
+                }
+                if (!options.yodesk && !saved.yodesk) {
+                    const auto candidate = consoleRoot / "yodesk";
+                    if (std::filesystem::is_directory(candidate, ec)) saved.yodesk = candidate;
+                }
             }
         }
         oda::GameSetup setup(oda::resolve_game_paths(options, saved));

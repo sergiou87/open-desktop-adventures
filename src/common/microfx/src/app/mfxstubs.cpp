@@ -14,7 +14,7 @@
 #include <mach-o/dyld.h> // _NSGetExecutablePath (GetModuleFileNameA)
 #elif defined(_WIN32)
 #include <stdlib.h> // _get_pgmptr — the real exe path (no windows.h, no self-recursion)
-#else
+#elif !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
 #include <unistd.h> // readlink /proc/self/exe
 #endif
 
@@ -800,6 +800,8 @@ DWORD GetModuleFileNameA(HINSTANCE, LPSTR lpFilename, DWORD nSize)
         if (nLen == 0 || szBuf[nLen - 1] != '/') strcat(szBuf, "/");
         strcat(szBuf, "yoda");
     }
+#elif defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    szBuf[0] = 0;
 #else
     ssize_t n = readlink("/proc/self/exe", szBuf, sizeof(szBuf) - 1);
     if (n > 0)

@@ -9,6 +9,9 @@ namespace oda
 Options parse_options(int argc, const char *const *argv)
 {
     Options result;
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    result.ui = UiMode::console;
+#endif
     bool ui_given = false;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];

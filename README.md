@@ -29,23 +29,23 @@ with explicit null video/audio backends for headless compatibility checks.
 
 ## Build
 
-Requires CMake 3.20+, a C++17 compiler, SDL3 3.2+ by default, and OpenSSL's Crypto library.
-All font bitmaps are checked in: normal builds need neither FreeType nor font downloads.
-SDL and OpenSSL come from local packages or the optional vcpkg manifest;
+Requires CMake 3.20+, a C++17 compiler, and SDL3 3.2+ by default (or SDL2 2.0.18+ with `-DODA_SDL_VERSION=2`).
+All font bitmaps are checked in: normal builds need neither FreeType, OpenSSL, nor font downloads.
+SDL comes from local packages or the optional vcpkg manifest;
 games are never downloaded.
 SDL audio builds also need a C compiler. Configuration fetches pinned
 SDL_native_midi source for SDL3 on enabled hosts, or minimal SDL2_mixer source for SDL2.
 On macOS with Homebrew:
 
 ```sh
-brew install cmake ninja sdl3 openssl
+brew install cmake ninja sdl3
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-If dependency discovery needs help, pass `-DCMAKE_PREFIX_PATH=<dependency-prefix>`
-and/or `-DOPENSSL_ROOT_DIR=<openssl-prefix>`. With multi-configuration generators
+If dependency discovery needs help, pass `-DCMAKE_PREFIX_PATH=<dependency-prefix>`.
+With multi-configuration generators
 such as Visual Studio, add `--config Debug` to the build and `-C Debug` to CTest;
 the executable is then under `build/Debug/`.
 
@@ -60,8 +60,10 @@ cmake --build build-vcpkg --config Release
 ctest --test-dir build-vcpkg -C Release --output-on-failure
 ```
 
-The native-build CI matrix covers both SDL APIs on macOS, Linux, and Windows.
-It builds both engines, runs only asset-free contracts, and smoke-tests the
+The native-build CI matrix covers both SDL APIs on macOS, Linux, and Windows,
+plus SDL2 console builds for Nintendo Switch (`desktop-adventures.nro`),
+PlayStation Vita (`desktop-adventures.vpk`), and PlayStation Portable (`EBOOT.PBP`).
+It builds both engines, runs only asset-free contracts on desktop hosts, and smoke-tests the
 installed launcher. Linux's manifest enables X11 and ALSA; Wayland conformance
 remains separate. Windows uses MSVC with `x64-windows-static` and
 `-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` for the Release build.
@@ -69,6 +71,16 @@ These gates do not download games or prove original-game/device fidelity.
 Linux vcpkg builds also need Autotools (including `autoconf-archive`), the X11
 development headers, and standard compiler/build tools; CI lists its packages
 explicitly in `.github/workflows/build.yml`.
+
+### Console builds (Nintendo Switch, PS Vita, PSP)
+
+Console builds automatically select SDL2 (`pkg-config` `sdl2` + `SDL2_mixer`),
+default to `--ui console`, and auto-discover `indydesk/` and `yodesk/` game data
+folders inside their platform data directory:
+
+- **Nintendo Switch** (`devkitpro/devkita64`): `sdmc:/switch/open-desktop-adventures/`
+- **PlayStation Vita** (`vitasdk/vitasdk`): `ux0:/data/open-desktop-adventures/`
+- **PlayStation Portable** (`pspdev/pspdev`): `ms0:/PSP/GAME/open-desktop-adventures/`
 
 ### SDL2 and native MIDI
 
