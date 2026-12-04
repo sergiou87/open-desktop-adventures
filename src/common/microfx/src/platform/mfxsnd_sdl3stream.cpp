@@ -55,8 +55,22 @@ static const AdlMidiSong *s_adlCurrentSong = nullptr;
 static bool s_adlPlaying = false;
 
 static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
-static constexpr int kAdlGainNum = 3;   // 1.5x output gain to match WAV level without clipping
-static constexpr int kAdlGainDen = 2;
+static constexpr int kAdlGainNum = 2;   // 2.0x output gain with soft limiter to match WAV level
+static constexpr int kAdlGainDen = 1;
+
+static short AdlSoftLimitS16(int v)
+{
+    constexpr int kKnee = 26000;
+    constexpr int kHeadroom = 32767 - kKnee;
+    if (v > kKnee) {
+        const int excess = v - kKnee;
+        v = kKnee + (excess * kHeadroom) / (excess + kHeadroom);
+    } else if (v < -kKnee) {
+        const int excess = -v - kKnee;
+        v = -(kKnee + (excess * kHeadroom) / (excess + kHeadroom));
+    }
+    return static_cast<short>(v);
+}
 
 static void SDLCALL AdlStreamCallback(void *userdata, SDL_AudioStream *stream, int additionalAmount,
                                       int /*totalAmount*/)
@@ -78,12 +92,8 @@ static void SDLCALL AdlStreamCallback(void *userdata, SDL_AudioStream *stream, i
             break;
         }
         for (int i = 0; i < played; ++i) {
-            int v = (static_cast<int>(buffer[i]) * kAdlGainNum) / kAdlGainDen;
-            if (v > 32767)
-                v = 32767;
-            else if (v < -32768)
-                v = -32768;
-            buffer[i] = static_cast<short>(v);
+            const int v = (static_cast<int>(buffer[i]) * kAdlGainNum) / kAdlGainDen;
+            buffer[i] = AdlSoftLimitS16(v);
         }
         SDL_PutAudioStreamData(stream, buffer, played * static_cast<int>(sizeof(short)));
         remaining -= played * static_cast<int>(sizeof(short));

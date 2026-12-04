@@ -42,18 +42,28 @@ static Uint16 s_mixFormat = AUDIO_S16SYS;
 static int s_mixChannels = 2;
 
 static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
-static constexpr int kAdlGainNum = 3;   // 1.5x output gain to match WAV level without clipping
-static constexpr int kAdlGainDen = 2;
+static constexpr int kAdlGainNum = 2;   // 2.0x output gain with soft limiter to match WAV level
+static constexpr int kAdlGainDen = 1;
+
+static short AdlSoftLimitS16(int v)
+{
+    constexpr int kKnee = 26000;
+    constexpr int kHeadroom = 32767 - kKnee;
+    if (v > kKnee) {
+        const int excess = v - kKnee;
+        v = kKnee + (excess * kHeadroom) / (excess + kHeadroom);
+    } else if (v < -kKnee) {
+        const int excess = -v - kKnee;
+        v = -(kKnee + (excess * kHeadroom) / (excess + kHeadroom));
+    }
+    return static_cast<short>(v);
+}
 
 static void AdlApplyGainS16(short *samples, int count)
 {
     for (int i = 0; i < count; ++i) {
-        int v = (static_cast<int>(samples[i]) * kAdlGainNum) / kAdlGainDen;
-        if (v > 32767)
-            v = 32767;
-        else if (v < -32768)
-            v = -32768;
-        samples[i] = static_cast<short>(v);
+        const int v = (static_cast<int>(samples[i]) * kAdlGainNum) / kAdlGainDen;
+        samples[i] = AdlSoftLimitS16(v);
     }
 }
 
