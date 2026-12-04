@@ -580,7 +580,10 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 #ifdef __vita__
         // VitaSDK's sdl2_vitagl lists opengles2 before VITA gxm; force native GXM so
         // RGB565 streaming textures map directly to VRAM without glTexSubImage2D overhead.
+        // Explicitly re-enable render batching: setting SDL_HINT_RENDER_DRIVER otherwise
+        // disables it and forces a full sceGxmBeginScene/sceGxmEndScene per draw call.
         SDL_SetHint(SDL_HINT_RENDER_DRIVER, "VITA gxm");
+        SDL_SetHint(SDL_HINT_RENDER_BATCHING, "1");
 #endif
         Uint32 nRenFlags = SDL_RENDERER_ACCELERATED;
 #if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
@@ -891,6 +894,8 @@ static void MfxDrawFpsRenderer(SDL_Renderer *ren, unsigned fps, const MfxViewpor
     SDL_RenderFillRect(ren, &bg);
 
     SDL_SetRenderDrawColor(ren, 255, 235, 64, 255);
+    SDL_Rect rects[16 * 15];
+    int rectCount = 0;
     int cx = layout.bg.x + layout.padX;
     int cy = layout.bg.y + layout.padY;
     for (int i = 0; i < layout.len; ++i) {
@@ -899,16 +904,16 @@ static void MfxDrawFpsRenderer(SDL_Renderer *ren, unsigned fps, const MfxViewpor
             for (int r = 0; r < 5; ++r) {
                 const unsigned char row = font[glyph][r];
                 for (int c = 0; c < 3; ++c) {
-                    if (row & (1u << (2 - c))) {
-                        SDL_Rect px = {cx + c * layout.scale, cy + r * layout.scale, layout.scale,
-                                       layout.scale};
-                        SDL_RenderFillRect(ren, &px);
+                    if ((row & (1u << (2 - c))) && rectCount < (int)(sizeof(rects) / sizeof(rects[0]))) {
+                        rects[rectCount++] = {cx + c * layout.scale, cy + r * layout.scale,
+                                              layout.scale, layout.scale};
                     }
                 }
             }
         }
         cx += 4 * layout.scale;
     }
+    if (rectCount > 0) SDL_RenderFillRects(ren, rects, rectCount);
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
 }
@@ -963,7 +968,24 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                        (pDib->pPal[i].rgbBlue >> 3));
 
     const int dibPitch = MfxDIBPitch(pDib);
-    if ((pDib->nWidth & 1) == 0) {
+    if ((pDib->nWidth & 3) == 0 && (dibPitch & 3) == 0 &&
+        (((uintptr_t)pDib->pBits) & 3u) == 0) {
+        const int quads = pDib->nWidth >> 2;
+        for (int y = 0; y < pDib->nHeight; y++) {
+            const auto *pSrc32 = reinterpret_cast<const uint32_t *>(pDib->pBits + (size_t)y * dibPitch);
+            auto *pDst32 = reinterpret_cast<uint32_t *>(s_pVitaRgb565 + (size_t)y * pDib->nWidth);
+            for (int x = 0; x < quads; x++) {
+                const uint32_t idx = pSrc32[x];
+                const uint32_t p0 = aRgb565[idx & 0xffu];
+                const uint32_t p1 = aRgb565[(idx >> 8) & 0xffu];
+                const uint32_t p2 = aRgb565[(idx >> 16) & 0xffu];
+                const uint32_t p3 = aRgb565[idx >> 24];
+                pDst32[0] = p0 | (p1 << 16);
+                pDst32[1] = p2 | (p3 << 16);
+                pDst32 += 2;
+            }
+        }
+    } else if ((pDib->nWidth & 1) == 0) {
         const int pairs = pDib->nWidth >> 1;
         for (int y = 0; y < pDib->nHeight; y++) {
             const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;

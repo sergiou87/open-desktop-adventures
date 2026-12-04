@@ -34,7 +34,8 @@ class GameSetup
 {
   public:
     explicit GameSetup(const GamePaths &paths,
-                       const std::vector<Edition> &editions = known_editions());
+                       const std::vector<Edition> &editions = known_editions(),
+                       std::optional<std::filesystem::path> verify_cache_dir = std::nullopt);
     std::array<GameSource, 2> sources{{{Game::indydesk}, {Game::yodesk}}};
     void choose(std::size_t index, const std::filesystem::path &directory);
     void clear(std::size_t index);
@@ -45,5 +46,6 @@ class GameSetup
 
   private:
     const std::vector<Edition> &editions_;
+    std::optional<std::filesystem::path> verify_cache_dir_;
 };
 } // namespace oda

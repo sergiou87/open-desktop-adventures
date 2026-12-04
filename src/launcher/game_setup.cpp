@@ -119,8 +119,9 @@ GamePaths resolve_game_paths(const Options &options, const GamePaths &saved)
             options.yodesk ? options.yodesk : saved.yodesk};
 }
 
-GameSetup::GameSetup(const GamePaths &paths, const std::vector<Edition> &editions)
-    : editions_(editions)
+GameSetup::GameSetup(const GamePaths &paths, const std::vector<Edition> &editions,
+                     std::optional<std::filesystem::path> verify_cache_dir)
+    : editions_(editions), verify_cache_dir_(std::move(verify_cache_dir))
 {
     if (paths.indydesk) choose(0, *paths.indydesk);
     if (paths.yodesk) choose(1, *paths.yodesk);
@@ -140,7 +141,8 @@ void GameSetup::choose(std::size_t index, const std::filesystem::path &directory
     auto &source = sources.at(index);
     source.directory = directory;
     try {
-        source.installation = verify_installation(source.game, directory, editions_);
+        source.installation = verify_installation(
+            source.game, directory, editions_, verify_cache_dir_ ? &*verify_cache_dir_ : nullptr);
         source.directory = source.installation->directory;
     } catch (const std::exception &error) {
         source.error = error.what();

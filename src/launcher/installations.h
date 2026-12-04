@@ -41,6 +41,7 @@ std::string sha256_file(const std::filesystem::path &path);
 std::string sha256_bytes(const std::vector<std::uint8_t> &bytes);
 std::filesystem::path resolve_file(const std::filesystem::path &root, const std::string &relative);
 Installation verify_installation(Game game, const std::filesystem::path &directory,
-                                 const std::vector<Edition> &editions = known_editions());
+                                 const std::vector<Edition> &editions = known_editions(),
+                                 const std::filesystem::path *cache_dir = nullptr);
 
 } // namespace oda

@@ -10,6 +10,7 @@
 #include <memory>
 #include <sstream>
 #include <stdexcept>
+#include <unordered_map>
 
 namespace oda
 {
@@ -278,13 +279,108 @@ fs::path resolve_file(const fs::path &root, const std::string &relative)
     return current;
 }
 
+using DirIndex = std::unordered_map<std::string, std::vector<fs::path>>;
+
+fs::path resolve_file_cached(const fs::path &canonical_root, const std::string &relative,
+                             std::unordered_map<std::string, DirIndex> &dir_cache)
+{
+    const auto requested = fs::u8path(relative);
+    if (requested.empty() || requested.is_absolute() || requested.has_root_path())
+        throw std::runtime_error("Invalid relative asset path: " + relative);
+    auto current = canonical_root;
+    for (const auto &component : requested) {
+        if (component == "." || component == "..")
+            throw std::runtime_error("Invalid relative asset path: " + relative);
+        const auto dir_key = current.u8string();
+        auto cache_it = dir_cache.find(dir_key);
+        if (cache_it == dir_cache.end()) {
+            if (!fs::is_directory(current))
+                throw std::runtime_error("Missing asset directory: " + dir_key);
+            DirIndex index;
+            for (const auto &entry : fs::directory_iterator(current))
+                index[lower_ascii(entry.path().filename().u8string())].push_back(entry.path());
+            cache_it = dir_cache.emplace(dir_key, std::move(index)).first;
+        }
+        auto wanted = lower_ascii(component.u8string());
+        auto it = cache_it->second.find(wanted);
+        if (it == cache_it->second.end() || it->second.empty())
+            throw std::runtime_error("Missing required file: " + (current / component).u8string());
+        if (it->second.size() != 1)
+            throw std::runtime_error("Ambiguous case-insensitive asset path: " +
+                                     (current / component).u8string());
+        current = canonical_path(it->second.front());
+        if (!within(canonical_root, current))
+            throw std::runtime_error("Asset symlink escapes game folder: " + relative);
+    }
+    if (!fs::is_regular_file(current))
+        throw std::runtime_error("Required asset is not a regular file: " + current.u8string());
+    return current;
+}
+
+struct CachedFileStamp {
+    std::uintmax_t size = 0;
+    std::int64_t mtime_ticks = 0;
+};
+
+fs::path verification_cache_file(const fs::path &cache_dir, Game game)
+{
+    return cache_dir /
+           (game == Game::indydesk ? "verified-indydesk.cfg" : "verified-yodesk.cfg");
+}
+
+std::int64_t file_mtime_ticks(const fs::path &path)
+{
+    std::error_code ec;
+    const auto tp = fs::last_write_time(path, ec);
+    if (ec) return 0;
+    return static_cast<std::int64_t>(tp.time_since_epoch().count());
+}
+
+std::unordered_map<std::string, CachedFileStamp>
+load_verification_cache(const fs::path &cache_file, const std::string &expected_root,
+                        const std::string &expected_language, const std::string &expected_exe_hash)
+{
+    std::unordered_map<std::string, CachedFileStamp> stamps;
+    std::ifstream input(cache_file, std::ios::binary);
+    if (!input) return stamps;
+    std::string header;
+    if (!std::getline(input, header)) return stamps;
+    if (!header.empty() && header.back() == '\r') header.pop_back();
+    if (header != "Open Desktop Adventures verified 1") return stamps;
+    std::string root, language, exe_hash;
+    if (!(input >> std::quoted(root) >> language >> exe_hash) || root != expected_root ||
+        language != expected_language || exe_hash != expected_exe_hash)
+        return stamps;
+    std::string rel;
+    CachedFileStamp stamp;
+    while (input >> std::quoted(rel) >> stamp.size >> stamp.mtime_ticks)
+        stamps[lower_ascii(rel)] = stamp;
+    return stamps;
+}
+
+void save_verification_cache(const fs::path &cache_file, const std::string &root,
+                             const std::string &language, const std::string &exe_hash,
+                             const std::vector<std::pair<std::string, CachedFileStamp>> &entries)
+{
+    std::error_code ec;
+    fs::create_directories(cache_file.parent_path(), ec);
+    std::ofstream output(cache_file, std::ios::binary | std::ios::trunc);
+    if (!output) return;
+    output << "Open Desktop Adventures verified 1\n"
+           << std::quoted(root) << ' ' << language << ' ' << exe_hash << '\n';
+    for (const auto &entry : entries)
+        output << std::quoted(entry.first) << ' ' << entry.second.size << ' '
+               << entry.second.mtime_ticks << '\n';
+}
+
 Installation verify_installation(Game game, const fs::path &directory,
-                                 const std::vector<Edition> &editions)
+                                 const std::vector<Edition> &editions, const fs::path *cache_dir)
 {
     if (!fs::is_directory(directory))
         throw std::runtime_error("Game folder is not a directory: " + directory.u8string());
     auto root = canonical_path(directory);
-    auto executable = resolve_file(root, executable_name(game));
+    std::unordered_map<std::string, DirIndex> dir_cache;
+    auto executable = resolve_file_cached(root, executable_name(game), dir_cache);
     auto executable_bytes = ExecutableResources::read_file(executable);
     auto executable_hash = sha256_bytes(executable_bytes);
     const Edition *match = nullptr;
@@ -304,17 +400,44 @@ Installation verify_installation(Game game, const fs::path &directory,
         throw std::runtime_error("Unknown executable revision: " + executable.u8string() +
                                  "\nSHA-256: " + executable_hash +
                                  "\nOnly catalogued original editions are accepted.");
+
+    const std::string root_str = root.u8string();
+    std::unordered_map<std::string, CachedFileStamp> cached_stamps;
+    if (cache_dir)
+        cached_stamps = load_verification_cache(verification_cache_file(*cache_dir, game), root_str,
+                                                match->language, executable_hash);
+    bool cache_dirty = cached_stamps.empty();
+    std::vector<std::pair<std::string, CachedFileStamp>> verified_stamps;
+    if (cache_dir) verified_stamps.reserve(match->files.size());
+
     for (const auto &file : match->files) {
         const bool is_executable = lower_ascii(file.path) == lower_ascii(executable_name(game));
-        auto path = is_executable ? executable : resolve_file(root, file.path);
-        auto actual_hash = is_executable ? executable_hash : sha256_file(path);
+        auto path = is_executable ? executable : resolve_file_cached(root, file.path, dir_cache);
         auto actual_size = is_executable ? executable_bytes.size() : fs::file_size(path);
-        if (actual_size != file.size || actual_hash != file.sha256)
-            throw std::runtime_error(
-                "Original file mismatch: " + path.u8string() +
-                "\nExpected SHA-256: " + file.sha256 + "\nActual SHA-256:   " + actual_hash +
-                "\nRestore the matching original edition; mixed or modified files are not supported.");
+        const std::int64_t mtime = cache_dir ? file_mtime_ticks(path) : 0;
+        const std::string key = lower_ascii(file.path);
+
+        bool cache_hit = false;
+        if (cache_dir && !is_executable && actual_size == file.size && mtime != 0) {
+            auto it = cached_stamps.find(key);
+            if (it != cached_stamps.end() && it->second.size == actual_size &&
+                it->second.mtime_ticks == mtime)
+                cache_hit = true;
+        }
+        if (!cache_hit) {
+            auto actual_hash = is_executable ? executable_hash : sha256_file(path);
+            if (actual_size != file.size || actual_hash != file.sha256)
+                throw std::runtime_error(
+                    "Original file mismatch: " + path.u8string() +
+                    "\nExpected SHA-256: " + file.sha256 + "\nActual SHA-256:   " + actual_hash +
+                    "\nRestore the matching original edition; mixed or modified files are not supported.");
+            if (!is_executable) cache_dirty = true;
+        }
+        if (cache_dir) verified_stamps.push_back({key, {actual_size, mtime}});
     }
+    if (cache_dir && cache_dirty)
+        save_verification_cache(verification_cache_file(*cache_dir, game), root_str,
+                                match->language, executable_hash, verified_stamps);
     return {game,       match->language,     root,
             executable, match->files.size(), ExecutableResources::parse(executable_bytes)};
 }
