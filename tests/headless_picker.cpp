@@ -88,6 +88,8 @@ void MfxPlatPresent(const MFXDIB *frame, int, int)
 {
     if (oda::test::platformPresentProbe) oda::test::platformPresentProbe(frame);
 }
+int MfxPlatRepresent(void) { return 0; }
+int MfxPlatHasVsync(void) { return 0; }
 void MfxPlatSetCursor(int, const MFXIMG *, const void *, int, int) {}
 void MfxPlatDelay(unsigned) {}
 void MfxPlatMinimize() {}

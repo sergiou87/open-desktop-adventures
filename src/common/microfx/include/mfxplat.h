@@ -165,6 +165,8 @@ int MfxPlatPollEvent(MFXPLATEVENT *pEv);
 // mouse position in game pixels for compositing the backend's active soft cursor (set via
 // MfxPlatSetCursor — SYSTEM/HIDDEN modes composite nothing).
 void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur);
+int MfxPlatRepresent(void);
+int MfxPlatHasVsync(void);
 
 // Cursor display policy (the DECISION — which cursor, when hidden — is neutral, mfxpump.cpp):
 //   SYSTEM — show the platform's native arrow (boot state / IDC_ARROW)

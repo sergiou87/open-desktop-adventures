@@ -63,6 +63,8 @@ int MfxPlatPollEvent(MFXPLATEVENT *pEv)
     return 0;
 }
 void MfxPlatPresent(const MFXDIB *, int, int) {}
+int MfxPlatRepresent(void) { return 0; }
+int MfxPlatHasVsync(void) { return 0; }
 void MfxPlatSetCursor(int, const MFXIMG *, const void *, int, int) {}
 void MfxPlatDelay(unsigned) {}
 void MfxPlatMinimize(void) {}

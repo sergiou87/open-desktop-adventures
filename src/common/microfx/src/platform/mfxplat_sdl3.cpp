@@ -1541,6 +1541,9 @@ extern "C" void MfxPlatSetCursor(int nMode, const MFXIMG *pImg, const void *pKey
     SDL_HideCursor();
 }
 
+extern "C" int MfxPlatRepresent(void) { return 0; }
+extern "C" int MfxPlatHasVsync(void) { return 0; }
+
 #ifdef __EMSCRIPTEN__
 // Explicit emscripten_sleep (not SDL_Delay) so the yield does not depend on the SDL port's
 // internal ASYNCIFY handling: this is THE point where the browser's event loop gets control —

@@ -56,6 +56,8 @@ static UINT MfxMouseFlags(void)
 // YODA_PRESENT_MS tunes the clock-flush throttle; 0 restores legacy present-per-write.
 static int g_nPresentMs = 8;
 static int g_bPresentPending = 0;
+static int g_bFrameDirty = 1;
+static int g_nLastCurX = -1, g_nLastCurY = -1;
 static DWORD g_tLastPresent = 0;
 
 // Menu-bar compositing: the chrome strip (mfxmenu.cpp) is a SEPARATE small DIB, never part of
@@ -186,9 +188,19 @@ static size_t g_nOverlayCap = 0;
 
 static void MfxPresentFrame(void)
 {
+    if (!g_bMfxPlatUp) return;
+    if (g_mfxCursorPos.x != g_nLastCurX || g_mfxCursorPos.y != g_nLastCurY) g_bFrameDirty = 1;
+    if (!g_bFrameDirty && !g_bPresentPending && MfxPresentFadeDone() && !getenv("YODA_RECORD") &&
+        MfxPlatRepresent()) {
+        g_tLastPresent = GetTickCount();
+        return;
+    }
     MFXDIB dib;
-    if (!g_bMfxPlatUp || !MfxGetDCDib(MfxScreenDC(), &dib)) return;
+    if (!MfxGetDCDib(MfxScreenDC(), &dib)) return;
     g_bPresentPending = 0; // every present clears the deferred-flush state
+    g_bFrameDirty = 0;
+    g_nLastCurX = g_mfxCursorPos.x;
+    g_nLastCurY = g_mfxCursorPos.y;
     g_tLastPresent = GetTickCount();
 
     MFXDIB dibComposed;
@@ -216,7 +228,11 @@ static void MfxPresentFrame(void)
     MfxPresentDib(&dib, g_mfxCursorPos.x, g_mfxCursorPos.y + nChromeH);
 }
 
-void MfxSetPresentOverlay(MFXPRESENTOVERLAY pfnOverlay) { g_pfnPresentOverlay = pfnOverlay; }
+void MfxSetPresentOverlay(MFXPRESENTOVERLAY pfnOverlay)
+{
+    g_pfnPresentOverlay = pfnOverlay;
+    g_bFrameDirty = 1;
+}
 
 // present-on-screen-write hook target (MfxSetScreenWriteHook): fired by gdi for every write
 // to the screen DC. Marks the frame dirty instead of presenting; single-handler animations
@@ -225,6 +241,7 @@ void MfxSetPresentOverlay(MFXPRESENTOVERLAY pfnOverlay) { g_pfnPresentOverlay = 
 static void MfxPresentOnScreenWrite(void)
 {
     if (!g_bMfxPlatUp) return;
+    g_bFrameDirty = 1;
     if (g_nPresentMs <= 0) {
         MfxPresentFrame();
         return;
@@ -260,6 +277,7 @@ static void MfxApplyCursor(void)
         return;
     g_hLastAppliedCursor = g_mfxCursor;
     g_bLastMenuArrow = bMenuArrow;
+    g_bFrameDirty = 1;
 
     if (bMenuArrow) { // menu owns the pointer: OS arrow
         MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
@@ -614,6 +632,8 @@ int CWinThread::Run()
 
     if (const char *pszPms = getenv("YODA_PRESENT_MS"))
         g_nPresentMs = atoi(pszPms); // clock-flush throttle; 0 = legacy per-write
+    else
+        g_nPresentMs = 8;
 
     CWinApp *pApp = AfxGetApp();
     // window/tab title = app name, else the AFX_IDS_APP_TITLE string (0xE000 — "Yoda Stories" /
@@ -633,6 +653,8 @@ int CWinThread::Run()
     if (nUp < 0) return 1;  // backend error (it logged the cause)
     if (nUp == 0) return 0; // null backend: headless no-op, the M0 contract
     g_bMfxPlatUp = 1;
+    g_bFrameDirty = 1;
+    if (!getenv("YODA_PRESENT_MS") && MfxPlatHasVsync()) g_nPresentMs = 16;
     const unsigned nStartupFadeMs = g_nHandOffFadeInMs;
     g_nHandOffFadeInMs = 0;
     g_tMfxRunStart = GetTickCount();
@@ -665,8 +687,9 @@ int CWinThread::Run()
         MfxApplyCursor();
         MfxPresentFrame();
         if (g_mfxQuit || MfxPresentFadeDone()) break;
-        MfxPlatDelay(5);
+        if (!MfxPlatHasVsync()) MfxPlatDelay(5);
         while (MfxPumpPlatformEvent()) {
+            g_bFrameDirty = 1;
         }
         MfxPaintIfDirty();
     }
@@ -679,9 +702,13 @@ int CWinThread::Run()
         MSG msg;
         while (!g_mfxQuit) {
             if (!MfxGetPostedMsg(&msg)) {
-                if (MfxPumpPlatformEvent()) continue;
+                if (MfxPumpPlatformEvent()) {
+                    g_bFrameDirty = 1;
+                    continue;
+                }
                 break;
             }
+            g_bFrameDirty = 1;
             HWND hFrameNow = MfxRootWnd() ? MfxRootWnd()->pWnd->m_hWnd : 0;
             if (MfxTranslateAccel(&msg, hFrameNow)) continue; // Ctrl-chord → WM_COMMAND
             TranslateMessage(&msg);
@@ -696,7 +723,7 @@ int CWinThread::Run()
 
         MfxDebugOracles(); // AUTOMOD/AUTOKEY/AUTOCMD/AUTOCLICK/SHOT (v86:
                            // shared with the modal GetMessageA wait)
-        MfxPlatDelay(5);
+        if (!MfxPlatHasVsync()) MfxPlatDelay(5);
     }
 
     MfxSetClockHook(0);
@@ -749,6 +776,9 @@ static void MfxEndPumpSession(void)
     g_bMenuBarHover = 0;
     g_nMfxQuitRequests = 0;
     g_bPresentPending = 0;
+    g_bFrameDirty = 1;
+    g_nLastCurX = -1;
+    g_nLastCurY = -1;
     g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
     g_bLastMenuArrow = -1;
     g_pAccel = 0;

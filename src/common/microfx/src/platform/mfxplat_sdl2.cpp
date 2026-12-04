@@ -70,6 +70,9 @@ static bool s_showFps = false;
 static MfxFpsCounter s_fpsCounter;
 static int s_nW = 0, s_nH = 0;
 static int s_nTexW = 0, s_nTexH = 0;
+static bool s_bHasVsync = false;
+static bool s_bFrameUploaded = false;
+static int s_nTexScaleMode[2] = {-1, -1};
 static int s_windowedW = 0, s_windowedH = 0;
 static std::vector<SDL_DisplayMode> s_resolutions;
 static int s_resolutionIndex = 0;
@@ -173,6 +176,9 @@ static void MfxDestroyFrameTextures(void)
 #endif
     s_nTexW = 0;
     s_nTexH = 0;
+    s_bFrameUploaded = false;
+    s_nTexScaleMode[0] = -1;
+    s_nTexScaleMode[1] = -1;
 }
 
 static bool MfxCreateFrameTextures(int w, int h)
@@ -592,13 +598,21 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         if (getenv("YODA_VSYNC")) nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
 #endif
         s_pRen = SDL_CreateRenderer(s_pWin, -1, nRenFlags);
-        if (s_pRen) MfxCreateFrameTextures(nW, nH);
+        s_bHasVsync = false;
+        if (s_pRen) {
+            SDL_RendererInfo rinfo{};
+            if (SDL_GetRendererInfo(s_pRen, &rinfo) == 0 &&
+                (rinfo.flags & SDL_RENDERER_PRESENTVSYNC))
+                s_bHasVsync = true;
+            MfxCreateFrameTextures(nW, nH);
+        }
         if (!s_pRen || !s_pFrameTex) {
             fprintf(stderr,
                     "microfx: YODA_ACCEL renderer init failed (%s) — "
                     "falling back to window-surface present\n",
                     SDL_GetError());
             MfxDestroyFrameTextures();
+            s_bHasVsync = false;
             if (s_pRen) {
                 SDL_DestroyRenderer(s_pRen);
                 s_pRen = 0;
@@ -951,6 +965,8 @@ static void MfxDrawFpsSurface(SDL_Surface *winSurf, unsigned fps, const MfxViewp
     SDL_FreeSurface(badge);
 }
 
+static void MfxDrawFrameTexture(int frameW, int frameH);
+
 static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
 {
     if (!s_pFrameTex || s_nTexW != pDib->nWidth || s_nTexH != pDib->nHeight)
@@ -1052,21 +1068,34 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     }
 #endif
 
+    s_bFrameUploaded = true;
+    MfxDrawFrameTexture(pDib->nWidth, pDib->nHeight);
+}
+
+static void MfxDrawFrameTexture(int frameW, int frameH)
+{
     int outW = 0, outH = 0, ptsW = 0, ptsH = 0;
     SDL_GetRendererOutputSize(s_pRen, &outW, &outH);
     SDL_GetWindowSize(s_pWin, &ptsW, &ptsH);
     s_fPixelsPerPoint = ptsW > 0 ? (float)outW / ptsW : 1.0f;
-    const MfxViewport vp =
-        MfxComputeViewport(outW, outH, pDib->nWidth, pDib->nHeight, s_scalingMode);
+    const MfxViewport vp = MfxComputeViewport(outW, outH, frameW, frameH, s_scalingMode);
     s_presentViewport = vp;
-    s_presentFrameW = pDib->nWidth;
-    s_presentFrameH = pDib->nHeight;
+    s_presentFrameW = frameW;
+    s_presentFrameH = frameH;
 
 #if SDL_VERSION_ATLEAST(2, 0, 12)
-    SDL_SetTextureScaleMode(s_pFrameTex,
-                            MfxDisplayNeedsLinearFilter(pDib->nWidth, pDib->nHeight, vp)
-                                ? SDL_ScaleModeLinear
-                                : SDL_ScaleModeNearest);
+    const int scaleMode = MfxDisplayNeedsLinearFilter(frameW, frameH, vp)
+                              ? (int)SDL_ScaleModeLinear
+                              : (int)SDL_ScaleModeNearest;
+#ifdef __vita__
+    const int slot = s_nFrameTexIdx & 1;
+#else
+    const int slot = 0;
+#endif
+    if (s_nTexScaleMode[slot] != scaleMode) {
+        SDL_SetTextureScaleMode(s_pFrameTex, (SDL_ScaleMode)scaleMode);
+        s_nTexScaleMode[slot] = scaleMode;
+    }
 #endif
 
     SDL_SetRenderDrawColor(s_pRen, 0, 0, 0, 255);
@@ -1080,6 +1109,16 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     }
 
     SDL_RenderPresent(s_pRen);
+}
+
+extern "C" int MfxPlatHasVsync(void) { return s_bHasVsync ? 1 : 0; }
+
+extern "C" int MfxPlatRepresent(void)
+{
+    if (!s_pWin || !s_pRen || !s_pFrameTex || !s_bFrameUploaded || s_nTexW <= 0 || s_nTexH <= 0)
+        return 0;
+    MfxDrawFrameTexture(s_nTexW, s_nTexH);
+    return 1;
 }
 
 extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
