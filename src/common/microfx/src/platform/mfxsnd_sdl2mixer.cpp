@@ -137,7 +137,7 @@ static bool AdlMidiInit(void)
 #ifdef __PSP__
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX);
     adl_setNumChips(s_adlPlayer, 1);
-#elif defined(__vita__)
+#elif defined(__vita__) || defined(__SWITCH__)
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX);
     adl_setNumChips(s_adlPlayer, 2);
 #else
@@ -183,7 +183,7 @@ extern "C" int MfxSndPlatOpen(void)
     s_audioInitialized = true;
     Mix_Init(MIX_INIT_MID);
     s_mixerInitialized = true;
-#if defined(__vita__) || defined(__PSP__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     constexpr int kAudioChunkSize = 2048;
 #else
     constexpr int kAudioChunkSize = 1024;
