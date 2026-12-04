@@ -119,6 +119,14 @@ if(ODA_BUILD_MICROFX_UI)
         add_library(oda_microfx_backend INTERFACE)
         target_link_libraries(oda_microfx_backend INTERFACE oda_microfx_ui ${oda_microfx_backend_target})
         if(BUILD_TESTING)
+            add_executable(display_options_tests tests/display_options_tests.cpp)
+            target_include_directories(display_options_tests PRIVATE
+                src/common/microfx/include
+                src/common/microfx/src/platform)
+            target_link_libraries(display_options_tests PRIVATE ${oda_microfx_backend_target})
+            add_test(NAME display_options_backend COMMAND display_options_tests)
+            set_tests_properties(display_options_backend PROPERTIES
+                ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
             if(ODA_SDL_VERSION STREQUAL "3")
                 add_executable(sdl3_lifetime_tests tests/sdl3_lifetime_tests.cpp)
                 target_include_directories(sdl3_lifetime_tests PRIVATE src/common/microfx/include)

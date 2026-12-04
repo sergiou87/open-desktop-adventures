@@ -1,0 +1,157 @@
+#include <mfxplat.h>
+#include "mfxdisplay_helper.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <vector>
+
+namespace
+{
+
+int g_failures = 0;
+
+void check(bool condition, const char *message)
+{
+    if (!condition) {
+        std::cerr << "FAIL: " << message << "\n";
+        ++g_failures;
+    }
+}
+
+void testViewportMath()
+{
+    // Fullscreen always fills the output.
+    {
+        auto vp = MfxComputeViewport(1920, 1080, 400, 300, MFXPLAT_SCALING_FULLSCREEN);
+        check(vp.x == 0 && vp.y == 0 && vp.w == 1920 && vp.h == 1080, "fullscreen fills output");
+    }
+    // Integer scaling uses largest integer multiple and centers.
+    {
+        auto vp = MfxComputeViewport(1920, 1080, 400, 300, MFXPLAT_SCALING_INTEGER);
+        // 1920/400 = 4, 1080/300 = 3 -> factor 3 -> 1200x900 centered at (360, 90)
+        check(vp.w == 1200 && vp.h == 900 && vp.x == 360 && vp.y == 90, "integer 3x centered");
+    }
+    // Integer falls back to aspect-fit when output is smaller than frame.
+    {
+        auto vp = MfxComputeViewport(320, 200, 400, 300, MFXPLAT_SCALING_INTEGER);
+        check(vp.h == 200 && vp.w == 267 && vp.y == 0, "integer fallback fits smaller output");
+    }
+    // Normal (aspect fit) preserves aspect ratio without clipping.
+    {
+        auto vp = MfxComputeViewport(1920, 1080, 400, 300, MFXPLAT_SCALING_ASPECT_FIT);
+        check(vp.h == 1080 && vp.w == 1440 && vp.x == 240 && vp.y == 0, "aspect fit 4:3 in 16:9");
+    }
+    // Zoom (aspect fill) preserves aspect ratio and fills screen (negative offset on overflow
+    // axis).
+    {
+        auto vp = MfxComputeViewport(1920, 1080, 400, 300, MFXPLAT_SCALING_ASPECT_FILL);
+        check(vp.w == 1920 && vp.h == 1440 && vp.x == 0 && vp.y == -180,
+              "aspect fill crops top/bottom");
+    }
+    // 4:3 aspect correct uses 4:3 for 640x480 and 1.2x vertical pixel aspect otherwise.
+    {
+        auto vp640 = MfxComputeViewport(1920, 1080, 640, 480, MFXPLAT_SCALING_ASPECT_CORRECT);
+        check(vp640.w == 1440 && vp640.h == 1080, "4:3 for 640x480");
+        auto vp320 = MfxComputeViewport(1920, 1080, 320, 200, MFXPLAT_SCALING_ASPECT_CORRECT);
+        check(vp320.w == 1440 && vp320.h == 1080, "4:3 for 320x200 (1.2x pixel aspect)");
+    }
+    // Pointer mapping inverts viewport accurately.
+    {
+        auto vp = MfxComputeViewport(1920, 1080, 400, 300, MFXPLAT_SCALING_ASPECT_FIT);
+        int gx = 0, gy = 0;
+        MfxMapViewportPoint(240.0f, 0.0f, vp, 400, 300, &gx, &gy);
+        check(gx == 0 && gy == 0, "top-left maps to (0,0)");
+        MfxMapViewportPoint(240.0f + 720.0f, 540.0f, vp, 400, 300, &gx, &gy);
+        check(gx == 200 && gy == 150, "center maps to (200,150)");
+    }
+}
+
+void testFpsCounter()
+{
+    MfxFpsCounter counter;
+    check(counter.update(1000) == 0, "first frame sets window start");
+    for (int i = 1; i < 29; ++i)
+        counter.update(1000 + static_cast<uint64_t>(i * 16));
+    const unsigned fps = counter.update(1500);
+    check(fps == 60, "30 frames in 500ms averages to 60 FPS");
+    counter.reset();
+    check(counter.displayValue == 0, "reset clears display value");
+}
+
+void testBackendDefaultsAndPresent()
+{
+    check(MfxPlatGetWindowMode() == MfxPlatDefaultWindowMode(), "default window mode matches");
+    check(MfxPlatGetScalingMode() == MFXPLAT_SCALING_ASPECT_FIT, "default scaling is Normal");
+    check(MfxPlatGetShowFps() == 0, "default Show FPS is Off");
+    check(std::strcmp(MfxPlatWindowModeName(MFXPLAT_WINDOW_WINDOWED), "Windowed") == 0,
+          "Windowed name");
+    check(std::strcmp(MfxPlatWindowModeName(MFXPLAT_WINDOW_BORDERLESS), "Borderless") == 0,
+          "Borderless name");
+    check(std::strcmp(MfxPlatWindowModeName(MFXPLAT_WINDOW_FULLSCREEN), "Fullscreen") == 0,
+          "Fullscreen name");
+    check(std::strcmp(MfxPlatScalingModeName(MFXPLAT_SCALING_INTEGER), "Integer") == 0,
+          "Integer name");
+    check(std::strcmp(MfxPlatScalingModeName(MFXPLAT_SCALING_ASPECT_FIT), "Normal") == 0,
+          "Normal name");
+    check(std::strcmp(MfxPlatScalingModeName(MFXPLAT_SCALING_ASPECT_CORRECT), "4:3") == 0,
+          "4:3 name");
+    check(std::strcmp(MfxPlatScalingModeName(MFXPLAT_SCALING_ASPECT_FILL), "Zoom") == 0,
+          "Zoom name");
+    check(std::strcmp(MfxPlatScalingModeName(MFXPLAT_SCALING_FULLSCREEN), "Fullscreen") == 0,
+          "Fullscreen scaling name");
+
+    if (MfxPlatInit("Display Options Test", 64, 48, 2) <= 0) {
+        std::cerr << "FAIL: MfxPlatInit failed\n";
+        ++g_failures;
+        return;
+    }
+
+    RGBQUAD pal[256]{};
+    pal[1] = {40, 120, 200, 0};
+    std::vector<unsigned char> bits(64 * 48, 1);
+    MFXDIB dib{64, 48, bits.data(), pal};
+
+    MfxPlatSetShowFps(1);
+    check(MfxPlatGetShowFps() == 1, "Show FPS toggles on");
+    for (int mode = 0; mode < MFXPLAT_SCALING_COUNT; ++mode) {
+        MfxPlatSetScalingMode(mode);
+        check(MfxPlatGetScalingMode() == mode, "scaling mode roundtrip");
+        MfxPlatPresent(&dib, 10, 10);
+    }
+
+    if (MfxPlatSupportsWindowMode()) {
+        MfxPlatSetWindowMode(MFXPLAT_WINDOW_BORDERLESS);
+        check(MfxPlatGetWindowMode() == MFXPLAT_WINDOW_BORDERLESS, "borderless mode set");
+        check(MfxPlatGetFullscreen() == 1, "borderless reports fullscreen");
+        MfxPlatPresent(&dib, 10, 10);
+
+        if (MfxPlatGetResolutionCount() > 0) {
+            MfxPlatSetResolutionIndex(0);
+            int w = 0, h = 0;
+            MfxPlatGetResolution(&w, &h);
+            check(w > 0 && h > 0, "resolution returns positive dimensions");
+        }
+        MfxPlatSetWindowMode(MFXPLAT_WINDOW_FULLSCREEN);
+        check(MfxPlatGetWindowMode() == MFXPLAT_WINDOW_FULLSCREEN, "exclusive fullscreen set");
+        MfxPlatPresent(&dib, 10, 10);
+
+        MfxPlatSetWindowMode(MFXPLAT_WINDOW_WINDOWED);
+        check(MfxPlatGetWindowMode() == MFXPLAT_WINDOW_WINDOWED, "windowed restored");
+        check(MfxPlatGetFullscreen() == 0, "windowed reports not fullscreen");
+    }
+
+    MfxPlatSetShowFps(0);
+    check(MfxPlatGetShowFps() == 0, "Show FPS toggles off");
+    MfxPlatShutdown();
+}
+
+} // namespace
+
+int main()
+{
+    testViewportMath();
+    testFpsCounter();
+    testBackendDefaultsAndPresent();
+    return g_failures ? 1 : 0;
+}

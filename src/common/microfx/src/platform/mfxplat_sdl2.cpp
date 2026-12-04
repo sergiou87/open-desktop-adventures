@@ -6,12 +6,14 @@
 // Selected by ODA_SDL_VERSION=2.
 
 #include <mfxplat.h>
+#include "mfxdisplay_helper.h"
 #include "mfxpadfold.h"
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <vector>
 
 static SDL_Window *s_pWin = 0;
 static bool s_videoInitialized = false;
@@ -51,11 +53,22 @@ static int MfxControllerGlyphStyle(SDL_JoystickID id)
     return MFXGLYPH_XBOX;
 #endif
 }
-static bool s_bFullscreen = false;
-// Window-surface present placement: the frame is integer-scaled and centered, so a fullscreen
-// window letterboxes it. Mouse input maps back through the same transform. (The YODA_ACCEL
-// renderer's logical size already letterboxes and converts mouse coordinates in SDL2.)
-static int s_nPresentScale = 0, s_nPresentX = 0, s_nPresentY = 0;
+static int s_windowMode = MfxDisplayDefaultWindowMode();
+static int s_scalingMode = MFXPLAT_SCALING_ASPECT_FIT;
+static bool s_showFps = false;
+static MfxFpsCounter s_fpsCounter;
+static int s_nW = 0, s_nH = 0;
+static int s_nTexW = 0, s_nTexH = 0;
+static int s_windowedW = 0, s_windowedH = 0;
+static std::vector<SDL_DisplayMode> s_resolutions;
+static int s_resolutionIndex = 0;
+static int s_desiredResW = 0, s_desiredResH = 0;
+static bool s_resolutionsPopulated = false;
+// Present placement (output pixels): computed by MfxComputeViewport. Mouse input maps back
+// through the exact same transform.
+static MfxViewport s_presentViewport{};
+static int s_presentFrameW = 0, s_presentFrameH = 0;
+static float s_fPixelsPerPoint = 1.0f;
 
 static int MfxPadButton(Uint8 button)
 {
@@ -101,9 +114,10 @@ static SDL_Texture *s_pFrameTex = 0;
 
 static void MfxMapPointer(int wx, int wy, int *px, int *py)
 {
-    if (!s_pRen && s_nPresentScale > 0) {
-        *px = (wx - s_nPresentX) / s_nPresentScale;
-        *py = (wy - s_nPresentY) / s_nPresentScale;
+    if (s_presentViewport.w > 0 && s_presentViewport.h > 0 && s_presentFrameW > 0 &&
+        s_presentFrameH > 0) {
+        MfxMapViewportPoint((float)wx * s_fPixelsPerPoint, (float)wy * s_fPixelsPerPoint,
+                            s_presentViewport, s_presentFrameW, s_presentFrameH, px, py);
     } else {
         *px = wx / s_nScale;
         *py = wy / s_nScale;
@@ -142,17 +156,22 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
 {
     MfxForgetCursors();
     s_nScale = (nScale >= 1) ? nScale : 1;
+    s_nW = nW;
+    s_nH = nH;
     SDL_SetWindowTitle(s_pWin, pszTitle);
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
     int nOldW = 0, nOldH = 0, x = 0, y = 0;
     SDL_GetWindowSize(s_pWin, &nOldW, &nOldH);
     SDL_GetWindowPosition(s_pWin, &x, &y);
     int nNewW = nW * s_nScale, nNewH = nH * s_nScale;
-    if (!s_bFullscreen && (nNewW != nOldW || nNewH != nOldH)) {
+    if (s_windowMode == MFXPLAT_WINDOW_WINDOWED && (nNewW != nOldW || nNewH != nOldH)) {
+        s_windowedW = nNewW;
+        s_windowedH = nNewH;
         SDL_SetWindowSize(s_pWin, nNewW, nNewH);
         SDL_SetWindowPosition(s_pWin, x + (nOldW - nNewW) / 2, y + (nOldH - nNewH) / 2);
     }
+#endif
     if (s_pRen) {
-        SDL_RenderSetLogicalSize(s_pRen, nNewW, nNewH);
         if (s_pFrameTex) SDL_DestroyTexture(s_pFrameTex);
         s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
                                         SDL_TEXTUREACCESS_STREAMING, nW, nH);
@@ -160,6 +179,8 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
             fprintf(stderr, "microfx: cannot resize frame texture: %s\n", SDL_GetError());
             return -1;
         }
+        s_nTexW = nW;
+        s_nTexH = nH;
     }
     return 1;
 }
@@ -177,19 +198,187 @@ static int MfxFitScaleIn(int nAvailW, int nAvailH, int nW, int nH)
 
 extern "C" int MfxPlatFitScale(int nW, int nH)
 {
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    (void)nW;
+    (void)nH;
+    return 0;
+#else
     SDL_Rect bounds;
     int display = s_pWin ? SDL_GetWindowDisplayIndex(s_pWin) : 0;
     if (display < 0 || SDL_GetDisplayUsableBounds(display, &bounds) != 0) return 0;
     return MfxFitScaleIn(bounds.w, bounds.h, nW, nH);
+#endif
+}
+
+static void MfxEnsureResolutions(void)
+{
+    if (s_resolutionsPopulated || !s_videoInitialized) return;
+    s_resolutions.clear();
+    int display = s_pWin ? SDL_GetWindowDisplayIndex(s_pWin) : 0;
+    if (display < 0) display = 0;
+    int count = SDL_GetNumDisplayModes(display);
+    for (int i = 0; i < count; ++i) {
+        SDL_DisplayMode mode;
+        if (SDL_GetDisplayMode(display, i, &mode) != 0) continue;
+        if (mode.w < 640 || mode.h < 480) continue;
+        bool dup = false;
+        for (const auto &existing : s_resolutions) {
+            if (existing.w == mode.w && existing.h == mode.h) {
+                dup = true;
+                break;
+            }
+        }
+        if (!dup) s_resolutions.push_back(mode);
+    }
+    SDL_DisplayMode desktop{};
+    const bool hasDesktop = SDL_GetDesktopDisplayMode(display, &desktop) == 0;
+    if (s_resolutions.empty() && hasDesktop && desktop.w > 0 && desktop.h > 0)
+        s_resolutions.push_back(desktop);
+    s_resolutionsPopulated = true;
+    s_resolutionIndex = 0;
+    if (s_desiredResW > 0 && s_desiredResH > 0) {
+        for (size_t i = 0; i < s_resolutions.size(); ++i) {
+            if (s_resolutions[i].w == s_desiredResW && s_resolutions[i].h == s_desiredResH) {
+                s_resolutionIndex = static_cast<int>(i);
+                return;
+            }
+        }
+    }
+    if (hasDesktop) {
+        for (size_t i = 0; i < s_resolutions.size(); ++i) {
+            if (s_resolutions[i].w == desktop.w && s_resolutions[i].h == desktop.h) {
+                s_resolutionIndex = static_cast<int>(i);
+                return;
+            }
+        }
+    }
+}
+
+static void MfxApplyWindowMode(void)
+{
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
+    if (!s_pWin || !MfxDisplaySupportsWindowMode()) return;
+    switch (s_windowMode) {
+    case MFXPLAT_WINDOW_WINDOWED: {
+        SDL_SetWindowFullscreen(s_pWin, 0);
+        int w = s_windowedW > 0 ? s_windowedW : (s_nW * s_nScale);
+        int h = s_windowedH > 0 ? s_windowedH : (s_nH * s_nScale);
+        if (w > 0 && h > 0) SDL_SetWindowSize(s_pWin, w, h);
+        SDL_SetWindowPosition(s_pWin, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        break;
+    }
+    case MFXPLAT_WINDOW_BORDERLESS:
+        SDL_SetWindowFullscreen(s_pWin, SDL_WINDOW_FULLSCREEN_DESKTOP);
+        break;
+    case MFXPLAT_WINDOW_FULLSCREEN:
+        MfxEnsureResolutions();
+        if (!s_resolutions.empty() && s_resolutionIndex >= 0 &&
+            s_resolutionIndex < static_cast<int>(s_resolutions.size())) {
+            SDL_SetWindowDisplayMode(s_pWin, &s_resolutions[s_resolutionIndex]);
+            SDL_SetWindowFullscreen(s_pWin, SDL_WINDOW_FULLSCREEN);
+        } else {
+            SDL_SetWindowFullscreen(s_pWin, SDL_WINDOW_FULLSCREEN_DESKTOP);
+        }
+        break;
+    }
+#endif
+}
+
+extern "C" int MfxPlatSupportsWindowMode(void) { return MfxDisplaySupportsWindowMode(); }
+extern "C" int MfxPlatDefaultWindowMode(void) { return MfxDisplayDefaultWindowMode(); }
+extern "C" int MfxPlatGetWindowMode(void) { return s_windowMode; }
+extern "C" const char *MfxPlatWindowModeName(int nMode) { return MfxDisplayWindowModeName(nMode); }
+
+extern "C" void MfxPlatSetWindowMode(int nMode)
+{
+    if (nMode < 0 || nMode >= MFXPLAT_WINDOW_MODE_COUNT) return;
+    if (!MfxDisplaySupportsWindowMode()) return;
+    if (s_pWin && s_windowMode == MFXPLAT_WINDOW_WINDOWED && nMode != MFXPLAT_WINDOW_WINDOWED) {
+        int curW = 0, curH = 0;
+        SDL_GetWindowSize(s_pWin, &curW, &curH);
+        if (curW > 0 && curH > 0) {
+            s_windowedW = curW;
+            s_windowedH = curH;
+        }
+    }
+    s_windowMode = nMode;
+    MfxApplyWindowMode();
+}
+
+extern "C" int MfxPlatGetResolutionCount(void)
+{
+    MfxEnsureResolutions();
+    return static_cast<int>(s_resolutions.size());
+}
+
+extern "C" int MfxPlatGetResolutionIndex(void)
+{
+    MfxEnsureResolutions();
+    return s_resolutionIndex;
+}
+
+extern "C" void MfxPlatSetResolutionIndex(int nIndex)
+{
+    MfxEnsureResolutions();
+    if (nIndex < 0 || nIndex >= static_cast<int>(s_resolutions.size())) return;
+    s_resolutionIndex = nIndex;
+    s_desiredResW = s_resolutions[nIndex].w;
+    s_desiredResH = s_resolutions[nIndex].h;
+    if (s_pWin && s_windowMode == MFXPLAT_WINDOW_FULLSCREEN) MfxApplyWindowMode();
+}
+
+extern "C" void MfxPlatGetResolution(int *pnWidth, int *pnHeight)
+{
+    MfxEnsureResolutions();
+    int w = s_desiredResW;
+    int h = s_desiredResH;
+    if (!s_resolutions.empty() && s_resolutionIndex >= 0 &&
+        s_resolutionIndex < static_cast<int>(s_resolutions.size())) {
+        w = s_resolutions[s_resolutionIndex].w;
+        h = s_resolutions[s_resolutionIndex].h;
+    }
+    if (pnWidth) *pnWidth = w;
+    if (pnHeight) *pnHeight = h;
+}
+
+extern "C" void MfxPlatSetResolution(int nWidth, int nHeight)
+{
+    s_desiredResW = nWidth > 0 ? nWidth : 0;
+    s_desiredResH = nHeight > 0 ? nHeight : 0;
+    if (s_resolutionsPopulated && nWidth > 0 && nHeight > 0) {
+        for (size_t i = 0; i < s_resolutions.size(); ++i) {
+            if (s_resolutions[i].w == nWidth && s_resolutions[i].h == nHeight) {
+                s_resolutionIndex = static_cast<int>(i);
+                if (s_pWin && s_windowMode == MFXPLAT_WINDOW_FULLSCREEN) MfxApplyWindowMode();
+                break;
+            }
+        }
+    }
+}
+
+extern "C" int MfxPlatGetScalingMode(void) { return s_scalingMode; }
+extern "C" void MfxPlatSetScalingMode(int nMode)
+{
+    if (nMode >= 0 && nMode < MFXPLAT_SCALING_COUNT) s_scalingMode = nMode;
+}
+extern "C" const char *MfxPlatScalingModeName(int nMode)
+{
+    return MfxDisplayScalingModeName(nMode);
+}
+
+extern "C" int MfxPlatGetShowFps(void) { return s_showFps ? 1 : 0; }
+extern "C" void MfxPlatSetShowFps(int bEnabled)
+{
+    s_showFps = bEnabled != 0;
+    if (!s_showFps) s_fpsCounter.reset();
 }
 
 extern "C" void MfxPlatSetFullscreen(int bOn)
 {
-    s_bFullscreen = bOn != 0;
-    if (s_pWin) SDL_SetWindowFullscreen(s_pWin, s_bFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    MfxPlatSetWindowMode(bOn ? MFXPLAT_WINDOW_BORDERLESS : MFXPLAT_WINDOW_WINDOWED);
 }
 
-extern "C" int MfxPlatGetFullscreen(void) { return s_bFullscreen; }
+extern "C" int MfxPlatGetFullscreen(void) { return s_windowMode != MFXPLAT_WINDOW_WINDOWED; }
 extern "C" int MfxPlatCanSelectFolder(void) { return 0; }
 extern "C" int MfxPlatShowFolderDialog(const char *, char *, int)
 {
@@ -213,6 +402,8 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
 {
     if (s_pWin) return MfxReuseWindow(pszTitle, nW, nH, nScale);
     s_nScale = (nScale >= 1) ? nScale : 1;
+    s_nW = nW;
+    s_nH = nH;
     SDL_SetMainReady();
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "microfx: SDL_Init: %s\n", SDL_GetError());
@@ -228,25 +419,53 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         fprintf(stderr, "microfx: game controllers unavailable: %s\n", SDL_GetError());
     s_previousCursor = SDL_GetCursor();
     s_previousVisibility = SDL_ShowCursor(SDL_QUERY);
-    s_pWin =
-        SDL_CreateWindow(pszTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, nW * s_nScale,
-                         nH * s_nScale, s_bFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+
+#if defined(__SWITCH__)
+    int initW = 1280, initH = 720;
+    Uint32 winFlags = SDL_WINDOW_FULLSCREEN;
+#elif defined(__vita__)
+    int initW = 960, initH = 544;
+    Uint32 winFlags = SDL_WINDOW_FULLSCREEN;
+#elif defined(__PSP__)
+    int initW = 480, initH = 272;
+    Uint32 winFlags = SDL_WINDOW_FULLSCREEN;
+#else
+    int initW = nW * s_nScale, initH = nH * s_nScale;
+    Uint32 winFlags = MfxDisplaySupportsWindowMode() ? SDL_WINDOW_RESIZABLE : 0;
+#endif
+    s_windowedW = initW;
+    s_windowedH = initH;
+    s_pWin = SDL_CreateWindow(pszTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, initW,
+                              initH, winFlags);
     if (!s_pWin) {
         fprintf(stderr, "microfx: SDL_CreateWindow: %s\n", SDL_GetError());
         MfxPlatShutdown();
         return -1;
     }
+    MfxEnsureResolutions();
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
+    if (s_windowMode != MFXPLAT_WINDOW_WINDOWED) MfxApplyWindowMode();
     SDL_StartTextInput(); // MFXPLAT_EV_CHAR synthesis (cheat-code buffer)
+#endif
 
-    if (getenv("YODA_ACCEL")) {
+    bool wantRenderer = getenv("YODA_ACCEL") != nullptr;
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    wantRenderer = true;
+#endif
+    if (wantRenderer) {
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // nearest — chunky pixel-art look
         Uint32 nRenFlags = SDL_RENDERER_ACCELERATED;
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+        nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
+#else
         if (getenv("YODA_VSYNC")) nRenFlags |= SDL_RENDERER_PRESENTVSYNC;
+#endif
         s_pRen = SDL_CreateRenderer(s_pWin, -1, nRenFlags);
         if (s_pRen) {
-            SDL_RenderSetLogicalSize(s_pRen, nW * s_nScale, nH * s_nScale);
             s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
                                             SDL_TEXTUREACCESS_STREAMING, nW, nH);
+            s_nTexW = nW;
+            s_nTexH = nH;
         }
         if (!s_pRen || !s_pFrameTex) {
             fprintf(stderr,
@@ -297,6 +516,11 @@ extern "C" void MfxPlatShutdown(void)
     s_pad = {};
     if (s_videoInitialized) SDL_QuitSubSystem(SDL_INIT_VIDEO);
     s_videoInitialized = false;
+    s_resolutions.clear();
+    s_resolutionsPopulated = false;
+    s_presentViewport = {};
+    s_presentFrameW = s_presentFrameH = 0;
+    s_fpsCounter.reset();
 }
 
 extern "C" void MfxPlatMinimize(void)
@@ -383,7 +607,18 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_WINDOWEVENT:
             if (ev.window.event == SDL_WINDOWEVENT_EXPOSED)
                 pEv->nType = MFXPLAT_EV_EXPOSED;
-            else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+            else if (ev.window.event == SDL_WINDOWEVENT_RESIZED ||
+                     ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                if (s_pWin && s_windowMode == MFXPLAT_WINDOW_WINDOWED) {
+                    int w = 0, h = 0;
+                    SDL_GetWindowSize(s_pWin, &w, &h);
+                    if (w > 0 && h > 0) {
+                        s_windowedW = w;
+                        s_windowedH = h;
+                    }
+                }
+                pEv->nType = MFXPLAT_EV_EXPOSED;
+            } else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
                 pEv->nType = MFXPLAT_EV_FOCUS;
             else if (ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
                 pEv->nType = MFXPLAT_EV_UNFOCUS;
@@ -392,7 +627,8 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
             if (ev.key.keysym.sym == SDLK_F11) { // fullscreen toggle; the games never see F11
-                if (ev.type == SDL_KEYDOWN && !ev.key.repeat) MfxPlatSetFullscreen(!s_bFullscreen);
+                if (ev.type == SDL_KEYDOWN && !ev.key.repeat)
+                    MfxPlatSetFullscreen(!MfxPlatGetFullscreen());
                 pEv->nType = ev.type == SDL_KEYDOWN ? MFXPLAT_EV_KEYDOWN : MFXPLAT_EV_EXPOSED;
                 pEv->x = ev.key.repeat;
                 return 1;
@@ -486,8 +722,82 @@ extern "C" int MfxPlatPollEvent(MFXPLATEVENT *pEv)
 
 // ── present ──────────────────────────────────────────────────────────────────────────────────
 
+static void MfxDrawFpsRenderer(SDL_Renderer *ren, unsigned fps, const MfxViewport &vp, int outH)
+{
+    const auto layout = MfxLayoutFpsOverlay(fps, vp, outH);
+    const auto &font = MfxFpsFont3x5();
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(ren, 0, 0, 0, 180);
+    SDL_Rect bg = {layout.bg.x, layout.bg.y, layout.bg.w, layout.bg.h};
+    SDL_RenderFillRect(ren, &bg);
+
+    SDL_SetRenderDrawColor(ren, 255, 235, 64, 255);
+    int cx = layout.bg.x + layout.padX;
+    int cy = layout.bg.y + layout.padY;
+    for (int i = 0; i < layout.len; ++i) {
+        const int glyph = MfxFpsGlyphIndex(layout.text[i]);
+        if (glyph >= 0) {
+            for (int r = 0; r < 5; ++r) {
+                const unsigned char row = font[glyph][r];
+                for (int c = 0; c < 3; ++c) {
+                    if (row & (1u << (2 - c))) {
+                        SDL_Rect px = {cx + c * layout.scale, cy + r * layout.scale, layout.scale,
+                                       layout.scale};
+                        SDL_RenderFillRect(ren, &px);
+                    }
+                }
+            }
+        }
+        cx += 4 * layout.scale;
+    }
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+}
+
+static void MfxDrawFpsSurface(SDL_Surface *winSurf, unsigned fps, const MfxViewport &vp)
+{
+    const auto layout = MfxLayoutFpsOverlay(fps, vp, winSurf->h);
+    const auto &font = MfxFpsFont3x5();
+    SDL_Surface *badge =
+        SDL_CreateRGBSurfaceWithFormat(0, layout.bg.w, layout.bg.h, 32, SDL_PIXELFORMAT_ARGB8888);
+    if (!badge) return;
+    SDL_SetSurfaceBlendMode(badge, SDL_BLENDMODE_BLEND);
+    SDL_FillRect(badge, nullptr, SDL_MapRGBA(badge->format, 0, 0, 0, 180));
+    const Uint32 yellow = SDL_MapRGBA(badge->format, 255, 235, 64, 255);
+    int cx = layout.padX;
+    int cy = layout.padY;
+    for (int i = 0; i < layout.len; ++i) {
+        const int glyph = MfxFpsGlyphIndex(layout.text[i]);
+        if (glyph >= 0) {
+            for (int r = 0; r < 5; ++r) {
+                const unsigned char row = font[glyph][r];
+                for (int c = 0; c < 3; ++c) {
+                    if (row & (1u << (2 - c))) {
+                        SDL_Rect px = {cx + c * layout.scale, cy + r * layout.scale, layout.scale,
+                                       layout.scale};
+                        SDL_FillRect(badge, &px, yellow);
+                    }
+                }
+            }
+        }
+        cx += 4 * layout.scale;
+    }
+    SDL_Rect dst = {layout.bg.x, layout.bg.y, layout.bg.w, layout.bg.h};
+    SDL_BlitSurface(badge, nullptr, winSurf, &dst);
+    SDL_FreeSurface(badge);
+}
+
 static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
 {
+    if (!s_pFrameTex || s_nTexW != pDib->nWidth || s_nTexH != pDib->nHeight) {
+        if (s_pFrameTex) SDL_DestroyTexture(s_pFrameTex);
+        s_pFrameTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888,
+                                        SDL_TEXTUREACCESS_STREAMING, pDib->nWidth, pDib->nHeight);
+        s_nTexW = pDib->nWidth;
+        s_nTexH = pDib->nHeight;
+    }
+    if (!s_pFrameTex) return;
+
     Uint32 aArgb[256];
     for (int i = 0; i < 256; i++)
         aArgb[i] = 0xff000000u | ((Uint32)pDib->pPal[i].rgbRed << 16) |
@@ -510,8 +820,26 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         fprintf(stderr, "microfx: cannot lock frame texture: %s\n", SDL_GetError());
         return;
     }
+
+    int outW = 0, outH = 0, ptsW = 0, ptsH = 0;
+    SDL_GetRendererOutputSize(s_pRen, &outW, &outH);
+    SDL_GetWindowSize(s_pWin, &ptsW, &ptsH);
+    s_fPixelsPerPoint = ptsW > 0 ? (float)outW / ptsW : 1.0f;
+    const MfxViewport vp =
+        MfxComputeViewport(outW, outH, pDib->nWidth, pDib->nHeight, s_scalingMode);
+    s_presentViewport = vp;
+    s_presentFrameW = pDib->nWidth;
+    s_presentFrameH = pDib->nHeight;
+
+    SDL_SetRenderDrawColor(s_pRen, 0, 0, 0, 255);
     SDL_RenderClear(s_pRen);
-    SDL_RenderCopy(s_pRen, s_pFrameTex, 0, 0);
+    SDL_Rect dst = {vp.x, vp.y, vp.w, vp.h};
+    SDL_RenderCopy(s_pRen, s_pFrameTex, 0, &dst);
+
+    if (s_showFps) {
+        const unsigned fps = s_fpsCounter.update(SDL_GetTicks());
+        MfxDrawFpsRenderer(s_pRen, fps, vp, outH);
+    }
 
     SDL_RenderPresent(s_pRen);
 }
@@ -548,23 +876,24 @@ extern "C" void MfxPlatPresent(const MFXDIB *pDib, int xCur, int yCur)
     }
     SDL_Surface *pWinSurf = SDL_GetWindowSurface(s_pWin);
     if (pWinSurf) {
-        int nFit = pWinSurf->w / pSrc->w;
-        if (pWinSurf->h / pSrc->h < nFit) nFit = pWinSurf->h / pSrc->h;
-        if (nFit >= 1) { // whole-pixel scale, centered (letterboxed when fullscreen)
-            SDL_Rect dst = {(pWinSurf->w - pSrc->w * nFit) / 2, (pWinSurf->h - pSrc->h * nFit) / 2,
-                            pSrc->w * nFit, pSrc->h * nFit};
-            if (dst.x > 0 || dst.y > 0)
-                SDL_FillRect(pWinSurf, 0, SDL_MapRGB(pWinSurf->format, 0, 0, 0));
-            s_nPresentScale = nFit;
-            s_nPresentX = dst.x;
-            s_nPresentY = dst.y;
-            if (nFit == 1)
-                SDL_BlitSurface(pSrc, 0, pWinSurf, &dst);
-            else
-                SDL_BlitScaled(pSrc, 0, pWinSurf, &dst);
-        } else {
-            s_nPresentScale = 0;
-            SDL_BlitScaled(pSrc, 0, pWinSurf, 0);
+        int nPointsW = 0, nPointsH = 0;
+        SDL_GetWindowSize(s_pWin, &nPointsW, &nPointsH);
+        s_fPixelsPerPoint = nPointsW > 0 ? (float)pWinSurf->w / nPointsW : 1.0f;
+        const MfxViewport vp =
+            MfxComputeViewport(pWinSurf->w, pWinSurf->h, pSrc->w, pSrc->h, s_scalingMode);
+        s_presentViewport = vp;
+        s_presentFrameW = pSrc->w;
+        s_presentFrameH = pSrc->h;
+        if (vp.x > 0 || vp.y > 0 || vp.w < pWinSurf->w || vp.h < pWinSurf->h)
+            SDL_FillRect(pWinSurf, 0, SDL_MapRGB(pWinSurf->format, 0, 0, 0));
+        SDL_Rect dst = {vp.x, vp.y, vp.w, vp.h};
+        if (vp.w == pSrc->w && vp.h == pSrc->h && vp.x >= 0 && vp.y >= 0)
+            SDL_BlitSurface(pSrc, 0, pWinSurf, &dst);
+        else
+            SDL_BlitScaled(pSrc, 0, pWinSurf, &dst);
+        if (s_showFps) {
+            const unsigned fps = s_fpsCounter.update(SDL_GetTicks());
+            MfxDrawFpsSurface(pWinSurf, fps, vp);
         }
         SDL_UpdateWindowSurface(s_pWin);
     }

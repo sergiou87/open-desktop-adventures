@@ -107,6 +107,43 @@ int MfxPlatFitScale(int nW, int nH);
 // MfxPlatInit; F11 toggles it on SDL backends. Backends without the concept ignore it.
 void MfxPlatSetFullscreen(int bOn);
 int MfxPlatGetFullscreen(void);
+
+// Display options (window mode, exclusive fullscreen resolution, scaling, FPS overlay),
+// matching Open Death Rally's semantics and defaults.
+enum MFXPLAT_WINDOW_MODE {
+    MFXPLAT_WINDOW_WINDOWED = 0,
+    MFXPLAT_WINDOW_BORDERLESS = 1,
+    MFXPLAT_WINDOW_FULLSCREEN = 2,
+    MFXPLAT_WINDOW_MODE_COUNT = 3
+};
+
+enum MFXPLAT_SCALING_MODE {
+    MFXPLAT_SCALING_INTEGER = 0,
+    MFXPLAT_SCALING_ASPECT_FIT = 1,
+    MFXPLAT_SCALING_ASPECT_CORRECT = 2,
+    MFXPLAT_SCALING_ASPECT_FILL = 3,
+    MFXPLAT_SCALING_FULLSCREEN = 4,
+    MFXPLAT_SCALING_COUNT = 5
+};
+
+int MfxPlatSupportsWindowMode(void);
+int MfxPlatDefaultWindowMode(void);
+int MfxPlatGetWindowMode(void);
+void MfxPlatSetWindowMode(int nMode);
+const char *MfxPlatWindowModeName(int nMode);
+
+int MfxPlatGetResolutionCount(void);
+int MfxPlatGetResolutionIndex(void);
+void MfxPlatSetResolutionIndex(int nIndex);
+void MfxPlatGetResolution(int *pnWidth, int *pnHeight);
+void MfxPlatSetResolution(int nWidth, int nHeight);
+
+int MfxPlatGetScalingMode(void);
+void MfxPlatSetScalingMode(int nMode);
+const char *MfxPlatScalingModeName(int nMode);
+
+int MfxPlatGetShowFps(void);
+void MfxPlatSetShowFps(int bEnabled);
 // Same result codes as the native file dialog; unsupported backends use launcher CLI paths.
 int MfxPlatCanSelectFolder(void);
 int MfxPlatShowFolderDialog(const char *directory, char *output, int capacity);
