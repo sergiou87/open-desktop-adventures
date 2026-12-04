@@ -16,6 +16,11 @@
 #ifdef ODA_HAS_SDL3_NATIVE_MIDI
 #include <SDL3_native_midi/SDL_native_midi.h>
 #endif
+#ifdef ODA_HAS_ADLMIDI
+#include <adlmidi.h>
+#include <stdint.h>
+#include <vector>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +45,84 @@ static bool s_bAudioInitialized = false;
 static SDL_AudioStream *s_apStreams[MFXSND_CHANNELS];
 static bool s_midiTried = false;
 static bool s_midiReady = false;
+#ifdef ODA_HAS_ADLMIDI
+struct AdlMidiSong {
+    std::vector<uint8_t> data;
+};
+static ADL_MIDIPlayer *s_adlPlayer = nullptr;
+static SDL_AudioStream *s_pMusicStream = nullptr;
+static const AdlMidiSong *s_adlCurrentSong = nullptr;
+static bool s_adlPlaying = false;
+
+static void SDLCALL AdlStreamCallback(void *userdata, SDL_AudioStream *stream, int additionalAmount,
+                                      int /*totalAmount*/)
+{
+    auto *player = static_cast<ADL_MIDIPlayer *>(userdata);
+    if (!player || !s_adlPlaying || additionalAmount <= 0) return;
+
+    short buffer[2048];
+    int remaining = additionalAmount;
+    while (remaining > 0 && s_adlPlaying) {
+        const int chunkBytes = (remaining < static_cast<int>(sizeof(buffer)))
+                                   ? remaining
+                                   : static_cast<int>(sizeof(buffer));
+        const int sampleCount = chunkBytes / static_cast<int>(sizeof(short));
+        if (sampleCount <= 0) break;
+        const int played = adl_play(player, sampleCount, buffer);
+        if (played <= 0) {
+            s_adlPlaying = false;
+            break;
+        }
+        SDL_PutAudioStreamData(stream, buffer, played * static_cast<int>(sizeof(short)));
+        remaining -= played * static_cast<int>(sizeof(short));
+    }
+}
+
+static bool AdlMidiEnsureReady(void)
+{
+    if (s_adlPlayer && s_pMusicStream) return true;
+    if (!s_nDev) return false;
+    s_adlPlayer = adl_init(44100);
+    if (!s_adlPlayer) return false;
+    adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_NUKED);
+    adl_setNumChips(s_adlPlayer, 2);
+    adl_setSoftPanEnabled(s_adlPlayer, 1);
+    adl_setLoopEnabled(s_adlPlayer, 0);
+
+    SDL_AudioSpec spec;
+    spec.format = SDL_AUDIO_S16;
+    spec.channels = 2;
+    spec.freq = 44100;
+    s_pMusicStream = SDL_CreateAudioStream(&spec, NULL);
+    if (!s_pMusicStream ||
+        !SDL_SetAudioStreamGetCallback(s_pMusicStream, AdlStreamCallback, s_adlPlayer) ||
+        !SDL_BindAudioStream(s_nDev, s_pMusicStream)) {
+        if (s_pMusicStream) {
+            SDL_DestroyAudioStream(s_pMusicStream);
+            s_pMusicStream = nullptr;
+        }
+        adl_close(s_adlPlayer);
+        s_adlPlayer = nullptr;
+        return false;
+    }
+    return true;
+}
+
+static void AdlMidiShutdown(void)
+{
+    if (s_pMusicStream) {
+        SDL_SetAudioStreamGetCallback(s_pMusicStream, nullptr, nullptr);
+        SDL_DestroyAudioStream(s_pMusicStream);
+        s_pMusicStream = nullptr;
+    }
+    s_adlPlaying = false;
+    s_adlCurrentSong = nullptr;
+    if (s_adlPlayer) {
+        adl_close(s_adlPlayer);
+        s_adlPlayer = nullptr;
+    }
+}
+#endif
 
 extern "C" int MfxSndPlatOpen(void)
 {
@@ -74,6 +157,9 @@ extern "C" int MfxSndPlatOpen(void)
 
 extern "C" void MfxSndPlatClose(void)
 {
+#ifdef ODA_HAS_ADLMIDI
+    AdlMidiShutdown();
+#endif
 #ifdef ODA_HAS_SDL3_NATIVE_MIDI
     if (s_midiReady) {
         NativeMidi_Stop();
@@ -180,7 +266,26 @@ extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
                     "microfx audio: native MIDI unavailable; WAV effects remain supported%s%s\n",
                     *SDL_GetError() ? ": " : "", SDL_GetError());
     }
-    if (!s_nDev || !s_midiReady) return nullptr;
+    if (!s_nDev) return nullptr;
+    if (!s_midiReady) {
+#ifdef ODA_HAS_ADLMIDI
+        if (!AdlMidiEnsureReady()) return nullptr;
+        size_t size = 0;
+        void *bytes = SDL_LoadFile(pszPath, &size);
+        if (!bytes || size == 0 || size > 4 * 1024 * 1024) {
+            if (bytes) SDL_free(bytes);
+            fprintf(stderr, "microfx audio: MIDI file open: %s\n", SDL_GetError());
+            return nullptr;
+        }
+        auto *song = new AdlMidiSong();
+        song->data.assign(static_cast<const uint8_t *>(bytes),
+                          static_cast<const uint8_t *>(bytes) + size);
+        SDL_free(bytes);
+        return song;
+#else
+        return nullptr;
+#endif
+    }
 #ifdef ODA_HAS_SDL3_NATIVE_MIDI
     auto *input = SDL_IOFromFile(pszPath, "rb");
     if (!input) {
@@ -205,8 +310,17 @@ extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
 
 extern "C" void MfxSndPlatMusicFree(void *music)
 {
+    if (!music) return;
 #ifdef ODA_HAS_SDL3_NATIVE_MIDI
-    if (music) NativeMidi_DestroySong(static_cast<NativeMidi_Song *>(music));
+    if (s_midiReady) {
+        NativeMidi_DestroySong(static_cast<NativeMidi_Song *>(music));
+        return;
+    }
+#endif
+#ifdef ODA_HAS_ADLMIDI
+    auto *song = static_cast<AdlMidiSong *>(music);
+    if (song == s_adlCurrentSong) MfxSndPlatMusicHalt();
+    delete song;
 #endif
 }
 
@@ -223,13 +337,47 @@ extern "C" int MfxSndPlatMusicPlay(void *music)
         return 1;
     }
 #endif
-    fprintf(stderr, "microfx audio: native MIDI playback requires an available decoder and song\n");
+#ifdef ODA_HAS_ADLMIDI
+    if (s_adlPlayer && s_pMusicStream && music) {
+        SDL_LockAudioStream(s_pMusicStream);
+        SDL_ClearAudioStream(s_pMusicStream);
+        s_adlPlaying = false;
+        s_adlCurrentSong = nullptr;
+        auto *song = static_cast<AdlMidiSong *>(music);
+        const int rc = adl_openData(s_adlPlayer, song->data.data(), song->data.size());
+        if (rc == 0) {
+            adl_setLoopEnabled(s_adlPlayer, 0);
+            s_adlCurrentSong = song;
+            s_adlPlaying = true;
+        }
+        SDL_UnlockAudioStream(s_pMusicStream);
+        if (rc != 0) {
+            fprintf(stderr, "microfx audio: OPL3 MIDI load: %s\n", adl_errorInfo(s_adlPlayer));
+            return 1;
+        }
+        return 0;
+    }
+#endif
+    fprintf(stderr, "microfx audio: MIDI playback requires an available decoder and song\n");
     return 1;
 }
 
 extern "C" void MfxSndPlatMusicHalt(void)
 {
 #ifdef ODA_HAS_SDL3_NATIVE_MIDI
-    if (s_midiReady) NativeMidi_Stop();
+    if (s_midiReady) {
+        NativeMidi_Stop();
+        return;
+    }
+#endif
+#ifdef ODA_HAS_ADLMIDI
+    if (s_adlPlayer && s_pMusicStream) {
+        SDL_LockAudioStream(s_pMusicStream);
+        s_adlPlaying = false;
+        s_adlCurrentSong = nullptr;
+        SDL_ClearAudioStream(s_pMusicStream);
+        adl_panic(s_adlPlayer);
+        SDL_UnlockAudioStream(s_pMusicStream);
+    }
 #endif
 }
