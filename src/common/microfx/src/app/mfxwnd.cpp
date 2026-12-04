@@ -359,7 +359,21 @@ int DrawGlyph(HDC dc, HFONT font, int x, int centerY, const char *label, COLORRE
         const COLORREF color = symbol == 'A'   ? RGB(100, 180, 255)
                                : symbol == 'B' ? RGB(255, 100, 100)
                                : symbol == 'X' ? RGB(255, 140, 220)
-                                               : RGB(80, 240, 180);
+                               : symbol == 'Y' ? RGB(80, 240, 180)
+                                               : RGB(255, 255, 255);
+        if (symbol == '+' || symbol == '-') {
+            const bool even = (height & 1) == 0;
+            const int lo = -r;
+            const int hi = even ? r - 1 : r;
+            for (int sy = lo; sy <= hi; ++sy)
+                for (int sx = lo; sx <= hi; ++sx) {
+                    const bool onH = even ? (sy == -1 || sy == 0) : (sy == 0);
+                    const bool onV = even ? (sx == -1 || sx == 0) : (sx == 0);
+                    if (onH || (symbol == '+' && onV))
+                        ::SetPixel(dc, x + c + sx, top + c + sy, color);
+                }
+            return width;
+        }
         for (int sy = -r; sy <= r; ++sy)
             for (int sx = -r; sx <= r; ++sx) {
                 bool ink = false;
@@ -435,9 +449,15 @@ const char *InputLabel(const char *role, const char *keyboard, int style)
     return role;
 }
 
-bool FaceSymbol(const char *role, int style)
+char GlyphSymbol(const char *role, int style)
 {
-    return style == MFXGLYPH_PLAYSTATION && strlen(role) == 1 && strchr("ABXY", role[0]);
+    if (style == MFXGLYPH_PLAYSTATION && strlen(role) == 1 && strchr("ABXY", role[0]))
+        return role[0];
+    if (style == MFXGLYPH_NINTENDO) {
+        if (!strcmp(role, "Start")) return '+';
+        if (!strcmp(role, "Back")) return '-';
+    }
+    return 0;
 }
 
 bool MouseGlyph(const char *role)
@@ -450,8 +470,8 @@ int InputWidth(HFONT font, const char *role, const char *keyboard = nullptr, int
     if (style < 0) style = MfxInputGlyphStyle();
     if (MouseGlyph(role)) return GlyphHeight(font) - 4;
     if (!strcmp(role, "+") && style != MFXGLYPH_KEYBOARD) return 13;
-    return FaceSymbol(role, style) ? GlyphHeight(font)
-                                   : GlyphWidth(font, InputLabel(role, keyboard, style));
+    return GlyphSymbol(role, style) ? GlyphHeight(font)
+                                    : GlyphWidth(font, InputLabel(role, keyboard, style));
 }
 
 int DrawInput(HDC dc, HFONT font, int x, int centerY, const char *role,
@@ -490,7 +510,7 @@ int DrawInput(HDC dc, HFONT font, int x, int centerY, const char *role,
         if (!strcmp(role, "Y")) fill = RGB(190, 150, 0);
     }
     return DrawGlyph(dc, font, x, centerY, label, fill, style == MFXGLYPH_KEYBOARD,
-                     FaceSymbol(role, style) ? role[0] : 0);
+                     GlyphSymbol(role, style));
 }
 
 HFONT HintFont()
