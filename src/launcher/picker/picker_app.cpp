@@ -4,6 +4,7 @@
 #include "picker_app.h"
 
 #include "artwork.h"
+
 #include "game_data.h"
 #include "installations.h"
 #include "picker_resources.h"
@@ -26,6 +27,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 // The engines' own palettes, used to show their tiles in their original colors.
@@ -188,14 +190,39 @@ const Character &find_character(const GameData &data, const char *name)
     throw std::runtime_error(std::string("Game picker character is missing: ") + name);
 }
 
-std::filesystem::path optional_file(const std::filesystem::path &root, const char *relative)
+class DirLookup
 {
-    try {
-        return oda::resolve_file(root, relative);
-    } catch (const std::exception &) {
-        return {};
+  public:
+    std::filesystem::path resolve(const std::filesystem::path &root, const char *relative)
+    {
+        auto current = root;
+        for (const auto &component : std::filesystem::u8path(relative)) {
+            const auto key = current.u8string();
+            auto it = cache_.find(key);
+            if (it == cache_.end()) {
+                std::unordered_map<std::string, std::filesystem::path> entries;
+                std::error_code ec;
+                for (const auto &entry : std::filesystem::directory_iterator(current, ec)) {
+                    auto name = entry.path().filename().u8string();
+                    for (auto &ch : name)
+                        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
+                    entries.emplace(std::move(name), entry.path());
+                }
+                it = cache_.emplace(key, std::move(entries)).first;
+            }
+            auto wanted = component.u8string();
+            for (auto &ch : wanted)
+                if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
+            auto match = it->second.find(wanted);
+            if (match == it->second.end()) return {};
+            current = match->second;
+        }
+        return current;
     }
-}
+
+  private:
+    std::unordered_map<std::string, std::unordered_map<std::string, std::filesystem::path>> cache_;
+};
 
 void require_frames(const Character &character, std::initializer_list<int> slots)
 {
@@ -209,10 +236,17 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     auto scene = std::make_unique<Scene>();
     if (setup.indy_language == Language::spanish && setup.yoda_language == Language::spanish)
         scene->language = Language::spanish;
-    scene->indy =
-        load_game_data(oda::resolve_file(setup.indy_directory, "DESKTOP.DAW"), DataFormat::indy);
-    scene->yoda =
-        load_game_data(oda::resolve_file(setup.yoda_directory, "YODESK.DTA"), DataFormat::yoda);
+    DirLookup lookup;
+    const auto indy_data_path = lookup.resolve(setup.indy_directory, "DESKTOP.DAW");
+    const auto yoda_data_path = lookup.resolve(setup.yoda_directory, "YODESK.DTA");
+    scene->indy = load_picker_game_data(
+        indy_data_path.empty() ? oda::resolve_file(setup.indy_directory, "DESKTOP.DAW")
+                               : indy_data_path,
+        DataFormat::indy, indy_window.zone);
+    scene->yoda = load_picker_game_data(
+        yoda_data_path.empty() ? oda::resolve_file(setup.yoda_directory, "YODESK.DTA")
+                               : yoda_data_path,
+        DataFormat::yoda, yoda_window.zone);
 
     auto &indy = scene->sides[side_indy];
     indy.data = &scene->indy;
@@ -227,12 +261,12 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     indy.item = "Indiana Jones";
     indy.refusal[0] = "Thanks, but I'll stick";
     indy.refusal[1] = "with my whip.";
-    indy.strike_sound = optional_file(setup.indy_directory, "WHIP.WAV");
-    indy.refuse_sound = optional_file(setup.indy_directory, "NOGO.WAV");
+    indy.strike_sound = lookup.resolve(setup.indy_directory, "WHIP.WAV");
+    indy.refuse_sound = lookup.resolve(setup.indy_directory, "NOGO.WAV");
     indy.companion = &find_character(scene->indy, "Jaguar");
     indy.companion_column = 0;
     indy.companion_row = 5;
-    indy.ambient = {{optional_file(setup.indy_directory, "ROAR.WAV"), 4, true}};
+    indy.ambient = {{lookup.resolve(setup.indy_directory, "ROAR.WAV"), 4, true}};
     if (setup.indy_language == Language::spanish) {
         indy.title[0] = "Indiana Jones y sus";
         indy.title[1] = "Aventuras de Despacho";
@@ -253,16 +287,16 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
     yoda.item = "Yoda Stories";
     yoda.refusal[0] = "I'd rather keep";
     yoda.refusal[1] = "my lightsaber.";
-    yoda.strike_sound = optional_file(setup.yoda_directory, "sfx/saberswg.wav");
-    yoda.refuse_sound = optional_file(setup.yoda_directory, "sfx/nogo.wav");
-    yoda.ready_sound = optional_file(setup.yoda_directory, "sfx/saberout.wav");
-    yoda.flourish = optional_file(setup.yoda_directory, "sfx/flourish.wav");
-    yoda.rift_sound = optional_file(setup.yoda_directory, "sfx/force.wav");
+    yoda.strike_sound = lookup.resolve(setup.yoda_directory, "sfx/saberswg.wav");
+    yoda.refuse_sound = lookup.resolve(setup.yoda_directory, "sfx/nogo.wav");
+    yoda.ready_sound = lookup.resolve(setup.yoda_directory, "sfx/saberout.wav");
+    yoda.flourish = lookup.resolve(setup.yoda_directory, "sfx/flourish.wav");
+    yoda.rift_sound = lookup.resolve(setup.yoda_directory, "sfx/force.wav");
     yoda.companion = &find_character(scene->yoda, "R2Unit");
     yoda.companion_column = 7;
     yoda.companion_row = 5;
-    yoda.ambient = {{optional_file(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
-                    {optional_file(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true}};
+    yoda.ambient = {{lookup.resolve(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
+                    {lookup.resolve(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true}};
     if (setup.yoda_language == Language::spanish) {
         yoda.refusal[0] = "Prefiero quedarme";
         yoda.refusal[1] = "con mi espada de luz.";
@@ -494,7 +528,7 @@ class PickerView : public CView
     void play_ambient();
     Pose pose(int side) const;
     void compose(Bitmap &frame) const;
-    void draw(HDC dc);
+    void draw(HDC dc, bool full = true);
     void draw_view(HDC dc);
     void draw_label(HDC dc);
     void draw_items(HDC dc);
@@ -503,6 +537,13 @@ class PickerView : public CView
 
     std::unique_ptr<Surface> view_surface_;
     std::unique_ptr<Surface> icon_surface_;
+    Bitmap view_frame_{view_size, view_size};
+    Bitmap icon_frame_{tile_size, tile_size, 7};
+    bool chrome_drawn_ = false;
+    int drawn_hover_ = side_none;
+    int drawn_chosen_ = side_none;
+    int drawn_drag_item_ = side_none;
+    bool drawn_drag_moved_ = false;
     CPalette palette_;
     CScrollBar scroll_;
     HFONT item_font_ = nullptr;
@@ -517,6 +558,7 @@ class PickerView : public CView
     LPMIXWAVE refuse_[2] = {};
     LPMIXWAVE flourish_wave_ = nullptr;
     LPMIXWAVE rift_wave_ = nullptr;
+    bool indy_flourish_tried_ = false;
     bool indy_flourish_open_ = false;
     struct AmbientWave {
         LPMIXWAVE wave;
@@ -648,13 +690,6 @@ void PickerView::OnInitialUpdate()
             mixer_ = nullptr;
         }
     }
-    if (mixer_ && !MfxStateDirectory().empty()) {
-        // The picker's file scope is Indy's folder; MCI's command parser cannot quote paths.
-        std::string command =
-            std::string("open sequencer!FLOURISH.MID alias ") + indy_flourish_alias;
-        indy_flourish_open_ = mciSendStringA(command.c_str(), nullptr, 0, nullptr) == 0;
-    }
-
     start_ = ::GetTickCount();
     play(rift_wave_);
     MfxBeginPresentFade(0, 100, intro_fade_ms);
@@ -748,14 +783,23 @@ void PickerView::OnTimer(UINT id)
         }
     }
     HDC dc = ::GetDC(m_hWnd);
-    draw(dc);
+    draw(dc, false);
     ::ReleaseDC(m_hWnd, dc);
 }
 
 void PickerView::play_flourish(int side)
 {
-    if (!mixer_ || (side == side_indy && !indy_flourish_open_) ||
-        (side == side_yoda && !flourish_wave_))
+    if (!mixer_) return;
+    if (side == side_indy && !indy_flourish_tried_) {
+        indy_flourish_tried_ = true;
+        if (!MfxStateDirectory().empty()) {
+            // The picker's file scope is Indy's folder; MCI's command parser cannot quote paths.
+            std::string command =
+                std::string("open sequencer!FLOURISH.MID alias ") + indy_flourish_alias;
+            indy_flourish_open_ = mciSendStringA(command.c_str(), nullptr, 0, nullptr) == 0;
+        }
+    }
+    if ((side == side_indy && !indy_flourish_open_) || (side == side_yoda && !flourish_wave_))
         return;
     stop_flourish();
     if (side == side_indy && indy_flourish_open_) {
@@ -1056,18 +1100,17 @@ void PickerView::compose(Bitmap &frame) const
 void PickerView::draw_icon(HDC dc, int side, int x, int y)
 {
     const auto &art = g_scene->sides[side];
-    Bitmap icon(tile_size, tile_size, 7); // COLOR_BTNFACE static gray
+    std::fill(icon_frame_.pixels.begin(), icon_frame_.pixels.end(), 7); // COLOR_BTNFACE static gray
     const int id = art.weapon->frames[item_icon];
-    draw_tile(icon, art.data->tiles[static_cast<std::size_t>(id)], 0, 0, *art.remap);
-    icon_surface_->upload(icon);
+    draw_tile(icon_frame_, art.data->tiles[static_cast<std::size_t>(id)], 0, 0, *art.remap);
+    icon_surface_->upload(icon_frame_);
     icon_surface_->blit(dc, x, y, tile_size - 2, tile_size - 2, 1, 1);
 }
 
 void PickerView::draw_view(HDC dc)
 {
-    Bitmap frame(view_size, view_size);
-    compose(frame);
-    view_surface_->upload(frame);
+    compose(view_frame_);
+    view_surface_->upload(view_frame_);
     view_surface_->blit(dc, play_rect.left, play_rect.top, view_size, view_size);
     draw_label(dc);
 }
@@ -1245,18 +1288,30 @@ void PickerView::draw_status(HDC dc)
         ::DeleteObject(object);
 }
 
-void PickerView::draw(HDC dc)
+void PickerView::draw(HDC dc, bool full)
 {
     HPALETTE old_palette = ::SelectPalette(dc, (HPALETTE)palette_.m_hObject, FALSE);
     ::RealizePalette(dc);
     MfxTouchHold();
-    draw_bevel(dc, layout::current().client, true, ODA_UI_OUTER_BEVEL);
-    draw_bevel(dc, inflate(play_rect, ODA_UI_PLAY_BEVEL), false, ODA_UI_PLAY_BEVEL);
-    draw_bevel(dc, inflate(items_box, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
-    draw_bevel(dc, inflate(scroll_rect, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
+    const bool paint_chrome = full || !chrome_drawn_;
+    const bool paint_panels = paint_chrome || hover_ != drawn_hover_ || chosen_ != drawn_chosen_ ||
+                              drag_item_ != drawn_drag_item_ || drag_moved_ != drawn_drag_moved_;
+    if (paint_chrome) {
+        draw_bevel(dc, layout::current().client, true, ODA_UI_OUTER_BEVEL);
+        draw_bevel(dc, inflate(play_rect, ODA_UI_PLAY_BEVEL), false, ODA_UI_PLAY_BEVEL);
+        draw_bevel(dc, inflate(items_box, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
+        draw_bevel(dc, inflate(scroll_rect, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
+        chrome_drawn_ = true;
+    }
     draw_view(dc);
-    draw_items(dc);
-    draw_status(dc);
+    if (paint_panels) {
+        draw_items(dc);
+        draw_status(dc);
+        drawn_hover_ = hover_;
+        drawn_chosen_ = chosen_;
+        drawn_drag_item_ = drag_item_;
+        drawn_drag_moved_ = drag_moved_;
+    }
     MfxTouchRelease(dc);
     ::SelectPalette(dc, old_palette, FALSE);
 }

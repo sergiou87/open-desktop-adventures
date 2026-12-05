@@ -245,24 +245,24 @@ int run_launcher(int argc, char **argv)
             }
         }
         auto installations = setup.installations();
-        for (const auto &installation : installations) {
-            MfxResourceScope resources(
-                installation.resources,
-                oda::resource_language(oda::installation_language(installation)));
-            auto consumed = MfxCheckResources();
-            std::cout << oda::game_title(installation.game) << " ["
-                      << (installation.language == "en" ? "English" : "Spanish") << "]: verified "
-                      << installation.verified_files << " files; loaded "
-                      << installation.resources.entries().size() << " EXE resources ("
-                      << (installation.resources.format() == oda::ExecutableResources::Format::ne
-                              ? "NE"
-                              : "PE")
-                      << ").\n";
-            std::cout << "Microfx consumers: " << consumed.strings << " strings, " << consumed.icons
-                      << " icons, " << consumed.cursors << " cursors, " << consumed.bitmaps
-                      << " bitmaps.\n";
-        }
         if (options.verify) {
+            for (const auto &installation : installations) {
+                MfxResourceScope resources(
+                    installation.resources,
+                    oda::resource_language(oda::installation_language(installation)));
+                auto consumed = MfxCheckResources();
+                std::cout << oda::game_title(installation.game) << " ["
+                          << (installation.language == "en" ? "English" : "Spanish")
+                          << "]: verified " << installation.verified_files << " files; loaded "
+                          << installation.resources.entries().size() << " EXE resources ("
+                          << (installation.resources.format() == oda::ExecutableResources::Format::ne
+                                  ? "NE"
+                                  : "PE")
+                          << ").\n";
+                std::cout << "Microfx consumers: " << consumed.strings << " strings, "
+                          << consumed.icons << " icons, " << consumed.cursors << " cursors, "
+                          << consumed.bitmaps << " bitmaps.\n";
+            }
             std::cout << "Verification only; no engine launched.\n";
             return 0;
         }
@@ -276,14 +276,15 @@ int run_launcher(int argc, char **argv)
                 [&] { return oda::edit_game_setup(setup, configuration, playing); });
 #endif
         int selected;
-        do {
-            installations = setup.installations();
+        for (;;) {
 #ifdef ODA_HAS_GAME_PICKER
             selected = installations.size() == 1 ? 0 : pick_game(installations);
 #else
             selected = installations.size() == 1 ? 0 : select_game();
 #endif
-        } while (selected == -2);
+            if (selected != -2) break;
+            installations = setup.installations();
+        }
         if (selected < 0) return 0;
         auto &installation = installations.at(static_cast<std::size_t>(selected));
 #ifdef ODA_HAS_MICROFX_UI

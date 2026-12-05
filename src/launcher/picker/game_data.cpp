@@ -92,6 +92,7 @@ void read_yoda_zones(Reader &in, GameData &data)
 {
     const int count = in.sword();
     if (count < 0) invalid("negative zone count");
+    data.zones.reserve(static_cast<std::size_t>(count));
     for (int index = 0; index < count; ++index) {
         in.word(); // terrain
         Reader zone_in = in.sub(in.dword());
@@ -109,6 +110,7 @@ void read_indy_zones(Reader &in, GameData &data)
 {
     const int count = in.sword();
     if (count < 0) invalid("negative zone count");
+    data.zones.reserve(static_cast<std::size_t>(count));
     for (int index = 0; index < count; ++index) {
         Zone zone = read_zone_tiles(in);
         in.dword(); // zone type
@@ -213,11 +215,90 @@ GameData parse_game_data(const std::vector<std::uint8_t> &bytes, DataFormat form
 
 GameData load_game_data(const std::filesystem::path &path, DataFormat format)
 {
-    std::ifstream file(path, std::ios::binary);
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) throw std::runtime_error("Cannot open game data: " + path.u8string());
-    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(file)),
-                                    std::istreambuf_iterator<char>());
+    const auto size = file.tellg();
+    if (size < 0) throw std::runtime_error("Cannot read game data: " + path.u8string());
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    file.seekg(0);
+    if (size > 0 && !file.read(reinterpret_cast<char *>(bytes.data()), size))
+        throw std::runtime_error("Cannot read game data: " + path.u8string());
     return parse_game_data(bytes, format);
+}
+
+GameData load_picker_game_data(const std::filesystem::path &path, DataFormat format, int only_zone)
+{
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file) throw std::runtime_error("Cannot open game data: " + path.u8string());
+    const auto file_size = file.tellg();
+    if (file_size < 0) throw std::runtime_error("Cannot read game data: " + path.u8string());
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(file_size));
+    file.seekg(0);
+    if (file_size > 0 && !file.read(reinterpret_cast<char *>(bytes.data()), file_size))
+        throw std::runtime_error("Cannot read game data: " + path.u8string());
+
+    Reader in(bytes, 0, bytes.size());
+    GameData data;
+    bool got_zone = false;
+    while (in.remaining() >= 4) {
+        const auto tag = in.tag();
+        if (tag == "ENDF") break;
+        if (tag == "ZONE" && format == DataFormat::yoda) {
+            const int count = in.sword();
+            if (count < 0) invalid("negative zone count");
+            data.zones.resize(static_cast<std::size_t>(count));
+            for (int index = 0; index < count; ++index) {
+                in.word(); // terrain
+                const auto zone_size = in.dword();
+                auto zone_in = in.sub(zone_size);
+                if (index != only_zone) continue;
+                zone_in.word(); // zone id
+                Zone zone = read_zone_tiles(zone_in);
+                zone_in.dword(); // zone type
+                zone_in.word();
+                zone_in.word();
+                read_cells(zone_in, zone);
+                data.zones[static_cast<std::size_t>(index)] = std::move(zone);
+                got_zone = true;
+            }
+            continue;
+        }
+        const auto size = in.dword();
+        if (tag == "VERS") {
+            if (size != 0x200) invalid("unsupported version");
+            continue;
+        }
+        auto body = in.sub(size);
+        if (tag == "TILE") {
+            read_tiles(body, data);
+        } else if (tag == "ZONE") {
+            const int count = body.sword();
+            if (count < 0) invalid("negative zone count");
+            data.zones.resize(static_cast<std::size_t>(count));
+            for (int index = 0; index < count; ++index) {
+                Zone zone = read_zone_tiles(body);
+                body.dword(); // zone type
+                if (index != only_zone) {
+                    body.skip(static_cast<std::size_t>(zone.width) * zone.height * 3 * 2);
+                    continue;
+                }
+                read_cells(body, zone);
+                data.zones[static_cast<std::size_t>(index)] = std::move(zone);
+                got_zone = true;
+            }
+        } else if (tag == "CHAR") {
+            read_characters(body, data, format);
+        }
+    }
+    if (!got_zone || data.tiles.empty() || data.characters.empty())
+        invalid("required chunks are missing");
+    for (auto id : data.zones[static_cast<std::size_t>(only_zone)].cells)
+        if (id >= static_cast<int>(data.tiles.size())) invalid("zone references missing tile");
+    for (const auto &character : data.characters)
+        for (auto id : character.frames)
+            if (id >= static_cast<int>(data.tiles.size()))
+                invalid("character references missing tile");
+    return data;
 }
 
 } // namespace oda::picker

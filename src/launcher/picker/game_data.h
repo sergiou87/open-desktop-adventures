@@ -50,5 +50,6 @@ struct GameData {
 
 GameData parse_game_data(const std::vector<std::uint8_t> &bytes, DataFormat format);
 GameData load_game_data(const std::filesystem::path &path, DataFormat format);
+GameData load_picker_game_data(const std::filesystem::path &path, DataFormat format, int only_zone);
 
 } // namespace oda::picker

@@ -11,6 +11,9 @@
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 
 namespace oda
 {
@@ -282,7 +285,8 @@ fs::path resolve_file(const fs::path &root, const std::string &relative)
 using DirIndex = std::unordered_map<std::string, std::vector<fs::path>>;
 
 fs::path resolve_file_cached(const fs::path &canonical_root, const std::string &relative,
-                             std::unordered_map<std::string, DirIndex> &dir_cache)
+                             std::unordered_map<std::string, DirIndex> &dir_cache,
+                             bool verify_regular = true)
 {
     const auto requested = fs::u8path(relative);
     if (requested.empty() || requested.is_absolute() || requested.has_root_path())
@@ -312,7 +316,7 @@ fs::path resolve_file_cached(const fs::path &canonical_root, const std::string &
         if (!within(canonical_root, current))
             throw std::runtime_error("Asset symlink escapes game folder: " + relative);
     }
-    if (!fs::is_regular_file(current))
+    if (verify_regular && !fs::is_regular_file(current))
         throw std::runtime_error("Required asset is not a regular file: " + current.u8string());
     return current;
 }
@@ -328,12 +332,24 @@ fs::path verification_cache_file(const fs::path &cache_dir, Game game)
            (game == Game::indydesk ? "verified-indydesk.cfg" : "verified-yodesk.cfg");
 }
 
-std::int64_t file_mtime_ticks(const fs::path &path)
+bool stat_regular_file(const fs::path &path, std::uintmax_t &size, std::int64_t &mtime_ticks)
 {
+#ifndef _WIN32
+    struct stat st{};
+    const auto utf8 = path.u8string();
+    if (::stat(utf8.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
+    size = static_cast<std::uintmax_t>(st.st_size);
+    mtime_ticks = static_cast<std::int64_t>(st.st_mtime);
+    return true;
+#else
     std::error_code ec;
+    if (!fs::is_regular_file(path, ec) || ec) return false;
+    size = fs::file_size(path, ec);
+    if (ec) return false;
     const auto tp = fs::last_write_time(path, ec);
-    if (ec) return 0;
-    return static_cast<std::int64_t>(tp.time_since_epoch().count());
+    mtime_ticks = ec ? 0 : static_cast<std::int64_t>(tp.time_since_epoch().count());
+    return true;
+#endif
 }
 
 std::unordered_map<std::string, CachedFileStamp>
@@ -412,9 +428,15 @@ Installation verify_installation(Game game, const fs::path &directory,
 
     for (const auto &file : match->files) {
         const bool is_executable = lower_ascii(file.path) == lower_ascii(executable_name(game));
-        auto path = is_executable ? executable : resolve_file_cached(root, file.path, dir_cache);
-        auto actual_size = is_executable ? executable_bytes.size() : fs::file_size(path);
-        const std::int64_t mtime = cache_dir ? file_mtime_ticks(path) : 0;
+        auto path = is_executable ? executable
+                                  : resolve_file_cached(root, file.path, dir_cache, false);
+        std::uintmax_t actual_size = 0;
+        std::int64_t mtime = 0;
+        if (is_executable) {
+            actual_size = executable_bytes.size();
+        } else if (!stat_regular_file(path, actual_size, mtime)) {
+            throw std::runtime_error("Required asset is not a regular file: " + path.u8string());
+        }
         const std::string key = lower_ascii(file.path);
 
         bool cache_hit = false;

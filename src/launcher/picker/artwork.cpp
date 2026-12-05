@@ -72,26 +72,68 @@ PaletteBuilder::Result PaletteBuilder::build() const
     result.distinct_colors = static_cast<int>(colors.size());
 
     // Merge the pair whose fusion costs the least (Ward's criterion) until everything fits.
-    while (colors.size() > static_cast<std::size_t>(free_color_count)) {
-        std::size_t best_a = 0, best_b = 1;
-        double best = std::numeric_limits<double>::max();
-        for (std::size_t a = 0; a < colors.size(); ++a)
-            for (std::size_t b = a + 1; b < colors.size(); ++b) {
-                const double cost = colors[a].weight * colors[b].weight /
-                                    (colors[a].weight + colors[b].weight) *
-                                    distance(colors[a], colors[b]);
+    // Cache each cluster's nearest neighbor so each merge is O(N) instead of O(N^2).
+    const auto ward_cost = [&](std::size_t a, std::size_t b) {
+        return colors[a].weight * colors[b].weight / (colors[a].weight + colors[b].weight) *
+               distance(colors[a], colors[b]);
+    };
+    if (colors.size() > static_cast<std::size_t>(free_color_count)) {
+        std::vector<std::size_t> partner(colors.size(), 0);
+        std::vector<double> partner_cost(colors.size(), std::numeric_limits<double>::max());
+        const auto recompute = [&](std::size_t i) {
+            double best = std::numeric_limits<double>::max();
+            std::size_t best_j = 0;
+            for (std::size_t j = 0; j < colors.size(); ++j) {
+                if (j == i) continue;
+                const double cost = ward_cost(i, j);
                 if (cost < best) {
                     best = cost;
-                    best_a = a;
-                    best_b = b;
+                    best_j = j;
                 }
             }
-        auto &a = colors[best_a];
-        const auto &b = colors[best_b];
-        const double total = a.weight + b.weight;
-        a = {(a.r * a.weight + b.r * b.weight) / total, (a.g * a.weight + b.g * b.weight) / total,
-             (a.b * a.weight + b.b * b.weight) / total, total};
-        colors.erase(colors.begin() + static_cast<std::ptrdiff_t>(best_b));
+            partner[i] = best_j;
+            partner_cost[i] = best;
+        };
+        for (std::size_t i = 0; i < colors.size(); ++i)
+            recompute(i);
+
+        while (colors.size() > static_cast<std::size_t>(free_color_count)) {
+            std::size_t best_a = 0;
+            double best = partner_cost[0];
+            for (std::size_t i = 1; i < colors.size(); ++i) {
+                if (partner_cost[i] < best) {
+                    best = partner_cost[i];
+                    best_a = i;
+                }
+            }
+            std::size_t best_b = partner[best_a];
+            if (best_a > best_b) std::swap(best_a, best_b);
+
+            auto &a = colors[best_a];
+            const auto &b = colors[best_b];
+            const double total = a.weight + b.weight;
+            a = {(a.r * a.weight + b.r * b.weight) / total,
+                 (a.g * a.weight + b.g * b.weight) / total,
+                 (a.b * a.weight + b.b * b.weight) / total, total};
+            colors.erase(colors.begin() + static_cast<std::ptrdiff_t>(best_b));
+            partner.erase(partner.begin() + static_cast<std::ptrdiff_t>(best_b));
+            partner_cost.erase(partner_cost.begin() + static_cast<std::ptrdiff_t>(best_b));
+
+            recompute(best_a);
+            for (std::size_t k = 0; k < colors.size(); ++k) {
+                if (k == best_a) continue;
+                if (partner[k] == best_a || partner[k] == best_b) {
+                    recompute(k);
+                } else {
+                    if (partner[k] > best_b) --partner[k];
+                    const double cost = ward_cost(k, best_a);
+                    if (cost < partner_cost[k]) {
+                        partner[k] = best_a;
+                        partner_cost[k] = cost;
+                    }
+                }
+            }
+        }
     }
 
     result.colors = statics_;
