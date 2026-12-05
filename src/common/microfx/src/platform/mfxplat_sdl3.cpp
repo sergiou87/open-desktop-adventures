@@ -45,6 +45,10 @@ static MfxPadFold s_pad;
 static SDL_JoystickID s_controllerId = 0;
 static int MfxControllerGlyphStyle(SDL_JoystickID id)
 {
+#if MFX_FIXED_CONTROLLER_GLYPHS
+    (void)id;
+    return MFXGLYPH_DEFAULT;
+#else
     switch (SDL_GetGamepadTypeForID(id)) {
     case SDL_GAMEPAD_TYPE_PS3:
     case SDL_GAMEPAD_TYPE_PS4:
@@ -55,6 +59,7 @@ static int MfxControllerGlyphStyle(SDL_JoystickID id)
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return MFXGLYPH_NINTENDO;
     default: return MFXGLYPH_XBOX;
     }
+#endif
 }
 static int s_windowMode = MfxDisplayDefaultWindowMode();
 static int s_scalingMode = MFXPLAT_SCALING_ASPECT_FIT;
@@ -458,6 +463,9 @@ extern "C" int MfxPlatGetFullscreen(void) { return s_windowMode != MFXPLAT_WINDO
 
 extern "C" int MfxPlatControllerGlyphStyle(void)
 {
+#if MFX_FIXED_CONTROLLER_GLYPHS
+    return MFXGLYPH_DEFAULT;
+#else
     if (!SDL_WasInit(SDL_INIT_GAMEPAD)) return MFXGLYPH_XBOX;
     if (s_controllerId && SDL_IsGamepad(s_controllerId))
         return MfxControllerGlyphStyle(s_controllerId);
@@ -470,6 +478,7 @@ extern "C" int MfxPlatControllerGlyphStyle(void)
     const int style = count ? MfxControllerGlyphStyle(ids[0]) : MFXGLYPH_XBOX;
     SDL_free(ids);
     return style;
+#endif
 }
 
 extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)

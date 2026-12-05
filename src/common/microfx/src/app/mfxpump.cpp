@@ -348,8 +348,10 @@ int MfxPumpPlatformEvent()
     if (!MfxPadNext(&ev, false)) {
         if (MfxPlatPollEvent(&ev)) {
             if (ev.nType == MFXPLAT_EV_KEYDOWN || ev.nType == MFXPLAT_EV_KEYUP) {
+#if !MFX_FIXED_CONTROLLER_GLYPHS
                 if (ev.nType == MFXPLAT_EV_KEYDOWN && !ev.x)
                     MfxSetInputGlyphStyle(MFXGLYPH_KEYBOARD);
+#endif
                 if (!ev.nVk) return 1; // unmapped physical key still selects keyboard hints
                 if (MfxPadKeyboard(ev.nVk, ev.nType == MFXPLAT_EV_KEYDOWN)) return 1;
             }

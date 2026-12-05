@@ -59,6 +59,7 @@ Manual controls_manual()
         topic.runs.push_back(std::move(run));
         manual.topics.push_back(std::move(topic));
     };
+#if !MFX_FIXED_CONTROLLER_GLYPHS
     add(es ? "Teclado" : "Keyboard",
         es ? "[key:Arrows]: andar.\n[key:Home] / [key:PgUp] / [key:End] / [key:PgDn]: diagonales.\n"
              "[key:Shift] + [key:Arrows]: empujar o tirar.\n"
@@ -85,6 +86,7 @@ Manual controls_manual()
                   : "[key:P]: pause.\n[key:F10] / [key:Alt]: menu bar.\n"
                     "[input:MouseLeft]: inventory.\n"
                     "Keyboard inventory bindings require console mode.\n");
+#endif
     add(es ? "Mando" : "Game controller",
         es ? "[pad:+]: andar.\n[pad:A]: atacar.\n"
              "[pad:B] + [pad:+]: empujar / tirar.\n[pad:X]: usar objeto.\n"
@@ -136,6 +138,11 @@ Manual controls_manual()
                             : "[key:Shift] + [key:Tab] / [key:Tab]: previous / next link.\n")
                       : (es ? "[input:LB] / [input:RB]: enlace anterior / siguiente.\n"
                             : "[input:LB] / [input:RB]: previous / next link.\n");
+#if MFX_FIXED_CONTROLLER_GLYPHS
+    menus +=
+        es ? "En esta ayuda, mover en horizontal elige panel; en vertical, temas o texto.\n"
+           : "In this viewer, horizontal movement selects panes; vertical browses or scrolls.\n";
+#else
     menus +=
         es ? "[key:Backspace]: volver. [key:Home]: indice.\n"
              "[key:PgUp] / [key:PgDn]: desplazar pagina.\n"
@@ -145,6 +152,7 @@ Manual controls_manual()
              "[key:PgUp] / [key:PgDn]: scroll page.\n"
              "In this viewer, horizontal movement selects panes; vertical browses or scrolls.\n"
              "[input:MouseLeft]: topics / links. [input:Wheel]: scroll.\n";
+#endif
     return manual;
 }
 

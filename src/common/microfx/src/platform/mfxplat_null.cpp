@@ -56,7 +56,7 @@ int MfxPlatGetShowFps(void) { return s_showFps; }
 void MfxPlatSetShowFps(int bEnabled) { s_showFps = bEnabled ? 1 : 0; }
 int MfxPlatCanSelectFolder(void) { return 0; }
 int MfxPlatShowFolderDialog(const char *, char *, int) { return MFXPLAT_FILE_DIALOG_UNAVAILABLE; }
-int MfxPlatControllerGlyphStyle(void) { return MFXGLYPH_XBOX; }
+int MfxPlatControllerGlyphStyle(void) { return MFXGLYPH_DEFAULT; }
 int MfxPlatPollEvent(MFXPLATEVENT *pEv)
 {
     pEv->nType = MFXPLAT_EV_NONE;

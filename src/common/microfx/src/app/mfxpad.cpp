@@ -281,7 +281,11 @@ int MfxInputGlyphStyle() { return g_glyphStyle; }
 
 void MfxSetInputGlyphStyle(int style)
 {
+#if MFX_FIXED_CONTROLLER_GLYPHS
+    style = MFXGLYPH_DEFAULT;
+#else
     if (style < MFXGLYPH_XBOX || style > MFXGLYPH_PLAYSTATION) style = MFXGLYPH_DEFAULT;
+#endif
     if (g_glyphStyle == style) return;
     g_glyphStyle = style;
     MfxSetDirty();
