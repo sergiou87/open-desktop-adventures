@@ -371,14 +371,21 @@ int MfxPumpPlatformEvent()
         if (ev.y < MFX_MENUBAR_H && !bGameDrag) {
             if (ev.nType == MFXPLAT_EV_MOUSEMOVE) {
                 g_bMenuBarHover = 1; // over the bar → MfxApplyCursor shows the OS arrow
-                if (!g_mfxModalDepth) MfxMenuHandleMouse(WM_MOUSEMOVE, ev.x, ev.y);
-            } else if (ev.nType == MFXPLAT_EV_LDOWN && !g_mfxModalDepth)
+                if (!g_mfxModalDepth) {
+                    MfxMenuHandleMouse(WM_MOUSEMOVE, ev.x, ev.y);
+                    g_bFrameDirty = 1;
+                }
+            } else if (ev.nType == MFXPLAT_EV_LDOWN && !g_mfxModalDepth) {
                 MfxMenuHandleMouse(WM_LBUTTONDOWN, ev.x, ev.y);
+                g_bFrameDirty = 1;
+            }
             return 1;
         }
-        if (ev.nType == MFXPLAT_EV_LDOWN || ev.nType == MFXPLAT_EV_RDOWN)
+        if (ev.nType == MFXPLAT_EV_LDOWN || ev.nType == MFXPLAT_EV_RDOWN) {
             MfxMenuHandleMouse(ev.nType == MFXPLAT_EV_LDOWN ? WM_LBUTTONDOWN : WM_RBUTTONDOWN, ev.x,
                                ev.y);
+            g_bFrameDirty = 1;
+        }
         if (ev.nType == MFXPLAT_EV_MOUSEMOVE) g_bMenuBarHover = 0; // back in the game area
         ev.y -= MFX_MENUBAR_H;
     }
@@ -391,7 +398,10 @@ int MfxPumpPlatformEvent()
         else
             MfxSendMsg(hFrame, WM_SYSCOMMAND, SC_CLOSE, 0);
         break;
-    case MFXPLAT_EV_EXPOSED: MfxSetDirty(); break;
+    case MFXPLAT_EV_EXPOSED:
+        MfxSetDirty();
+        g_bFrameDirty = 1;
+        break;
     case MFXPLAT_EV_FOCUS:
         g_bMfxPlatformFocused = 1;
         MfxSendMsg(hFrame, WM_ACTIVATE, MAKELONG(WA_ACTIVE, 0), 0);
@@ -424,6 +434,7 @@ int MfxPumpPlatformEvent()
         g_mfxKeyState[ev.nVk & 0xff] |= 0x80;
         if (MfxMenuKey(WM_KEYDOWN, ev.nVk)) {
             g_aMenuKeys[ev.nVk & 0xff] = 1;
+            g_bFrameDirty = 1;
             break;
         }
         MfxQueueInput(hFocus, WM_KEYDOWN, (WPARAM)ev.nVk, 1);
@@ -440,15 +451,19 @@ int MfxPumpPlatformEvent()
         break;
     case MFXPLAT_EV_KEYUP:
         g_mfxKeyState[ev.nVk & 0xff] &= (BYTE)~0x80;
-        MfxMenuKey(WM_KEYUP, ev.nVk);
+        if (MfxMenuKey(WM_KEYUP, ev.nVk)) g_bFrameDirty = 1;
         if (g_aMenuKeys[ev.nVk & 0xff]) {
             g_aMenuKeys[ev.nVk & 0xff] = 0;
+            g_bFrameDirty = 1;
             break;
         }
         MfxQueueInput(hFocus, WM_KEYUP, (WPARAM)ev.nVk, 1);
         break;
     case MFXPLAT_EV_CHAR:
-        if (!MfxMenuKey(WM_CHAR, ev.nChar)) MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1);
+        if (MfxMenuKey(WM_CHAR, ev.nChar))
+            g_bFrameDirty = 1;
+        else
+            MfxQueueInput(hFocus, WM_CHAR, (WPARAM)ev.nChar, 1);
         break;
     case MFXPLAT_EV_WHEEL:
         MfxQueueInput(hFocus, WM_MOUSEWHEEL, MAKELONG(MfxMouseFlags(), ev.y),
@@ -702,13 +717,9 @@ int CWinThread::Run()
         MSG msg;
         while (!g_mfxQuit) {
             if (!MfxGetPostedMsg(&msg)) {
-                if (MfxPumpPlatformEvent()) {
-                    g_bFrameDirty = 1;
-                    continue;
-                }
+                if (MfxPumpPlatformEvent()) continue;
                 break;
             }
-            g_bFrameDirty = 1;
             HWND hFrameNow = MfxRootWnd() ? MfxRootWnd()->pWnd->m_hWnd : 0;
             if (MfxTranslateAccel(&msg, hFrameNow)) continue; // Ctrl-chord → WM_COMMAND
             TranslateMessage(&msg);

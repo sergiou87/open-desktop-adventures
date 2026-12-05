@@ -69,6 +69,9 @@ struct MfxPadFold {
     void motion(int which, int value)
     {
         if (which >= MFXPAD_AXIS_RIGHTX) {
+            // Clamp tiny idle stick jitter well below mfxpad's 6000 deadzone to 0 so
+            // resting handheld sticks don't spam PADAXIS events every frame.
+            if (value > -4000 && value < 4000) value = 0;
             if (axis[which] == value) return;
             axis[which] = value;
             int next = (tail + 1) % 32;

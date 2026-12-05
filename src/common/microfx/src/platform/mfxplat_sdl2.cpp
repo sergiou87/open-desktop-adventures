@@ -72,7 +72,7 @@ static int s_nW = 0, s_nH = 0;
 static int s_nTexW = 0, s_nTexH = 0;
 static bool s_bHasVsync = false;
 static bool s_bFrameUploaded = false;
-static int s_nTexScaleMode[2] = {-1, -1};
+static int s_nTexScaleMode[3] = {-1, -1, -1};
 static int s_windowedW = 0, s_windowedH = 0;
 static std::vector<SDL_DisplayMode> s_resolutions;
 static int s_resolutionIndex = 0;
@@ -127,7 +127,7 @@ static int MfxPadAxis(Uint8 axis)
 static SDL_Renderer *s_pRen = 0;
 static SDL_Texture *s_pFrameTex = 0;
 #ifdef __vita__
-static SDL_Texture *s_pFrameTexPair[2] = {0, 0};
+static SDL_Texture *s_pFrameTexRing[3] = {0, 0, 0};
 static int s_nFrameTexIdx = 0;
 static uint16_t *s_pVitaRgb565 = 0;
 static size_t s_nVitaRgb565Pixels = 0;
@@ -160,10 +160,10 @@ static void MfxCompositeImageRgb565(const MFXIMG *image, uint16_t *pixels, int w
 static void MfxDestroyFrameTextures(void)
 {
 #ifdef __vita__
-    for (int i = 0; i < 2; ++i) {
-        if (s_pFrameTexPair[i]) {
-            SDL_DestroyTexture(s_pFrameTexPair[i]);
-            s_pFrameTexPair[i] = 0;
+    for (int i = 0; i < 3; ++i) {
+        if (s_pFrameTexRing[i]) {
+            SDL_DestroyTexture(s_pFrameTexRing[i]);
+            s_pFrameTexRing[i] = 0;
         }
     }
     s_pFrameTex = 0;
@@ -179,6 +179,7 @@ static void MfxDestroyFrameTextures(void)
     s_bFrameUploaded = false;
     s_nTexScaleMode[0] = -1;
     s_nTexScaleMode[1] = -1;
+    s_nTexScaleMode[2] = -1;
 }
 
 static bool MfxCreateFrameTextures(int w, int h)
@@ -186,16 +187,16 @@ static bool MfxCreateFrameTextures(int w, int h)
     MfxDestroyFrameTextures();
     if (!s_pRen || w <= 0 || h <= 0) return false;
 #ifdef __vita__
-    for (int i = 0; i < 2; ++i) {
-        s_pFrameTexPair[i] =
+    for (int i = 0; i < 3; ++i) {
+        s_pFrameTexRing[i] =
             SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
-        if (!s_pFrameTexPair[i]) {
+        if (!s_pFrameTexRing[i]) {
             MfxDestroyFrameTextures();
             return false;
         }
     }
     s_nFrameTexIdx = 0;
-    s_pFrameTex = s_pFrameTexPair[0];
+    s_pFrameTex = s_pFrameTexRing[0];
     const size_t needPixels = (size_t)w * (size_t)h;
     if (needPixels > s_nVitaRgb565Pixels) {
         free(s_pVitaRgb565);
@@ -601,8 +602,9 @@ extern "C" int MfxPlatInit(const char *pszTitle, int nW, int nH, int nScale)
         s_bHasVsync = false;
         if (s_pRen) {
             SDL_RendererInfo rinfo{};
-            if (SDL_GetRendererInfo(s_pRen, &rinfo) == 0 &&
-                (rinfo.flags & SDL_RENDERER_PRESENTVSYNC))
+            if ((nRenFlags & SDL_RENDERER_PRESENTVSYNC) ||
+                (SDL_GetRendererInfo(s_pRen, &rinfo) == 0 &&
+                 (rinfo.flags & SDL_RENDERER_PRESENTVSYNC)))
                 s_bHasVsync = true;
             MfxCreateFrameTextures(nW, nH);
         }
@@ -1025,8 +1027,8 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         MfxCompositeImageRgb565(&s_softCursor, s_pVitaRgb565, pDib->nWidth, pDib->nHeight,
                                 xCur - s_xHot, yCur - s_yHot);
 
-    s_nFrameTexIdx ^= 1;
-    s_pFrameTex = s_pFrameTexPair[s_nFrameTexIdx];
+    s_nFrameTexIdx = (s_nFrameTexIdx + 1) % 3;
+    s_pFrameTex = s_pFrameTexRing[s_nFrameTexIdx];
     void *pPix;
     int nPitch;
     if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch) == 0) {
@@ -1088,7 +1090,7 @@ static void MfxDrawFrameTexture(int frameW, int frameH)
                               ? (int)SDL_ScaleModeLinear
                               : (int)SDL_ScaleModeNearest;
 #ifdef __vita__
-    const int slot = s_nFrameTexIdx & 1;
+    const int slot = s_nFrameTexIdx % 3;
 #else
     const int slot = 0;
 #endif

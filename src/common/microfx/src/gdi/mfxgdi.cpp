@@ -88,11 +88,14 @@ struct HDC__ { // a memory DC: one DIB selection slot + full draw state
     COLORREF crBk;    // default white
     int nBkMode;      // default OPAQUE
     HBITMAP windowView;
-    BYTE mappedPalette[256 * sizeof(RGBQUAD)];
+    uint64_t mappedPaletteVersion;
+    const void *mappedPalettePtr;
     COLORREF mappedColors[32];
     BYTE mappedIndices[32], mappedValid[32];
-    bool mappedPaletteValid, mappedLogical;
+    bool mappedLogical;
 };
+
+static uint64_t g_nPaletteVersion = 1;
 
 static RGBQUAD *MfxDibPalette(HBITMAP bitmap)
 {
@@ -404,6 +407,7 @@ UINT SetDIBColorTable(HDC hdc, UINT iStart, UINT cEntries, const RGBQUAD *prgbq)
     if (!MfxIsDc(hdc) || !hdc->hDib || iStart >= 256) return 0;
     if (iStart + cEntries > 256) cEntries = 256 - iStart;
     memcpy(MfxDibPalette(hdc->hDib) + iStart, prgbq, cEntries * sizeof(RGBQUAD));
+    ++g_nPaletteVersion;
     return cEntries;
 }
 
@@ -537,12 +541,12 @@ static BYTE MfxMapColor(HDC hdc, COLORREF cr)
     const void *palette = hPal ? static_cast<const void *>(hPal->aPal) : dibColors;
     static_assert(sizeof(PALETTEENTRY) == sizeof(RGBQUAD), "palette entries must be four bytes");
     // Window DCs share DIB palettes; another DC can change the mapping source.
-    // Compare the actual bytes so cached indices also respect animation and PC_RESERVED.
-    if (!hdc->mappedPaletteValid || hdc->mappedLogical != bool(hPal) ||
-        memcmp(hdc->mappedPalette, palette, sizeof hdc->mappedPalette)) {
-        memcpy(hdc->mappedPalette, palette, sizeof hdc->mappedPalette);
+    // Track global palette mutation version + source pointer instead of memcmp'ing 1 KB per call.
+    if (hdc->mappedPaletteVersion != g_nPaletteVersion || hdc->mappedPalettePtr != palette ||
+        hdc->mappedLogical != bool(hPal)) {
         memset(hdc->mappedValid, 0, sizeof hdc->mappedValid);
-        hdc->mappedPaletteValid = true;
+        hdc->mappedPaletteVersion = g_nPaletteVersion;
+        hdc->mappedPalettePtr = palette;
         hdc->mappedLogical = bool(hPal);
     }
     cr &= 0x00ffffff;
@@ -1124,6 +1128,7 @@ static void MfxPalToDib(HPALETTE hPal, HDC hdc, UINT iStart, UINT nCount)
         pDst[i].rgbBlue = pSrc[i].peBlue;
         pDst[i].rgbReserved = 0;
     }
+    ++g_nPaletteVersion;
     // a palette write changes what's on screen without touching pixels — on hardware-palette
     // Win95 it shows immediately, so fire the hooks like any other screen-DC write (palette
     // flash effects busy-wait on clock() and rely on the pump's clock-hook flush)
@@ -1181,6 +1186,7 @@ BOOL AnimatePalette(HPALETTE hPal, UINT iStart, UINT nEntries, const PALETTEENTR
     if (!MfxIsPal(hPal) || !ppe || iStart >= 256) return FALSE;
     if (iStart + nEntries > 256) nEntries = 256 - iStart;
     memcpy(hPal->aPal + iStart, ppe, nEntries * sizeof(PALETTEENTRY));
+    ++g_nPaletteVersion;
     if (MfxIsDc(hPal->hdcRealized) && hPal->hdcRealized->hPal == hPal)
         MfxPalToDib(hPal, hPal->hdcRealized, iStart, nEntries);
     return TRUE;
@@ -1199,6 +1205,7 @@ UINT SetPaletteEntries(HPALETTE hPal, UINT iStart, UINT nEntries, const PALETTEE
     if (!MfxIsPal(hPal) || !ppe || iStart >= 256) return 0;
     if (iStart + nEntries > 256) nEntries = 256 - iStart;
     memcpy(hPal->aPal + iStart, ppe, nEntries * sizeof(PALETTEENTRY));
+    ++g_nPaletteVersion;
     return nEntries;
 }
 
