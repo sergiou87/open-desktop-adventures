@@ -481,6 +481,7 @@ static unsigned char *s_pspPlayBits = 0;
 static size_t s_pspPlayBitsCap = 0;
 static unsigned char *s_pspOpaqueMask = 0;
 static size_t s_pspOpaqueMaskCap = 0;
+static int s_pspOpaqueAny = 0;
 static int s_pspPlayDirty = 0;
 static MFXPSPPLAYLAYER s_pspPlayLayer = {};
 
@@ -507,6 +508,7 @@ static void MfxPspMarkOpaqueSpan(HBITMAP__ *pDib, int x0, int x1, int y)
     const int dstW = s_pspPlayDst.right - s_pspPlayDst.left;
     memset(s_pspOpaqueMask + (size_t)(sy - s_pspPlayDst.top) * dstW + (sx0 - s_pspPlayDst.left), 1,
            (size_t)(sx1 - sx0 + 1));
+    s_pspOpaqueAny = 1;
 }
 
 extern "C" void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH)
@@ -541,12 +543,14 @@ extern "C" void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH)
     s_pspPlaySrcW = srcW;
     s_pspPlaySrcH = srcH;
     s_pspPlayActive = 1;
+    s_pspOpaqueAny = 0;
     s_pspPlayDirty = 1;
 }
 
 extern "C" void MfxPspDisablePlayLayer(void)
 {
     s_pspPlayActive = 0;
+    s_pspOpaqueAny = 0;
     s_pspPlayDirty = 0;
 }
 
@@ -591,8 +595,11 @@ extern "C" int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, 
     const int dstW = s_pspPlayDst.right - s_pspPlayDst.left;
     const int dstH = s_pspPlayDst.bottom - s_pspPlayDst.top;
     if (dx == 0 && dy == 0 && cx >= s_pspPlaySrcW && cy >= s_pspPlaySrcH) {
-        memset(s_pspOpaqueMask, 0, (size_t)dstW * (size_t)dstH);
-    } else {
+        if (s_pspOpaqueAny) {
+            memset(s_pspOpaqueMask, 0, (size_t)dstW * (size_t)dstH);
+            s_pspOpaqueAny = 0;
+        }
+    } else if (s_pspOpaqueAny) {
         int mx0 = (dx * dstW) / s_pspPlaySrcW;
         int mx1 = ((dx + cx) * dstW + s_pspPlaySrcW - 1) / s_pspPlaySrcW;
         int my0 = (dy * dstH) / s_pspPlaySrcH;
@@ -627,6 +634,7 @@ extern "C" const MFXPSPPLAYLAYER *MfxPspGetPlayLayer(void)
         s_pspPlayLayer.nScreenPitch = 0;
     }
     s_pspPlayLayer.bDirty = s_pspPlayDirty;
+    s_pspPlayLayer.bHasOpaque = s_pspOpaqueAny;
     return &s_pspPlayLayer;
 }
 

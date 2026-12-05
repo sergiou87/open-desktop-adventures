@@ -133,6 +133,7 @@ typedef struct MFXPSPPLAYLAYER {
     const unsigned char *pScreenBase; // g_hdcOverlay->hDib->pBits (for present-overlay diff)
     int nScreenPitch;
     int bDirty;
+    int bHasOpaque;
 } MFXPSPPLAYLAYER;
 
 void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH);

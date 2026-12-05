@@ -170,6 +170,7 @@ static size_t s_nPspPlayBgr565Pixels = 0;
 static uint16_t s_aPspPlayPal[256] = {};
 static bool s_bPspPlayValid = false;
 static bool s_bPspPrevPlayActive = false;
+static bool s_bPspPlayOverlayClear = false;
 static int s_nPspLeftW = 0;
 static int s_nPspRightW = 0;
 static uint16_t *s_pPspBgr565 = 0;
@@ -226,6 +227,7 @@ static void MfxDestroyFrameTextures(void)
     s_nPspPlayTexH = 0;
     s_bPspPlayValid = false;
     s_bPspPrevPlayActive = false;
+    s_bPspPlayOverlayClear = false;
     if (s_pPspRightTex) {
         SDL_DestroyTexture(s_pPspRightTex);
         s_pPspRightTex = 0;
@@ -1160,6 +1162,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     if (playActive != s_bPspPrevPlayActive) {
         s_bPspPrevValid = false;
         s_bPspPrevPlayActive = playActive;
+        s_bPspPlayOverlayClear = false;
     }
 
     if (playActive) {
@@ -1340,6 +1343,11 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         return outX1 > outX0;
     };
 
+    const bool playHasBaseDiff =
+        playActive && play->pScreenBase && pDib->pBits != play->pScreenBase;
+    const bool playHasOverlay = playActive && (play->bHasOpaque != 0 || playHasBaseDiff);
+    if (!s_bPspPrevValid) s_bPspPlayOverlayClear = false;
+
     for (int y = 0; y < h; y++) {
         const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
         unsigned char *pPrevRow = s_pPspPrevDib + (size_t)y * w;
@@ -1347,42 +1355,79 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         const bool nowCurRow = s_softCursorActive && y >= curY0 && y < curY1;
         const bool curLeft = (prevCurRow && s_nPspPrevCurX0 < s_nPspLeftW) ||
                              (nowCurRow && curX0 < s_nPspLeftW);
-        int lx0 = 0, lx1 = 0;
-        if (find_dirty_range(pSrcRow, pPrevRow, s_nPspLeftW, !s_bPspPrevValid || curLeft, lx0, lx1)) {
-            memcpy(pPrevRow + lx0, pSrcRow + lx0, (size_t)(lx1 - lx0));
-            convert_span(y, lx0, lx1);
-            if (lx0 < leftMinX) leftMinX = lx0;
-            if (lx1 > leftMaxX) leftMaxX = lx1;
-            if (y < leftMinY) leftMinY = y;
-            leftMaxY = y;
-        }
         if (playActive && y >= play->dstRect.top && y < play->dstRect.bottom) {
             const int px0 = play->dstRect.left;
             const int px1 = play->dstRect.right < s_nPspLeftW ? play->dstRect.right : s_nPspLeftW;
-            const int dstW = play->dstRect.right - play->dstRect.left;
-            const unsigned char *maskRow =
-                play->pOpaqueMask + (size_t)(y - play->dstRect.top) * dstW;
-            const unsigned char *baseRow =
-                (play->pScreenBase && pDib->pBits != play->pScreenBase)
-                    ? (play->pScreenBase + (size_t)y * play->nScreenPitch)
-                    : nullptr;
-            uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * w;
-            int rowMinX = px1, rowMaxX = -1;
-            for (int x = px0; x < px1; x++) {
-                const bool opaque =
-                    maskRow[x - px0] != 0 || (baseRow && pSrcRow[x] != baseRow[x]);
-                const uint16_t val = opaque ? aBgr565[pSrcRow[x]] : 0u;
-                if (!s_bPspPrevValid || pDstRow[x] != val) {
-                    pDstRow[x] = val;
-                    if (x < rowMinX) rowMinX = x;
-                    if (x + 1 > rowMaxX) rowMaxX = x + 1;
+            // Convert only the thin UI margins outside the hardware-scaled playfield rect.
+            auto update_margin = [&](int mx0, int mx1) {
+                if (mx1 <= mx0) return;
+                int dirty0 = mx1, dirty1 = mx0;
+                const bool force = !s_bPspPrevValid || curLeft;
+                for (int x = mx0; x < mx1; x++) {
+                    if (force || pSrcRow[x] != pPrevRow[x] ||
+                        (palChanged && aPalDirty[pSrcRow[x]])) {
+                        if (x < dirty0) dirty0 = x;
+                        dirty1 = x + 1;
+                    }
+                }
+                if (dirty1 > dirty0) {
+                    memcpy(pPrevRow + dirty0, pSrcRow + dirty0, (size_t)(dirty1 - dirty0));
+                    convert_span(y, dirty0, dirty1);
+                    if (dirty0 < leftMinX) leftMinX = dirty0;
+                    if (dirty1 > leftMaxX) leftMaxX = dirty1;
+                    if (y < leftMinY) leftMinY = y;
+                    if (y > leftMaxY) leftMaxY = y;
+                }
+            };
+            update_margin(0, px0);
+            update_margin(px1, s_nPspLeftW);
+
+            if (playHasOverlay || !s_bPspPlayOverlayClear || curLeft) {
+                uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * w;
+                int rowMinX = px1, rowMaxX = -1;
+                if (!playHasOverlay) {
+                    for (int x = px0; x < px1; x++) {
+                        if (!s_bPspPrevValid || pDstRow[x] != 0u) {
+                            pDstRow[x] = 0u;
+                            if (x < rowMinX) rowMinX = x;
+                            if (x + 1 > rowMaxX) rowMaxX = x + 1;
+                        }
+                    }
+                } else {
+                    const int dstW = play->dstRect.right - play->dstRect.left;
+                    const unsigned char *maskRow =
+                        play->pOpaqueMask + (size_t)(y - play->dstRect.top) * dstW;
+                    const unsigned char *baseRow =
+                        playHasBaseDiff ? (play->pScreenBase + (size_t)y * play->nScreenPitch)
+                                        : nullptr;
+                    for (int x = px0; x < px1; x++) {
+                        const bool opaque =
+                            maskRow[x - px0] != 0 || (baseRow && pSrcRow[x] != baseRow[x]);
+                        const uint16_t val = opaque ? aBgr565[pSrcRow[x]] : 0u;
+                        if (!s_bPspPrevValid || pDstRow[x] != val) {
+                            pDstRow[x] = val;
+                            if (x < rowMinX) rowMinX = x;
+                            if (x + 1 > rowMaxX) rowMaxX = x + 1;
+                        }
+                    }
+                }
+                if (rowMaxX > rowMinX) {
+                    if (rowMinX < leftMinX) leftMinX = rowMinX;
+                    if (rowMaxX > leftMaxX) leftMaxX = rowMaxX;
+                    if (y < leftMinY) leftMinY = y;
+                    if (y > leftMaxY) leftMaxY = y;
                 }
             }
-            if (rowMaxX > rowMinX) {
-                if (rowMinX < leftMinX) leftMinX = rowMinX;
-                if (rowMaxX > leftMaxX) leftMaxX = rowMaxX;
+        } else {
+            int lx0 = 0, lx1 = 0;
+            if (find_dirty_range(pSrcRow, pPrevRow, s_nPspLeftW, !s_bPspPrevValid || curLeft, lx0,
+                                 lx1)) {
+                memcpy(pPrevRow + lx0, pSrcRow + lx0, (size_t)(lx1 - lx0));
+                convert_span(y, lx0, lx1);
+                if (lx0 < leftMinX) leftMinX = lx0;
+                if (lx1 > leftMaxX) leftMaxX = lx1;
                 if (y < leftMinY) leftMinY = y;
-                if (y > leftMaxY) leftMaxY = y;
+                leftMaxY = y;
             }
         }
         if (s_nPspRightW > 0) {
@@ -1399,6 +1444,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
             }
         }
     }
+    s_bPspPlayOverlayClear = playActive && !playHasOverlay;
     s_bPspPrevValid = true;
     s_bPspPrevCursor = s_softCursorActive && s_softCursor.pIdx != 0;
     s_nPspPrevCurX0 = curX0;
