@@ -1,4 +1,4 @@
-.PHONY: build-switch run-switch build-vita run-vita send-vita vpksend-vita build-psp
+.PHONY: build-switch run-switch build-vita run-vita send-vita vpksend-vita build-psp build-psp-dev deploy-psp
 
 build-switch:
 	bash scripts/dev/build-switch.sh
@@ -36,3 +36,13 @@ vpksend-vita:
 
 build-psp:
 	bash scripts/dev/build-psp.sh
+
+build-psp-dev:
+	ODA_PSP_DEV_SERVER=ON bash scripts/dev/build-psp.sh
+
+deploy-psp: build-psp-dev
+	@if [ -z "$(PSP_IP)" ]; then \
+		echo "Usage: make deploy-psp PSP_IP=<psp-ip>" >&2; \
+		exit 2; \
+	fi
+	python3 scripts/dev/psp-ctl.py "$(PSP_IP)" deploy out/psp/EBOOT.PBP

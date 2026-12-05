@@ -32,12 +32,14 @@ LOG="${ROOT}/build_logs/psp-build-$(date +%Y%m%d-%H%M%S).log"
 
     docker run --rm --platform linux/amd64 \
         -u "$(id -u):$(id -g)" \
+        -e "ODA_PSP_DEV_SERVER=${ODA_PSP_DEV_SERVER:-OFF}" \
         -v "${ROOT}:/src" \
         -w /src \
         "${DEV_IMAGE}" \
         sh -eu -c '
             psp-cmake -S /src -B /src/out/build/psp \
-                -DCMAKE_BUILD_TYPE=Release
+                -DCMAKE_BUILD_TYPE=Release \
+                -DODA_PSP_DEV_SERVER="${ODA_PSP_DEV_SERVER}"
             cmake --build /src/out/build/psp --parallel
 
             rm -rf /src/out/psp

@@ -36,9 +36,15 @@ void MfxPlatSetShowFps(int bEnabled);
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #endif
 #ifdef __PSP__
+#include "psp_dev_server.h"
+#include <pspkernel.h>
 #include <pspmoduleinfo.h>
 #include <psppower.h>
+#ifdef ODA_PSP_DEV_SERVER
+PSP_HEAP_SIZE_KB(-4096);
+#else
 PSP_HEAP_SIZE_KB(-2048);
+#endif
 PSP_MAIN_THREAD_STACK_SIZE_KB(512);
 #endif
 
@@ -168,6 +174,7 @@ int run_launcher(int argc, char **argv)
             const auto parent = std::filesystem::u8path(argv[0]).parent_path();
             if (!parent.empty()) g_psp_eboot_dir = parent;
         }
+        oda::psp_dev::start((argc > 0 && argv && argv[0]) ? argv[0] : nullptr);
 #endif
         auto options = oda::parse_options(argc, argv);
         if (options.help) {
@@ -316,11 +323,17 @@ int run_launcher(int argc, char **argv)
     } catch (const std::exception &error) {
         std::cerr << "desktop-adventures: " << error.what() << '\n';
 #ifdef __PSP__
+        oda::psp_dev::log("FATAL: %s\n", error.what());
         const auto log_path = (console_data_root() / "error.log").u8string();
         if (FILE *f = std::fopen(log_path.c_str(), "w")) {
             std::fprintf(f, "desktop-adventures: %s\n", error.what());
             std::fclose(f);
         }
+#ifdef ODA_PSP_DEV_SERVER
+        // Keep dev server alive after fatal errors so logs can be read and a fix deployed.
+        for (;;)
+            sceKernelDelayThread(500 * 1000);
+#endif
 #endif
         return 1;
     }
