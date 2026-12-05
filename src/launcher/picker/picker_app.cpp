@@ -177,9 +177,15 @@ void draw_hints(MFXDIB *frame, int yOffset)
     const MFXHINT hints[] = {{"+", spanish ? "Juego" : "Game", "Arrows"},
                              {"A", spanish ? "Jugar" : "Play", "Enter"},
                              {"Start", spanish ? "Men\xFA" : "Menu", "Esc"}};
+#ifdef __PSP__
+    const int top = play_rect.bottom + ODA_UI_PLAY_BEVEL + 2;
+    const int height = 19;
+#else
     const int top = play_rect.bottom + ODA_UI_PLAY_BEVEL + 3;
+    const int height = 20;
+#endif
     MfxDrawHintStrip(frame, yOffset, play_rect.left - ODA_UI_PLAY_BEVEL, top,
-                     scroll_rect.right + ODA_UI_PANEL_BEVEL, top + 20, hints, 3);
+                     scroll_rect.right + ODA_UI_PANEL_BEVEL, top + height, hints, 3);
 }
 
 Palette palette_from(const RGBQUAD *colors)

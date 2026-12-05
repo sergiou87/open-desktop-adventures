@@ -177,9 +177,15 @@ void CDeskcppView::OnInitialUpdate()
         m_edit.Create(WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_NOHIDESEL |
                           (MfxIsSpanish() ? 0 : ES_OEMCONVERT),
                       editRect, this, IDC_CONVERSATION_TEXT);
+#ifdef __PSP__
+        const int speechFontHeight = -14;
+#else
+        const int speechFontHeight = -8;
+#endif
         CFont *font = CFont::FromHandle(::CreateFont(
-            -8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
-            CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, "MS Sans Serif"));
+            speechFontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
+            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH,
+            "MS Sans Serif"));
         m_edit.SetFont(font);
         m_edit.ShowWindow(SW_HIDE);
     }

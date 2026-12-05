@@ -63,9 +63,14 @@ BOOL ConversationController::RunModal()
     m_pView->m_button2.SetRedraw(FALSE);
     m_pView->m_button3.SetRedraw(FALSE);
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
-    HFONT font =
-        ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
-                     CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
+#ifdef __PSP__
+    const int speechFontHeight = -14;
+#else
+    const int speechFontHeight = -8;
+#endif
+    HFONT font = ::CreateFont(speechFontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                              ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                              DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
     ::SelectObject(bitmapDC, font);
     ::GetTextMetrics(bitmapDC, &metrics);
     m_nLineHeight = metrics.tmHeight;
@@ -237,9 +242,14 @@ void ConversationController::drawBubble(int x, int y, int unused)
     // English source-form hypothesis: accumulate the text rectangle's right edge.
     int textRight;
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
-    HFONT font =
-        ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
-                     CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
+#ifdef __PSP__
+    const int speechFontHeight = -14;
+#else
+    const int speechFontHeight = -8;
+#endif
+    HFONT font = ::CreateFont(speechFontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                              ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                              DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
     ::SelectObject(bitmapDC, font);
     m_bubble.left = x;
     m_bubble.top = y;

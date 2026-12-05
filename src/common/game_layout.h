@@ -75,6 +75,16 @@
 // Console (--ui console): a 16:9 canvas, integer-scaled to 720p/1080p/4K. The playfield is
 // vertically centered with equal outer margins; a wider inventory and the scrollbar form the
 // right-hand HUD, and each game's lower controls are centered beneath the inventory.
+// On PSP (480x272), trim the outer gray margins to a 568x322 canvas (exact 480x272 aspect,
+// 0.845x scale instead of 0.75x) so playfield and in-game text render larger and sharper.
+#ifdef __PSP__
+#define ODA_UI_CONSOLE_CLIENT_WIDTH 568
+#define ODA_UI_CONSOLE_CLIENT_HEIGHT 322
+#define ODA_UI_CONSOLE_PLAY_LEFT 8
+#define ODA_UI_CONSOLE_PLAY_TOP 6
+#define ODA_UI_CONSOLE_INVENTORY_WIDTH 224
+#define ODA_UI_CONSOLE_SCROLLBAR_RIGHT (ODA_UI_CONSOLE_CLIENT_WIDTH - 9)
+#else
 #define ODA_UI_CONSOLE_CLIENT_WIDTH 640
 #define ODA_UI_CONSOLE_CLIENT_HEIGHT 360
 #define ODA_UI_CONSOLE_MARGIN ((ODA_UI_CONSOLE_CLIENT_HEIGHT - ODA_UI_PLAY_SIZE) / 2)
@@ -82,6 +92,7 @@
 #define ODA_UI_CONSOLE_PLAY_TOP ODA_UI_CONSOLE_MARGIN
 #define ODA_UI_CONSOLE_INVENTORY_WIDTH 224
 #define ODA_UI_CONSOLE_SCROLLBAR_RIGHT (ODA_UI_CONSOLE_CLIENT_WIDTH - ODA_UI_CONSOLE_MARGIN)
+#endif
 #define ODA_UI_CONSOLE_SCROLLBAR_LEFT (ODA_UI_CONSOLE_SCROLLBAR_RIGHT - ODA_UI_SCROLLBAR_WIDTH)
 #define ODA_UI_CONSOLE_INVENTORY_RIGHT (ODA_UI_CONSOLE_SCROLLBAR_LEFT - ODA_UI_INVENTORY_SCROLL_GAP)
 #define ODA_UI_CONSOLE_INVENTORY_LEFT                                                              \
@@ -110,8 +121,13 @@
 #define ODA_UI_HELP_BODY_TOP (ODA_UI_OUTER_BEVEL + ODA_UI_HELP_CAPTION_HEIGHT + 4)
 #define ODA_UI_HELP_FOOTER_HEIGHT 26
 #define ODA_UI_HELP_INDEX_WIDTH 145
+#ifdef __PSP__
+#define ODA_UI_HELP_TOPIC_ROW_HEIGHT 19
+#define ODA_UI_HELP_LINE_HEIGHT 18
+#else
 #define ODA_UI_HELP_TOPIC_ROW_HEIGHT 16
 #define ODA_UI_HELP_LINE_HEIGHT 15
+#endif
 #define ODA_UI_HELP_TEXT_INSET 5
 #define ODA_UI_HELP_SCROLL_STEP 30
 #define ODA_UI_HELP_CONTENT_BORDER 2

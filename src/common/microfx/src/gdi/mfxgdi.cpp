@@ -937,13 +937,24 @@ BOOL DrawIcon(HDC hdc, int x, int y, HICON hIcon)
     return TRUE;
 }
 
+static bool MfxPspDownscaled(void)
+{
+#ifdef __PSP__
+    return MfxIsDc(g_hdcOverlay) && g_hdcOverlay->hDib && g_hdcOverlay->hDib->nWidth > 480;
+#else
+    return false;
+#endif
+}
+
 // Retain legacy 13/16-pixel cell selection; glyphs are rasterized during the build.
 static int MfxFontCell(HDC hdc, bool *pbBold)
 {
     MfxFont *pFont = hdc->pFont;
     std::int64_t nReq = pFont ? pFont->nHeight : 0;
     if (nReq < 0) nReq = -nReq;
-    if (pbBold) *pbBold = pFont && pFont->nWeight >= 600;
+    // On PSP, downscaled canvases (> 480px wide) bilinear-filter 1px regular strokes into
+    // low-contrast gray; promote regular text to bold so 2px stems stay crisp and legible.
+    if (pbBold) *pbBold = MfxPspDownscaled() || (pFont && pFont->nWeight >= 600);
     if (!pFont || nReq == 0) return 13;
     int nBest = 13;
     std::int64_t nBestDist = 0x7fffffffffffffffLL;
@@ -961,6 +972,7 @@ static int MfxFontCell(HDC hdc, bool *pbBold)
 
 static bool MfxUseLegacyInventoryFont(HDC hdc)
 {
+    if (MfxPspDownscaled()) return false;
     const auto *font = hdc->pFont;
     return font && font->nHeight == -14 && font->nWeight < 600 &&
            strcmp(font->szFace, "MS Sans Serif") == 0;

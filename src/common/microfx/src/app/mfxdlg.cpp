@@ -722,8 +722,16 @@ BOOL CDialog::Create(UINT templateId, CWnd *parent)
     m_mfxDialogState = new MfxDialogState;
     HDC hdc = MfxScreenDC();
     const int weight = MfxUsesWin16Resources() ? 700 : 400;
-    HFONT hFont = ::CreateFontA(-8, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
-    HFONT hFontBold = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+#ifdef __PSP__
+    // Indy speech bubble (Win16 dialog 134) scales dynamically with font metrics; use 16px
+    // bold on PSP so dialogue text renders at ~13.5px physical height after 0.845x scaling.
+    const int fontHeight = (MfxUsesWin16Resources() && m_nIDTemplate == 134) ? -14 : -8;
+#else
+    const int fontHeight = -8;
+#endif
+    HFONT hFont = ::CreateFontA(fontHeight, 0, 0, 0, weight, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    HFONT hFontBold =
+        ::CreateFontA(fontHeight, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     m_mfxDialogState->font = hFont;
     m_mfxDialogState->boldFont = hFontBold;
     if (!hFont || !hFontBold) {
@@ -1325,8 +1333,15 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     // what a dead pump mid-loop must yield: the M-era stub's answer, never a surprise CANCEL
     int nQuitAnswer = (aBtn[0].id == IDYES) ? IDYES : IDOK;
 
-    HFONT hFont = ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
-    HFONT hFontBold = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+#ifdef __PSP__
+    const int msgFontH = -14;
+    const int LINE_H = 17;
+#else
+    const int msgFontH = -8;
+    const int LINE_H = 14;
+#endif
+    HFONT hFont = ::CreateFontA(msgFontH, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+    HFONT hFontBold = ::CreateFontA(msgFontH, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
 
     // wrap + measure under the dialog font
     enum { MAX_LINES = 12 };
@@ -1343,7 +1358,7 @@ extern "C" int MfxShowMessageBox(const char *pszText, const char *pszCaption, un
     }
     ::SelectObject(hdc, hOldF);
 
-    const int PAD = 10, LINE_H = 14, BTN_W = 60, BTN_H = 16, GAP = 8;
+    const int PAD = 10, BTN_W = 60, BTN_H = 16, GAP = 8;
     int nBtnsW = nBtn * BTN_W + (nBtn - 1) * GAP;
     int clientW = (nTextW > nBtnsW ? nTextW : nBtnsW) + 2 * PAD;
     if (clientW < 140) clientW = 140;

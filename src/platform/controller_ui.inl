@@ -355,9 +355,16 @@ inline void draw_hints(CDeskcppView *view, CDeskcppDoc *document, MFXDIB *frame,
     }
     const RECT &play = document->playRect;
     const RECT &scroll = document->scrollRc;
+#ifdef __PSP__
+    const int top = play.bottom + ODA_UI_PLAY_BEVEL + 2;
+    const int height = 19;
+#else
     const int top = play.bottom + ODA_UI_PLAY_BEVEL + 3;
+    const int height = 20;
+#endif
     MfxDrawHintStrip(frame, yOffset, play.left - ODA_UI_PLAY_BEVEL, top,
-                     scroll.right + ODA_UI_PANEL_BEVEL, top + 20, hints.data(), (int)hints.size());
+                     scroll.right + ODA_UI_PANEL_BEVEL, top + height, hints.data(),
+                     (int)hints.size());
 }
 
 inline void draw(MFXDIB *frame, int yOffset)
