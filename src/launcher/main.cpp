@@ -38,7 +38,8 @@ unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #ifdef __PSP__
 #include <pspmoduleinfo.h>
 #include <psppower.h>
-PSP_HEAP_SIZE_KB(-1024);
+PSP_HEAP_SIZE_KB(-2048);
+PSP_MAIN_THREAD_STACK_SIZE_KB(512);
 #endif
 
 #include <iostream>
@@ -76,6 +77,10 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
+#ifdef __PSP__
+std::filesystem::path g_psp_eboot_dir;
+#endif
+
 std::filesystem::path console_data_root()
 {
 #if defined(__SWITCH__)
@@ -83,6 +88,7 @@ std::filesystem::path console_data_root()
 #elif defined(__vita__)
     return std::filesystem::path("ux0:/data/open-desktop-adventures");
 #elif defined(__PSP__)
+    if (!g_psp_eboot_dir.empty()) return g_psp_eboot_dir;
     return std::filesystem::path("ms0:/PSP/GAME/open-desktop-adventures");
 #else
     return {};
@@ -158,6 +164,10 @@ int run_launcher(int argc, char **argv)
     try {
 #ifdef __PSP__
         scePowerSetClockFrequency(333, 333, 166);
+        if (argc > 0 && argv && argv[0] && argv[0][0]) {
+            const auto parent = std::filesystem::u8path(argv[0]).parent_path();
+            if (!parent.empty()) g_psp_eboot_dir = parent;
+        }
 #endif
         auto options = oda::parse_options(argc, argv);
         if (options.help) {
@@ -305,6 +315,13 @@ int run_launcher(int argc, char **argv)
 #endif
     } catch (const std::exception &error) {
         std::cerr << "desktop-adventures: " << error.what() << '\n';
+#ifdef __PSP__
+        const auto log_path = (console_data_root() / "error.log").u8string();
+        if (FILE *f = std::fopen(log_path.c_str(), "w")) {
+            std::fprintf(f, "desktop-adventures: %s\n", error.what());
+            std::fclose(f);
+        }
+#endif
         return 1;
     }
 }

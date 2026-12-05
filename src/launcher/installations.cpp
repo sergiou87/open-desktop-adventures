@@ -231,7 +231,7 @@ std::string sha256_file(const fs::path &path)
     std::ifstream input(path, std::ios::binary);
     if (!input) throw std::runtime_error("Cannot read file: " + path.u8string());
     Sha256 sha;
-    std::array<char, 65536> buffer;
+    std::vector<char> buffer(65536);
     while (input) {
         input.read(buffer.data(), buffer.size());
         if (input.gcount())

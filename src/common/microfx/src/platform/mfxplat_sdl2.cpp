@@ -157,6 +157,41 @@ static void MfxCompositeImageRgb565(const MFXIMG *image, uint16_t *pixels, int w
 }
 #endif
 
+#ifdef __PSP__
+// PSP GU enforces a 512x512 max texture size; split wider frames (e.g. 640x360 console UI)
+// horizontally into two native BGR565 streaming textures (512 + remainder).
+static constexpr int kPspMaxTexW = 512;
+static SDL_Texture *s_pPspRightTex = 0;
+static int s_nPspLeftW = 0;
+static int s_nPspRightW = 0;
+static uint16_t *s_pPspBgr565 = 0;
+static size_t s_nPspBgr565Pixels = 0;
+
+static void MfxCompositeImageBgr565(const MFXIMG *image, uint16_t *pixels, int width, int height,
+                                    int x0, int y0)
+{
+    if (!image || !image->pIdx || !pixels) return;
+    for (int y = 0; y < image->nHeight; ++y) {
+        const int dy = y0 + y;
+        if (dy < 0 || dy >= height) continue;
+        uint16_t *row = pixels + (size_t)dy * width;
+        for (int x = 0; x < image->nWidth; ++x) {
+            const int dx = x0 + x;
+            if (dx < 0 || dx >= width) continue;
+            const size_t n = (size_t)y * image->nWidth + x;
+            if (image->pMask && image->pMask[n] && MfxCompositeImagePixel(image, n, 0) == 0)
+                continue;
+            const uint16_t dst = row[dx];
+            const COLORREF bg =
+                RGB((dst & 0x1fu) << 3, ((dst >> 5) & 0x3fu) << 2, ((dst >> 11) & 0x1fu) << 3);
+            const COLORREF color = MfxCompositeImagePixel(image, n, bg);
+            row[dx] = (uint16_t)(((GetBValue(color) >> 3) << 11) | ((GetGValue(color) >> 2) << 5) |
+                                 (GetRValue(color) >> 3));
+        }
+    }
+}
+#endif
+
 static void MfxDestroyFrameTextures(void)
 {
 #ifdef __vita__
@@ -168,6 +203,17 @@ static void MfxDestroyFrameTextures(void)
     }
     s_pFrameTex = 0;
     s_nFrameTexIdx = 0;
+#elif defined(__PSP__)
+    if (s_pPspRightTex) {
+        SDL_DestroyTexture(s_pPspRightTex);
+        s_pPspRightTex = 0;
+    }
+    if (s_pFrameTex) {
+        SDL_DestroyTexture(s_pFrameTex);
+        s_pFrameTex = 0;
+    }
+    s_nPspLeftW = 0;
+    s_nPspRightW = 0;
 #else
     if (s_pFrameTex) {
         SDL_DestroyTexture(s_pFrameTex);
@@ -207,6 +253,36 @@ static bool MfxCreateFrameTextures(int w, int h)
             return false;
         }
     }
+#elif defined(__PSP__)
+    const int leftW = (w > kPspMaxTexW) ? kPspMaxTexW : w;
+    const int rightW = (w > kPspMaxTexW) ? (w - kPspMaxTexW) : 0;
+    if (rightW > kPspMaxTexW || h > kPspMaxTexW) return false;
+    s_pFrameTex =
+        SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_BGR565, SDL_TEXTUREACCESS_STREAMING, leftW, h);
+    if (!s_pFrameTex) {
+        MfxDestroyFrameTextures();
+        return false;
+    }
+    if (rightW > 0) {
+        s_pPspRightTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_BGR565,
+                                           SDL_TEXTUREACCESS_STREAMING, rightW, h);
+        if (!s_pPspRightTex) {
+            MfxDestroyFrameTextures();
+            return false;
+        }
+    }
+    const size_t needPixels = (size_t)w * (size_t)h;
+    if (needPixels > s_nPspBgr565Pixels) {
+        free(s_pPspBgr565);
+        s_pPspBgr565 = (uint16_t *)malloc(needPixels * sizeof(uint16_t));
+        s_nPspBgr565Pixels = s_pPspBgr565 ? needPixels : 0;
+        if (!s_pPspBgr565) {
+            MfxDestroyFrameTextures();
+            return false;
+        }
+    }
+    s_nPspLeftW = leftW;
+    s_nPspRightW = rightW;
 #else
     s_pFrameTex =
         SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
@@ -643,6 +719,10 @@ extern "C" void MfxPlatShutdown(void)
     free(s_pVitaRgb565);
     s_pVitaRgb565 = 0;
     s_nVitaRgb565Pixels = 0;
+#elif defined(__PSP__)
+    free(s_pPspBgr565);
+    s_pPspBgr565 = 0;
+    s_nPspBgr565Pixels = 0;
 #endif
     if (s_pRen) {
         SDL_DestroyRenderer(s_pRen);
@@ -1045,6 +1125,68 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         fprintf(stderr, "microfx: cannot lock frame texture: %s\n", SDL_GetError());
         return;
     }
+#elif defined(__PSP__)
+    uint16_t aBgr565[256];
+    for (int i = 0; i < 256; i++)
+        aBgr565[i] =
+            (uint16_t)(((pDib->pPal[i].rgbBlue >> 3) << 11) | ((pDib->pPal[i].rgbGreen >> 2) << 5) |
+                       (pDib->pPal[i].rgbRed >> 3));
+
+    const int dibPitch = MfxDIBPitch(pDib);
+    if ((pDib->nWidth & 3) == 0 && (dibPitch & 3) == 0 &&
+        (((uintptr_t)pDib->pBits) & 3u) == 0) {
+        const int quads = pDib->nWidth >> 2;
+        for (int y = 0; y < pDib->nHeight; y++) {
+            const auto *pSrc32 =
+                reinterpret_cast<const uint32_t *>(pDib->pBits + (size_t)y * dibPitch);
+            auto *pDst32 = reinterpret_cast<uint32_t *>(s_pPspBgr565 + (size_t)y * pDib->nWidth);
+            for (int x = 0; x < quads; x++) {
+                const uint32_t idx = pSrc32[x];
+                const uint32_t p0 = aBgr565[idx & 0xffu];
+                const uint32_t p1 = aBgr565[(idx >> 8) & 0xffu];
+                const uint32_t p2 = aBgr565[(idx >> 16) & 0xffu];
+                const uint32_t p3 = aBgr565[idx >> 24];
+                pDst32[0] = p0 | (p1 << 16);
+                pDst32[1] = p2 | (p3 << 16);
+                pDst32 += 2;
+            }
+        }
+    } else {
+        for (int y = 0; y < pDib->nHeight; y++) {
+            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
+            uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * pDib->nWidth;
+            for (int x = 0; x < pDib->nWidth; x++)
+                pDstRow[x] = aBgr565[pSrcRow[x]];
+        }
+    }
+    if (s_softCursorActive)
+        MfxCompositeImageBgr565(&s_softCursor, s_pPspBgr565, pDib->nWidth, pDib->nHeight,
+                                xCur - s_xHot, yCur - s_yHot);
+
+    void *pPix;
+    int nPitch;
+    if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch) == 0) {
+        const size_t leftBytes = (size_t)s_nPspLeftW * sizeof(uint16_t);
+        for (int y = 0; y < pDib->nHeight; y++)
+            memcpy((Uint8 *)pPix + (size_t)y * nPitch, s_pPspBgr565 + (size_t)y * pDib->nWidth,
+                   leftBytes);
+        SDL_UnlockTexture(s_pFrameTex);
+    } else {
+        fprintf(stderr, "microfx: cannot lock PSP left frame texture: %s\n", SDL_GetError());
+        return;
+    }
+    if (s_pPspRightTex && s_nPspRightW > 0) {
+        if (SDL_LockTexture(s_pPspRightTex, 0, &pPix, &nPitch) == 0) {
+            const size_t rightBytes = (size_t)s_nPspRightW * sizeof(uint16_t);
+            for (int y = 0; y < pDib->nHeight; y++)
+                memcpy((Uint8 *)pPix + (size_t)y * nPitch,
+                       s_pPspBgr565 + (size_t)y * pDib->nWidth + s_nPspLeftW, rightBytes);
+            SDL_UnlockTexture(s_pPspRightTex);
+        } else {
+            fprintf(stderr, "microfx: cannot lock PSP right frame texture: %s\n", SDL_GetError());
+            return;
+        }
+    }
 #else
     Uint32 aArgb[256];
     for (int i = 0; i < 256; i++)
@@ -1098,12 +1240,31 @@ static void MfxDrawFrameTexture(int frameW, int frameH)
         SDL_SetTextureScaleMode(s_pFrameTex, (SDL_ScaleMode)scaleMode);
         s_nTexScaleMode[slot] = scaleMode;
     }
+#ifdef __PSP__
+    if (s_pPspRightTex && s_nTexScaleMode[1] != scaleMode) {
+        SDL_SetTextureScaleMode(s_pPspRightTex, (SDL_ScaleMode)scaleMode);
+        s_nTexScaleMode[1] = scaleMode;
+    }
+#endif
 #endif
 
     SDL_SetRenderDrawColor(s_pRen, 0, 0, 0, 255);
     SDL_RenderClear(s_pRen);
+#ifdef __PSP__
+    if (s_pPspRightTex && s_nPspRightW > 0) {
+        const int leftDstW = (vp.w * s_nPspLeftW + frameW / 2) / frameW;
+        SDL_Rect dstL = {vp.x, vp.y, leftDstW, vp.h};
+        SDL_Rect dstR = {vp.x + leftDstW, vp.y, vp.w - leftDstW, vp.h};
+        SDL_RenderCopy(s_pRen, s_pFrameTex, 0, &dstL);
+        SDL_RenderCopy(s_pRen, s_pPspRightTex, 0, &dstR);
+    } else {
+        SDL_Rect dst = {vp.x, vp.y, vp.w, vp.h};
+        SDL_RenderCopy(s_pRen, s_pFrameTex, 0, &dst);
+    }
+#else
     SDL_Rect dst = {vp.x, vp.y, vp.w, vp.h};
     SDL_RenderCopy(s_pRen, s_pFrameTex, 0, &dst);
+#endif
 
     if (s_showFps) {
         const unsigned fps = s_fpsCounter.update(SDL_GetTicks());
