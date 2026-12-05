@@ -1,6 +1,8 @@
 #pragma once
 
+#ifndef __PSP__
 #define SDL_MAIN_HANDLED
+#endif
 #if ODA_SDL_VERSION == 2
 #include <SDL.h>
 #else
@@ -31,7 +33,9 @@ inline bool show_message_box(const SDL_MessageBoxData *data, int *choice)
 inline int run_app(int argc, char **argv, int (*main_function)(int, char **))
 {
 #if ODA_SDL_VERSION == 2
+#ifndef __PSP__
     SDL_SetMainReady();
+#endif
     return main_function(argc, argv);
 #else
     return SDL_RunApp(argc, argv, main_function, nullptr);
