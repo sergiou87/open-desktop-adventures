@@ -5,6 +5,9 @@
 // layer (snd/mfxsnd.cpp) — this TU only decodes and plays.
 
 #include <mfxplat.h>
+#if defined(__vita__)
+#include <psp2/io/fcntl.h>
+#endif
 
 #include <SDL.h>
 #include <SDL_mixer.h>
@@ -209,12 +212,6 @@ extern "C" int MfxSndPlatOpen(void)
         MfxSndPlatClose();
         return 0;
     }
-    if (!HasNativeMidiDecoder()) {
-#ifdef ODA_HAS_ADLMIDI
-        if (!AdlMidiInit())
-#endif
-            fprintf(stderr, "microfx audio: MIDI unavailable; WAV effects remain supported\n");
-    }
     return 1;
 }
 
@@ -231,8 +228,210 @@ extern "C" void MfxSndPlatClose(void)
     s_audioInitialized = false;
 }
 
+static Mix_Chunk *LoadWaveFast(const char *pszPath)
+{
+    int mixFreq = 0, mixCh = 0;
+    Uint16 mixFmt = 0;
+    if (!Mix_QuerySpec(&mixFreq, &mixFmt, &mixCh) || mixFmt != AUDIO_S16SYS || mixCh != 2 ||
+        mixFreq <= 0)
+        return nullptr;
+
+    Uint8 *raw = nullptr;
+    size_t fsize = 0;
+#if defined(__vita__)
+    {
+        SceUID fd = sceIoOpen(pszPath, SCE_O_RDONLY, 0);
+        if (fd < 0) return nullptr;
+        SceOff flen = sceIoLseek(fd, 0, SCE_SEEK_END);
+        if (flen <= 44 || flen > 8L * 1024L * 1024L || sceIoLseek(fd, 0, SCE_SEEK_SET) != 0) {
+            sceIoClose(fd);
+            return nullptr;
+        }
+        fsize = static_cast<size_t>(flen);
+        raw = static_cast<Uint8 *>(malloc(fsize));
+        if (!raw) {
+            sceIoClose(fd);
+            return nullptr;
+        }
+        int got = sceIoRead(fd, raw, static_cast<SceSize>(fsize));
+        sceIoClose(fd);
+        if (got != static_cast<int>(fsize)) {
+            free(raw);
+            return nullptr;
+        }
+    }
+#else
+    {
+        FILE *fp = fopen(pszPath, "rb");
+        if (!fp) return nullptr;
+        if (fseek(fp, 0, SEEK_END) != 0) {
+            fclose(fp);
+            return nullptr;
+        }
+        const long flen = ftell(fp);
+        if (flen <= 44 || flen > 8L * 1024L * 1024L || fseek(fp, 0, SEEK_SET) != 0) {
+            fclose(fp);
+            return nullptr;
+        }
+        fsize = static_cast<size_t>(flen);
+        raw = static_cast<Uint8 *>(malloc(fsize));
+        if (!raw) {
+            fclose(fp);
+            return nullptr;
+        }
+        const size_t got = fread(raw, 1, fsize, fp);
+        fclose(fp);
+        if (got != fsize) {
+            free(raw);
+            return nullptr;
+        }
+    }
+#endif
+
+    SDL_RWops *rw = SDL_RWFromConstMem(raw, static_cast<int>(fsize));
+    SDL_AudioSpec spec{};
+    Uint8 *srcBuf = nullptr;
+    Uint32 srcLen = 0;
+    if (!rw || !SDL_LoadWAV_RW(rw, 1, &spec, &srcBuf, &srcLen)) {
+        free(raw);
+        return nullptr;
+    }
+    free(raw);
+
+    const bool supportedFmt = (spec.format == AUDIO_U8 || spec.format == AUDIO_S16LSB);
+    const bool supportedCh = (spec.channels == 1 || spec.channels == 2);
+    const bool supportedRate =
+        spec.freq > 0 && (mixFreq % spec.freq) == 0 &&
+        (mixFreq / spec.freq == 1 || mixFreq / spec.freq == 2 || mixFreq / spec.freq == 4);
+    if (!supportedFmt || !supportedCh || !supportedRate || srcLen == 0) {
+        SDL_FreeWAV(srcBuf);
+        return nullptr;
+    }
+
+    const int ratio = mixFreq / spec.freq;
+    const size_t bytesPerFrame =
+        static_cast<size_t>(spec.channels) * (spec.format == AUDIO_U8 ? 1u : 2u);
+    const size_t srcFrames = srcLen / bytesPerFrame;
+    if (srcFrames == 0) {
+        SDL_FreeWAV(srcBuf);
+        return nullptr;
+    }
+
+    const size_t outFrames = srcFrames * static_cast<size_t>(ratio);
+    const size_t outBytes = outFrames * 4u; // stereo S16
+    auto *out = static_cast<int16_t *>(SDL_malloc(outBytes));
+    if (!out) {
+        SDL_FreeWAV(srcBuf);
+        return nullptr;
+    }
+
+    if (spec.format == AUDIO_U8 && spec.channels == 1) {
+        int16_t *dst = out;
+        for (size_t i = 0; i < srcFrames; ++i) {
+            const int32_t s0 = (static_cast<int32_t>(srcBuf[i]) - 128) << 8;
+            const int32_t s1 =
+                (i + 1 < srcFrames) ? ((static_cast<int32_t>(srcBuf[i + 1]) - 128) << 8) : s0;
+            if (ratio == 4) {
+                const int32_t d = s1 - s0;
+                const int16_t v0 = static_cast<int16_t>(s0);
+                const int16_t v1 = static_cast<int16_t>(s0 + (d >> 2));
+                const int16_t v2 = static_cast<int16_t>(s0 + (d >> 1));
+                const int16_t v3 = static_cast<int16_t>(s0 + ((d * 3) >> 2));
+                dst[0] = v0;
+                dst[1] = v0;
+                dst[2] = v1;
+                dst[3] = v1;
+                dst[4] = v2;
+                dst[5] = v2;
+                dst[6] = v3;
+                dst[7] = v3;
+                dst += 8;
+            } else if (ratio == 2) {
+                const int16_t v0 = static_cast<int16_t>(s0);
+                const int16_t v1 = static_cast<int16_t>((s0 + s1) >> 1);
+                dst[0] = v0;
+                dst[1] = v0;
+                dst[2] = v1;
+                dst[3] = v1;
+                dst += 4;
+            } else {
+                const int16_t v0 = static_cast<int16_t>(s0);
+                dst[0] = v0;
+                dst[1] = v0;
+                dst += 2;
+            }
+        }
+    } else if (spec.format == AUDIO_S16LSB && spec.channels == 1) {
+        const auto *src16 = reinterpret_cast<const int16_t *>(srcBuf);
+        int16_t *dst = out;
+        for (size_t i = 0; i < srcFrames; ++i) {
+            const int32_t s0 = src16[i];
+            const int32_t s1 = (i + 1 < srcFrames) ? src16[i + 1] : s0;
+            if (ratio == 4) {
+                const int32_t d = s1 - s0;
+                const int16_t v0 = static_cast<int16_t>(s0);
+                const int16_t v1 = static_cast<int16_t>(s0 + (d >> 2));
+                const int16_t v2 = static_cast<int16_t>(s0 + (d >> 1));
+                const int16_t v3 = static_cast<int16_t>(s0 + ((d * 3) >> 2));
+                dst[0] = v0;
+                dst[1] = v0;
+                dst[2] = v1;
+                dst[3] = v1;
+                dst[4] = v2;
+                dst[5] = v2;
+                dst[6] = v3;
+                dst[7] = v3;
+                dst += 8;
+            } else if (ratio == 2) {
+                const int16_t v0 = static_cast<int16_t>(s0);
+                const int16_t v1 = static_cast<int16_t>((s0 + s1) >> 1);
+                dst[0] = v0;
+                dst[1] = v0;
+                dst[2] = v1;
+                dst[3] = v1;
+                dst += 4;
+            } else {
+                const int16_t v0 = static_cast<int16_t>(s0);
+                dst[0] = v0;
+                dst[1] = v0;
+                dst += 2;
+            }
+        }
+    } else {
+        auto read_sample = [&](size_t frame, int ch) -> int32_t {
+            const size_t idx = frame * static_cast<size_t>(spec.channels) +
+                               static_cast<size_t>(spec.channels == 1 ? 0 : ch);
+            if (spec.format == AUDIO_U8) return (static_cast<int32_t>(srcBuf[idx]) - 128) << 8;
+            const size_t off = idx * 2u;
+            return static_cast<int16_t>(static_cast<uint16_t>(srcBuf[off]) |
+                                        (static_cast<uint16_t>(srcBuf[off + 1]) << 8));
+        };
+        int16_t *dst = out;
+        for (size_t i = 0; i < srcFrames; ++i) {
+            const size_t next = (i + 1 < srcFrames) ? (i + 1) : i;
+            const int32_t l0 = read_sample(i, 0), l1 = read_sample(next, 0);
+            const int32_t r0 = read_sample(i, 1), r1 = read_sample(next, 1);
+            for (int k = 0; k < ratio; ++k) {
+                dst[0] = static_cast<int16_t>(l0 + ((l1 - l0) * k) / ratio);
+                dst[1] = static_cast<int16_t>(r0 + ((r1 - r0) * k) / ratio);
+                dst += 2;
+            }
+        }
+    }
+    SDL_FreeWAV(srcBuf);
+
+    Mix_Chunk *chunk = Mix_QuickLoad_RAW(reinterpret_cast<Uint8 *>(out), static_cast<Uint32>(outBytes));
+    if (!chunk) {
+        SDL_free(out);
+        return nullptr;
+    }
+    chunk->allocated = 1;
+    return chunk;
+}
+
 extern "C" void *MfxSndPlatLoadWave(const char *pszPath)
 {
+    if (Mix_Chunk *pFast = LoadWaveFast(pszPath)) return pFast;
     Mix_Chunk *pChunk = Mix_LoadWAV(pszPath);
     if (pChunk == NULL) SNDLOG((stderr, "[snd] Mix_LoadWAV \"%s\": %s\n", pszPath, Mix_GetError()));
     return pChunk;
@@ -264,6 +463,7 @@ extern "C" void *MfxSndPlatMusicLoad(const char *pszPath)
         return pMusic;
     }
 #ifdef ODA_HAS_ADLMIDI
+    if (!s_adlPlayer) AdlMidiInit();
     if (s_adlPlayer) {
         SDL_RWops *rw = SDL_RWFromFile(pszPath, "rb");
         if (!rw) {
