@@ -81,9 +81,6 @@ class SetupView : public CView
     std::optional<FixedGameDirectories> fixed;
     CButton choose[2], clear[2], start, cancel;
     CFont regular, bold;
-#ifdef __PSP__
-    CFont largeRegular, largeBold;
-#endif
 
     static RECT setup_bounds()
     {
@@ -166,13 +163,6 @@ class SetupView : public CView
                 ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")) ||
             !bold.Attach(::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")))
             throw std::runtime_error("Cannot create setup fonts");
-#ifdef __PSP__
-        if (!largeRegular.Attach(
-                ::CreateFontA(16, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")) ||
-            !largeBold.Attach(
-                ::CreateFontA(16, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")))
-            throw std::runtime_error("Cannot create PSP setup fonts");
-#endif
         const auto bounds = setup_bounds();
         const int padding = setup_padding();
         if (!fixed) {
@@ -378,18 +368,13 @@ class SetupView : public CView
                   : (MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK);
         const char *primaryHint = fixed ? (setup.can_start() ? "Select" : nullptr) : "Choose";
 #ifdef __PSP__
-        CFont &headingFont = largeBold;
-        CFont &pathFont = largeRegular;
-        const int titleDy = 6, statusDy = 26, pathDy = 43, introGap = 15, iconDy = 8;
+        const int titleDy = 9, statusDy = 27, pathDy = 45, introGap = 15, iconDy = 9;
 #else
-        CFont &headingFont = bold;
-        CFont &pathFont = regular;
         const int titleDy = 12, statusDy = 30, pathDy = 50, introGap = 16, iconDy = 11;
 #endif
         MfxDrawConsolePanel(dc, bounds,
-                            editing ? "Game folders" : "Welcome to Open Desktop Adventures",
-                            headingFont, 23, regular, panelHints, primaryHint,
-                            editing ? "Cancel" : "Exit");
+                            editing ? "Game folders" : "Welcome to Open Desktop Adventures", bold,
+                            23, regular, panelHints, primaryHint, editing ? "Cancel" : "Exit");
         const auto font = ::SelectObject(dc, regular);
         const int intro = setup_intro_top();
         const int firstRow = setup_first_row();
@@ -439,7 +424,7 @@ class SetupView : public CView
                       : (right - ODA_UI_SETUP_CARD_INSET - ODA_UI_SETUP_BUTTON_WIDTH - 12);
             status_icon(dc, x, top + iconDy, state, color);
             ::SetTextColor(dc, RGB(0, 0, 0));
-            ::SelectObject(dc, headingFont);
+            ::SelectObject(dc, bold);
             text(dc, textLeft, top + titleDy, titles[i], textRight - textLeft);
             ::SelectObject(dc, regular);
             ::SetTextColor(dc, color);
@@ -452,7 +437,6 @@ class SetupView : public CView
                 : fixed      ? "Not found"
                              : "Optional - not added yet";
             text(dc, textLeft, top + statusDy, status, textRight - textLeft);
-            ::SelectObject(dc, pathFont);
             ::SetTextColor(dc, (source.directory || fixed) ? RGB(48, 48, 48) : gray);
             const std::string pathLine =
                 fixed ? (state == 0 ? std::string("Copy ") + expectedExe[i] + " and game data to " +
@@ -461,7 +445,6 @@ class SetupView : public CView
                       : (source.directory ? friendly_path(*source.directory) : expected[i]);
             text(dc, textLeft, top + pathDy, pathLine, textRight - textLeft, true);
         }
-        ::SelectObject(dc, regular);
         const int ready = int(setup.installations().size());
         ::SetTextColor(dc, ready ? green : RGB(64, 64, 64));
         const char *hint = ready == 2   ? "Both games are ready."
