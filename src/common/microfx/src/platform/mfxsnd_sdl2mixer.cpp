@@ -43,6 +43,9 @@ static bool s_adlPlaying = false;
 static int s_mixFreq = 44100;
 static Uint16 s_mixFormat = AUDIO_S16SYS;
 static int s_mixChannels = 2;
+#ifdef __PSP__
+static bool s_adlHalfRate = false;
+#endif
 
 static constexpr int kAdlMidiBank = 72; // DMXOPL3-by-sneakernets-GS (Roland GS-inspired)
 static constexpr int kAdlGainNum = 2;   // 2.0x output gain with soft limiter to match WAV level
@@ -78,11 +81,39 @@ static void AdlMusicHook(void *udata, Uint8 *stream, int len)
     if (s_mixFormat == AUDIO_S16SYS && s_mixChannels == 2) {
         const int sampleCount = len / static_cast<int>(sizeof(short));
         auto *out = reinterpret_cast<short *>(stream);
-        const int played = adl_play(player, sampleCount, out);
-        if (played <= 0)
-            s_adlPlaying = false;
-        else
-            AdlApplyGainS16(out, played);
+        int played = 0;
+#ifdef __PSP__
+        if (s_adlHalfRate) {
+            const int halfSamples = (sampleCount / 4) * 2; // stereo pairs at half rate
+            played = adl_play(player, halfSamples, out);
+            if (played > 0) {
+                AdlApplyGainS16(out, played);
+                // 2x linear-interpolated upsample in-place (backwards to avoid overwrite)
+                static short s_prevL = 0, s_prevR = 0;
+                const int halfFrames = played / 2;
+                const short nextPrevL = out[(halfFrames - 1) * 2];
+                const short nextPrevR = out[(halfFrames - 1) * 2 + 1];
+                for (int f = halfFrames - 1; f >= 0; --f) {
+                    const short curL = out[f * 2];
+                    const short curR = out[f * 2 + 1];
+                    const short pL = (f > 0) ? out[(f - 1) * 2] : s_prevL;
+                    const short pR = (f > 0) ? out[(f - 1) * 2 + 1] : s_prevR;
+                    out[f * 4 + 0] = static_cast<short>((static_cast<int>(pL) + curL) >> 1);
+                    out[f * 4 + 1] = static_cast<short>((static_cast<int>(pR) + curR) >> 1);
+                    out[f * 4 + 2] = curL;
+                    out[f * 4 + 3] = curR;
+                }
+                s_prevL = nextPrevL;
+                s_prevR = nextPrevR;
+                played *= 2;
+            }
+        } else
+#endif
+        {
+            played = adl_play(player, sampleCount, out);
+            if (played > 0) AdlApplyGainS16(out, played);
+        }
+        if (played <= 0) s_adlPlaying = false;
         return;
     }
 
@@ -142,14 +173,23 @@ static bool AdlMidiInit(void)
     Mix_QuerySpec(&s_mixFreq, &s_mixFormat, &s_mixChannels);
     if (s_mixFreq <= 0) s_mixFreq = 44100;
 
+#ifdef __PSP__
+    // Synthesize OPL3 at half the mixer rate (22050 Hz for 44100 Hz output) and upsample 2x
+    // in AdlMusicHook; 44100 Hz DosBox OPL3 consumes ~36% of the 333 MHz MIPS CPU.
+    s_adlHalfRate = (s_mixFreq >= 44100 && s_mixFormat == AUDIO_S16SYS && s_mixChannels == 2);
+    const int adlFreq = s_adlHalfRate ? (s_mixFreq / 2) : s_mixFreq;
+    s_adlPlayer = adl_init(adlFreq);
+#else
     s_adlPlayer = adl_init(s_mixFreq);
+#endif
     if (!s_adlPlayer) {
         fprintf(stderr, "microfx audio: libADLMIDI init failed\n");
         return false;
     }
 #ifdef __PSP__
-    adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX);
+    adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX_OPL2);
     adl_setNumChips(s_adlPlayer, 1);
+    adl_setRunAtPcmRate(s_adlPlayer, 1);
 #elif defined(__vita__) || defined(__SWITCH__)
     adl_switchEmulator(s_adlPlayer, ADLMIDI_EMU_DOSBOX);
     adl_setNumChips(s_adlPlayer, 2);
@@ -158,8 +198,13 @@ static bool AdlMidiInit(void)
     adl_setNumChips(s_adlPlayer, 4);
 #endif
     adl_setBank(s_adlPlayer, kAdlMidiBank);
+#ifdef __PSP__
+    adl_setNumFourOpsChn(s_adlPlayer, 0);
+    adl_setSoftPanEnabled(s_adlPlayer, 0);
+#else
     adl_setNumFourOpsChn(s_adlPlayer, -1);
     adl_setSoftPanEnabled(s_adlPlayer, 1);
+#endif
     adl_setLoopEnabled(s_adlPlayer, 0);
     return true;
 }
@@ -196,7 +241,7 @@ extern "C" int MfxSndPlatOpen(void)
     s_audioInitialized = true;
     Mix_Init(MIX_INIT_MID);
     s_mixerInitialized = true;
-#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+#if defined(__SWITCH__) || defined(__vita__)
     constexpr int kAudioChunkSize = 2048;
 #else
     constexpr int kAudioChunkSize = 1024;

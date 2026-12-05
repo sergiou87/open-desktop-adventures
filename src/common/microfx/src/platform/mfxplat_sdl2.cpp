@@ -165,7 +165,13 @@ static SDL_Texture *s_pPspRightTex = 0;
 static int s_nPspLeftW = 0;
 static int s_nPspRightW = 0;
 static uint16_t *s_pPspBgr565 = 0;
+static unsigned char *s_pPspPrevDib = 0;
 static size_t s_nPspBgr565Pixels = 0;
+static uint16_t s_aPspPrevPal[256] = {};
+static bool s_bPspPrevValid = false;
+static bool s_bPspPrevCursor = false;
+static int s_nPspPrevCurY0 = 0, s_nPspPrevCurY1 = 0;
+static int s_nPspPrevCurX0 = 0, s_nPspPrevCurX1 = 0;
 
 static void MfxCompositeImageBgr565(const MFXIMG *image, uint16_t *pixels, int width, int height,
                                     int x0, int y0)
@@ -214,6 +220,7 @@ static void MfxDestroyFrameTextures(void)
     }
     s_nPspLeftW = 0;
     s_nPspRightW = 0;
+    s_bPspPrevValid = false;
 #else
     if (s_pFrameTex) {
         SDL_DestroyTexture(s_pFrameTex);
@@ -274,13 +281,16 @@ static bool MfxCreateFrameTextures(int w, int h)
     const size_t needPixels = (size_t)w * (size_t)h;
     if (needPixels > s_nPspBgr565Pixels) {
         free(s_pPspBgr565);
+        free(s_pPspPrevDib);
         s_pPspBgr565 = (uint16_t *)malloc(needPixels * sizeof(uint16_t));
-        s_nPspBgr565Pixels = s_pPspBgr565 ? needPixels : 0;
-        if (!s_pPspBgr565) {
+        s_pPspPrevDib = (unsigned char *)malloc(needPixels);
+        s_nPspBgr565Pixels = (s_pPspBgr565 && s_pPspPrevDib) ? needPixels : 0;
+        if (!s_pPspBgr565 || !s_pPspPrevDib) {
             MfxDestroyFrameTextures();
             return false;
         }
     }
+    s_bPspPrevValid = false;
     s_nPspLeftW = leftW;
     s_nPspRightW = rightW;
 #else
@@ -721,8 +731,11 @@ extern "C" void MfxPlatShutdown(void)
     s_nVitaRgb565Pixels = 0;
 #elif defined(__PSP__)
     free(s_pPspBgr565);
+    free(s_pPspPrevDib);
     s_pPspBgr565 = 0;
+    s_pPspPrevDib = 0;
     s_nPspBgr565Pixels = 0;
+    s_bPspPrevValid = false;
 #endif
     if (s_pRen) {
         SDL_DestroyRenderer(s_pRen);
@@ -1133,15 +1146,53 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                        (pDib->pPal[i].rgbRed >> 3));
 
     const int dibPitch = MfxDIBPitch(pDib);
-    if ((pDib->nWidth & 3) == 0 && (dibPitch & 3) == 0 &&
-        (((uintptr_t)pDib->pBits) & 3u) == 0) {
-        const int quads = pDib->nWidth >> 2;
-        for (int y = 0; y < pDib->nHeight; y++) {
-            const auto *pSrc32 =
-                reinterpret_cast<const uint32_t *>(pDib->pBits + (size_t)y * dibPitch);
-            auto *pDst32 = reinterpret_cast<uint32_t *>(s_pPspBgr565 + (size_t)y * pDib->nWidth);
-            for (int x = 0; x < quads; x++) {
-                const uint32_t idx = pSrc32[x];
+    const int w = pDib->nWidth;
+    const int h = pDib->nHeight;
+    const bool palChanged = !s_bPspPrevValid || memcmp(aBgr565, s_aPspPrevPal, sizeof(aBgr565)) != 0;
+    uint8_t aPalDirty[256];
+    int dirtyPalMin = 256;
+    if (palChanged) {
+        if (!s_bPspPrevValid) {
+            memset(aPalDirty, 1, sizeof(aPalDirty));
+            dirtyPalMin = 0;
+        } else {
+            for (int i = 0; i < 256; i++) {
+                if (aBgr565[i] != s_aPspPrevPal[i]) {
+                    aPalDirty[i] = 1;
+                    if (i < dirtyPalMin) dirtyPalMin = i;
+                } else {
+                    aPalDirty[i] = 0;
+                }
+            }
+        }
+        memcpy(s_aPspPrevPal, aBgr565, sizeof(aBgr565));
+    }
+    const bool dirtyPalHighOnly = palChanged && (dirtyPalMin >= 128);
+
+    // Include previous and current software cursor bands so erased/drawn cursor pixels update.
+    int curX0 = 0, curX1 = 0, curY0 = 0, curY1 = 0;
+    if (s_softCursorActive && s_softCursor.pIdx) {
+        curX0 = xCur - s_xHot;
+        curY0 = yCur - s_yHot;
+        curX1 = curX0 + s_softCursor.nWidth;
+        curY1 = curY0 + s_softCursor.nHeight;
+    }
+
+    int leftMinX = s_nPspLeftW, leftMaxX = -1;
+    int leftMinY = h, leftMaxY = -1;
+    int rightMinY = h, rightMaxY = -1;
+    const bool alignedQuads = ((w & 3) == 0 && (dibPitch & 3) == 0 &&
+                               (((uintptr_t)pDib->pBits) & 3u) == 0);
+
+    auto convert_span = [&](int y, int xStart, int xEnd) {
+        const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
+        uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * w;
+        if (alignedQuads && (xStart & 3) == 0 && (xEnd & 3) == 0) {
+            const auto *pSrc32 = reinterpret_cast<const uint32_t *>(pSrcRow + xStart);
+            auto *pDst32 = reinterpret_cast<uint32_t *>(pDstRow + xStart);
+            const int quads = (xEnd - xStart) >> 2;
+            for (int q = 0; q < quads; q++) {
+                const uint32_t idx = pSrc32[q];
                 const uint32_t p0 = aBgr565[idx & 0xffu];
                 const uint32_t p1 = aBgr565[(idx >> 8) & 0xffu];
                 const uint32_t p2 = aBgr565[(idx >> 16) & 0xffu];
@@ -1150,40 +1201,125 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                 pDst32[1] = p2 | (p3 << 16);
                 pDst32 += 2;
             }
-        }
-    } else {
-        for (int y = 0; y < pDib->nHeight; y++) {
-            const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
-            uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * pDib->nWidth;
-            for (int x = 0; x < pDib->nWidth; x++)
+        } else {
+            for (int x = xStart; x < xEnd; x++)
                 pDstRow[x] = aBgr565[pSrcRow[x]];
         }
-    }
-    if (s_softCursorActive)
-        MfxCompositeImageBgr565(&s_softCursor, s_pPspBgr565, pDib->nWidth, pDib->nHeight,
-                                xCur - s_xHot, yCur - s_yHot);
+    };
 
-    void *pPix;
-    int nPitch;
-    if (SDL_LockTexture(s_pFrameTex, 0, &pPix, &nPitch) == 0) {
-        const size_t leftBytes = (size_t)s_nPspLeftW * sizeof(uint16_t);
-        for (int y = 0; y < pDib->nHeight; y++)
-            memcpy((Uint8 *)pPix + (size_t)y * nPitch, s_pPspBgr565 + (size_t)y * pDib->nWidth,
-                   leftBytes);
-        SDL_UnlockTexture(s_pFrameTex);
-    } else {
-        fprintf(stderr, "microfx: cannot lock PSP left frame texture: %s\n", SDL_GetError());
-        return;
+    auto word_dirty = [&](uint32_t s, uint32_t p) -> bool {
+        if (s != p) return true;
+        if (!palChanged) return false;
+        if (dirtyPalHighOnly && (s & 0x80808080u) == 0) return false;
+        return (aPalDirty[s & 0xffu] | aPalDirty[(s >> 8) & 0xffu] |
+                aPalDirty[(s >> 16) & 0xffu] | aPalDirty[s >> 24]) != 0;
+    };
+
+    auto find_dirty_range = [&](const unsigned char *src, const unsigned char *prev, int len,
+                                bool forceAll, int &outX0, int &outX1) -> bool {
+        if (forceAll) {
+            outX0 = 0;
+            outX1 = len;
+            return len > 0;
+        }
+        if (alignedQuads && (len & 3) == 0) {
+            const auto *s32 = reinterpret_cast<const uint32_t *>(src);
+            const auto *p32 = reinterpret_cast<const uint32_t *>(prev);
+            const int quads = len >> 2;
+            int q0 = quads;
+            for (int q = 0; q < quads; q++) {
+                if (word_dirty(s32[q], p32[q])) {
+                    q0 = q;
+                    break;
+                }
+            }
+            if (q0 == quads) return false;
+            int q1 = q0;
+            for (int q = quads - 1; q > q0; q--) {
+                if (word_dirty(s32[q], p32[q])) {
+                    q1 = q;
+                    break;
+                }
+            }
+            outX0 = q0 << 2;
+            outX1 = (q1 + 1) << 2;
+            return true;
+        }
+        int x0 = len;
+        for (int x = 0; x < len; x++) {
+            if (src[x] != prev[x] || (palChanged && aPalDirty[src[x]])) {
+                x0 = x;
+                break;
+            }
+        }
+        if (x0 == len) return false;
+        int x1 = x0 + 1;
+        for (int x = len - 1; x > x0; x--) {
+            if (src[x] != prev[x] || (palChanged && aPalDirty[src[x]])) {
+                x1 = x + 1;
+                break;
+            }
+        }
+        outX0 = x0 & ~3;
+        outX1 = (x1 + 3) & ~3;
+        if (outX1 > len) outX1 = len;
+        return outX1 > outX0;
+    };
+
+    for (int y = 0; y < h; y++) {
+        const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
+        unsigned char *pPrevRow = s_pPspPrevDib + (size_t)y * w;
+        const bool prevCurRow = s_bPspPrevCursor && y >= s_nPspPrevCurY0 && y < s_nPspPrevCurY1;
+        const bool nowCurRow = s_softCursorActive && y >= curY0 && y < curY1;
+        const bool curLeft = (prevCurRow && s_nPspPrevCurX0 < s_nPspLeftW) ||
+                             (nowCurRow && curX0 < s_nPspLeftW);
+        int lx0 = 0, lx1 = 0;
+        if (find_dirty_range(pSrcRow, pPrevRow, s_nPspLeftW, !s_bPspPrevValid || curLeft, lx0, lx1)) {
+            memcpy(pPrevRow + lx0, pSrcRow + lx0, (size_t)(lx1 - lx0));
+            convert_span(y, lx0, lx1);
+            if (lx0 < leftMinX) leftMinX = lx0;
+            if (lx1 > leftMaxX) leftMaxX = lx1;
+            if (y < leftMinY) leftMinY = y;
+            leftMaxY = y;
+        }
+        if (s_nPspRightW > 0) {
+            const bool curRight = (prevCurRow && s_nPspPrevCurX1 > s_nPspLeftW) ||
+                                  (nowCurRow && curX1 > s_nPspLeftW);
+            int rx0 = 0, rx1 = 0;
+            if (find_dirty_range(pSrcRow + s_nPspLeftW, pPrevRow + s_nPspLeftW, s_nPspRightW,
+                                 !s_bPspPrevValid || curRight, rx0, rx1)) {
+                memcpy(pPrevRow + s_nPspLeftW + rx0, pSrcRow + s_nPspLeftW + rx0,
+                       (size_t)(rx1 - rx0));
+                convert_span(y, s_nPspLeftW + rx0, s_nPspLeftW + rx1);
+                if (y < rightMinY) rightMinY = y;
+                rightMaxY = y;
+            }
+        }
     }
-    if (s_pPspRightTex && s_nPspRightW > 0) {
-        if (SDL_LockTexture(s_pPspRightTex, 0, &pPix, &nPitch) == 0) {
-            const size_t rightBytes = (size_t)s_nPspRightW * sizeof(uint16_t);
-            for (int y = 0; y < pDib->nHeight; y++)
-                memcpy((Uint8 *)pPix + (size_t)y * nPitch,
-                       s_pPspBgr565 + (size_t)y * pDib->nWidth + s_nPspLeftW, rightBytes);
-            SDL_UnlockTexture(s_pPspRightTex);
-        } else {
-            fprintf(stderr, "microfx: cannot lock PSP right frame texture: %s\n", SDL_GetError());
+    s_bPspPrevValid = true;
+    s_bPspPrevCursor = s_softCursorActive && s_softCursor.pIdx != 0;
+    s_nPspPrevCurX0 = curX0;
+    s_nPspPrevCurX1 = curX1;
+    s_nPspPrevCurY0 = curY0;
+    s_nPspPrevCurY1 = curY1;
+
+    if (s_softCursorActive)
+        MfxCompositeImageBgr565(&s_softCursor, s_pPspBgr565, w, h, curX0, curY0);
+
+    const int srcPitch = w * (int)sizeof(uint16_t);
+    if (leftMaxY >= leftMinY && leftMaxX > leftMinX) {
+        SDL_Rect r = {leftMinX, leftMinY, leftMaxX - leftMinX, leftMaxY - leftMinY + 1};
+        if (SDL_UpdateTexture(s_pFrameTex, &r, s_pPspBgr565 + (size_t)leftMinY * w + leftMinX,
+                              srcPitch) != 0) {
+            fprintf(stderr, "microfx: cannot update PSP left frame texture: %s\n", SDL_GetError());
+            return;
+        }
+    }
+    if (s_pPspRightTex && s_nPspRightW > 0 && rightMaxY >= rightMinY) {
+        SDL_Rect r = {0, rightMinY, s_nPspRightW, rightMaxY - rightMinY + 1};
+        if (SDL_UpdateTexture(s_pPspRightTex, &r,
+                              s_pPspBgr565 + (size_t)rightMinY * w + s_nPspLeftW, srcPitch) != 0) {
+            fprintf(stderr, "microfx: cannot update PSP right frame texture: %s\n", SDL_GetError());
             return;
         }
     }
