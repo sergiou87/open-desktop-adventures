@@ -2,8 +2,9 @@
 #include "windows_text.h"
 
 #include <algorithm>
-#include <fstream>
+#include <cstdio>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -355,14 +356,25 @@ const Resource *find_resource(const std::vector<Resource> &entries, std::uint16_
 
 std::vector<std::uint8_t> ExecutableResources::read_file(const std::filesystem::path &path)
 {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file) throw std::runtime_error("Cannot open executable: " + path.u8string());
-    auto size = file.tellg();
-    if (size < 0 || size > static_cast<std::streamoff>(max_file_size))
+    auto open_binary = [&]() -> std::FILE * {
+#ifdef _WIN32
+        return _wfopen(path.c_str(), L"rb");
+#else
+        return std::fopen(path.u8string().c_str(), "rb");
+#endif
+    };
+    std::unique_ptr<std::FILE, decltype(&std::fclose)> fp(open_binary(), &std::fclose);
+    if (!fp) throw std::runtime_error("Cannot open executable: " + path.u8string());
+    std::setvbuf(fp.get(), nullptr, _IONBF, 0);
+    if (std::fseek(fp.get(), 0, SEEK_END) != 0)
+        throw std::runtime_error("Cannot read executable: " + path.u8string());
+    const long size = std::ftell(fp.get());
+    if (size < 0 || static_cast<std::size_t>(size) > max_file_size)
         throw std::runtime_error("Executable exceeds 64 MiB limit: " + path.u8string());
+    if (std::fseek(fp.get(), 0, SEEK_SET) != 0)
+        throw std::runtime_error("Cannot read executable: " + path.u8string());
     std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
-    file.seekg(0);
-    if (!file.read(reinterpret_cast<char *>(bytes.data()), size))
+    if (size > 0 && std::fread(bytes.data(), 1, bytes.size(), fp.get()) != bytes.size())
         throw std::runtime_error("Cannot read executable: " + path.u8string());
     return bytes;
 }

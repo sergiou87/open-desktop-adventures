@@ -1,5 +1,9 @@
 #include "installations.h"
 #include "known_files.h"
+#ifdef __PSP__
+#include "../platform/psp_dev_server.h"
+#include <pspiofilemgr.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -282,9 +286,28 @@ fs::path resolve_file(const fs::path &root, const std::string &relative)
     return current;
 }
 
-using DirIndex = std::unordered_map<std::string, std::vector<fs::path>>;
+struct DirEntry {
+    fs::path path;
+    bool has_stat = false;
+    bool is_reg = false;
+    std::uintmax_t size = 0;
+    std::int64_t mtime_ticks = 0;
+};
 
-fs::path resolve_file_cached(const fs::path &canonical_root, const std::string &relative,
+using DirIndex = std::unordered_map<std::string, std::vector<DirEntry>>;
+
+#ifdef __PSP__
+std::int64_t pack_psp_mtime(const ScePspDateTime &t)
+{
+    return (((((static_cast<std::int64_t>(t.year) * 16 + t.month) * 32 + t.day) * 32 + t.hour) *
+                 64 +
+             t.minute) *
+                64 +
+            t.second);
+}
+#endif
+
+DirEntry resolve_file_cached(const fs::path &canonical_root, const std::string &relative,
                              std::unordered_map<std::string, DirIndex> &dir_cache,
                              bool verify_regular = true)
 {
@@ -292,17 +315,42 @@ fs::path resolve_file_cached(const fs::path &canonical_root, const std::string &
     if (requested.empty() || requested.is_absolute() || requested.has_root_path())
         throw std::runtime_error("Invalid relative asset path: " + relative);
     auto current = canonical_root;
+    DirEntry matched{};
     for (const auto &component : requested) {
         if (component == "." || component == "..")
             throw std::runtime_error("Invalid relative asset path: " + relative);
         const auto dir_key = current.u8string();
         auto cache_it = dir_cache.find(dir_key);
         if (cache_it == dir_cache.end()) {
+            DirIndex index;
+#ifdef __PSP__
+            SceUID dfd = sceIoDopen(dir_key.c_str());
+            if (dfd < 0) throw std::runtime_error("Missing asset directory: " + dir_key);
+            SceIoDirent ent;
+            for (;;) {
+                std::memset(&ent, 0, sizeof(ent));
+                if (sceIoDread(dfd, &ent) <= 0) break;
+                if (ent.d_name[0] == '\0' || std::strcmp(ent.d_name, ".") == 0 ||
+                    std::strcmp(ent.d_name, "..") == 0)
+                    continue;
+                DirEntry de;
+                de.path = current / fs::u8path(ent.d_name);
+                de.has_stat = true;
+                de.is_reg = FIO_S_ISREG(ent.d_stat.st_mode);
+                de.size = static_cast<std::uintmax_t>(ent.d_stat.st_size);
+                de.mtime_ticks = pack_psp_mtime(ent.d_stat.sce_st_mtime);
+                index[lower_ascii(ent.d_name)].push_back(std::move(de));
+            }
+            sceIoDclose(dfd);
+#else
             if (!fs::is_directory(current))
                 throw std::runtime_error("Missing asset directory: " + dir_key);
-            DirIndex index;
-            for (const auto &entry : fs::directory_iterator(current))
-                index[lower_ascii(entry.path().filename().u8string())].push_back(entry.path());
+            for (const auto &entry : fs::directory_iterator(current)) {
+                DirEntry de;
+                de.path = entry.path();
+                index[lower_ascii(entry.path().filename().u8string())].push_back(std::move(de));
+            }
+#endif
             cache_it = dir_cache.emplace(dir_key, std::move(index)).first;
         }
         auto wanted = lower_ascii(component.u8string());
@@ -312,18 +360,29 @@ fs::path resolve_file_cached(const fs::path &canonical_root, const std::string &
         if (it->second.size() != 1)
             throw std::runtime_error("Ambiguous case-insensitive asset path: " +
                                      (current / component).u8string());
-        current = canonical_path(it->second.front());
+        matched = it->second.front();
+        matched.path = canonical_path(matched.path);
+        current = matched.path;
         if (!within(canonical_root, current))
             throw std::runtime_error("Asset symlink escapes game folder: " + relative);
     }
-    if (verify_regular && !fs::is_regular_file(current))
-        throw std::runtime_error("Required asset is not a regular file: " + current.u8string());
-    return current;
+    if (verify_regular) {
+        const bool is_reg = matched.has_stat ? matched.is_reg : fs::is_regular_file(current);
+        if (!is_reg)
+            throw std::runtime_error("Required asset is not a regular file: " + current.u8string());
+    }
+    return matched;
 }
 
 struct CachedFileStamp {
     std::uintmax_t size = 0;
     std::int64_t mtime_ticks = 0;
+};
+
+struct VerificationCache {
+    std::string language;
+    std::string exe_hash;
+    std::unordered_map<std::string, CachedFileStamp> stamps;
 };
 
 fs::path verification_cache_file(const fs::path &cache_dir, Game game)
@@ -352,26 +411,26 @@ bool stat_regular_file(const fs::path &path, std::uintmax_t &size, std::int64_t 
 #endif
 }
 
-std::unordered_map<std::string, CachedFileStamp>
-load_verification_cache(const fs::path &cache_file, const std::string &expected_root,
-                        const std::string &expected_language, const std::string &expected_exe_hash)
+VerificationCache load_verification_cache(const fs::path &cache_file,
+                                          const std::string &expected_root)
 {
-    std::unordered_map<std::string, CachedFileStamp> stamps;
+    VerificationCache cache;
     std::ifstream input(cache_file, std::ios::binary);
-    if (!input) return stamps;
+    if (!input) return cache;
     std::string header;
-    if (!std::getline(input, header)) return stamps;
+    if (!std::getline(input, header)) return cache;
     if (!header.empty() && header.back() == '\r') header.pop_back();
-    if (header != "Open Desktop Adventures verified 1") return stamps;
+    if (header != "Open Desktop Adventures verified 1") return cache;
     std::string root, language, exe_hash;
-    if (!(input >> std::quoted(root) >> language >> exe_hash) || root != expected_root ||
-        language != expected_language || exe_hash != expected_exe_hash)
-        return stamps;
+    if (!(input >> std::quoted(root) >> language >> exe_hash) || root != expected_root)
+        return cache;
+    cache.language = std::move(language);
+    cache.exe_hash = std::move(exe_hash);
     std::string rel;
     CachedFileStamp stamp;
     while (input >> std::quoted(rel) >> stamp.size >> stamp.mtime_ticks)
-        stamps[lower_ascii(rel)] = stamp;
-    return stamps;
+        cache.stamps[lower_ascii(rel)] = stamp;
+    return cache;
 }
 
 void save_verification_cache(const fs::path &cache_file, const std::string &root,
@@ -392,52 +451,106 @@ void save_verification_cache(const fs::path &cache_file, const std::string &root
 Installation verify_installation(Game game, const fs::path &directory,
                                  const std::vector<Edition> &editions, const fs::path *cache_dir)
 {
+#ifdef __PSP__
+    const char *gname = game == Game::indydesk ? "indy" : "yoda";
+    oda::psp_dev::log("[verify:%s] begin\n", gname);
+#endif
     if (!fs::is_directory(directory))
         throw std::runtime_error("Game folder is not a directory: " + directory.u8string());
     auto root = canonical_path(directory);
+    const std::string root_str = root.u8string();
     std::unordered_map<std::string, DirIndex> dir_cache;
-    auto executable = resolve_file_cached(root, executable_name(game), dir_cache);
+    auto exe_entry = resolve_file_cached(root, executable_name(game), dir_cache);
+    const auto &executable = exe_entry.path;
     auto executable_bytes = ExecutableResources::read_file(executable);
-    auto executable_hash = sha256_bytes(executable_bytes);
-    const Edition *match = nullptr;
-    for (const auto &edition : editions) {
-        if (edition.game != game) continue;
-        for (const auto &file : edition.files) {
-            if (lower_ascii(file.path) == lower_ascii(executable_name(game)) &&
-                file.sha256 == executable_hash) {
-                if (match)
-                    throw std::runtime_error(
-                        "Ambiguous executable edition in original-file manifest");
-                match = &edition;
+#ifdef __PSP__
+    oda::psp_dev::log("[verify:%s] exe read (%zu B)\n", gname, executable_bytes.size());
+#endif
+    std::uintmax_t exe_size = executable_bytes.size();
+    std::int64_t exe_mtime = 0;
+    if (exe_entry.has_stat) {
+        exe_mtime = exe_entry.mtime_ticks;
+    } else {
+        std::uintmax_t st_size = 0;
+        if (stat_regular_file(executable, st_size, exe_mtime)) exe_size = st_size;
+    }
+
+    VerificationCache cached;
+    if (cache_dir)
+        cached = load_verification_cache(verification_cache_file(*cache_dir, game), root_str);
+
+    const std::string exe_key = lower_ascii(executable_name(game));
+    std::string executable_hash;
+    bool exe_cache_hit = false;
+    if (cache_dir && !cached.exe_hash.empty() && exe_mtime != 0) {
+        auto it = cached.stamps.find(exe_key);
+        if (it != cached.stamps.end() && it->second.size == executable_bytes.size() &&
+            it->second.mtime_ticks == exe_mtime) {
+            executable_hash = cached.exe_hash;
+            exe_cache_hit = true;
+        }
+    }
+    if (!exe_cache_hit) executable_hash = sha256_bytes(executable_bytes);
+#ifdef __PSP__
+    oda::psp_dev::log("[verify:%s] exe hash %s\n", gname, exe_cache_hit ? "(cached)" : "(sha256)");
+#endif
+    auto find_edition = [&](const std::string &hash) -> const Edition * {
+        const Edition *found = nullptr;
+        for (const auto &edition : editions) {
+            if (edition.game != game) continue;
+            for (const auto &file : edition.files) {
+                if (lower_ascii(file.path) == exe_key && file.sha256 == hash) {
+                    if (found)
+                        throw std::runtime_error(
+                            "Ambiguous executable edition in original-file manifest");
+                    found = &edition;
+                }
             }
         }
+        return found;
+    };
+    const Edition *match = find_edition(executable_hash);
+    if (!match && exe_cache_hit) {
+        exe_cache_hit = false;
+        executable_hash = sha256_bytes(executable_bytes);
+        match = find_edition(executable_hash);
     }
     if (!match)
         throw std::runtime_error("Unknown executable revision: " + executable.u8string() +
                                  "\nSHA-256: " + executable_hash +
                                  "\nOnly catalogued original editions are accepted.");
 
-    const std::string root_str = root.u8string();
-    std::unordered_map<std::string, CachedFileStamp> cached_stamps;
-    if (cache_dir)
-        cached_stamps = load_verification_cache(verification_cache_file(*cache_dir, game), root_str,
-                                                match->language, executable_hash);
-    bool cache_dirty = cached_stamps.empty();
+    const bool cache_valid =
+        cached.language == match->language && cached.exe_hash == executable_hash;
+    const auto &cached_stamps = cache_valid ? cached.stamps
+                                            : std::unordered_map<std::string, CachedFileStamp>{};
+    bool cache_dirty = !cache_valid || cached_stamps.empty() || !exe_cache_hit;
     std::vector<std::pair<std::string, CachedFileStamp>> verified_stamps;
     if (cache_dir) verified_stamps.reserve(match->files.size());
+#ifdef __PSP__
+    int cache_hits = 0, cache_misses = 0;
+#endif
 
     for (const auto &file : match->files) {
-        const bool is_executable = lower_ascii(file.path) == lower_ascii(executable_name(game));
-        auto path = is_executable ? executable
-                                  : resolve_file_cached(root, file.path, dir_cache, false);
+        const std::string key = lower_ascii(file.path);
+        const bool is_executable = key == exe_key;
+        DirEntry entry = is_executable ? exe_entry
+                                       : resolve_file_cached(root, file.path, dir_cache, false);
+        const auto &path = entry.path;
         std::uintmax_t actual_size = 0;
         std::int64_t mtime = 0;
         if (is_executable) {
-            actual_size = executable_bytes.size();
+            actual_size = exe_size;
+            mtime = exe_mtime;
+        } else if (entry.has_stat) {
+            if (!entry.is_reg)
+                throw std::runtime_error("Required asset is not a regular file: " +
+                                         path.u8string());
+            actual_size = entry.size;
+            mtime = entry.mtime_ticks;
         } else if (!stat_regular_file(path, actual_size, mtime)) {
             throw std::runtime_error("Required asset is not a regular file: " + path.u8string());
         }
-        const std::string key = lower_ascii(file.path);
 
         bool cache_hit = false;
         if (cache_dir && !is_executable && actual_size == file.size && mtime != 0) {
@@ -446,6 +559,11 @@ Installation verify_installation(Game game, const fs::path &directory,
                 it->second.mtime_ticks == mtime)
                 cache_hit = true;
         }
+#ifdef __PSP__
+        if (!is_executable) {
+            if (cache_hit) ++cache_hits; else ++cache_misses;
+        }
+#endif
         if (!cache_hit) {
             auto actual_hash = is_executable ? executable_hash : sha256_file(path);
             if (actual_size != file.size || actual_hash != file.sha256)
@@ -460,8 +578,15 @@ Installation verify_installation(Game game, const fs::path &directory,
     if (cache_dir && cache_dirty)
         save_verification_cache(verification_cache_file(*cache_dir, game), root_str,
                                 match->language, executable_hash, verified_stamps);
+#ifdef __PSP__
+    oda::psp_dev::log("[verify:%s] files checked (hits=%d misses=%d)\n", gname, cache_hits, cache_misses);
+#endif
+    auto parsed = ExecutableResources::parse(executable_bytes);
+#ifdef __PSP__
+    oda::psp_dev::log("[verify:%s] exe resources parsed\n", gname);
+#endif
     return {game,       match->language,     root,
-            executable, match->files.size(), ExecutableResources::parse(executable_bytes)};
+            executable, match->files.size(), std::move(parsed)};
 }
 
 } // namespace oda
