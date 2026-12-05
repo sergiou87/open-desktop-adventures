@@ -175,6 +175,7 @@ int run_launcher(int argc, char **argv)
             if (!parent.empty()) g_psp_eboot_dir = parent;
         }
         oda::psp_dev::start((argc > 0 && argv && argv[0]) ? argv[0] : nullptr);
+        oda::psp_dev::log("[boot] start\n");
 #endif
         auto options = oda::parse_options(argc, argv);
         if (options.help) {
@@ -202,6 +203,9 @@ int run_launcher(int argc, char **argv)
             oda::save_display_config(display_configuration, current);
         });
         MfxInitializeFonts();
+#ifdef __PSP__
+        oda::psp_dev::log("[boot] fonts initialized\n");
+#endif
 #endif
         const auto fixed_console = oda::fixed_console_game_directories();
         oda::GamePaths saved;
@@ -226,6 +230,9 @@ int run_launcher(int argc, char **argv)
         oda::GameSetup setup(
             oda::resolve_game_paths(options, saved), oda::known_editions(),
             options.verify ? std::nullopt : std::optional<std::filesystem::path>(launcher_dir));
+#ifdef __PSP__
+        oda::psp_dev::log("[boot] GameSetup done (needs_setup=%d)\n", setup.needs_setup() ? 1 : 0);
+#endif
         if (options.verify && setup.needs_setup()) {
             for (const auto &source : setup.sources)
                 if (!source.error.empty()) throw std::runtime_error(source.error);
@@ -240,6 +247,9 @@ int run_launcher(int argc, char **argv)
             if (!oda::sdl::initialize_video())
                 throw std::runtime_error(std::string("Cannot initialize video: ") + SDL_GetError());
             sdl = std::make_unique<SdlLifetime>();
+#ifdef __PSP__
+            oda::psp_dev::log("[boot] SDL video initialized\n");
+#endif
             if (setup.needs_setup() || !configuration_error.empty()) {
 #ifdef ODA_HAS_MICROFX_UI
                 std::string notice = configuration_error;
