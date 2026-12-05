@@ -515,7 +515,9 @@ def gen_psp(src: Path, out_dir: Path) -> Path:
     save_png_rgba(out_dir / "icon0.png", 144, 80, icon_rgba)
 
     # 2. pic1.png: 480x272 RGBA PNG
-    custom_bg = vita_assets / "bg.png"
+    custom_bg = psp_assets / "pic1.png"
+    if not custom_bg.is_file():
+        custom_bg = vita_assets / "bg.png"
     if custom_bg.is_file():
         pic1_rgba = load_resized_rgba(custom_bg, 480, 272)
     else:

@@ -468,6 +468,10 @@ if(ODA_BUILD_LAUNCHER)
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
                 "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/icon0.png")
         endif()
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/pic1.png")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/pic1.png")
+        endif()
         if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
                 "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
