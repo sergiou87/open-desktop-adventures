@@ -247,10 +247,12 @@ void ConversationController::drawBubble(int x, int y, int unused)
     ::SelectObject(bitmapDC, font);
 #ifdef __PSP__
     const RECT &play = m_pView->m_pState->playRect;
-    const int relAnchorX =
-        m_bFixedPosition ? m_nAnchorX : m_nAnchorX - m_pView->m_pState->viewport.left;
-    const int relAnchorY =
-        m_bFixedPosition ? m_nAnchorY : m_nAnchorY - m_pView->m_pState->viewport.top;
+    int relAnchorX = m_bFixedPosition ? m_nAnchorX : m_nAnchorX - m_pView->m_pState->viewport.left;
+    int relAnchorY = m_bFixedPosition ? m_nAnchorY : m_nAnchorY - m_pView->m_pState->viewport.top;
+    if (relAnchorX < 0) relAnchorX = 0;
+    if (relAnchorX > ODA_UI_PLAY_SIZE) relAnchorX = ODA_UI_PLAY_SIZE;
+    if (relAnchorY < 0) relAnchorY = 0;
+    if (relAnchorY > ODA_UI_PLAY_SIZE) relAnchorY = ODA_UI_PLAY_SIZE;
     const int screenAnchorX = oda::layout::logical_to_play_x(play, relAnchorX);
     const int screenAnchorY = oda::layout::logical_to_play_y(play, relAnchorY);
     int bx = screenAnchorX - m_nWidth / 2;
@@ -265,6 +267,7 @@ void ConversationController::drawBubble(int x, int y, int unused)
         by = screenAnchorY + 20;
     }
     if (by + m_nHeight > play.bottom - 2) by = play.bottom - 2 - m_nHeight;
+    if (m_nSide == 2 && by < play.top + 16) by = play.top + 16;
     if (by < play.top + 2) by = play.top + 2;
     m_bubble.left = bx;
     m_bubble.top = by;

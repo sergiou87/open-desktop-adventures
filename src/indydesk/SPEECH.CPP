@@ -279,23 +279,39 @@ void CSpeechDlg::LayoutControls()
     GetClientRect(&clientRect);
 #ifdef __PSP__
     const RECT play = oda::layout::current().play;
-    const int screenAnchorX = oda::layout::logical_to_play_x(play, m_nAnchorX);
-    const int screenAnchorY = oda::layout::logical_to_play_y(play, m_nAnchorY);
+    int clampedAnchorX = m_nAnchorX;
+    int clampedAnchorY = m_nAnchorY;
+    if (clampedAnchorX < 0) clampedAnchorX = 0;
+    if (clampedAnchorX > ODA_UI_PLAY_SIZE) clampedAnchorX = ODA_UI_PLAY_SIZE;
+    if (clampedAnchorY < 0) clampedAnchorY = 0;
+    if (clampedAnchorY > ODA_UI_PLAY_SIZE) clampedAnchorY = ODA_UI_PLAY_SIZE;
+    const int screenAnchorX = oda::layout::logical_to_play_x(play, clampedAnchorX);
+    const int screenAnchorY = oda::layout::logical_to_play_y(play, clampedAnchorY);
+    int editHeight = m_nTextHeight - 10;
+    if (m_nLines == 1)
+        editHeight = m_nTextHeight + 2;
+    else if (m_nLines == 2)
+        editHeight = m_nTextHeight - 2;
+    else if (m_nLines == 3)
+        editHeight = m_nTextHeight - 4;
+    const int bubbleBottom = editHeight + ((m_nLines == 1) ? m_nEditY + 8 : m_nEditY + 4);
+    const int tailHeight = 16;
     halfBubbleWidth = clientRect.right / 2;
     windowX = screenAnchorX - halfBubbleWidth;
-    if (windowX < play.left + 2) windowX = play.left + 2;
-    if (windowX + clientRect.right > play.right - 2) windowX = play.right - 2 - clientRect.right;
+    if (windowX < 0) windowX = 0;
+    if (windowX + clientRect.right - 10 > play.right - 2)
+        windowX = play.right - 2 - (clientRect.right - 10);
+    if (windowX < 0) windowX = 0;
     m_nTailX = screenAnchorX;
-    if (screenAnchorY - play.top >= clientRect.bottom + 4) {
+    if (screenAnchorY - 8 - (bubbleBottom + tailHeight) >= 0) {
         m_nSide = 1;
-        windowY = screenAnchorY - clientRect.bottom - 4;
+        windowY = screenAnchorY - 8 - (bubbleBottom + tailHeight);
     } else {
         m_nSide = 2;
         windowY = screenAnchorY + 10;
     }
-    if (windowY < play.top + 2) windowY = play.top + 2;
-    if (windowY + clientRect.bottom > play.bottom - 2)
-        windowY = play.bottom - 2 - clientRect.bottom;
+    if (windowY + bubbleBottom > play.bottom - 2) windowY = play.bottom - 2 - bubbleBottom;
+    if (windowY < 0) windowY = 0;
     windowX += parentRect.left;
     windowY += parentRect.top;
     SetWindowPos(pParent, windowX, windowY, -1, -1, SWP_NOSIZE | SWP_NOZORDER);
