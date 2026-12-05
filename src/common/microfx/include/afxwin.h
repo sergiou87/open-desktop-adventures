@@ -381,7 +381,7 @@ class CFile : public CObject
     };
     enum SeekPosition { begin = 0, current = 1, end = 2 };
 
-    CFile() : m_pStream(0) {}
+    CFile() : m_pStream(0), m_pMemBuf(0), m_nMemSize(0), m_nMemPos(0), m_bMemBacked(FALSE) {}
     CFile(LPCSTR pszFileName, UINT nOpenFlags); // throws CFileException* on failure
     virtual ~CFile();
 
@@ -400,6 +400,10 @@ class CFile : public CObject
 
   protected:
     FILE *m_pStream;
+    unsigned char *m_pMemBuf;
+    DWORD m_nMemSize;
+    DWORD m_nMemPos;
+    BOOL m_bMemBacked;
 };
 
 // ── CArchive (a CFile carrier here — the game's Serialize does raw chunk I/O) ────────────────

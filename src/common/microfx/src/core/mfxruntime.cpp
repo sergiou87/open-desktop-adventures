@@ -4,13 +4,17 @@
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
+#include <unordered_map>
+#include <vector>
 
 namespace
 {
 namespace fs = std::filesystem;
+using DirCache = std::unordered_map<std::string, std::unordered_map<std::string, std::vector<fs::path>>>;
 struct Paths {
     fs::path assets, state, module, profile;
     oda::Language language;
+    DirCache asset_dirs;
 };
 std::unique_ptr<Paths> paths;
 
@@ -72,25 +76,68 @@ fs::path absolute_path(const fs::path &path)
 
 fs::path existing_case(fs::path path)
 {
-    const auto raw = path.u8string();
-    const auto prefixLen = console_device_prefix_length(raw);
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    {
+        std::error_code ec;
+        if (fs::exists(path, ec)) return path;
+    }
+#endif
     fs::path current;
     fs::path remainder;
-    if (prefixLen > 0) {
-        current = fs::u8path(raw.substr(0, prefixLen));
-        remainder = fs::u8path(raw.substr(prefixLen));
+    bool cacheable = false;
+    if (paths && within(paths->assets, path)) {
+        current = paths->assets;
+        cacheable = true;
+        auto a = paths->assets.begin(), b = path.begin();
+        for (; a != paths->assets.end(); ++a, ++b) {}
+        for (; b != path.end(); ++b)
+            remainder /= *b;
+    } else if (paths && within(paths->state, path)) {
+        current = paths->state;
+        auto a = paths->state.begin(), b = path.begin();
+        for (; a != paths->state.end(); ++a, ++b) {}
+        for (; b != path.end(); ++b)
+            remainder /= *b;
     } else {
-        current = path.root_path();
-        remainder = path.relative_path();
+        const auto raw = path.u8string();
+        const auto prefixLen = console_device_prefix_length(raw);
+        if (prefixLen > 0) {
+            current = fs::u8path(raw.substr(0, prefixLen));
+            remainder = fs::u8path(raw.substr(prefixLen));
+        } else {
+            current = path.root_path();
+            remainder = path.relative_path();
+        }
     }
     for (const auto &component : remainder) {
         if (component.empty() || component == ".") continue;
+        const auto wanted = fold(component.u8string());
+        if (cacheable && paths) {
+            const auto dir_key = current.u8string();
+            auto cache_it = paths->asset_dirs.find(dir_key);
+            if (cache_it == paths->asset_dirs.end()) {
+                std::error_code error;
+                if (!fs::is_directory(current, error)) return path;
+                std::unordered_map<std::string, std::vector<fs::path>> index;
+                for (fs::directory_iterator it(current, error), end; it != end && !error;
+                     it.increment(error))
+                    index[fold(it->path().filename().u8string())].push_back(it->path());
+                if (error) return path;
+                cache_it = paths->asset_dirs.emplace(dir_key, std::move(index)).first;
+            }
+            auto match = cache_it->second.find(wanted);
+            if (match == cache_it->second.end() || match->second.empty()) return path;
+            if (match->second.size() > 1)
+                throw std::runtime_error("Ambiguous game file casing: " + path.u8string());
+            current = match->second.front();
+            continue;
+        }
         std::error_code error;
         if (!fs::is_directory(current.empty() ? fs::path(".") : current, error)) return path;
         fs::path found;
         for (fs::directory_iterator it(current.empty() ? fs::path(".") : current, error), end;
              it != end && !error; it.increment(error)) {
-            if (fold(it->path().filename().u8string()) != fold(component.u8string())) continue;
+            if (fold(it->path().filename().u8string()) != wanted) continue;
             if (!found.empty())
                 throw std::runtime_error("Ambiguous game file casing: " + path.u8string());
             found = it->path();
@@ -150,11 +197,12 @@ std::filesystem::path MfxResolvePath(const std::string &value, bool write)
         path = root / path;
     }
     path = path.lexically_normal();
-    auto resolved = weakly_canonical_path(existing_case(path));
+    auto cased = existing_case(path);
+    auto resolved = weakly_canonical_path(cased);
     if (write && within(paths->assets, resolved)) return denied(resolved);
     if (!write && within(paths->assets, path) && !within(paths->assets, resolved))
         return denied(resolved);
-    return existing_case(path);
+    return cased;
 }
 
 std::filesystem::path MfxModulePath() { return paths ? paths->module : std::filesystem::path{}; }

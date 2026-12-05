@@ -3,6 +3,9 @@
 // tick counter, so it must be REAL even in pure-logic milestones).
 #include <mfxruntime.h>
 #include <afxwin.h>
+#if defined(__vita__)
+#include <psp2/io/fcntl.h>
+#endif
 #include <ctype.h>
 #include <time.h>
 #include <chrono> // portable monotonic clock (was POSIX clock_gettime)
@@ -284,7 +287,8 @@ void CString::ReleaseBuffer(int nNewLength)
 }
 
 // ── CFile ────────────────────────────────────────────────────────────────────────────────────
-CFile::CFile(LPCSTR pszFileName, UINT nOpenFlags) : m_pStream(0)
+CFile::CFile(LPCSTR pszFileName, UINT nOpenFlags)
+    : m_pStream(0), m_pMemBuf(0), m_nMemSize(0), m_nMemPos(0), m_bMemBacked(FALSE)
 {
     CFileException fe;
     if (!Open(pszFileName, nOpenFlags, &fe)) throw new CFileException(fe.m_cause, fe.m_lOsError);
@@ -292,12 +296,12 @@ CFile::CFile(LPCSTR pszFileName, UINT nOpenFlags) : m_pStream(0)
 
 CFile::~CFile()
 {
-    if (m_pStream) Close();
+    if (m_pStream || m_bMemBacked) Close();
 }
 
 BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException *pError)
 {
-    ASSERT(m_pStream == 0);
+    ASSERT(m_pStream == 0 && !m_bMemBacked);
     const bool writing = (nOpenFlags & (modeWrite | modeReadWrite | modeCreate)) != 0;
     const auto path = MfxResolvePath(pszFileName, writing);
     if (path.empty()) {
@@ -313,6 +317,66 @@ BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException *pError)
         mode = "r+b"; // Win32 modeWrite w/o modeCreate opens existing
     else
         mode = "rb";
+#if defined(__vita__)
+    {
+        static std::string s_cachedPath;
+        static unsigned char *s_cachedBuf = nullptr;
+        static DWORD s_cachedSize = 0;
+        const std::string resolved = path.u8string();
+        if (writing) {
+            if (s_cachedPath == resolved) {
+                free(s_cachedBuf);
+                s_cachedBuf = nullptr;
+                s_cachedSize = 0;
+                s_cachedPath.clear();
+            }
+        } else {
+            if (s_cachedBuf && s_cachedPath == resolved) {
+                unsigned char *copy = (unsigned char *)malloc(s_cachedSize);
+                if (copy) {
+                    memcpy(copy, s_cachedBuf, s_cachedSize);
+                    m_pMemBuf = copy;
+                    m_nMemSize = s_cachedSize;
+                    m_nMemPos = 0;
+                    m_bMemBacked = TRUE;
+                    m_strFileName = pszFileName;
+                    return TRUE;
+                }
+            }
+            SceUID fd = sceIoOpen(resolved.c_str(), SCE_O_RDONLY, 0);
+            if (fd >= 0) {
+                SceOff flen = sceIoLseek(fd, 0, SCE_SEEK_END);
+                if (flen >= 0 && flen <= 16L * 1024L * 1024L &&
+                    sceIoLseek(fd, 0, SCE_SEEK_SET) == 0) {
+                    unsigned char *buf = flen > 0 ? (unsigned char *)malloc((size_t)flen) : nullptr;
+                    int got = (flen == 0) ? 0 : (buf ? sceIoRead(fd, buf, (SceSize)flen) : -1);
+                    sceIoClose(fd);
+                    if (got == (int)flen) {
+                        m_pMemBuf = buf;
+                        m_nMemSize = (DWORD)flen;
+                        m_nMemPos = 0;
+                        m_bMemBacked = TRUE;
+                        m_strFileName = pszFileName;
+                        if (flen >= 256 * 1024 && flen <= 8 * 1024 * 1024) {
+                            unsigned char *cached = (unsigned char *)malloc((size_t)flen);
+                            if (cached) {
+                                memcpy(cached, buf, (size_t)flen);
+                                free(s_cachedBuf);
+                                s_cachedBuf = cached;
+                                s_cachedSize = (DWORD)flen;
+                                s_cachedPath = resolved;
+                            }
+                        }
+                        return TRUE;
+                    }
+                    free(buf);
+                } else {
+                    sceIoClose(fd);
+                }
+            }
+        }
+    }
+#endif
 #ifdef _WIN32
     wchar_t wide_mode[8] = {};
     for (size_t i = 0; mode[i]; ++i)
@@ -335,6 +399,25 @@ BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException *pError)
         }
         return FALSE;
     }
+    if (!writing && fseek(m_pStream, 0, SEEK_END) == 0) {
+        long len = ftell(m_pStream);
+        if (len >= 0 && len <= 16L * 1024L * 1024L && fseek(m_pStream, 0, SEEK_SET) == 0) {
+            unsigned char *buf = len > 0 ? (unsigned char *)malloc((size_t)len) : 0;
+            if (len == 0 || (buf && fread(buf, 1, (size_t)len, m_pStream) == (size_t)len)) {
+                fclose(m_pStream);
+                m_pStream = 0;
+                m_pMemBuf = buf;
+                m_nMemSize = (DWORD)len;
+                m_nMemPos = 0;
+                m_bMemBacked = TRUE;
+            } else {
+                free(buf);
+                fseek(m_pStream, 0, SEEK_SET);
+            }
+        } else {
+            fseek(m_pStream, 0, SEEK_SET);
+        }
+    }
     m_strFileName = pszFileName;
     return TRUE;
 }
@@ -345,6 +428,14 @@ BOOL CFile::Open(LPCSTR pszFileName, UINT nOpenFlags, CFileException *pError)
 // turns that designed control path into an abort.
 UINT CFile::Read(void *lpBuf, UINT nCount)
 {
+    if (m_bMemBacked) {
+        if (m_nMemPos >= m_nMemSize || nCount == 0) return 0;
+        DWORD avail = m_nMemSize - m_nMemPos;
+        DWORD take = nCount < avail ? nCount : avail;
+        memcpy(lpBuf, m_pMemBuf + m_nMemPos, take);
+        m_nMemPos += take;
+        return (UINT)take;
+    }
     if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     return (UINT)fread(lpBuf, 1, nCount, m_pStream);
 }
@@ -358,6 +449,13 @@ void CFile::Write(const void *lpBuf, UINT nCount)
 
 LONG CFile::Seek(LONG lOff, UINT nFrom)
 {
+    if (m_bMemBacked) {
+        long base = nFrom == begin ? 0L : nFrom == current ? (long)m_nMemPos : (long)m_nMemSize;
+        long next = base + lOff;
+        if (next < 0) next = 0;
+        m_nMemPos = (DWORD)next;
+        return (LONG)m_nMemPos;
+    }
     if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     fseek(m_pStream, lOff, nFrom == begin ? SEEK_SET : nFrom == current ? SEEK_CUR : SEEK_END);
     return (LONG)ftell(m_pStream);
@@ -365,12 +463,14 @@ LONG CFile::Seek(LONG lOff, UINT nFrom)
 
 DWORD CFile::GetPosition() const
 {
+    if (m_bMemBacked) return m_nMemPos;
     if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     return (DWORD)ftell(m_pStream);
 }
 
 DWORD CFile::GetLength() const
 {
+    if (m_bMemBacked) return m_nMemSize;
     if (!m_pStream) AfxThrowFileException(CFileException::fileNotFound);
     long cur = ftell(m_pStream);
     fseek(m_pStream, 0, SEEK_END);
@@ -381,6 +481,13 @@ DWORD CFile::GetLength() const
 
 void CFile::Close()
 {
+    if (m_bMemBacked) {
+        free(m_pMemBuf);
+        m_pMemBuf = 0;
+        m_nMemSize = 0;
+        m_nMemPos = 0;
+        m_bMemBacked = FALSE;
+    }
     if (m_pStream) {
         fclose(m_pStream);
         m_pStream = 0;
@@ -390,6 +497,13 @@ void CFile::Close()
 
 void CFile::Abort()
 {
+    if (m_bMemBacked) {
+        free(m_pMemBuf);
+        m_pMemBuf = 0;
+        m_nMemSize = 0;
+        m_nMemPos = 0;
+        m_bMemBacked = FALSE;
+    }
     if (m_pStream) {
         fclose(m_pStream);
         m_pStream = 0;
