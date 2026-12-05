@@ -158,10 +158,18 @@ static void MfxCompositeImageRgb565(const MFXIMG *image, uint16_t *pixels, int w
 #endif
 
 #ifdef __PSP__
-// PSP GU enforces a 512x512 max texture size; split wider frames (e.g. 640x360 console UI)
-// horizontally into two native BGR565 streaming textures (512 + remainder).
+// PSP GU enforces a 512x512 max texture size; split wider frames (e.g. 640x360) horizontally.
+// For native 480x272 UI + hardware-scaled 288x288 playfield, s_pFrameTex uses ABGR1555 (1-bit
+// alpha) at 1:1 nearest over s_pPspPlayTex (BGR565, linear).
 static constexpr int kPspMaxTexW = 512;
 static SDL_Texture *s_pPspRightTex = 0;
+static SDL_Texture *s_pPspPlayTex = 0;
+static int s_nPspPlayTexW = 0, s_nPspPlayTexH = 0;
+static uint16_t *s_pPspPlayBgr565 = 0;
+static size_t s_nPspPlayBgr565Pixels = 0;
+static uint16_t s_aPspPlayPal[256] = {};
+static bool s_bPspPlayValid = false;
+static bool s_bPspPrevPlayActive = false;
 static int s_nPspLeftW = 0;
 static int s_nPspRightW = 0;
 static uint16_t *s_pPspBgr565 = 0;
@@ -173,8 +181,8 @@ static bool s_bPspPrevCursor = false;
 static int s_nPspPrevCurY0 = 0, s_nPspPrevCurY1 = 0;
 static int s_nPspPrevCurX0 = 0, s_nPspPrevCurX1 = 0;
 
-static void MfxCompositeImageBgr565(const MFXIMG *image, uint16_t *pixels, int width, int height,
-                                    int x0, int y0)
+static void MfxCompositeImageAbgr1555(const MFXIMG *image, uint16_t *pixels, int width, int height,
+                                      int x0, int y0)
 {
     if (!image || !image->pIdx || !pixels) return;
     for (int y = 0; y < image->nHeight; ++y) {
@@ -189,10 +197,10 @@ static void MfxCompositeImageBgr565(const MFXIMG *image, uint16_t *pixels, int w
                 continue;
             const uint16_t dst = row[dx];
             const COLORREF bg =
-                RGB((dst & 0x1fu) << 3, ((dst >> 5) & 0x3fu) << 2, ((dst >> 11) & 0x1fu) << 3);
+                RGB((dst & 0x1fu) << 3, ((dst >> 5) & 0x1fu) << 3, ((dst >> 10) & 0x1fu) << 3);
             const COLORREF color = MfxCompositeImagePixel(image, n, bg);
-            row[dx] = (uint16_t)(((GetBValue(color) >> 3) << 11) | ((GetGValue(color) >> 2) << 5) |
-                                 (GetRValue(color) >> 3));
+            row[dx] = (uint16_t)(0x8000u | ((GetBValue(color) >> 3) << 10) |
+                                 ((GetGValue(color) >> 3) << 5) | (GetRValue(color) >> 3));
         }
     }
 }
@@ -210,6 +218,14 @@ static void MfxDestroyFrameTextures(void)
     s_pFrameTex = 0;
     s_nFrameTexIdx = 0;
 #elif defined(__PSP__)
+    if (s_pPspPlayTex) {
+        SDL_DestroyTexture(s_pPspPlayTex);
+        s_pPspPlayTex = 0;
+    }
+    s_nPspPlayTexW = 0;
+    s_nPspPlayTexH = 0;
+    s_bPspPlayValid = false;
+    s_bPspPrevPlayActive = false;
     if (s_pPspRightTex) {
         SDL_DestroyTexture(s_pPspRightTex);
         s_pPspRightTex = 0;
@@ -265,13 +281,13 @@ static bool MfxCreateFrameTextures(int w, int h)
     const int rightW = (w > kPspMaxTexW) ? (w - kPspMaxTexW) : 0;
     if (rightW > kPspMaxTexW || h > kPspMaxTexW) return false;
     s_pFrameTex =
-        SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_BGR565, SDL_TEXTUREACCESS_STREAMING, leftW, h);
+        SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ABGR1555, SDL_TEXTUREACCESS_STREAMING, leftW, h);
     if (!s_pFrameTex) {
         MfxDestroyFrameTextures();
         return false;
     }
     if (rightW > 0) {
-        s_pPspRightTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_BGR565,
+        s_pPspRightTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_ABGR1555,
                                            SDL_TEXTUREACCESS_STREAMING, rightW, h);
         if (!s_pPspRightTex) {
             MfxDestroyFrameTextures();
@@ -1139,11 +1155,69 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         return;
     }
 #elif defined(__PSP__)
+    const MFXPSPPLAYLAYER *play = MfxPspGetPlayLayer();
+    const bool playActive = (play != nullptr);
+    if (playActive != s_bPspPrevPlayActive) {
+        s_bPspPrevValid = false;
+        s_bPspPrevPlayActive = playActive;
+    }
+
+    if (playActive) {
+        if (!s_pPspPlayTex || s_nPspPlayTexW != play->nSrcW || s_nPspPlayTexH != play->nSrcH) {
+            if (s_pPspPlayTex) SDL_DestroyTexture(s_pPspPlayTex);
+            s_pPspPlayTex = SDL_CreateTexture(s_pRen, SDL_PIXELFORMAT_BGR565,
+                                              SDL_TEXTUREACCESS_STREAMING, play->nSrcW, play->nSrcH);
+            if (s_pPspPlayTex) {
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+                SDL_SetTextureScaleMode(s_pPspPlayTex, SDL_ScaleModeLinear);
+#endif
+                s_nPspPlayTexW = play->nSrcW;
+                s_nPspPlayTexH = play->nSrcH;
+                s_bPspPlayValid = false;
+            }
+            const size_t playNeed = (size_t)play->nSrcW * (size_t)play->nSrcH;
+            if (playNeed > s_nPspPlayBgr565Pixels) {
+                free(s_pPspPlayBgr565);
+                s_pPspPlayBgr565 = (uint16_t *)malloc(playNeed * sizeof(uint16_t));
+                s_nPspPlayBgr565Pixels = s_pPspPlayBgr565 ? playNeed : 0;
+            }
+        }
+        uint16_t aPlay565[256];
+        for (int i = 0; i < 256; i++)
+            aPlay565[i] =
+                (uint16_t)(((pDib->pPal[i].rgbBlue >> 3) << 11) |
+                           ((pDib->pPal[i].rgbGreen >> 2) << 5) | (pDib->pPal[i].rgbRed >> 3));
+        const bool playPalChanged =
+            !s_bPspPlayValid || memcmp(aPlay565, s_aPspPlayPal, sizeof(aPlay565)) != 0;
+        if (s_pPspPlayTex && s_pPspPlayBgr565 && (play->bDirty || playPalChanged)) {
+            const int pw = play->nSrcW;
+            const int ph = play->nSrcH;
+            const int quads = (pw * ph) >> 2;
+            const auto *pSrc32 = reinterpret_cast<const uint32_t *>(play->pBits);
+            auto *pDst32 = reinterpret_cast<uint32_t *>(s_pPspPlayBgr565);
+            for (int q = 0; q < quads; q++) {
+                const uint32_t idx = pSrc32[q];
+                const uint32_t p0 = aPlay565[idx & 0xffu];
+                const uint32_t p1 = aPlay565[(idx >> 8) & 0xffu];
+                const uint32_t p2 = aPlay565[(idx >> 16) & 0xffu];
+                const uint32_t p3 = aPlay565[idx >> 24];
+                pDst32[0] = p0 | (p1 << 16);
+                pDst32[1] = p2 | (p3 << 16);
+                pDst32 += 2;
+            }
+            SDL_UpdateTexture(s_pPspPlayTex, nullptr, s_pPspPlayBgr565,
+                              pw * (int)sizeof(uint16_t));
+            memcpy(s_aPspPlayPal, aPlay565, sizeof(aPlay565));
+            s_bPspPlayValid = true;
+            MfxPspClearPlayDirty();
+        }
+    }
+
     uint16_t aBgr565[256];
     for (int i = 0; i < 256; i++)
         aBgr565[i] =
-            (uint16_t)(((pDib->pPal[i].rgbBlue >> 3) << 11) | ((pDib->pPal[i].rgbGreen >> 2) << 5) |
-                       (pDib->pPal[i].rgbRed >> 3));
+            (uint16_t)(0x8000u | ((pDib->pPal[i].rgbBlue >> 3) << 10) |
+                       ((pDib->pPal[i].rgbGreen >> 3) << 5) | (pDib->pPal[i].rgbRed >> 3));
 
     const int dibPitch = MfxDIBPitch(pDib);
     const int w = pDib->nWidth;
@@ -1282,6 +1356,35 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
             if (y < leftMinY) leftMinY = y;
             leftMaxY = y;
         }
+        if (playActive && y >= play->dstRect.top && y < play->dstRect.bottom) {
+            const int px0 = play->dstRect.left;
+            const int px1 = play->dstRect.right < s_nPspLeftW ? play->dstRect.right : s_nPspLeftW;
+            const int dstW = play->dstRect.right - play->dstRect.left;
+            const unsigned char *maskRow =
+                play->pOpaqueMask + (size_t)(y - play->dstRect.top) * dstW;
+            const unsigned char *baseRow =
+                (play->pScreenBase && pDib->pBits != play->pScreenBase)
+                    ? (play->pScreenBase + (size_t)y * play->nScreenPitch)
+                    : nullptr;
+            uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * w;
+            int rowMinX = px1, rowMaxX = -1;
+            for (int x = px0; x < px1; x++) {
+                const bool opaque =
+                    maskRow[x - px0] != 0 || (baseRow && pSrcRow[x] != baseRow[x]);
+                const uint16_t val = opaque ? aBgr565[pSrcRow[x]] : 0u;
+                if (!s_bPspPrevValid || pDstRow[x] != val) {
+                    pDstRow[x] = val;
+                    if (x < rowMinX) rowMinX = x;
+                    if (x + 1 > rowMaxX) rowMaxX = x + 1;
+                }
+            }
+            if (rowMaxX > rowMinX) {
+                if (rowMinX < leftMinX) leftMinX = rowMinX;
+                if (rowMaxX > leftMaxX) leftMaxX = rowMaxX;
+                if (y < leftMinY) leftMinY = y;
+                if (y > leftMaxY) leftMaxY = y;
+            }
+        }
         if (s_nPspRightW > 0) {
             const bool curRight = (prevCurRow && s_nPspPrevCurX1 > s_nPspLeftW) ||
                                   (nowCurRow && curX1 > s_nPspLeftW);
@@ -1304,7 +1407,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     s_nPspPrevCurY1 = curY1;
 
     if (s_softCursorActive)
-        MfxCompositeImageBgr565(&s_softCursor, s_pPspBgr565, w, h, curX0, curY0);
+        MfxCompositeImageAbgr1555(&s_softCursor, s_pPspBgr565, w, h, curX0, curY0);
 
     const int srcPitch = w * (int)sizeof(uint16_t);
     if (leftMaxY >= leftMinY && leftMaxX > leftMinX) {
@@ -1387,6 +1490,19 @@ static void MfxDrawFrameTexture(int frameW, int frameH)
     SDL_SetRenderDrawColor(s_pRen, 0, 0, 0, 255);
     SDL_RenderClear(s_pRen);
 #ifdef __PSP__
+    const MFXPSPPLAYLAYER *play = MfxPspGetPlayLayer();
+    if (play && s_pPspPlayTex) {
+        SDL_Rect playDst = {
+            vp.x + (play->dstRect.left * vp.w) / frameW,
+            vp.y + (play->dstRect.top * vp.h) / frameH,
+            ((play->dstRect.right - play->dstRect.left) * vp.w) / frameW,
+            ((play->dstRect.bottom - play->dstRect.top) * vp.h) / frameH,
+        };
+        SDL_RenderCopy(s_pRen, s_pPspPlayTex, 0, &playDst);
+        SDL_SetTextureBlendMode(s_pFrameTex, SDL_BLENDMODE_BLEND);
+    } else {
+        SDL_SetTextureBlendMode(s_pFrameTex, SDL_BLENDMODE_NONE);
+    }
     if (s_pPspRightTex && s_nPspRightW > 0) {
         const int leftDstW = (vp.w * s_nPspLeftW + frameW / 2) / frameW;
         SDL_Rect dstL = {vp.x, vp.y, leftDstW, vp.h};

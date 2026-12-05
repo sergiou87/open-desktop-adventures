@@ -85,11 +85,7 @@ class DisplayOptionsDialog : public CWnd
         rows.push_back(OptionId::close);
 
         LOGFONT lf{};
-#ifdef __PSP__
-        lf.lfHeight = -14;
-#else
         lf.lfHeight = -12;
-#endif
         lf.lfWeight = FW_NORMAL;
         std::snprintf(lf.lfFaceName, sizeof(lf.lfFaceName), "MS Sans Serif");
         if (uiFontObj.CreateFontIndirect(&lf)) uiFont = static_cast<HFONT>(uiFontObj.m_hObject);

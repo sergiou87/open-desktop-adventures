@@ -105,17 +105,23 @@ inline RECT target_rect(CDeskcppDoc *document)
     default: break;
     }
     const RECT &play = document->playRect;
-    const int left = play.left + state.column * TILE_PIXEL_SIZE;
-    const int top = play.top + state.row * TILE_PIXEL_SIZE;
-    return {left, top, left + TILE_PIXEL_SIZE, top + TILE_PIXEL_SIZE};
+    const int x0 = state.column * TILE_PIXEL_SIZE;
+    const int y0 = state.row * TILE_PIXEL_SIZE;
+    return {oda::layout::logical_to_play_x(play, x0),
+            oda::layout::logical_to_play_y(play, y0),
+            oda::layout::logical_to_play_x(play, x0 + TILE_PIXEL_SIZE),
+            oda::layout::logical_to_play_y(play, y0 + TILE_PIXEL_SIZE)};
 }
 
 inline RECT map_cell_rect(CDeskcppDoc *document)
 {
     const RECT &play = document->playRect;
-    const int left = play.left + MAP_MARGIN + state.mapColumn * MAP_CELL_SIZE;
-    const int top = play.top + MAP_MARGIN + state.mapRow * MAP_CELL_SIZE;
-    return {left, top, left + MAP_CELL_SIZE, top + MAP_CELL_SIZE};
+    const int x0 = MAP_MARGIN + state.mapColumn * MAP_CELL_SIZE;
+    const int y0 = MAP_MARGIN + state.mapRow * MAP_CELL_SIZE;
+    return {oda::layout::logical_to_play_x(play, x0),
+            oda::layout::logical_to_play_y(play, y0),
+            oda::layout::logical_to_play_x(play, x0 + MAP_CELL_SIZE),
+            oda::layout::logical_to_play_y(play, y0 + MAP_CELL_SIZE)};
 }
 
 inline void point_at_target(CDeskcppDoc *document)
@@ -357,7 +363,7 @@ inline void draw_hints(CDeskcppView *view, CDeskcppDoc *document, MFXDIB *frame,
     const RECT &scroll = document->scrollRc;
 #ifdef __PSP__
     const int top = play.bottom + ODA_UI_PLAY_BEVEL + 2;
-    const int height = 19;
+    const int height = 18;
 #else
     const int top = play.bottom + ODA_UI_PLAY_BEVEL + 3;
     const int height = 20;
@@ -397,6 +403,9 @@ inline void draw(MFXDIB *frame, int yOffset)
 inline void install()
 {
     state = {};
+#ifdef __PSP__
+    MfxPspEnablePlayLayer(oda::layout::current().play, ODA_UI_PLAY_SIZE, ODA_UI_PLAY_SIZE);
+#endif
     MfxPadSetHandler(handle, dialog_context);
     MfxSetPresentOverlay(draw);
 }

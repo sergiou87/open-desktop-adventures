@@ -180,17 +180,11 @@ class HelpViewer : public CWnd
     {
         topic = int(manual.contents);
         // Reflow at the dialogs' native GUI size, not enlarged or inventory bitmap strikes.
-        // On PSP, use 16px strikes so manual and Controls text stays legible after 0.845x scaling.
-#ifdef __PSP__
-        const int helpFontH = -14;
-#else
-        const int helpFontH = -8;
-#endif
         for (const auto &font : manual.fonts)
-            fonts.push_back(::CreateFontA(helpFontH, 0, 0, 0, font.bold ? 700 : 400, font.italic,
+            fonts.push_back(::CreateFontA(-8, 0, 0, 0, font.bold ? 700 : 400, font.italic,
                                           font.underline, 0, 0, 0, 0, 0, 0, "MS Sans Serif"));
-        heading = ::CreateFontA(helpFontH, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
-        uiFont = ::CreateFontA(helpFontH, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        heading = ::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        uiFont = ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
         if (fonts.empty() || !heading || !uiFont ||
             std::find(fonts.begin(), fonts.end(), nullptr) != fonts.end()) {
             for (const auto font : fonts)

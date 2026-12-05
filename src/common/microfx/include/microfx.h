@@ -119,6 +119,27 @@ void MfxCompositeImageArgb(const MFXIMG *image, void *pixels, int width, int hei
 // Draw an image into a DC with per-pixel color mapping into the DC palette (mask honored).
 void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg);
 
+#ifdef __PSP__
+// Native 480x272 UI/HUD layer + hardware-scaled 288x288 playfield layer on PSP.
+typedef struct MFXPSPPLAYLAYER {
+    const unsigned char *pBits;       // 8bpp top-down playfield buffer (nSrcW x nSrcH)
+    int nSrcW;
+    int nSrcH;
+    RECT dstRect;                     // destination rect in the 480x272 UI frame
+    const unsigned char *pOpaqueMask; // 1 byte per pixel in dstRect (1 = UI on top, 0 = playfield)
+    const unsigned char *pScreenBase; // g_hdcOverlay->hDib->pBits (for present-overlay diff)
+    int nScreenPitch;
+    int bDirty;
+} MFXPSPPLAYLAYER;
+
+void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH);
+void MfxPspDisablePlayLayer(void);
+int MfxPspPlayLayerActive(void);
+int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX, int srcY);
+const MFXPSPPLAYLAYER *MfxPspGetPlayLayer(void);
+void MfxPspClearPlayDirty(void);
+#endif
+
 } // extern "C"
 
 #endif

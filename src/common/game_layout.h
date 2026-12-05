@@ -18,7 +18,13 @@
 #define ODA_UI_INVENTORY_LEFT (ODA_UI_PLAY_RIGHT + ODA_UI_PLAY_INVENTORY_GAP)
 #define ODA_UI_INVENTORY_TOP (ODA_UI_PLAY_TOP - ODA_UI_CELL_BEVEL)
 #define ODA_UI_INVENTORY_WIDTH 182
+#ifdef __PSP__
+#define ODA_UI_INVENTORY_ROWS 6
+#define ODA_UI_PLAY_DISPLAY_SIZE 240
+#else
 #define ODA_UI_INVENTORY_ROWS 7
+#define ODA_UI_PLAY_DISPLAY_SIZE ODA_UI_PLAY_SIZE
+#endif
 #define ODA_UI_INVENTORY_ROW_HEIGHT 32
 #define ODA_UI_INVENTORY_RIGHT (ODA_UI_INVENTORY_LEFT + ODA_UI_INVENTORY_WIDTH)
 #define ODA_UI_INVENTORY_BOTTOM                                                                    \
@@ -45,17 +51,24 @@
 
 // Keep each game's original lower-panel arrangement, relative to the inventory's lower-left.
 #define ODA_UI_INDY_LOCATOR_DX 18
-#define ODA_UI_INDY_LOCATOR_DY 15
 #define ODA_UI_INDY_WEAPON_DX 77
-#define ODA_UI_INDY_WEAPON_DY 21
 #define ODA_UI_INDY_STATUS_DX 136
 #define ODA_UI_YODA_LOCATOR_DX 14
-#define ODA_UI_YODA_LOCATOR_DY 11
 #define ODA_UI_YODA_WEAPON_DX 93
-#define ODA_UI_YODA_WEAPON_DY 17
 #define ODA_UI_YODA_CHARGE_DX 77
 #define ODA_UI_YODA_CHARGE_WIDTH 9
 #define ODA_UI_YODA_STATUS_DX 150
+#ifdef __PSP__
+#define ODA_UI_INDY_LOCATOR_DY 8
+#define ODA_UI_INDY_WEAPON_DY 13
+#define ODA_UI_YODA_LOCATOR_DY 6
+#define ODA_UI_YODA_WEAPON_DY 11
+#else
+#define ODA_UI_INDY_LOCATOR_DY 15
+#define ODA_UI_INDY_WEAPON_DY 21
+#define ODA_UI_YODA_LOCATOR_DY 11
+#define ODA_UI_YODA_WEAPON_DY 17
+#endif
 #define ODA_UI_YODA_STATUS_DY (ODA_UI_YODA_WEAPON_DY - 1)
 
 #define ODA_UI_INDY_LOCATOR_LEFT (ODA_UI_INVENTORY_LEFT + ODA_UI_INDY_LOCATOR_DX)
@@ -75,15 +88,15 @@
 // Console (--ui console): a 16:9 canvas, integer-scaled to 720p/1080p/4K. The playfield is
 // vertically centered with equal outer margins; a wider inventory and the scrollbar form the
 // right-hand HUD, and each game's lower controls are centered beneath the inventory.
-// On PSP (480x272), trim the outer gray margins to a 568x322 canvas (exact 480x272 aspect,
-// 0.845x scale instead of 0.75x) so playfield and in-game text render larger and sharper.
+// On PSP (480x272), render the UI/HUD/text 1:1 at native 480x272 with a 240x240 playfield
+// viewport (hardware-scaled from 288x288) so every line of text is pixel-sharp.
 #ifdef __PSP__
-#define ODA_UI_CONSOLE_CLIENT_WIDTH 568
-#define ODA_UI_CONSOLE_CLIENT_HEIGHT 322
-#define ODA_UI_CONSOLE_PLAY_LEFT 8
+#define ODA_UI_CONSOLE_CLIENT_WIDTH 480
+#define ODA_UI_CONSOLE_CLIENT_HEIGHT 272
+#define ODA_UI_CONSOLE_PLAY_LEFT 6
 #define ODA_UI_CONSOLE_PLAY_TOP 6
-#define ODA_UI_CONSOLE_INVENTORY_WIDTH 224
-#define ODA_UI_CONSOLE_SCROLLBAR_RIGHT (ODA_UI_CONSOLE_CLIENT_WIDTH - 9)
+#define ODA_UI_CONSOLE_INVENTORY_WIDTH 192
+#define ODA_UI_CONSOLE_SCROLLBAR_RIGHT (ODA_UI_CONSOLE_CLIENT_WIDTH - 10)
 #else
 #define ODA_UI_CONSOLE_CLIENT_WIDTH 640
 #define ODA_UI_CONSOLE_CLIENT_HEIGHT 360
@@ -121,13 +134,8 @@
 #define ODA_UI_HELP_BODY_TOP (ODA_UI_OUTER_BEVEL + ODA_UI_HELP_CAPTION_HEIGHT + 4)
 #define ODA_UI_HELP_FOOTER_HEIGHT 26
 #define ODA_UI_HELP_INDEX_WIDTH 145
-#ifdef __PSP__
-#define ODA_UI_HELP_TOPIC_ROW_HEIGHT 19
-#define ODA_UI_HELP_LINE_HEIGHT 18
-#else
 #define ODA_UI_HELP_TOPIC_ROW_HEIGHT 16
 #define ODA_UI_HELP_LINE_HEIGHT 15
-#endif
 #define ODA_UI_HELP_TEXT_INSET 5
 #define ODA_UI_HELP_SCROLL_STEP 30
 #define ODA_UI_HELP_CONTENT_BORDER 2
@@ -181,7 +189,7 @@ constexpr Layout make(int width, int height, bool menu, int play_left, int play_
             height,
             menu,
             {0, 0, width, height},
-            box(play_left, play_top, ODA_UI_PLAY_SIZE, ODA_UI_PLAY_SIZE),
+            box(play_left, play_top, ODA_UI_PLAY_DISPLAY_SIZE, ODA_UI_PLAY_DISPLAY_SIZE),
             box(inventory_left, inventory_top, inventory_width, inventory_height),
             box(scrollbar_left, inventory_top, ODA_UI_SCROLLBAR_WIDTH, inventory_height),
             box(lower_left + ODA_UI_INDY_WEAPON_DX, lower_top + ODA_UI_INDY_WEAPON_DY,
@@ -226,6 +234,28 @@ inline int play_bottom_shift()
 {
     return (current().client_height - current().play.bottom) -
            (ODA_UI_CLIENT_HEIGHT - ODA_UI_PLAY_BOTTOM);
+}
+
+// Map between display playfield coordinates (e.g. 240x240 on PSP) and logical 288x288 coordinates.
+inline int play_to_logical_x(const RECT &play, int x)
+{
+    const int w = play.right - play.left;
+    return w == ODA_UI_PLAY_SIZE ? (x - play.left) : ((x - play.left) * ODA_UI_PLAY_SIZE) / w;
+}
+inline int play_to_logical_y(const RECT &play, int y)
+{
+    const int h = play.bottom - play.top;
+    return h == ODA_UI_PLAY_SIZE ? (y - play.top) : ((y - play.top) * ODA_UI_PLAY_SIZE) / h;
+}
+inline int logical_to_play_x(const RECT &play, int lx)
+{
+    const int w = play.right - play.left;
+    return play.left + (w == ODA_UI_PLAY_SIZE ? lx : (lx * w) / ODA_UI_PLAY_SIZE);
+}
+inline int logical_to_play_y(const RECT &play, int ly)
+{
+    const int h = play.bottom - play.top;
+    return play.top + (h == ODA_UI_PLAY_SIZE ? ly : (ly * h) / ODA_UI_PLAY_SIZE);
 }
 
 inline constexpr int client_width = ODA_UI_CLIENT_WIDTH;

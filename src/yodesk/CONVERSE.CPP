@@ -63,14 +63,9 @@ BOOL ConversationController::RunModal()
     m_pView->m_button2.SetRedraw(FALSE);
     m_pView->m_button3.SetRedraw(FALSE);
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
-#ifdef __PSP__
-    const int speechFontHeight = -14;
-#else
-    const int speechFontHeight = -8;
-#endif
-    HFONT font = ::CreateFont(speechFontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                              ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                              DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
+    HFONT font = ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
+                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+                              DEFAULT_PITCH, conversationFontFace);
     ::SelectObject(bitmapDC, font);
     ::GetTextMetrics(bitmapDC, &metrics);
     m_nLineHeight = metrics.tmHeight;
@@ -98,12 +93,16 @@ BOOL ConversationController::RunModal()
     m_pView->m_bConversationDone = FALSE;
     if (m_pView->m_state760 == 1) m_pView->m_bConversationDone = TRUE;
 
+#ifdef __PSP__
+    bounds = m_bubble;
+#else
     bounds.top = m_bubble.top - m_pView->m_pState->viewport.top;
     bounds.left = m_bubble.left - m_pView->m_pState->viewport.left;
     bounds.right = bounds.left + m_nWidth;
     bounds.bottom = bounds.top + m_nHeight;
     ::OffsetRect(&bounds, m_pView->m_pState->playRect.left - ODA_UI_YODA_ORIGINAL_PLAY_LEFT,
                  m_pView->m_pState->playRect.top - ODA_UI_YODA_ORIGINAL_PLAY_TOP);
+#endif
     while (!m_pView->m_bConversationDone) {
         if (::GetMessage(&msg, NULL, 0, 0) <= 0) {
             m_pView->m_bBusy = FALSE;
@@ -242,15 +241,51 @@ void ConversationController::drawBubble(int x, int y, int unused)
     // English source-form hypothesis: accumulate the text rectangle's right edge.
     int textRight;
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
-#ifdef __PSP__
-    const int speechFontHeight = -14;
-#else
-    const int speechFontHeight = -8;
-#endif
-    HFONT font = ::CreateFont(speechFontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                              ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                              DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
+    HFONT font = ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
+                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+                              DEFAULT_PITCH, conversationFontFace);
     ::SelectObject(bitmapDC, font);
+#ifdef __PSP__
+    const RECT &play = m_pView->m_pState->playRect;
+    const int relX = m_bFixedPosition ? x : x - m_pView->m_pState->viewport.left;
+    const int relY = m_bFixedPosition ? y : y - m_pView->m_pState->viewport.top;
+    int bx = oda::layout::logical_to_play_x(play, relX);
+    int by = oda::layout::logical_to_play_y(play, relY);
+    if (bx + m_nWidth > play.right - 2) bx = play.right - 2 - m_nWidth;
+    if (bx < play.left + 2) bx = play.left + 2;
+    if (by + m_nHeight > play.bottom - 2) by = play.bottom - 2 - m_nHeight;
+    if (by < play.top + 2) by = play.top + 2;
+    m_bubble.left = bx;
+    m_bubble.top = by;
+    m_bubble.right = bx + m_nWidth;
+    m_bubble.bottom = by + m_nHeight;
+    m_textBounds.left = m_bubble.left + ODA_UI_YODA_SPEECH_INSET_X;
+    m_textBounds.top = m_bubble.top + ODA_UI_YODA_SPEECH_INSET_Y;
+    textRight = m_textBounds.left + m_nEditWidth;
+    m_textBounds.right = textRight;
+    m_textBounds.bottom = m_textBounds.top + m_nTextHeight;
+    m_pView->m_edit.MoveWindow(m_textBounds.left, m_textBounds.top, m_nEditWidth, m_nTextHeight,
+                               TRUE);
+    m_nLineCount = m_pView->m_edit.GetLineCount();
+    int relativeTail = m_bFixedPosition ? m_nTailX : m_nTailX - m_pView->m_pState->viewport.left;
+    int tailTipX = oda::layout::logical_to_play_x(play, relativeTail);
+    if (tailTipX < m_bubble.left + 12) tailTipX = m_bubble.left + 12;
+    if (tailTipX > m_bubble.right - 12) tailTipX = m_bubble.right - 12;
+    CPoint tailPoints[3];
+    tailPoints[0].x = tailTipX;
+    tailPoints[1].x = tailTipX;
+    tailPoints[2].x = (relativeTail >= 144) ? (tailTipX - 14) : (tailTipX + 14);
+    if (m_nSide == 2) {
+        tailPoints[0].y = m_bubble.top;
+        tailPoints[1].y = m_bubble.top - 14;
+        tailPoints[2].y = m_bubble.top;
+    } else {
+        tailPoints[0].y = m_bubble.bottom - 1;
+        tailPoints[1].y = m_bubble.bottom + 13;
+        tailPoints[2].y = m_bubble.bottom - 1;
+    }
+    CDC *dc = CDC::FromHandle(bitmapDC);
+#else
     m_bubble.left = x;
     m_bubble.top = y;
     m_bubble.right = x + m_nWidth;
@@ -335,6 +370,7 @@ void ConversationController::drawBubble(int x, int y, int unused)
         }
     }
     dc->SelectStockObject(BLACK_PEN);
+#endif
     m_okBounds.top = m_textBounds.bottom - 15;
     m_okBounds.left = m_textBounds.left + m_nEditWidth + 12;
     m_okBounds.bottom = m_okBounds.top + 16;
@@ -391,6 +427,26 @@ void ConversationController::drawBubble(int x, int y, int unused)
     // Original pairs the borrowed bitmap DC with the view HWND.
     ::ReleaseDC(m_pView->m_hWnd, dc->m_hDC);
     m_pView->present(NULL);
+#ifdef __PSP__
+    {
+        HDC scr = ::GetDC(m_pView->m_hWnd);
+        HGDIOBJ oldBrush = ::SelectObject(scr, ::GetStockObject(WHITE_BRUSH));
+        HGDIOBJ oldPen = ::SelectObject(scr, ::GetStockObject(BLACK_PEN));
+        ::RoundRect(scr, m_bubble.left, m_bubble.top, m_bubble.right, m_bubble.bottom, 16, 16);
+        ::Polygon(scr, tailPoints, 3);
+        ::SelectObject(scr, ::GetStockObject(WHITE_PEN));
+        if (tailPoints[2].x < tailPoints[0].x) {
+            ::MoveToEx(scr, tailPoints[2].x + 1, tailPoints[2].y, NULL);
+            ::LineTo(scr, tailPoints[0].x, tailPoints[0].y);
+        } else {
+            ::MoveToEx(scr, tailPoints[0].x, tailPoints[0].y, NULL);
+            ::LineTo(scr, tailPoints[2].x, tailPoints[2].y);
+        }
+        ::SelectObject(scr, oldPen);
+        ::SelectObject(scr, oldBrush);
+        ::ReleaseDC(m_pView->m_hWnd, scr);
+    }
+#endif
     m_pView->m_edit.SetRedraw(TRUE);
     m_pView->m_edit.ShowWindow(SW_SHOW);
     m_pView->m_button1.ShowWindow(SW_SHOW);

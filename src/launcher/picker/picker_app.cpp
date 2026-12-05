@@ -179,7 +179,7 @@ void draw_hints(MFXDIB *frame, int yOffset)
                              {"Start", spanish ? "Men\xFA" : "Menu", "Esc"}};
 #ifdef __PSP__
     const int top = play_rect.bottom + ODA_UI_PLAY_BEVEL + 2;
-    const int height = 19;
+    const int height = 18;
 #else
     const int top = play_rect.bottom + ODA_UI_PLAY_BEVEL + 3;
     const int height = 20;
@@ -1021,7 +1021,8 @@ void PickerView::OnInitialUpdate()
 
 int PickerView::hit(CPoint point, bool clicking) const
 {
-    if (inside(play_rect, point)) return point.x - play_rect.left < seam_ ? side_indy : side_yoda;
+    if (inside(play_rect, point))
+        return layout::play_to_logical_x(play_rect, point.x) < seam_ ? side_indy : side_yoda;
     for (int row = 0; row < 2; ++row)
         if (inside(item_rect(row), point)) return row;
     if (!clicking) return side_none;
@@ -1477,10 +1478,14 @@ void PickerView::draw_label(HDC dc)
     const int line_height = metrics.tmHeight;
     const int box_width = width + 12;
     const int box_height = count * line_height + 8;
-    const int bottom = text ? hero_row * tile_size - 10 : 8 + box_height;
-    int left = std::clamp(anchor - box_width / 2, 4, view_size - 4 - box_width);
-    RECT box{play_rect.left + left, play_rect.top + bottom - box_height,
-             play_rect.left + left + box_width, play_rect.top + bottom};
+    const int screen_anchor = layout::logical_to_play_x(play_rect, anchor);
+    const int screen_bottom =
+        text ? layout::logical_to_play_y(play_rect, hero_row * tile_size - 10)
+             : play_rect.top + 8 + box_height;
+    const int play_w = play_rect.right - play_rect.left;
+    int left = std::clamp(screen_anchor - box_width / 2, play_rect.left + 4,
+                          play_rect.left + play_w - 4 - box_width);
+    RECT box{left, screen_bottom - box_height, left + box_width, screen_bottom};
 
     HBRUSH white = ::CreateSolidBrush(RGB(255, 255, 255));
     HPEN black = ::CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
@@ -1488,7 +1493,7 @@ void PickerView::draw_label(HDC dc)
     HGDIOBJ old_pen = ::SelectObject(dc, black);
     ::RoundRect(dc, box.left, box.top, box.right, box.bottom, 8, 8);
     if (text) {
-        const int tip = play_rect.left + anchor;
+        const int tip = std::clamp(screen_anchor, box.left + 8, box.right - 8);
         POINT tail[3] = {
             {tip - 5, box.bottom - 1}, {tip + 5, box.bottom - 1}, {tip, box.bottom + 6}};
         ::Polygon(dc, tail, 3);
@@ -1672,8 +1677,17 @@ Choice run_game_picker(const PickerSetup &setup)
     auto scene = load_scene(setup);
     g_scene = scene.get();
     struct SceneBinding {
-        ~SceneBinding() { g_scene = nullptr; }
+        ~SceneBinding()
+        {
+#ifdef __PSP__
+            MfxPspDisablePlayLayer();
+#endif
+            g_scene = nullptr;
+        }
     } binding;
+#ifdef __PSP__
+    MfxPspEnablePlayLayer(play_rect, ODA_UI_PLAY_SIZE, ODA_UI_PLAY_SIZE);
+#endif
     MfxResourceScope resources(picker_resources(*setup.yoda_resources, scene->language),
                                resource_language(setup.yoda_language));
     // Indy's folder is the picker's file root so MCI can open its MIDI by a space-free name.

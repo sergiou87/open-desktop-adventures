@@ -472,10 +472,228 @@ void MfxTouchRelease(HDC hdc)
     if (g_nTouchHold == 0) MfxTouch(hdc);
 }
 
+#ifdef __PSP__
+static int s_pspPlayActive = 0;
+static RECT s_pspPlayDst = {0, 0, 0, 0};
+static int s_pspPlaySrcW = 0;
+static int s_pspPlaySrcH = 0;
+static unsigned char *s_pspPlayBits = 0;
+static size_t s_pspPlayBitsCap = 0;
+static unsigned char *s_pspOpaqueMask = 0;
+static size_t s_pspOpaqueMaskCap = 0;
+static int s_pspPlayDirty = 0;
+static MFXPSPPLAYLAYER s_pspPlayLayer = {};
+
+static void MfxPspMarkOpaqueSpan(HBITMAP__ *pDib, int x0, int x1, int y)
+{
+    if (!s_pspPlayActive || !s_pspOpaqueMask || !MfxIsDc(g_hdcOverlay) || !g_hdcOverlay->hDib)
+        return;
+    HBITMAP__ *scr = g_hdcOverlay->hDib;
+    int sx0 = x0, sx1 = x1, sy = y;
+    if (pDib != scr) {
+        if (!pDib->borrowedPixels || pDib->nPitch != scr->nPitch) return;
+        const ptrdiff_t diff = pDib->pBits - scr->pBits;
+        if (diff < 0 || diff >= (ptrdiff_t)scr->nPitch * scr->nHeight) return;
+        const int ox = (int)(diff % scr->nPitch);
+        const int oy = (int)(diff / scr->nPitch);
+        sx0 += ox;
+        sx1 += ox;
+        sy += oy;
+    }
+    if (sy < s_pspPlayDst.top || sy >= s_pspPlayDst.bottom) return;
+    if (sx0 < s_pspPlayDst.left) sx0 = s_pspPlayDst.left;
+    if (sx1 >= s_pspPlayDst.right) sx1 = s_pspPlayDst.right - 1;
+    if (sx0 > sx1) return;
+    const int dstW = s_pspPlayDst.right - s_pspPlayDst.left;
+    memset(s_pspOpaqueMask + (size_t)(sy - s_pspPlayDst.top) * dstW + (sx0 - s_pspPlayDst.left), 1,
+           (size_t)(sx1 - sx0 + 1));
+}
+
+extern "C" void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH)
+{
+    const int dstW = dstRect.right - dstRect.left;
+    const int dstH = dstRect.bottom - dstRect.top;
+    if (dstW <= 0 || dstH <= 0 || srcW <= 0 || srcH <= 0) {
+        s_pspPlayActive = 0;
+        return;
+    }
+    const size_t bitsNeed = (size_t)srcW * (size_t)srcH;
+    if (bitsNeed > s_pspPlayBitsCap) {
+        free(s_pspPlayBits);
+        s_pspPlayBits = (unsigned char *)calloc(bitsNeed, 1);
+        s_pspPlayBitsCap = s_pspPlayBits ? bitsNeed : 0;
+    } else if (s_pspPlayBits) {
+        memset(s_pspPlayBits, 0, bitsNeed);
+    }
+    const size_t maskNeed = (size_t)dstW * (size_t)dstH;
+    if (maskNeed > s_pspOpaqueMaskCap) {
+        free(s_pspOpaqueMask);
+        s_pspOpaqueMask = (unsigned char *)calloc(maskNeed, 1);
+        s_pspOpaqueMaskCap = s_pspOpaqueMask ? maskNeed : 0;
+    } else if (s_pspOpaqueMask) {
+        memset(s_pspOpaqueMask, 0, maskNeed);
+    }
+    if (!s_pspPlayBits || !s_pspOpaqueMask) {
+        s_pspPlayActive = 0;
+        return;
+    }
+    s_pspPlayDst = dstRect;
+    s_pspPlaySrcW = srcW;
+    s_pspPlaySrcH = srcH;
+    s_pspPlayActive = 1;
+    s_pspPlayDirty = 1;
+}
+
+extern "C" void MfxPspDisablePlayLayer(void)
+{
+    s_pspPlayActive = 0;
+    s_pspPlayDirty = 0;
+}
+
+extern "C" int MfxPspPlayLayerActive(void) { return s_pspPlayActive; }
+
+extern "C" int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX,
+                                   int srcY)
+{
+    if (!s_pspPlayActive || !s_pspPlayBits || !MfxIsDc(hdcSrc) || !hdcSrc->hDib) return 0;
+    HBITMAP__ *pSrc = hdcSrc->hDib;
+    int dx = dstOffX, dy = dstOffY, cx = w, cy = h, sx = srcX, sy = srcY;
+    if (dx < 0) {
+        cx += dx;
+        sx -= dx;
+        dx = 0;
+    }
+    if (dy < 0) {
+        cy += dy;
+        sy -= dy;
+        dy = 0;
+    }
+    if (sx < 0) {
+        cx += sx;
+        dx -= sx;
+        sx = 0;
+    }
+    if (sy < 0) {
+        cy += sy;
+        dy -= sy;
+        sy = 0;
+    }
+    if (cx > s_pspPlaySrcW - dx) cx = s_pspPlaySrcW - dx;
+    if (cy > s_pspPlaySrcH - dy) cy = s_pspPlaySrcH - dy;
+    if (cx > pSrc->nWidth - sx) cx = pSrc->nWidth - sx;
+    if (cy > pSrc->nHeight - sy) cy = pSrc->nHeight - sy;
+    if (cx <= 0 || cy <= 0) return 1;
+
+    for (int row = 0; row < cy; ++row)
+        memcpy(s_pspPlayBits + (size_t)(dy + row) * s_pspPlaySrcW + dx,
+               pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx, (size_t)cx);
+
+    const int dstW = s_pspPlayDst.right - s_pspPlayDst.left;
+    const int dstH = s_pspPlayDst.bottom - s_pspPlayDst.top;
+    if (dx == 0 && dy == 0 && cx >= s_pspPlaySrcW && cy >= s_pspPlaySrcH) {
+        memset(s_pspOpaqueMask, 0, (size_t)dstW * (size_t)dstH);
+    } else {
+        int mx0 = (dx * dstW) / s_pspPlaySrcW;
+        int mx1 = ((dx + cx) * dstW + s_pspPlaySrcW - 1) / s_pspPlaySrcW;
+        int my0 = (dy * dstH) / s_pspPlaySrcH;
+        int my1 = ((dy + cy) * dstH + s_pspPlaySrcH - 1) / s_pspPlaySrcH;
+        if (mx0 < 0) mx0 = 0;
+        if (my0 < 0) my0 = 0;
+        if (mx1 > dstW) mx1 = dstW;
+        if (my1 > dstH) my1 = dstH;
+        if (mx1 > mx0)
+            for (int row = my0; row < my1; ++row)
+                memset(s_pspOpaqueMask + (size_t)row * dstW + mx0, 0, (size_t)(mx1 - mx0));
+    }
+
+    s_pspPlayDirty = 1;
+    if (g_hdcOverlay) MfxTouch(g_hdcOverlay);
+    return 1;
+}
+
+extern "C" const MFXPSPPLAYLAYER *MfxPspGetPlayLayer(void)
+{
+    if (!s_pspPlayActive || !s_pspPlayBits || !s_pspOpaqueMask) return nullptr;
+    s_pspPlayLayer.pBits = s_pspPlayBits;
+    s_pspPlayLayer.nSrcW = s_pspPlaySrcW;
+    s_pspPlayLayer.nSrcH = s_pspPlaySrcH;
+    s_pspPlayLayer.dstRect = s_pspPlayDst;
+    s_pspPlayLayer.pOpaqueMask = s_pspOpaqueMask;
+    if (MfxIsDc(g_hdcOverlay) && g_hdcOverlay->hDib) {
+        s_pspPlayLayer.pScreenBase = g_hdcOverlay->hDib->pBits;
+        s_pspPlayLayer.nScreenPitch = g_hdcOverlay->hDib->nPitch;
+    } else {
+        s_pspPlayLayer.pScreenBase = nullptr;
+        s_pspPlayLayer.nScreenPitch = 0;
+    }
+    s_pspPlayLayer.bDirty = s_pspPlayDirty;
+    return &s_pspPlayLayer;
+}
+
+extern "C" void MfxPspClearPlayDirty(void) { s_pspPlayDirty = 0; }
+#endif
+
 BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy, DWORD /*rop*/)
 {
     if (!MfxIsDc(hdcDst) || !hdcDst->hDib) return FALSE;
     if (!MfxIsDc(hdcSrc) || !hdcSrc->hDib) return FALSE;
+#ifdef __PSP__
+    if (s_pspPlayActive && s_pspPlayBits && MfxIsDc(g_hdcOverlay) && g_hdcOverlay->hDib) {
+        HBITMAP__ *scr = g_hdcOverlay->hDib;
+        auto screenOffset = [&](HBITMAP__ *dib, int &ox, int &oy) -> bool {
+            if (dib == scr) {
+                ox = oy = 0;
+                return true;
+            }
+            if (!dib->borrowedPixels || dib->nPitch != scr->nPitch) return false;
+            const ptrdiff_t diff = dib->pBits - scr->pBits;
+            if (diff < 0 || diff >= (ptrdiff_t)scr->nPitch * scr->nHeight) return false;
+            ox = (int)(diff % scr->nPitch);
+            oy = (int)(diff / scr->nPitch);
+            return true;
+        };
+        int dstOx = 0, dstOy = 0, srcOx = 0, srcOy = 0;
+        const bool dstIsScreen = screenOffset(hdcDst->hDib, dstOx, dstOy);
+        if (dstIsScreen) {
+            const bool srcIsScreen = screenOffset(hdcSrc->hDib, srcOx, srcOy);
+            const int dx = x + dstOx - s_pspPlayDst.left;
+            const int dy = y + dstOy - s_pspPlayDst.top;
+            if (srcIsScreen && dx >= 0 && dy >= 0 && dx < s_pspPlaySrcW && dy < s_pspPlaySrcH) {
+                int ox = sx + srcOx - s_pspPlayDst.left;
+                int oy = sy + srcOy - s_pspPlayDst.top;
+                int ddx = dx, ddy = dy, w = cx, h = cy;
+                if (ddx < 0) { w += ddx; ox -= ddx; ddx = 0; }
+                if (ddy < 0) { h += ddy; oy -= ddy; ddy = 0; }
+                if (ox < 0) { w += ox; ddx -= ox; ox = 0; }
+                if (oy < 0) { h += oy; ddy -= oy; oy = 0; }
+                if (w > s_pspPlaySrcW - ddx) w = s_pspPlaySrcW - ddx;
+                if (h > s_pspPlaySrcH - ddy) h = s_pspPlaySrcH - ddy;
+                if (w > s_pspPlaySrcW - ox) w = s_pspPlaySrcW - ox;
+                if (h > s_pspPlaySrcH - oy) h = s_pspPlaySrcH - oy;
+                if (w > 0 && h > 0) {
+                    if (ddy > oy)
+                        for (int row = h - 1; row >= 0; row--)
+                            memmove(s_pspPlayBits + (size_t)(ddy + row) * s_pspPlaySrcW + ddx,
+                                    s_pspPlayBits + (size_t)(oy + row) * s_pspPlaySrcW + ox,
+                                    (size_t)w);
+                    else
+                        for (int row = 0; row < h; row++)
+                            memmove(s_pspPlayBits + (size_t)(ddy + row) * s_pspPlaySrcW + ddx,
+                                    s_pspPlayBits + (size_t)(oy + row) * s_pspPlaySrcW + ox,
+                                    (size_t)w);
+                    s_pspPlayDirty = 1;
+                    MfxTouch(g_hdcOverlay);
+                }
+                return TRUE;
+            }
+            if (!srcIsScreen && hdcSrc->hDib->nWidth >= s_pspPlaySrcW &&
+                hdcSrc->hDib->nHeight >= s_pspPlaySrcH && dx >= 0 && dy >= 0 &&
+                dx < s_pspPlaySrcW && dy < s_pspPlaySrcH) {
+                return MfxPspBlitPlayfield(hdcSrc, dx, dy, cx, cy, sx, sy) ? TRUE : FALSE;
+            }
+        }
+    }
+#endif
     HBITMAP__ *pDst = hdcDst->hDib;
     HBITMAP__ *pSrc = hdcSrc->hDib;
 
@@ -518,6 +736,9 @@ BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy
         for (int row = 0; row < cy; row++)
             memmove(pDst->pBits + (size_t)(y + row) * pDst->nPitch + x,
                     pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx, (size_t)cx);
+#ifdef __PSP__
+    for (int row = 0; row < cy; row++) MfxPspMarkOpaqueSpan(pDst, x, x + cx - 1, y + row);
+#endif
     MfxTouch(hdcDst);
     return TRUE;
 }
@@ -585,6 +806,9 @@ static void MfxPutPixel(HBITMAP__ *pDib, int x, int y, BYTE ix)
 {
     if (x < 0 || y < 0 || x >= pDib->nWidth || y >= pDib->nHeight) return;
     pDib->pBits[(size_t)y * pDib->nPitch + x] = ix;
+#ifdef __PSP__
+    MfxPspMarkOpaqueSpan(pDib, x, x, y);
+#endif
 }
 
 static void MfxHLine(HBITMAP__ *pDib, int x0, int x1, int y, BYTE ix)
@@ -599,6 +823,9 @@ static void MfxHLine(HBITMAP__ *pDib, int x0, int x1, int y, BYTE ix)
     if (x1 >= pDib->nWidth) x1 = pDib->nWidth - 1;
     if (x0 > x1) return;
     memset(pDib->pBits + (size_t)y * pDib->nPitch + x0, ix, (size_t)(x1 - x0 + 1));
+#ifdef __PSP__
+    MfxPspMarkOpaqueSpan(pDib, x0, x1, y);
+#endif
 }
 
 static void MfxFillRectIx(HBITMAP__ *pDib, int l, int t, int r, int b, BYTE ix)
@@ -937,24 +1164,13 @@ BOOL DrawIcon(HDC hdc, int x, int y, HICON hIcon)
     return TRUE;
 }
 
-static bool MfxPspDownscaled(void)
-{
-#ifdef __PSP__
-    return MfxIsDc(g_hdcOverlay) && g_hdcOverlay->hDib && g_hdcOverlay->hDib->nWidth > 480;
-#else
-    return false;
-#endif
-}
-
 // Retain legacy 13/16-pixel cell selection; glyphs are rasterized during the build.
 static int MfxFontCell(HDC hdc, bool *pbBold)
 {
     MfxFont *pFont = hdc->pFont;
     std::int64_t nReq = pFont ? pFont->nHeight : 0;
     if (nReq < 0) nReq = -nReq;
-    // On PSP, downscaled canvases (> 480px wide) bilinear-filter 1px regular strokes into
-    // low-contrast gray; promote regular text to bold so 2px stems stay crisp and legible.
-    if (pbBold) *pbBold = MfxPspDownscaled() || (pFont && pFont->nWeight >= 600);
+    if (pbBold) *pbBold = pFont && pFont->nWeight >= 600;
     if (!pFont || nReq == 0) return 13;
     int nBest = 13;
     std::int64_t nBestDist = 0x7fffffffffffffffLL;
@@ -972,7 +1188,6 @@ static int MfxFontCell(HDC hdc, bool *pbBold)
 
 static bool MfxUseLegacyInventoryFont(HDC hdc)
 {
-    if (MfxPspDownscaled()) return false;
     const auto *font = hdc->pFont;
     return font && font->nHeight == -14 && font->nWeight < 600 &&
            strcmp(font->szFace, "MS Sans Serif") == 0;

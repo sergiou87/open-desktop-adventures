@@ -38,8 +38,8 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
         }
         if (!::PtInRect(&area, point)) break;
         if (this->inMov != 0) break;
-        int y = LB_STATE->viewport.top - LB_STATE->playRect.top + point.y;
-        int x = LB_STATE->viewport.left - LB_STATE->playRect.left + point.x;
+        int y = LB_STATE->viewport.top + oda::layout::play_to_logical_y(LB_STATE->playRect, point.y);
+        int x = LB_STATE->viewport.left + oda::layout::play_to_logical_x(LB_STATE->playRect, point.x);
         // These already include viewport pixels; the original scales again.
         LB_STATE->clickX = x * TILE_PIXEL_SIZE;
         LB_STATE->clickY = y * TILE_PIXEL_SIZE;
@@ -69,8 +69,14 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
 
         case SCREEN_KIND_OVERVIEW: {
             // The original cell math is in its own (desktop) playfield coordinates.
-            int column = (point.x - oda::layout::play_shift_x() + 12) / MAP_CELL_SIZE - 1;
-            int row = (point.y - oda::layout::play_shift_y() + 12) / MAP_CELL_SIZE - 1;
+            int column =
+                (oda::layout::play_to_logical_x(LB_STATE->playRect, point.x) + ODA_UI_PLAY_LEFT + 12) /
+                    MAP_CELL_SIZE -
+                1;
+            int row =
+                (oda::layout::play_to_logical_y(LB_STATE->playRect, point.y) + ODA_UI_PLAY_TOP + 12) /
+                    MAP_CELL_SIZE -
+                1;
             int x = column * MAP_CELL_SIZE + MAP_CELL_SIZE / 2;
             int y;
 
@@ -300,8 +306,10 @@ void CDeskcppView::OnLButtonDown(UINT flags, CPoint point)
         break;
 
     case GAME_MODE_PICKUP: {
-        int y = (LB_STATE->viewport.top - LB_STATE->playRect.top + point.y) / TILE_PIXEL_SIZE;
-        int x = (LB_STATE->viewport.left - LB_STATE->playRect.left + point.x) / TILE_PIXEL_SIZE;
+        int y = (LB_STATE->viewport.top + oda::layout::play_to_logical_y(LB_STATE->playRect, point.y)) /
+                TILE_PIXEL_SIZE;
+        int x = (LB_STATE->viewport.left + oda::layout::play_to_logical_x(LB_STATE->playRect, point.x)) /
+                TILE_PIXEL_SIZE;
 
         if (x == this->itemX && this->itemY == y) {
             this->objDn = 1;
@@ -404,8 +412,10 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
 
     case GAME_MODE_DRAGGING:
         if (this->bDrag == 1) {
-            int x = LB_STATE->viewport.left - LB_STATE->playRect.left + point.x;
-            int y = LB_STATE->viewport.top - LB_STATE->playRect.top + point.y;
+            int x =
+                LB_STATE->viewport.left + oda::layout::play_to_logical_x(LB_STATE->playRect, point.x);
+            int y =
+                LB_STATE->viewport.top + oda::layout::play_to_logical_y(LB_STATE->playRect, point.y);
 
             this->bDrag = 0;
             this->prepareDragImage(1);
@@ -499,8 +509,12 @@ void CDeskcppView::OnLButtonUp(UINT flags, CPoint point)
     case GAME_MODE_PICKUP:
         if (this->objDn != 0 && this->m_bBusy == 0) {
             this->objDn = 0;
-            int x = (LB_STATE->viewport.left - LB_STATE->playRect.left + point.x) / TILE_PIXEL_SIZE;
-            int y = (LB_STATE->viewport.top - LB_STATE->playRect.top + point.y) / TILE_PIXEL_SIZE;
+            int x = (LB_STATE->viewport.left +
+                     oda::layout::play_to_logical_x(LB_STATE->playRect, point.x)) /
+                    TILE_PIXEL_SIZE;
+            int y = (LB_STATE->viewport.top +
+                     oda::layout::play_to_logical_y(LB_STATE->playRect, point.y)) /
+                    TILE_PIXEL_SIZE;
             if (x == this->itemX && this->itemY == y && this->pickupTileId >= 0) {
                 this->activateTile((Tile *)LB_STATE->resources[this->pickupTileId]);
                 if (LB_STATE->worldCells[LB_STATE->row][LB_STATE->column].rewardTileId >= 0 &&
