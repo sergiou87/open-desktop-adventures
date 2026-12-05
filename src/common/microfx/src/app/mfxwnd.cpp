@@ -642,9 +642,16 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
     const int width = right - left, height = bottom - top;
     if (!pFrame || !pFrame->pPal || width <= 0 || height <= 0 || nHints <= 0) return;
     // Keep inline keycaps as well as complete rows; cap cached pixels at 1 MiB.
+    // Validate only palette entries actually referenced by the cached strip so
+    // Indy's per-tick palette cycling (indices 160..245) does not bust the cache.
+    struct UsedColor {
+        BYTE index;
+        RGBQUAD rgb;
+    };
     struct CachedStrip {
         std::string key;
         std::vector<BYTE> pixels;
+        std::vector<UsedColor> usedColors;
     };
     static CachedStrip cache[64];
     static unsigned next = 0;
@@ -655,7 +662,6 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
         key += std::string("|") + pHints[i].button + ":" + pHints[i].label + ":" +
                (pHints[i].keyboard ? pHints[i].keyboard : "") + ":" +
                std::to_string(pHints[i].style < 0 ? MfxInputGlyphStyle() : pHints[i].style);
-    key.append(reinterpret_cast<const char *>(pFrame->pPal), 256 * sizeof(RGBQUAD));
     const int framePitch = MfxDIBPitch(pFrame);
     auto blit = [&](const BYTE *source, int sourcePitch) {
         const int first = std::max(0, -left), last = std::min(width, pFrame->nWidth - left);
@@ -668,11 +674,22 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
                    source + row * sourcePitch + first, last - first);
         }
     };
-    for (const auto &entry : cache)
-        if (key == entry.key) {
+    for (const auto &entry : cache) {
+        if (key != entry.key) continue;
+        bool paletteMatches = true;
+        for (const auto &c : entry.usedColors) {
+            const RGBQUAD &cur = pFrame->pPal[c.index];
+            if (cur.rgbRed != c.rgb.rgbRed || cur.rgbGreen != c.rgb.rgbGreen ||
+                cur.rgbBlue != c.rgb.rgbBlue) {
+                paletteMatches = false;
+                break;
+            }
+        }
+        if (paletteMatches) {
             blit(entry.pixels.data(), width);
             return;
         }
+    }
     HFONT font = HintFont();
     HDC dc = ::CreateCompatibleDC(0);
     struct {
@@ -737,7 +754,17 @@ void MfxDrawHintStrip(MFXDIB *pFrame, int yOffset, int left, int top, int right,
         memcpy(&pixels[(size_t)row * width],
                static_cast<const BYTE *>(bits) + (size_t)row * sourcePitch, width);
     blit(pixels.data(), width);
-    if (pixels.size() <= 16 * 1024) cache[next++ % 64] = {std::move(key), std::move(pixels)};
+    if (pixels.size() <= 16 * 1024) {
+        bool seen[256]{};
+        std::vector<UsedColor> used;
+        for (BYTE px : pixels) {
+            if (!seen[px]) {
+                seen[px] = true;
+                used.push_back({px, pFrame->pPal[px]});
+            }
+        }
+        cache[next++ % 64] = {std::move(key), std::move(pixels), std::move(used)};
+    }
     ::SelectObject(dc, oldFont);
     ::SelectObject(dc, oldBitmap);
     ::DeleteObject((HGDIOBJ)dib);

@@ -205,24 +205,30 @@ static void MfxPresentFrame(void)
 
     MFXDIB dibComposed;
     int nChromeH = 0;
-    if (MfxComposeWindowDib(&dibComposed)) {
+    const int bComposed = MfxComposeWindowDib(&dibComposed);
+    if (bComposed) {
         nChromeH = dibComposed.nHeight - dib.nHeight;
         dib = dibComposed;
     }
     if (g_pfnPresentOverlay) {
-        // Overlays draw on a private copy; the game's screen DC never sees them.
-        const int nPitch = MfxDIBPitch(&dib);
-        const size_t nNeed = (size_t)nPitch * dib.nHeight;
-        if (nNeed > g_nOverlayCap) {
-            free(g_pOverlayBuf);
-            g_pOverlayBuf = (unsigned char *)malloc(nNeed);
-            g_nOverlayCap = g_pOverlayBuf ? nNeed : 0;
-        }
-        if (g_pOverlayBuf) {
-            memcpy(g_pOverlayBuf, dib.pBits, nNeed);
-            dib.pBits = g_pOverlayBuf;
-            dib.nPitch = nPitch;
+        if (bComposed) {
+            // g_pComposedBuf is already a fresh private copy; draw overlay directly into it.
             g_pfnPresentOverlay(&dib, nChromeH);
+        } else {
+            // Overlays draw on a private copy; the game's screen DC never sees them.
+            const int nPitch = MfxDIBPitch(&dib);
+            const size_t nNeed = (size_t)nPitch * dib.nHeight;
+            if (nNeed > g_nOverlayCap) {
+                free(g_pOverlayBuf);
+                g_pOverlayBuf = (unsigned char *)malloc(nNeed);
+                g_nOverlayCap = g_pOverlayBuf ? nNeed : 0;
+            }
+            if (g_pOverlayBuf) {
+                memcpy(g_pOverlayBuf, dib.pBits, nNeed);
+                dib.pBits = g_pOverlayBuf;
+                dib.nPitch = nPitch;
+                g_pfnPresentOverlay(&dib, nChromeH);
+            }
         }
     }
     MfxPresentDib(&dib, g_mfxCursorPos.x, g_mfxCursorPos.y + nChromeH);
@@ -267,16 +273,19 @@ static void MfxFlushPendingPresent(void)
 // cursor is displayed (software composite vs hardware) is the backend's business.
 static HCURSOR g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
 static int g_bLastMenuArrow = -1;
+static int g_bLastCursorEverSet = -1;
 static void MfxApplyCursor(void)
 {
     // The menu bar / an open popup owns the pointer → show the OS arrow, never the game's image
     // cursor (which the game keeps set while its own logic is idle). Folded into the change-cache
     // key so a hover on/off the bar re-applies even when g_mfxCursor itself hasn't changed.
     int bMenuArrow = g_bMenuBarHover || MfxMenuActive() || g_mfxModalDepth > 0;
-    if (g_mfxCursor == g_hLastAppliedCursor && bMenuArrow == g_bLastMenuArrow && g_mfxCursorEverSet)
+    if (g_mfxCursor == g_hLastAppliedCursor && bMenuArrow == g_bLastMenuArrow &&
+        g_mfxCursorEverSet == g_bLastCursorEverSet)
         return;
     g_hLastAppliedCursor = g_mfxCursor;
     g_bLastMenuArrow = bMenuArrow;
+    g_bLastCursorEverSet = g_mfxCursorEverSet;
     g_bFrameDirty = 1;
 
     if (bMenuArrow) { // menu owns the pointer: OS arrow
@@ -792,6 +801,7 @@ static void MfxEndPumpSession(void)
     g_nLastCurY = -1;
     g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
     g_bLastMenuArrow = -1;
+    g_bLastCursorEverSet = -1;
     g_pAccel = 0;
     g_nAccelSize = 0;
     g_bAccelLoaded = 0;

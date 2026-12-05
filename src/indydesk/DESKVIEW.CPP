@@ -610,7 +610,8 @@ void CDeskcppView::present(CDC *dc)
     }
 
     mode = PRESENT_STATE->mode;
-    pixel = ::GetPixel(dc->m_hDC, 0x132, 0x132);
+    pixel = ::GetPixel(dc->m_hDC, PRESENT_STATE->playRect.right + 6,
+                       PRESENT_STATE->playRect.bottom + 6);
     face = ::GetSysColor(COLOR_BTNFACE);
     if (pixel != 0xFFFFFFFFL && face != pixel)
         ::RedrawWindow(m_hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
