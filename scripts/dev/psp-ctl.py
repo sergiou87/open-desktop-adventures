@@ -76,9 +76,11 @@ def wait_for_online(ip: str, timeout: float = 45.0) -> str:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            resp = cmd_simple(ip, "PING")
-            if resp.startswith("OK PONG"):
-                return resp
+            with connect(ip, timeout=2.0) as s:
+                s.sendall(b"PING\n")
+                resp = recv_line(s)
+                if resp.startswith("OK PONG"):
+                    return resp
         except OSError:
             pass
         time.sleep(0.5)

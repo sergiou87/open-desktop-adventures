@@ -469,7 +469,7 @@ if(ODA_BUILD_LAUNCHER)
             target_sources(desktop-adventures PRIVATE src/platform/psp_dev_server.cpp)
             target_compile_definitions(desktop-adventures PRIVATE ODA_PSP_DEV_SERVER=1)
             set(CMAKE_CXX_STANDARD_LIBRARIES
-                "${CMAKE_CXX_STANDARD_LIBRARIES} -lpspnet_apctl -lpspnet_inet -lpspnet")
+                "${CMAKE_CXX_STANDARD_LIBRARIES} -lpspsystemctrl_user -lpspnet_apctl -lpspnet_inet -lpspnet")
         endif()
         if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/icon0.png")
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

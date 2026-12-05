@@ -8,12 +8,14 @@
 #include <pspiofilemgr.h>
 #include <pspkernel.h>
 #include <psploadexec.h>
+#include <psploadexec_kernel.h>
 #include <pspnet.h>
 #include <pspnet_apctl.h>
 #include <pspnet_inet.h>
 #include <psppower.h>
 #include <psputility_netmodules.h>
 #include <psputility_netparam.h>
+#include <systemctrl.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 
@@ -213,12 +215,15 @@ void restart_self()
     log("[psp_dev] restarting %s\n", g_ebootPath);
     teardown_net();
     sceKernelDelayThread(100 * 1000);
-    SceKernelLoadExecParam param{};
+    struct SceKernelLoadExecVSHParam param{};
     param.size = sizeof(param);
     param.args = static_cast<SceSize>(std::strlen(g_ebootPath) + 1);
     param.argp = g_ebootPath;
     param.key = "game";
-    sceKernelLoadExec(g_ebootPath, &param);
+    if (std::strncmp(g_ebootPath, "ef0:", 4) == 0)
+        sctrlKernelLoadExecVSHEf2(g_ebootPath, &param);
+    else
+        sctrlKernelLoadExecVSHMs2(g_ebootPath, &param);
     sceKernelExitGame();
 }
 
