@@ -1,7 +1,10 @@
 #include "game_data.h"
 
+#include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <memory>
 #include <stdexcept>
 
 namespace oda::picker
@@ -228,18 +231,34 @@ GameData load_game_data(const std::filesystem::path &path, DataFormat format)
 
 GameData load_picker_game_data(const std::filesystem::path &path, DataFormat format, int only_zone)
 {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file) throw std::runtime_error("Cannot open game data: " + path.u8string());
-    const auto file_size = file.tellg();
-    if (file_size < 0) throw std::runtime_error("Cannot read game data: " + path.u8string());
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(file_size));
-    file.seekg(0);
-    if (file_size > 0 && !file.read(reinterpret_cast<char *>(bytes.data()), file_size))
+    auto open_binary = [&]() -> std::FILE * {
+#ifdef _WIN32
+        return _wfopen(path.c_str(), L"rb");
+#else
+        return std::fopen(path.u8string().c_str(), "rb");
+#endif
+    };
+    std::unique_ptr<std::FILE, decltype(&std::fclose)> fp(open_binary(), &std::fclose);
+    if (!fp) throw std::runtime_error("Cannot open game data: " + path.u8string());
+    // Disable small stdio buffering so a single fread streams directly from the OS/Memory Stick.
+    std::setvbuf(fp.get(), nullptr, _IONBF, 0);
+    if (std::fseek(fp.get(), 0, SEEK_END) != 0)
         throw std::runtime_error("Cannot read game data: " + path.u8string());
+    const long file_size = std::ftell(fp.get());
+    if (file_size < 0 || std::fseek(fp.get(), 0, SEEK_SET) != 0)
+        throw std::runtime_error("Cannot read game data: " + path.u8string());
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(file_size));
+    if (file_size > 0 && std::fread(bytes.data(), 1, bytes.size(), fp.get()) != bytes.size())
+        throw std::runtime_error("Cannot read game data: " + path.u8string());
+    fp.reset();
 
     Reader in(bytes, 0, bytes.size());
     GameData data;
     bool got_zone = false;
+    const std::uint8_t *tile_data = nullptr;
+    std::size_t tile_count = 0;
+    constexpr std::size_t tile_record = 4 + tile_size * tile_size;
+
     while (in.remaining() >= 4) {
         const auto tag = in.tag();
         if (tag == "ENDF") break;
@@ -270,7 +289,9 @@ GameData load_picker_game_data(const std::filesystem::path &path, DataFormat for
         }
         auto body = in.sub(size);
         if (tag == "TILE") {
-            read_tiles(body, data);
+            if (body.remaining() % tile_record) invalid("partial tile record");
+            tile_count = body.remaining() / tile_record;
+            tile_data = body.take(body.remaining());
         } else if (tag == "ZONE") {
             const int count = body.sword();
             if (count < 0) invalid("negative zone count");
@@ -290,14 +311,25 @@ GameData load_picker_game_data(const std::filesystem::path &path, DataFormat for
             read_characters(body, data, format);
         }
     }
-    if (!got_zone || data.tiles.empty() || data.characters.empty())
+    if (!got_zone || !tile_data || tile_count == 0 || data.characters.empty())
         invalid("required chunks are missing");
+
+    data.tiles.resize(tile_count);
+    auto load_tile = [&](int id) {
+        if (id >= static_cast<int>(tile_count)) invalid("zone or character references missing tile");
+        if (id < 0) return;
+        const auto *p = tile_data + static_cast<std::size_t>(id) * tile_record;
+        auto &tile = data.tiles[static_cast<std::size_t>(id)];
+        tile.flags = static_cast<std::uint32_t>(p[0]) | (static_cast<std::uint32_t>(p[1]) << 8) |
+                     (static_cast<std::uint32_t>(p[2]) << 16) |
+                     (static_cast<std::uint32_t>(p[3]) << 24);
+        std::memcpy(tile.pixels.data(), p + 4, tile.pixels.size());
+    };
     for (auto id : data.zones[static_cast<std::size_t>(only_zone)].cells)
-        if (id >= static_cast<int>(data.tiles.size())) invalid("zone references missing tile");
+        load_tile(id);
     for (const auto &character : data.characters)
         for (auto id : character.frames)
-            if (id >= static_cast<int>(data.tiles.size()))
-                invalid("character references missing tile");
+            load_tile(id);
     return data;
 }
 

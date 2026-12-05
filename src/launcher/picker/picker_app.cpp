@@ -9,6 +9,12 @@
 #include "installations.h"
 #include "picker_resources.h"
 #include "game_layout.h"
+#ifdef __PSP__
+#include "../../platform/psp_dev_server.h"
+#include <pspiofilemgr.h>
+#else
+#include <sys/stat.h>
+#endif
 
 #include <afxwin.h>
 #include <microfx.h>
@@ -20,6 +26,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 #include <mmsystem.h>
@@ -190,39 +197,273 @@ const Character &find_character(const GameData &data, const char *name)
     throw std::runtime_error(std::string("Game picker character is missing: ") + name);
 }
 
+// Case-insensitive lookup inside a directory, caching directory listings to avoid repeated
+// per-file filesystem scans (especially costly on flash storage like PSP Memory Stick).
 class DirLookup
 {
   public:
-    std::filesystem::path resolve(const std::filesystem::path &root, const char *relative)
+    struct Entry {
+        std::filesystem::path path;
+        bool has_stat = false;
+        std::uint64_t size = 0;
+        std::int64_t mtime = 0;
+    };
+
+    const Entry *resolve_entry(const std::filesystem::path &root, const char *relative)
     {
         auto current = root;
+        const Entry *found = nullptr;
         for (const auto &component : std::filesystem::u8path(relative)) {
             const auto key = current.u8string();
             auto it = cache_.find(key);
             if (it == cache_.end()) {
-                std::unordered_map<std::string, std::filesystem::path> entries;
+                std::unordered_map<std::string, Entry> entries;
+#ifdef __PSP__
+                const SceUID dir = sceIoDopen(key.c_str());
+                if (dir >= 0) {
+                    SceIoDirent dent;
+                    std::memset(&dent, 0, sizeof(dent));
+                    while (sceIoDread(dir, &dent) > 0) {
+                        std::string raw(dent.d_name);
+                        if (raw == "." || raw == "..") {
+                            std::memset(&dent, 0, sizeof(dent));
+                            continue;
+                        }
+                        std::string lower = raw;
+                        for (auto &ch : lower)
+                            if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
+                        Entry e;
+                        e.path = current / std::filesystem::u8path(raw);
+                        e.has_stat = true;
+                        e.size = static_cast<std::uint64_t>(dent.d_stat.st_size);
+                        const auto &t = dent.d_stat.sce_st_mtime;
+                        e.mtime = (((((static_cast<std::int64_t>(t.year) * 16 + t.month) * 32 +
+                                      t.day) *
+                                         32 +
+                                     t.hour) *
+                                        64 +
+                                    t.minute) *
+                                       64 +
+                                   t.second);
+                        entries.emplace(std::move(lower), std::move(e));
+                        std::memset(&dent, 0, sizeof(dent));
+                    }
+                    sceIoDclose(dir);
+                }
+#else
                 std::error_code ec;
                 for (const auto &entry : std::filesystem::directory_iterator(current, ec)) {
                     auto name = entry.path().filename().u8string();
                     for (auto &ch : name)
                         if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
-                    entries.emplace(std::move(name), entry.path());
+                    Entry e;
+                    e.path = entry.path();
+                    entries.emplace(std::move(name), std::move(e));
                 }
+#endif
                 it = cache_.emplace(key, std::move(entries)).first;
             }
             auto wanted = component.u8string();
             for (auto &ch : wanted)
                 if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
             auto match = it->second.find(wanted);
-            if (match == it->second.end()) return {};
-            current = match->second;
+            if (match == it->second.end()) return nullptr;
+            found = &match->second;
+            current = found->path;
         }
-        return current;
+        return found;
+    }
+
+    std::filesystem::path resolve(const std::filesystem::path &root, const char *relative)
+    {
+        const Entry *e = resolve_entry(root, relative);
+        return e ? e->path : std::filesystem::path{};
     }
 
   private:
-    std::unordered_map<std::string, std::unordered_map<std::string, std::filesystem::path>> cache_;
+    std::unordered_map<std::string, std::unordered_map<std::string, Entry>> cache_;
 };
+
+struct FileStamp {
+    bool valid = false;
+    std::uint64_t size = 0;
+    std::int64_t mtime = 0;
+};
+
+FileStamp stamp_entry(const DirLookup::Entry *entry, const std::filesystem::path &fallback)
+{
+    if (entry && entry->has_stat) return {true, entry->size, entry->mtime};
+#ifndef __PSP__
+    const auto &p = entry ? entry->path : fallback;
+    if (p.empty()) return {};
+#ifdef _WIN32
+    struct _stat64 st;
+    if (_wstat64(p.c_str(), &st) == 0)
+        return {true, static_cast<std::uint64_t>(st.st_size), static_cast<std::int64_t>(st.st_mtime)};
+#else
+    struct stat st;
+    if (::stat(p.u8string().c_str(), &st) == 0)
+        return {true, static_cast<std::uint64_t>(st.st_size), static_cast<std::int64_t>(st.st_mtime)};
+#endif
+#else
+    (void)fallback;
+#endif
+    return {};
+}
+
+constexpr char scene_cache_magic[8] = {'O', 'D', 'A', 'P', 'I', 'C', 'K', '1'};
+
+std::FILE *open_cache_file(const std::filesystem::path &path, const char *mode)
+{
+#ifdef _WIN32
+    return _wfopen(path.c_str(), mode[0] == 'r' ? L"rb" : L"wb");
+#else
+    return std::fopen(path.u8string().c_str(), mode);
+#endif
+}
+
+bool try_load_scene_cache(const std::filesystem::path &cache_path, const FileStamp &indy_stamp,
+                          const FileStamp &yoda_stamp, const Palette &statics, Scene &scene)
+{
+    if (cache_path.empty() || !indy_stamp.valid || !yoda_stamp.valid) return false;
+    std::unique_ptr<std::FILE, decltype(&std::fclose)> fp(open_cache_file(cache_path, "rb"),
+                                                          &std::fclose);
+    if (!fp) return false;
+    std::setvbuf(fp.get(), nullptr, _IONBF, 0);
+    if (std::fseek(fp.get(), 0, SEEK_END) != 0) return false;
+    const long fsize = std::ftell(fp.get());
+    if (fsize <= 0 || fsize > 4 * 1024 * 1024 || std::fseek(fp.get(), 0, SEEK_SET) != 0)
+        return false;
+    std::vector<std::uint8_t> buf(static_cast<std::size_t>(fsize));
+    if (std::fread(buf.data(), 1, buf.size(), fp.get()) != buf.size()) return false;
+
+    std::size_t pos = 0;
+    auto read_raw = [&](void *dst, std::size_t n) -> bool {
+        if (pos + n > buf.size()) return false;
+        std::memcpy(dst, buf.data() + pos, n);
+        pos += n;
+        return true;
+    };
+    char magic[8];
+    std::uint64_t isz = 0, ysz = 0;
+    std::int64_t imt = 0, ymt = 0;
+    Palette cached_statics;
+    if (!read_raw(magic, 8) || std::memcmp(magic, scene_cache_magic, 8) != 0) return false;
+    if (!read_raw(&isz, sizeof(isz)) || !read_raw(&imt, sizeof(imt)) ||
+        !read_raw(&ysz, sizeof(ysz)) || !read_raw(&ymt, sizeof(ymt)))
+        return false;
+    if (isz != indy_stamp.size || imt != indy_stamp.mtime || ysz != yoda_stamp.size ||
+        ymt != yoda_stamp.mtime)
+        return false;
+    if (!read_raw(cached_statics.data(), sizeof(cached_statics)) || cached_statics != statics)
+        return false;
+
+    scene.palette.remap.resize(2);
+    std::int32_t distinct = 0;
+    if (!read_raw(scene.palette.colors.data(), sizeof(scene.palette.colors)) ||
+        !read_raw(scene.palette.remap[0].data(), sizeof(Remap)) ||
+        !read_raw(scene.palette.remap[1].data(), sizeof(Remap)) ||
+        !read_raw(&distinct, sizeof(distinct)))
+        return false;
+    scene.palette.distinct_colors = distinct;
+
+    GameData *datas[2] = {&scene.indy, &scene.yoda};
+    for (int s = 0; s < 2; ++s) {
+        std::int32_t w = 0, h = 0;
+        if (!read_raw(&w, sizeof(w)) || !read_raw(&h, sizeof(h)) || w <= 0 || h <= 0 ||
+            w > 1024 || h > 1024)
+            return false;
+        scene.sides[s].world = Bitmap(w, h);
+        if (!read_raw(scene.sides[s].world.pixels.data(), scene.sides[s].world.pixels.size()))
+            return false;
+        datas[s]->characters.resize(3);
+        for (int c = 0; c < 3; ++c) {
+            if (!read_raw(datas[s]->characters[static_cast<std::size_t>(c)].frames.data(),
+                          sizeof(Character::frames)))
+                return false;
+        }
+        std::uint32_t num_tiles = 0;
+        if (!read_raw(&num_tiles, sizeof(num_tiles)) || num_tiles > 512) return false;
+        datas[s]->tiles.resize(num_tiles);
+        for (std::uint32_t t = 0; t < num_tiles; ++t) {
+            auto &tile = datas[s]->tiles[t];
+            if (!read_raw(&tile.flags, sizeof(tile.flags)) ||
+                !read_raw(tile.pixels.data(), tile.pixels.size()))
+                return false;
+        }
+        for (const auto &ch : datas[s]->characters)
+            for (auto id : ch.frames)
+                if (id >= static_cast<int>(num_tiles)) return false;
+    }
+    return pos == buf.size();
+}
+
+void save_scene_cache(const std::filesystem::path &cache_path, const FileStamp &indy_stamp,
+                      const FileStamp &yoda_stamp, const Palette &statics, const Scene &scene)
+{
+    if (cache_path.empty() || !indy_stamp.valid || !yoda_stamp.valid) return;
+    std::error_code ec;
+    std::filesystem::create_directories(cache_path.parent_path(), ec);
+    std::vector<std::uint8_t> out;
+    out.reserve(280 * 1024);
+    auto append = [&](const void *src, std::size_t n) {
+        const auto *p = static_cast<const std::uint8_t *>(src);
+        out.insert(out.end(), p, p + n);
+    };
+    append(scene_cache_magic, 8);
+    append(&indy_stamp.size, sizeof(indy_stamp.size));
+    append(&indy_stamp.mtime, sizeof(indy_stamp.mtime));
+    append(&yoda_stamp.size, sizeof(yoda_stamp.size));
+    append(&yoda_stamp.mtime, sizeof(yoda_stamp.mtime));
+    append(statics.data(), sizeof(statics));
+    append(scene.palette.colors.data(), sizeof(scene.palette.colors));
+    append(scene.palette.remap[0].data(), sizeof(Remap));
+    append(scene.palette.remap[1].data(), sizeof(Remap));
+    const std::int32_t distinct = scene.palette.distinct_colors;
+    append(&distinct, sizeof(distinct));
+
+    for (int s = 0; s < 2; ++s) {
+        const auto &art = scene.sides[s];
+        const std::int32_t w = art.world.width;
+        const std::int32_t h = art.world.height;
+        append(&w, sizeof(w));
+        append(&h, sizeof(h));
+        append(art.world.pixels.data(), art.world.pixels.size());
+
+        // Pack only the tiles referenced by this side's 3 characters.
+        std::unordered_map<int, std::int16_t> remap_id;
+        std::vector<int> packed_ids;
+        const Character *chars[3] = {art.hero, art.weapon, art.companion};
+        for (const Character *ch : chars) {
+            std::array<std::int16_t, 24> remapped{};
+            for (std::size_t f = 0; f < ch->frames.size(); ++f) {
+                const int old_id = ch->frames[f];
+                if (old_id < 0) {
+                    remapped[f] = -1;
+                } else {
+                    auto [it, inserted] =
+                        remap_id.emplace(old_id, static_cast<std::int16_t>(packed_ids.size()));
+                    if (inserted) packed_ids.push_back(old_id);
+                    remapped[f] = it->second;
+                }
+            }
+            append(remapped.data(), sizeof(remapped));
+        }
+        const auto num_tiles = static_cast<std::uint32_t>(packed_ids.size());
+        append(&num_tiles, sizeof(num_tiles));
+        for (int old_id : packed_ids) {
+            const auto &tile = art.data->tiles[static_cast<std::size_t>(old_id)];
+            append(&tile.flags, sizeof(tile.flags));
+            append(tile.pixels.data(), tile.pixels.size());
+        }
+    }
+
+    std::unique_ptr<std::FILE, decltype(&std::fclose)> fp(open_cache_file(cache_path, "wb"),
+                                                          &std::fclose);
+    if (!fp) return;
+    std::setvbuf(fp.get(), nullptr, _IONBF, 0);
+    std::fwrite(out.data(), 1, out.size(), fp.get());
+}
 
 void require_frames(const Character &character, std::initializer_list<int> slots)
 {
@@ -233,74 +474,114 @@ void require_frames(const Character &character, std::initializer_list<int> slots
 
 std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
 {
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] load_scene begin\n");
+#endif
     auto scene = std::make_unique<Scene>();
     if (setup.indy_language == Language::spanish && setup.yoda_language == Language::spanish)
         scene->language = Language::spanish;
     DirLookup lookup;
-    const auto indy_data_path = lookup.resolve(setup.indy_directory, "DESKTOP.DAW");
-    const auto yoda_data_path = lookup.resolve(setup.yoda_directory, "YODESK.DTA");
-    scene->indy = load_picker_game_data(
-        indy_data_path.empty() ? oda::resolve_file(setup.indy_directory, "DESKTOP.DAW")
-                               : indy_data_path,
-        DataFormat::indy, indy_window.zone);
-    scene->yoda = load_picker_game_data(
-        yoda_data_path.empty() ? oda::resolve_file(setup.yoda_directory, "YODESK.DTA")
-                               : yoda_data_path,
-        DataFormat::yoda, yoda_window.zone);
+    const auto *indy_data_entry = lookup.resolve_entry(setup.indy_directory, "DESKTOP.DAW");
+    const auto *yoda_data_entry = lookup.resolve_entry(setup.yoda_directory, "YODESK.DTA");
+    const auto indy_data_path = indy_data_entry
+                                    ? indy_data_entry->path
+                                    : oda::resolve_file(setup.indy_directory, "DESKTOP.DAW");
+    const auto yoda_data_path = yoda_data_entry
+                                    ? yoda_data_entry->path
+                                    : oda::resolve_file(setup.yoda_directory, "YODESK.DTA");
 
-    auto &indy = scene->sides[side_indy];
-    indy.data = &scene->indy;
-    indy.hero = &scene->indy.characters.front();
-    indy.weapon = &find_character(scene->indy, "WhipWeapon");
-    indy.column = 3;
-    indy.face_center = face_right;
-    indy.face_away = face_left;
-    indy.piece_slot = 7;
-    indy.title[0] = "Indiana Jones and his";
-    indy.title[1] = "Desktop Adventures";
-    indy.item = "Indiana Jones";
-    indy.refusal[0] = "Thanks, but I'll stick";
-    indy.refusal[1] = "with my whip.";
-    indy.strike_sound = lookup.resolve(setup.indy_directory, "WHIP.WAV");
-    indy.refuse_sound = lookup.resolve(setup.indy_directory, "NOGO.WAV");
-    indy.companion = &find_character(scene->indy, "Jaguar");
-    indy.companion_column = 0;
-    indy.companion_row = 5;
-    indy.ambient = {{lookup.resolve(setup.indy_directory, "ROAR.WAV"), 4, true}};
-    if (setup.indy_language == Language::spanish) {
-        indy.title[0] = "Indiana Jones y sus";
-        indy.title[1] = "Aventuras de Despacho";
-        indy.refusal[0] = "Gracias, pero prefiero";
-        indy.refusal[1] = "mi l\xE1tigo.";
+    PALETTEENTRY system[256];
+    ::GetSystemPaletteEntries(0, 0, 256, system);
+    Palette statics;
+    for (int i = 0; i < 256; ++i)
+        statics[i] = {system[i].peRed, system[i].peGreen, system[i].peBlue};
+
+    const auto indy_stamp = stamp_entry(indy_data_entry, indy_data_path);
+    const auto yoda_stamp = stamp_entry(yoda_data_entry, yoda_data_path);
+    const std::filesystem::path cache_path =
+        setup.state_directory.empty() ? std::filesystem::path{}
+                                      : setup.state_directory / "picker-scene.bin";
+
+    auto configure_sides = [&](bool from_cache) {
+        auto &indy = scene->sides[side_indy];
+        indy.data = &scene->indy;
+        indy.hero = &scene->indy.characters[0];
+        indy.weapon =
+            from_cache ? &scene->indy.characters[1] : &find_character(scene->indy, "WhipWeapon");
+        indy.companion =
+            from_cache ? &scene->indy.characters[2] : &find_character(scene->indy, "Jaguar");
+        indy.column = 3;
+        indy.face_center = face_right;
+        indy.face_away = face_left;
+        indy.piece_slot = 7;
+        indy.title[0] = "Indiana Jones and his";
+        indy.title[1] = "Desktop Adventures";
+        indy.item = "Indiana Jones";
+        indy.refusal[0] = "Thanks, but I'll stick";
+        indy.refusal[1] = "with my whip.";
+        indy.strike_sound = lookup.resolve(setup.indy_directory, "WHIP.WAV");
+        indy.refuse_sound = lookup.resolve(setup.indy_directory, "NOGO.WAV");
+        indy.companion_column = 0;
+        indy.companion_row = 5;
+        indy.ambient = {{lookup.resolve(setup.indy_directory, "ROAR.WAV"), 4, true}};
+        if (setup.indy_language == Language::spanish) {
+            indy.title[0] = "Indiana Jones y sus";
+            indy.title[1] = "Aventuras de Despacho";
+            indy.refusal[0] = "Gracias, pero prefiero";
+            indy.refusal[1] = "mi l\xE1tigo.";
+        }
+
+        auto &yoda = scene->sides[side_yoda];
+        yoda.data = &scene->yoda;
+        yoda.hero = &scene->yoda.characters[0];
+        yoda.weapon =
+            from_cache ? &scene->yoda.characters[1] : &find_character(scene->yoda, "Light Saber");
+        yoda.companion =
+            from_cache ? &scene->yoda.characters[2] : &find_character(scene->yoda, "R2Unit");
+        yoda.column = 5;
+        yoda.face_center = face_left;
+        yoda.face_away = face_right;
+        yoda.piece_slot = 5;
+        yoda.title[0] = "Star Wars:";
+        yoda.title[1] = "Yoda Stories";
+        yoda.item = "Yoda Stories";
+        yoda.refusal[0] = "I'd rather keep";
+        yoda.refusal[1] = "my lightsaber.";
+        yoda.strike_sound = lookup.resolve(setup.yoda_directory, "sfx/saberswg.wav");
+        yoda.refuse_sound = lookup.resolve(setup.yoda_directory, "sfx/nogo.wav");
+        yoda.ready_sound = lookup.resolve(setup.yoda_directory, "sfx/saberout.wav");
+        yoda.flourish = lookup.resolve(setup.yoda_directory, "sfx/flourish.wav");
+        yoda.rift_sound = lookup.resolve(setup.yoda_directory, "sfx/force.wav");
+        yoda.companion_column = 7;
+        yoda.companion_row = 5;
+        yoda.ambient = {{lookup.resolve(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
+                        {lookup.resolve(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true}};
+        if (setup.yoda_language == Language::spanish) {
+            yoda.refusal[0] = "Prefiero quedarme";
+            yoda.refusal[1] = "con mi espada de luz.";
+        }
+    };
+
+    if (try_load_scene_cache(cache_path, indy_stamp, yoda_stamp, statics, *scene)) {
+        configure_sides(true);
+        scene->sides[side_indy].remap = &scene->palette.remap[0];
+        scene->sides[side_yoda].remap = &scene->palette.remap[1];
+#ifdef __PSP__
+        oda::psp_dev::log("[picker] load_scene done (cached)\n");
+#endif
+        return scene;
     }
 
-    auto &yoda = scene->sides[side_yoda];
-    yoda.data = &scene->yoda;
-    yoda.hero = &scene->yoda.characters.front();
-    yoda.weapon = &find_character(scene->yoda, "Light Saber");
-    yoda.column = 5;
-    yoda.face_center = face_left;
-    yoda.face_away = face_right;
-    yoda.piece_slot = 5;
-    yoda.title[0] = "Star Wars:";
-    yoda.title[1] = "Yoda Stories";
-    yoda.item = "Yoda Stories";
-    yoda.refusal[0] = "I'd rather keep";
-    yoda.refusal[1] = "my lightsaber.";
-    yoda.strike_sound = lookup.resolve(setup.yoda_directory, "sfx/saberswg.wav");
-    yoda.refuse_sound = lookup.resolve(setup.yoda_directory, "sfx/nogo.wav");
-    yoda.ready_sound = lookup.resolve(setup.yoda_directory, "sfx/saberout.wav");
-    yoda.flourish = lookup.resolve(setup.yoda_directory, "sfx/flourish.wav");
-    yoda.rift_sound = lookup.resolve(setup.yoda_directory, "sfx/force.wav");
-    yoda.companion = &find_character(scene->yoda, "R2Unit");
-    yoda.companion_column = 7;
-    yoda.companion_row = 5;
-    yoda.ambient = {{lookup.resolve(setup.yoda_directory, "sfx/r2d2-1.wav"), 2, true},
-                    {lookup.resolve(setup.yoda_directory, "sfx/r2d2-2.wav"), 2, true}};
-    if (setup.yoda_language == Language::spanish) {
-        yoda.refusal[0] = "Prefiero quedarme";
-        yoda.refusal[1] = "con mi espada de luz.";
-    }
+    scene->indy = load_picker_game_data(indy_data_path, DataFormat::indy, indy_window.zone);
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] indy data loaded\n");
+#endif
+    scene->yoda = load_picker_game_data(yoda_data_path, DataFormat::yoda, yoda_window.zone);
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] yoda data loaded\n");
+#endif
+
+    configure_sides(false);
 
     for (const auto &side : scene->sides) {
         require_frames(*side.hero,
@@ -312,11 +593,6 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
         require_frames(*side.companion, {face_down, face_left, face_right});
     }
 
-    PALETTEENTRY system[256];
-    ::GetSystemPaletteEntries(0, 0, 256, system);
-    Palette statics;
-    for (int i = 0; i < 256; ++i)
-        statics[i] = {system[i].peRed, system[i].peGreen, system[i].peBlue};
     PaletteBuilder builder(statics);
     const int sources[2] = {builder.add_source(palette_from(::gamePalette)),
                             builder.add_source(palette_from(oda::yoda::gamePalette))};
@@ -332,7 +608,13 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
                                        art.data->tiles[static_cast<std::size_t>(id)]);
     }
     builder.count(sources[side_yoda], yoda_charge_color, 64);
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] palette count done, building...\n");
+#endif
     scene->palette = builder.build();
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] palette built\n");
+#endif
 
     for (int side = 0; side < 2; ++side) {
         auto &art = scene->sides[side];
@@ -340,6 +622,10 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
         art.world = render_zone(*art.data, windows[side].zone, windows[side].x, windows[side].y, 9,
                                 9, *art.remap);
     }
+    save_scene_cache(cache_path, indy_stamp, yoda_stamp, statics, *scene);
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] load_scene done (palette+world)\n");
+#endif
     return scene;
 }
 
@@ -522,6 +808,8 @@ class PickerView : public CView
     void quit();
     void play(LPMIXWAVE wave);
     LPMIXWAVE open_wave(const std::filesystem::path &path);
+    void load_next_deferred_wave();
+    void ensure_waves_loaded();
     void update_sound();
     void play_flourish(int side);
     void stop_flourish();
@@ -558,6 +846,7 @@ class PickerView : public CView
     LPMIXWAVE refuse_[2] = {};
     LPMIXWAVE flourish_wave_ = nullptr;
     LPMIXWAVE rift_wave_ = nullptr;
+    int deferred_wave_step_ = 0;
     bool indy_flourish_tried_ = false;
     bool indy_flourish_open_ = false;
     struct AmbientWave {
@@ -644,6 +933,34 @@ void PickerView::play(LPMIXWAVE wave)
     WaveMixPlay(&params);
 }
 
+void PickerView::load_next_deferred_wave()
+{
+    if (!mixer_ || deferred_wave_step_ < 0) return;
+    switch (deferred_wave_step_++) {
+    case 0: strike_[0] = open_wave(g_scene->sides[0].strike_sound); break;
+    case 1: strike_[1] = open_wave(g_scene->sides[1].strike_sound); break;
+    case 2: ready_[0] = open_wave(g_scene->sides[0].ready_sound); break;
+    case 3: ready_[1] = open_wave(g_scene->sides[1].ready_sound); break;
+    case 4: refuse_[0] = open_wave(g_scene->sides[0].refuse_sound); break;
+    case 5: refuse_[1] = open_wave(g_scene->sides[1].refuse_sound); break;
+    case 6: flourish_wave_ = open_wave(g_scene->sides[side_yoda].flourish); break;
+    case 7:
+        for (int side = 0; side < 2; ++side)
+            for (const auto &ambient : g_scene->sides[side].ambient)
+                if (auto wave = open_wave(ambient.sound))
+                    ambient_[side].push_back({wave, ambient.weight, ambient.companion});
+        deferred_wave_step_ = -1;
+        break;
+    default: deferred_wave_step_ = -1; break;
+    }
+}
+
+void PickerView::ensure_waves_loaded()
+{
+    while (mixer_ && deferred_wave_step_ >= 0)
+        load_next_deferred_wave();
+}
+
 void PickerView::OnInitialUpdate()
 {
     CView::OnInitialUpdate();
@@ -668,18 +985,15 @@ void PickerView::OnInitialUpdate()
 
     scroll_.Create(WS_CHILD | WS_VISIBLE | SBS_VERT, scroll_rect, this, 1);
     ::SetScrollRange(scroll_.m_hWnd, SB_CTL, 0, 0, FALSE);
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] OnInitialUpdate before WaveMixInit\n");
+#endif
 
     mixer_ = WaveMixInit();
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] WaveMixInit done\n");
+#endif
     if (mixer_) {
-        for (int side = 0; side < 2; ++side) {
-            strike_[side] = open_wave(g_scene->sides[side].strike_sound);
-            ready_[side] = open_wave(g_scene->sides[side].ready_sound);
-            refuse_[side] = open_wave(g_scene->sides[side].refuse_sound);
-            for (const auto &ambient : g_scene->sides[side].ambient)
-                if (auto wave = open_wave(ambient.sound))
-                    ambient_[side].push_back({wave, ambient.weight, ambient.companion});
-        }
-        flourish_wave_ = open_wave(g_scene->sides[side_yoda].flourish);
         rift_wave_ = open_wave(g_scene->sides[side_yoda].rift_sound);
         if (WaveMixOpenChannel(mixer_, 8, WMIX_OPENALL) != 0 ||
             WaveMixActivate(mixer_, TRUE) != 0) {
@@ -690,6 +1004,9 @@ void PickerView::OnInitialUpdate()
             mixer_ = nullptr;
         }
     }
+#ifdef __PSP__
+    oda::psp_dev::log("[picker] OnInitialUpdate done (mixer+rift)\n");
+#endif
     start_ = ::GetTickCount();
     play(rift_wave_);
     MfxBeginPresentFade(0, 100, intro_fade_ms);
@@ -714,6 +1031,7 @@ int PickerView::hit(CPoint point, bool clicking) const
 void PickerView::choose(int side)
 {
     if (chosen_ != side_none || side == side_none) return;
+    ensure_waves_loaded();
     chosen_ = side;
     hover_ = side;
     chosen_at_ = ::GetTickCount();
@@ -761,6 +1079,7 @@ void PickerView::OnTimer(UINT id)
     if (id != timer_id || finished_) return;
     double target = seam_center;
     if (chosen_ == side_none) {
+        if (deferred_wave_step_ >= 0 && now() >= intro_fade_ms) load_next_deferred_wave();
         if (hover_ == side_indy) target += seam_lean;
         if (hover_ == side_yoda) target -= seam_lean;
         seam_ += (target - seam_) * 0.3;
@@ -790,6 +1109,7 @@ void PickerView::OnTimer(UINT id)
 void PickerView::play_flourish(int side)
 {
     if (!mixer_) return;
+    if (side == side_yoda && !flourish_wave_ && deferred_wave_step_ >= 0) ensure_waves_loaded();
     if (side == side_indy && !indy_flourish_tried_) {
         indy_flourish_tried_ = true;
         if (!MfxStateDirectory().empty()) {
@@ -923,6 +1243,7 @@ void PickerView::drop(int item, CPoint point)
     }
     refusing_ = side;
     refused_at_ = ::GetTickCount();
+    if (!refuse_[side] && deferred_wave_step_ >= 0) ensure_waves_loaded();
     play(refuse_[side]);
 }
 
@@ -1314,6 +1635,13 @@ void PickerView::draw(HDC dc, bool full)
     }
     MfxTouchRelease(dc);
     ::SelectPalette(dc, old_palette, FALSE);
+#ifdef __PSP__
+    static bool s_first_draw_logged = false;
+    if (!s_first_draw_logged) {
+        s_first_draw_logged = true;
+        oda::psp_dev::log("[picker] FIRST FRAME DRAWN!\n");
+    }
+#endif
 }
 
 class PickerApp : public CWinApp
