@@ -85,6 +85,27 @@ struct SdlLifetime {
 
 #ifdef __PSP__
 std::filesystem::path g_psp_eboot_dir;
+
+int psp_exit_callback(int, int, void *)
+{
+    sceKernelExitGame();
+    return 0;
+}
+
+int psp_callback_thread(SceSize, void *)
+{
+    const int cbid = sceKernelCreateCallback("ODA Exit Callback", psp_exit_callback, nullptr);
+    if (cbid >= 0) sceKernelRegisterExitCallback(cbid);
+    sceKernelSleepThreadCB();
+    return 0;
+}
+
+void psp_install_exit_callback()
+{
+    const int thid =
+        sceKernelCreateThread("oda_exit_cb", psp_callback_thread, 0x11, 0xFA0, 0, nullptr);
+    if (thid >= 0) sceKernelStartThread(thid, 0, nullptr);
+}
 #endif
 
 std::filesystem::path console_data_root()
@@ -169,6 +190,7 @@ int run_launcher(int argc, char **argv)
 {
     try {
 #ifdef __PSP__
+        psp_install_exit_callback();
         scePowerSetClockFrequency(333, 333, 166);
         if (argc > 0 && argv && argv[0] && argv[0][0]) {
             const auto parent = std::filesystem::u8path(argv[0]).parent_path();
@@ -361,4 +383,11 @@ int run_launcher(int argc, char **argv)
 }
 } // namespace
 
-int main(int argc, char **argv) { return oda::sdl::run_app(argc, argv, run_launcher); }
+int main(int argc, char **argv)
+{
+    const int status = oda::sdl::run_app(argc, argv, run_launcher);
+#ifdef __PSP__
+    sceKernelExitGame();
+#endif
+    return status;
+}
