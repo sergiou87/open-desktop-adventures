@@ -5,6 +5,7 @@
 #include <microfx/include/mfxresources.h>
 #include <microfx/include/mfxruntime.h>
 
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -17,6 +18,7 @@
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
 #include "SCROLL.H"
+#include "WAVEPUMP.H"
 #include <mfxpad.h>
 #include <mfxplat.h>
 
@@ -27,13 +29,30 @@ namespace oda::yoda
 
 namespace
 {
+struct YodaSessionCleanup {
+    static void reset_globals()
+    {
+        oda::yoda::g_bWavePumpShutdown = FALSE;
+        oda::yoda::g_hWavePumpEvent = NULL;
+        std::memset(oda::yoda::LoadedWaves, 0, sizeof(oda::yoda::LoadedWaves));
+        oda::yoda::g_pDoc = NULL;
+    }
+    YodaSessionCleanup() { reset_globals(); }
+    ~YodaSessionCleanup()
+    {
+        WaveMixCloseSession(nullptr);
+        reset_globals();
+    }
+};
+
 struct ApplicationLifetime {
     CWinApp &app;
     ~ApplicationLifetime() { app.ExitInstance(); }
 };
 } // namespace
 
-int oda::run_yoda(Installation installation, const std::filesystem::path &state)
+int oda::run_yoda(Installation installation, const std::filesystem::path &state,
+                  bool hand_off_on_exit)
 {
     try {
         if (installation.game != Game::yodesk)
@@ -45,12 +64,14 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
         MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
         bind_pad_controls('L', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
+        YodaSessionCleanup session_cleanup;
         yoda::CDeskcppApp app;
         ApplicationLifetime application{app};
         if (!app.InitInstance()) {
             throw std::runtime_error("Yoda application initialization failed");
         }
 #ifdef ODA_HEADLESS
+        (void)hand_off_on_exit;
         app.m_pMainWnd->UpdateWindow();
         auto *document = static_cast<yoda::CDeskcppDoc *>(app.m_pDocTemplate->m_pDoc);
         auto *frame = static_cast<CFrameWnd *>(app.m_pMainWnd);
@@ -70,6 +91,7 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state)
         const int result = 0;
 #else
         yoda::controller_ui::install();
+        if (hand_off_on_exit) MfxHandOffWindowOnExit(0);
         const int result = app.Run();
 #endif
         return result;

@@ -98,8 +98,10 @@ extern "C" int MfxPresentFadeDone(void)
 // Window handoff (MfxHandOffWindow): the platform window outlives one application's Run() so
 // the next application can take it over without the window closing and reopening.
 static int g_bHandOffRequested = 0;
+static int g_bHandOffOnExit = 0;
 static int g_bWindowRetained = 0;
 static unsigned g_nHandOffFadeInMs = 0;
+static unsigned g_nHandOffOnExitFadeInMs = 0;
 
 extern "C" void MfxHandOffWindow(unsigned nFadeInMs)
 {
@@ -107,9 +109,17 @@ extern "C" void MfxHandOffWindow(unsigned nFadeInMs)
     g_nHandOffFadeInMs = nFadeInMs;
 }
 
+extern "C" void MfxHandOffWindowOnExit(unsigned nFadeInMs)
+{
+    g_bHandOffOnExit = 1;
+    g_nHandOffOnExitFadeInMs = nFadeInMs;
+}
+
 extern "C" void MfxReleaseHandedOffWindow(void)
 {
     g_bHandOffRequested = 0;
+    g_bHandOffOnExit = 0;
+    g_nHandOffOnExitFadeInMs = 0;
     if (!g_bWindowRetained) return;
     g_bWindowRetained = 0;
     g_bMfxPlatformFocused = 0;
@@ -772,9 +782,15 @@ int CWinThread::Run()
 
     const int nQuitCode = g_mfxQuitCode;
     MfxEndPumpSession();
-    if (g_bHandOffRequested) {
-        g_bHandOffRequested = 0;
+    const int bHandOff = g_bHandOffRequested || g_bHandOffOnExit;
+    const unsigned nExitFadeMs =
+        g_bHandOffRequested ? g_nHandOffFadeInMs : g_nHandOffOnExitFadeInMs;
+    g_bHandOffRequested = 0;
+    g_bHandOffOnExit = 0;
+    g_nHandOffOnExitFadeInMs = 0;
+    if (bHandOff) {
         g_bWindowRetained = 1;
+        g_nHandOffFadeInMs = nExitFadeMs;
         // The soft cursor aliases this application's resources, which are about to go away.
         MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
         return nQuitCode;
@@ -788,6 +804,9 @@ int CWinThread::Run()
 // application in this process starts exactly like a fresh launch (including the CRT seed).
 static void MfxEndPumpSession(void)
 {
+#ifdef __PSP__
+    MfxPspDisablePlayLayer();
+#endif
     MfxMenuShutdown();
     MfxResetWindowSession();
     MfxPadSetHandler(0);
@@ -807,7 +826,7 @@ static void MfxEndPumpSession(void)
     g_pAccel = 0;
     g_nAccelSize = 0;
     g_bAccelLoaded = 0;
-    if (!g_bHandOffRequested) MfxBeginPresentFade(100, 100, 0);
+    if (!g_bHandOffRequested && !g_bHandOffOnExit) MfxBeginPresentFade(100, 100, 0);
     mfx_srand(1);
 }
 

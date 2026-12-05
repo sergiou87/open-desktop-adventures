@@ -302,34 +302,45 @@ int run_launcher(int argc, char **argv)
             MfxSetGameFoldersHandler(
                 [&] { return oda::edit_game_setup(setup, configuration, playing); });
 #endif
-        int selected;
         for (;;) {
+            int selected;
+            for (;;) {
 #ifdef ODA_HAS_GAME_PICKER
-            selected = installations.size() == 1 ? 0 : pick_game(installations);
+                selected = installations.size() == 1 ? 0 : pick_game(installations);
 #else
-            selected = installations.size() == 1 ? 0 : select_game();
+                selected = installations.size() == 1 ? 0 : select_game();
 #endif
-            if (selected != -2) break;
-            installations = setup.installations();
-        }
-        if (selected < 0) return 0;
-        auto &installation = installations.at(static_cast<std::size_t>(selected));
+                if (selected != -2) break;
+                installations = setup.installations();
+            }
+            if (selected < 0) return 0;
+            const bool launched_from_picker = installations.size() > 1;
+            const auto installation = installations.at(static_cast<std::size_t>(selected));
 #ifdef ODA_HAS_MICROFX_UI
-        playing = installation.game;
+            playing = installation.game;
 #endif
-        const auto state = game_state(installation);
-        if (installation.game == oda::Game::yodesk) {
+            const auto state = game_state(installation);
+            int status = 0;
+            if (installation.game == oda::Game::yodesk) {
 #ifdef ODA_HAS_YODA_ENGINE
-            return oda::run_yoda(std::move(installation), state);
+                status = oda::run_yoda(installation, state, launched_from_picker);
 #else
-            throw std::runtime_error("Yoda engine was disabled at build time");
+                throw std::runtime_error("Yoda engine was disabled at build time");
 #endif
-        }
+            } else {
 #ifdef ODA_HAS_INDY_ENGINE
-        return oda::run_indy(std::move(installation), state);
+                status = oda::run_indy(installation, state, launched_from_picker);
 #else
-        throw std::runtime_error("Indy engine was disabled at build time");
+                throw std::runtime_error("Indy engine was disabled at build time");
 #endif
+            }
+#ifdef ODA_HAS_MICROFX_UI
+            playing.reset();
+#endif
+            if (status != 0 || !launched_from_picker) return status;
+            installations = setup.installations();
+            if (installations.size() < 2) return 0;
+        }
     } catch (const std::exception &error) {
         std::cerr << "desktop-adventures: " << error.what() << '\n';
 #ifdef __PSP__

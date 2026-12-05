@@ -30,6 +30,7 @@ struct Probe {
     bool startup_frame_presented = false;
     bool inject_focus = false;
     bool lose_focus_before_handoff = false;
+    bool hand_off_on_exit = false;
     bool view_active = false;
     bool custom_cursor_applied = false;
     bool active_at_first_tick = false;
@@ -189,6 +190,7 @@ void run(Probe &probe)
     view->GetDC()->FillRect(&overlay, &loading);
     SDL_Delay(50);
     check(view->PostMessage(WM_TIMER, 1), "queued bootstrap timer");
+    if (probe.hand_off_on_exit) MfxHandOffWindowOnExit(0);
     probe.run_started = GetTickCount();
     check(app.Run() == 0, "application run");
     app.ExitInstance();
@@ -217,7 +219,8 @@ int run_tests(int, char **)
               "a bootstrap-overdue timer must start a fresh interval after the first frame");
         check(window_count() == 1, "a handed-off window must survive its application");
 
-        Probe game{160, 120, 1000};
+        Probe game{160, 120, 0};
+        game.hand_off_on_exit = true;
         game.lose_focus_before_handoff = true;
         run(game);
         check(game.ticks >= 3, "the next application needs fresh quit/timer state");
@@ -231,9 +234,13 @@ int run_tests(int, char **)
         check(game.seed_at_start == 1, "the next application must see a fresh CRT seed");
         check(game.active_at_first_tick && game.custom_cursor_applied,
               "a focused retained window must activate the new view and apply its custom cursor");
+        check(window_count() == 1,
+              "MfxHandOffWindowOnExit must retain the window on normal exit");
 
         Probe unfocused{160, 120, 0};
         run(unfocused);
+        check(unfocused.window == launcher.window,
+              "the returning application must reuse the exit-handed-off window");
         check(!unfocused.view_active && !unfocused.custom_cursor_applied,
               "handoff must not activate a new view after native focus was lost");
         check(window_count() == 0, "a normal exit closes the window");

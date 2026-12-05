@@ -2,6 +2,7 @@
 #include "installations.h"
 #include "pad_bindings.h"
 
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
 
@@ -13,8 +14,10 @@
 #include <mfxruntime.h>
 #include "DESKDOC.H"
 #include "DESKVIEW.H"
+#include "RUNTIME.H"
 #include "SCROLL.H"
 #include "RESOURCE.H"
+#include "WINGAPI.H"
 #include <mfxpad.h>
 #include <mfxplat.h>
 #include <microfx.h>
@@ -24,13 +27,28 @@
 
 namespace
 {
+struct IndySessionCleanup {
+    static void reset_globals()
+    {
+        std::memset(MusicDeviceOpen, 0, sizeof(MusicDeviceOpen));
+        std::memset(LoadedWaves, 0, sizeof(LoadedWaves));
+    }
+    IndySessionCleanup() { reset_globals(); }
+    ~IndySessionCleanup()
+    {
+        WaveMixCloseSession(nullptr);
+        reset_globals();
+    }
+};
+
 struct ApplicationLifetime {
     CWinApp &app;
     ~ApplicationLifetime() { app.ExitInstance(); }
 };
 } // namespace
 
-int oda::run_indy(Installation installation, const std::filesystem::path &state)
+int oda::run_indy(Installation installation, const std::filesystem::path &state,
+                  bool hand_off_on_exit)
 {
     try {
         if (installation.game != Game::indydesk)
@@ -42,10 +60,12 @@ int oda::run_indy(Installation installation, const std::filesystem::path &state)
         MfxResourceScope resources(std::move(installation.resources), resource_language(language));
         MfxInitializeFonts();
         bind_pad_controls('M', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
+        IndySessionCleanup session_cleanup;
         CDeskcppApp app;
         ApplicationLifetime lifetime{app};
         if (!app.InitInstance()) throw std::runtime_error("Indy application initialization failed");
         controller_ui::install();
+        if (hand_off_on_exit) MfxHandOffWindowOnExit(0);
         return app.Run();
     } catch (CException *error) {
         error->ReportError();

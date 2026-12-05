@@ -71,6 +71,9 @@ int MfxPresentFadeDone(void);
 // resized to its own frame) and fades its complete startup frame in over nFadeInMs before
 // dispatching queued input or starting application timers at their original intervals.
 void MfxHandOffWindow(unsigned nFadeInMs);
+// Like MfxHandOffWindow, armed for the current application's exit without overwriting an
+// incoming handoff fade-in.
+void MfxHandOffWindowOnExit(unsigned nFadeInMs);
 // Close a window retained by MfxHandOffWindow when no application took it over.
 void MfxReleaseHandedOffWindow(void);
 
