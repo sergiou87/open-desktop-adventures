@@ -277,6 +277,29 @@ void CSpeechDlg::LayoutControls()
     parentRect.left += ::GetSystemMetrics(SM_CXBORDER);
 
     GetClientRect(&clientRect);
+#ifdef __PSP__
+    const RECT play = oda::layout::current().play;
+    const int screenAnchorX = oda::layout::logical_to_play_x(play, m_nAnchorX);
+    const int screenAnchorY = oda::layout::logical_to_play_y(play, m_nAnchorY);
+    halfBubbleWidth = clientRect.right / 2;
+    windowX = screenAnchorX - halfBubbleWidth;
+    if (windowX < play.left + 2) windowX = play.left + 2;
+    if (windowX + clientRect.right > play.right - 2) windowX = play.right - 2 - clientRect.right;
+    m_nTailX = screenAnchorX;
+    if (screenAnchorY - play.top >= clientRect.bottom + 4) {
+        m_nSide = 1;
+        windowY = screenAnchorY - clientRect.bottom - 4;
+    } else {
+        m_nSide = 2;
+        windowY = screenAnchorY + 10;
+    }
+    if (windowY < play.top + 2) windowY = play.top + 2;
+    if (windowY + clientRect.bottom > play.bottom - 2)
+        windowY = play.bottom - 2 - clientRect.bottom;
+    windowX += parentRect.left;
+    windowY += parentRect.top;
+    SetWindowPos(pParent, windowX, windowY, -1, -1, SWP_NOSIZE | SWP_NOZORDER);
+#else
     // Anchor is playfield-relative; edge branches retain the fixed tail offsets.
     halfBubbleWidth = clientRect.right / 2;
     if (m_nAnchorX - halfBubbleWidth < 16) {
@@ -320,6 +343,7 @@ void CSpeechDlg::LayoutControls()
     } else {
         SetWindowPos(pParent, windowX, windowY, -1, -1, SWP_NOSIZE | SWP_NOZORDER);
     }
+#endif
 
     pTextCtrl = GetDlgItem(IDC_SPEECH_TEXT);
     switch (m_nLines) {
@@ -458,6 +482,23 @@ void CSpeechDlg::OnPaint()
     GetParent()->GetWindowRect(&parentRect);
     parentRect.left += ::GetSystemMetrics(SM_CXBORDER);
     GetWindowRect(&dialogRect);
+#ifdef __PSP__
+    int tipX = (parentRect.left + m_nTailX) - dialogRect.left;
+    if (tipX < bubble.left + 12) tipX = bubble.left + 12;
+    if (tipX > bubble.right - 12) tipX = bubble.right - 12;
+    tailPoints[0].x = tipX;
+    tailPoints[1].x = tipX;
+    tailPoints[2].x = (tipX >= (bubble.left + bubble.right) / 2) ? (tipX - 14) : (tipX + 14);
+    if (m_nSide == 2) {
+        tailPoints[0].y = bubble.top;
+        tailPoints[1].y = bubble.top - 16;
+        tailPoints[2].y = bubble.top;
+    } else {
+        tailPoints[0].y = bubble.bottom;
+        tailPoints[1].y = bubble.bottom + 16;
+        tailPoints[2].y = bubble.bottom;
+    }
+#else
     int parentOffsetX = dialogRect.left - parentRect.left - 4 - oda::layout::play_shift_x();
     if (m_nTailX >= 0x90) {
         if (m_nTailX > 0x100) {
@@ -491,6 +532,7 @@ void CSpeechDlg::OnPaint()
         tailPoints[2].y = bubble.top;
         break;
     }
+#endif
     dc.Polygon(tailPoints, sizeof(tailPoints) / sizeof(tailPoints[0]));
     dc.SelectObject(pOldBrush);
     dc.SelectObject(pOldPen);

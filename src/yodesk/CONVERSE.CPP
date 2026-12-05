@@ -247,12 +247,23 @@ void ConversationController::drawBubble(int x, int y, int unused)
     ::SelectObject(bitmapDC, font);
 #ifdef __PSP__
     const RECT &play = m_pView->m_pState->playRect;
-    const int relX = m_bFixedPosition ? x : x - m_pView->m_pState->viewport.left;
-    const int relY = m_bFixedPosition ? y : y - m_pView->m_pState->viewport.top;
-    int bx = oda::layout::logical_to_play_x(play, relX);
-    int by = oda::layout::logical_to_play_y(play, relY);
+    const int relAnchorX =
+        m_bFixedPosition ? m_nAnchorX : m_nAnchorX - m_pView->m_pState->viewport.left;
+    const int relAnchorY =
+        m_bFixedPosition ? m_nAnchorY : m_nAnchorY - m_pView->m_pState->viewport.top;
+    const int screenAnchorX = oda::layout::logical_to_play_x(play, relAnchorX);
+    const int screenAnchorY = oda::layout::logical_to_play_y(play, relAnchorY);
+    int bx = screenAnchorX - m_nWidth / 2;
     if (bx + m_nWidth > play.right - 2) bx = play.right - 2 - m_nWidth;
     if (bx < play.left + 2) bx = play.left + 2;
+    int by;
+    if (screenAnchorY - play.top >= m_nHeight + 22) {
+        m_nSide = 1;
+        by = screenAnchorY - m_nHeight - 20;
+    } else {
+        m_nSide = 2;
+        by = screenAnchorY + 20;
+    }
     if (by + m_nHeight > play.bottom - 2) by = play.bottom - 2 - m_nHeight;
     if (by < play.top + 2) by = play.top + 2;
     m_bubble.left = bx;
@@ -267,14 +278,14 @@ void ConversationController::drawBubble(int x, int y, int unused)
     m_pView->m_edit.MoveWindow(m_textBounds.left, m_textBounds.top, m_nEditWidth, m_nTextHeight,
                                TRUE);
     m_nLineCount = m_pView->m_edit.GetLineCount();
-    int relativeTail = m_bFixedPosition ? m_nTailX : m_nTailX - m_pView->m_pState->viewport.left;
-    int tailTipX = oda::layout::logical_to_play_x(play, relativeTail);
+    int tailTipX = screenAnchorX;
     if (tailTipX < m_bubble.left + 12) tailTipX = m_bubble.left + 12;
     if (tailTipX > m_bubble.right - 12) tailTipX = m_bubble.right - 12;
     CPoint tailPoints[3];
     tailPoints[0].x = tailTipX;
     tailPoints[1].x = tailTipX;
-    tailPoints[2].x = (relativeTail >= 144) ? (tailTipX - 14) : (tailTipX + 14);
+    tailPoints[2].x = (tailTipX >= (m_bubble.left + m_bubble.right) / 2) ? (tailTipX - 14)
+                                                                          : (tailTipX + 14);
     if (m_nSide == 2) {
         tailPoints[0].y = m_bubble.top;
         tailPoints[1].y = m_bubble.top - 14;
