@@ -129,6 +129,16 @@
 #define ODA_UI_SETUP_BUTTON_HEIGHT 23
 #define ODA_UI_SETUP_FOOTER_HEIGHT 34
 
+// Native 1:1 480x272 setup screen geometry on PSP (avoids 0.75x downscale blur of small text).
+#define ODA_UI_PSP_SETUP_WIDTH 480
+#define ODA_UI_PSP_SETUP_HEIGHT 272
+#define ODA_UI_PSP_SETUP_PADDING 10
+#define ODA_UI_PSP_SETUP_INTRO_TOP 29
+#define ODA_UI_PSP_SETUP_FIRST_ROW 63
+#define ODA_UI_PSP_SETUP_ROW_HEIGHT 76
+#define ODA_UI_PSP_SETUP_CARD_HEIGHT 68
+#define ODA_UI_PSP_SETUP_FOOTER_HEIGHT 30
+
 namespace oda::layout
 {
 struct Layout {

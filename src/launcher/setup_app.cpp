@@ -81,6 +81,72 @@ class SetupView : public CView
     std::optional<FixedGameDirectories> fixed;
     CButton choose[2], clear[2], start, cancel;
     CFont regular, bold;
+#ifdef __PSP__
+    CFont largeRegular, largeBold;
+#endif
+
+    static RECT setup_bounds()
+    {
+#ifdef __PSP__
+        return {0, 0, ODA_UI_PSP_SETUP_WIDTH, ODA_UI_PSP_SETUP_HEIGHT};
+#else
+        return layout::current().client;
+#endif
+    }
+
+    static int setup_padding()
+    {
+#ifdef __PSP__
+        return ODA_UI_PSP_SETUP_PADDING;
+#else
+        return ODA_UI_SETUP_PADDING;
+#endif
+    }
+
+    static int setup_intro_top()
+    {
+#ifdef __PSP__
+        return ODA_UI_PSP_SETUP_INTRO_TOP;
+#else
+        return ODA_UI_SETUP_INTRO_TOP;
+#endif
+    }
+
+    static int setup_first_row()
+    {
+#ifdef __PSP__
+        return ODA_UI_PSP_SETUP_FIRST_ROW;
+#else
+        return ODA_UI_SETUP_FIRST_ROW;
+#endif
+    }
+
+    static int setup_row_height()
+    {
+#ifdef __PSP__
+        return ODA_UI_PSP_SETUP_ROW_HEIGHT;
+#else
+        return ODA_UI_SETUP_ROW_HEIGHT;
+#endif
+    }
+
+    static int setup_card_height()
+    {
+#ifdef __PSP__
+        return ODA_UI_PSP_SETUP_CARD_HEIGHT;
+#else
+        return ODA_UI_SETUP_CARD_HEIGHT;
+#endif
+    }
+
+    static int setup_footer_height()
+    {
+#ifdef __PSP__
+        return ODA_UI_PSP_SETUP_FOOTER_HEIGHT;
+#else
+        return ODA_UI_SETUP_FOOTER_HEIGHT;
+#endif
+    }
 
     SetupView(GameSetup &value, const std::filesystem::path &file, const std::string &message,
               bool &result, std::optional<FixedGameDirectories> fixedDirs = std::nullopt)
@@ -100,9 +166,17 @@ class SetupView : public CView
                 ::CreateFontA(-8, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")) ||
             !bold.Attach(::CreateFontA(-8, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")))
             throw std::runtime_error("Cannot create setup fonts");
-        const auto bounds = layout::current().client;
+#ifdef __PSP__
+        if (!largeRegular.Attach(
+                ::CreateFontA(16, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")) ||
+            !largeBold.Attach(
+                ::CreateFontA(16, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif")))
+            throw std::runtime_error("Cannot create PSP setup fonts");
+#endif
+        const auto bounds = setup_bounds();
+        const int padding = setup_padding();
         if (!fixed) {
-            const int right = bounds.right - ODA_UI_SETUP_PADDING - ODA_UI_SETUP_CARD_INSET;
+            const int right = bounds.right - padding - ODA_UI_SETUP_CARD_INSET;
             const int left = right - ODA_UI_SETUP_BUTTON_WIDTH;
             for (int i = 0; i < 2; ++i) {
                 const int top = card_top(i) + ODA_UI_SETUP_CARD_INSET + 2;
@@ -120,7 +194,7 @@ class SetupView : public CView
             }
         }
         const int top = footer_top();
-        const int exitLeft = bounds.right - ODA_UI_SETUP_PADDING - 80;
+        const int exitLeft = bounds.right - padding - 80;
         const bool showStart = !fixed || setup.can_start();
         if (showStart) {
             if (!start.Create(editing ? "&Save" : "&Play",
@@ -133,7 +207,7 @@ class SetupView : public CView
         }
         if (!cancel.Create(editing ? "&Cancel" : "E&xit",
                            WS_VISIBLE | WS_CHILD | WS_TABSTOP | (showStart ? 0 : BS_DEFPUSHBUTTON),
-                           RECT{exitLeft, top, bounds.right - ODA_UI_SETUP_PADDING,
+                           RECT{exitLeft, top, bounds.right - padding,
                                 top + ODA_UI_SETUP_BUTTON_HEIGHT},
                            this, IDCANCEL))
             throw std::runtime_error("Cannot create setup Exit control");
@@ -149,17 +223,19 @@ class SetupView : public CView
 
     static int footer_top()
     {
-        return layout::current().client.bottom - MfxConsoleFooterHeight() -
-               ODA_UI_SETUP_FOOTER_HEIGHT +
-               (ODA_UI_SETUP_FOOTER_HEIGHT - ODA_UI_SETUP_BUTTON_HEIGHT) / 2;
+        const int footerHeight = setup_footer_height();
+        return setup_bounds().bottom - MfxConsoleFooterHeight() - footerHeight +
+               (footerHeight - ODA_UI_SETUP_BUTTON_HEIGHT) / 2;
     }
 
     // Taller layouts (console) spread the cards evenly over the space above the footer.
     static int card_top(int index)
     {
-        const int extra = std::max(0, footer_top() - 12 - ODA_UI_SETUP_FIRST_ROW -
-                                          ODA_UI_SETUP_ROW_HEIGHT - ODA_UI_SETUP_CARD_HEIGHT);
-        return ODA_UI_SETUP_FIRST_ROW + extra / 3 + index * (ODA_UI_SETUP_ROW_HEIGHT + extra / 3);
+        const int firstRow = setup_first_row();
+        const int rowHeight = setup_row_height();
+        const int cardHeight = setup_card_height();
+        const int extra = std::max(0, footer_top() - 12 - firstRow - rowHeight - cardHeight);
+        return firstRow + extra / 3 + index * (rowHeight + extra / 3);
     }
 
     void refresh()
@@ -288,8 +364,9 @@ class SetupView : public CView
     void OnDraw(CDC *drawing) override
     {
         HDC dc = drawing->m_hDC;
-        const RECT bounds = layout::current().client;
-        const int left = ODA_UI_SETUP_PADDING, right = bounds.right - ODA_UI_SETUP_PADDING;
+        const RECT bounds = setup_bounds();
+        const int padding = setup_padding();
+        const int left = padding, right = bounds.right - padding;
         const int width = right - left;
         const COLORREF green = RGB(0, 120, 56), red = RGB(184, 28, 28), gray = RGB(112, 112, 112);
         MfxTouchHold();
@@ -300,11 +377,23 @@ class SetupView : public CView
                                        : MFX_HINT_BACK)
                   : (MFX_HINT_MOVE | MFX_HINT_SELECT | MFX_HINT_BACK);
         const char *primaryHint = fixed ? (setup.can_start() ? "Select" : nullptr) : "Choose";
+#ifdef __PSP__
+        CFont &headingFont = largeBold;
+        CFont &pathFont = largeRegular;
+        const int titleDy = 6, statusDy = 26, pathDy = 43, introGap = 15, iconDy = 8;
+#else
+        CFont &headingFont = bold;
+        CFont &pathFont = regular;
+        const int titleDy = 12, statusDy = 30, pathDy = 50, introGap = 16, iconDy = 11;
+#endif
         MfxDrawConsolePanel(dc, bounds,
-                            editing ? "Game folders" : "Welcome to Open Desktop Adventures", bold,
-                            23, regular, panelHints, primaryHint, editing ? "Cancel" : "Exit");
+                            editing ? "Game folders" : "Welcome to Open Desktop Adventures",
+                            headingFont, 23, regular, panelHints, primaryHint,
+                            editing ? "Cancel" : "Exit");
         const auto font = ::SelectObject(dc, regular);
-        const int intro = ODA_UI_SETUP_INTRO_TOP;
+        const int intro = setup_intro_top();
+        const int firstRow = setup_first_row();
+        const int cardHeight = setup_card_height();
         if (notice.empty()) {
             ::SetTextColor(dc, RGB(0, 0, 0));
             text(dc, left, intro,
@@ -314,7 +403,7 @@ class SetupView : public CView
                  width);
             ::SetTextColor(dc, RGB(72, 72, 72));
             text(
-                dc, left, intro + 16,
+                dc, left, intro + introGap,
                 fixed ? "One game is enough to play. English and Spanish editions work."
                 : playing
                     ? "The game you are playing is locked until you exit. Other folders can be changed."
@@ -323,15 +412,15 @@ class SetupView : public CView
                     : "One game is enough to play; you can add the other later. English and Spanish editions work.",
                 width);
         } else {
-            const RECT banner{left, intro - 2, right, ODA_UI_SETUP_FIRST_ROW - 6};
+            const RECT banner{left, intro - 2, right, firstRow - 5};
             card(dc, banner, red);
             status_icon(dc, left + 14, (banner.top + banner.bottom) / 2 - 8, 2, red);
             ::SetTextColor(dc, red);
             ::SelectObject(dc, bold);
-            text(dc, left + 38, banner.top + 4, "Some game data needs your attention", width - 46);
+            text(dc, left + 38, banner.top + 3, "Some game data needs your attention", width - 46);
             ::SelectObject(dc, regular);
             ::SetTextColor(dc, RGB(0, 0, 0));
-            text(dc, left + 38, banner.top + 19, notice, width - 46);
+            text(dc, left + 38, banner.top + 17, notice, width - 46);
         }
         static const char *const titles[] = {"Indiana Jones and his Desktop Adventures",
                                              "Star Wars: Yoda Stories"};
@@ -343,15 +432,15 @@ class SetupView : public CView
             const int state = source.installation ? 1 : source.error.empty() ? 0 : 2;
             const COLORREF color = state == 1 ? green : state == 2 ? red : gray;
             const int top = card_top(i);
-            card(dc, RECT{left, top, right, top + ODA_UI_SETUP_CARD_HEIGHT}, color);
+            card(dc, RECT{left, top, right, top + cardHeight}, color);
             const int x = left + 14, textLeft = x + 24;
             const int textRight =
                 fixed ? (right - ODA_UI_SETUP_CARD_INSET)
                       : (right - ODA_UI_SETUP_CARD_INSET - ODA_UI_SETUP_BUTTON_WIDTH - 12);
-            status_icon(dc, x, top + 11, state, color);
+            status_icon(dc, x, top + iconDy, state, color);
             ::SetTextColor(dc, RGB(0, 0, 0));
-            ::SelectObject(dc, bold);
-            text(dc, textLeft, top + 12, titles[i], textRight - textLeft);
+            ::SelectObject(dc, headingFont);
+            text(dc, textLeft, top + titleDy, titles[i], textRight - textLeft);
             ::SelectObject(dc, regular);
             ::SetTextColor(dc, color);
             const std::string status =
@@ -362,15 +451,17 @@ class SetupView : public CView
                 : state == 2 ? "This folder does not contain a supported edition"
                 : fixed      ? "Not found"
                              : "Optional - not added yet";
-            text(dc, textLeft, top + 30, status, textRight - textLeft);
+            text(dc, textLeft, top + statusDy, status, textRight - textLeft);
+            ::SelectObject(dc, pathFont);
             ::SetTextColor(dc, (source.directory || fixed) ? RGB(48, 48, 48) : gray);
             const std::string pathLine =
                 fixed ? (state == 0 ? std::string("Copy ") + expectedExe[i] + " and game data to " +
                                           fixed_path(i)
                                     : fixed_path(i))
                       : (source.directory ? friendly_path(*source.directory) : expected[i]);
-            text(dc, textLeft, top + 50, pathLine, textRight - textLeft, true);
+            text(dc, textLeft, top + pathDy, pathLine, textRight - textLeft, true);
         }
+        ::SelectObject(dc, regular);
         const int ready = int(setup.installations().size());
         ::SetTextColor(dc, ready ? green : RGB(64, 64, 64));
         const char *hint = ready == 2   ? "Both games are ready."
@@ -496,7 +587,7 @@ bool run_game_setup(GameSetup &setup, const std::filesystem::path &configuration
     auto frame = std::make_unique<SetupFrame>();
     auto view =
         std::make_unique<SetupView>(setup, configuration, notice, accepted, std::move(fixed));
-    const RECT bounds = layout::current().client;
+    const RECT bounds = SetupView::setup_bounds();
     if (!frame->Create(nullptr, "Open Desktop Adventures", WS_VISIBLE | WS_SYSMENU, bounds, nullptr,
                        1) ||
         !view->Create(nullptr, nullptr, WS_CHILD | WS_VISIBLE, bounds, frame.get(),
