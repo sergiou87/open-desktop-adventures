@@ -11,19 +11,19 @@ namespace
 {
 
 struct WeightedColor {
-    double r, g, b;
-    double weight;
+    float r, g, b;
+    float weight;
 };
 
-double distance(const WeightedColor &a, const WeightedColor &b)
+float distance(const WeightedColor &a, const WeightedColor &b)
 {
-    const double dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
+    const float dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
     return dr * dr + dg * dg + db * db;
 }
 
-std::uint8_t channel(double value)
+std::uint8_t channel(float value)
 {
-    return static_cast<std::uint8_t>(std::clamp(value + 0.5, 0.0, 255.0));
+    return static_cast<std::uint8_t>(std::clamp(value + 0.5f, 0.0f, 255.0f));
 }
 
 } // namespace
@@ -56,18 +56,20 @@ void PaletteBuilder::count_pixels(int source, const std::vector<std::uint8_t> &p
 
 PaletteBuilder::Result PaletteBuilder::build() const
 {
-    std::map<std::uint32_t, double> weights;
+    std::map<std::uint32_t, float> weights;
     for (std::size_t source = 0; source < sources_.size(); ++source)
         for (int index = 0; index < 256; ++index)
             if (counts_[source][index]) {
                 const auto &rgb = sources_[source][index];
-                weights[(rgb.r << 16) | (rgb.g << 8) | rgb.b] += counts_[source][index];
+                weights[(rgb.r << 16) | (rgb.g << 8) | rgb.b] +=
+                    static_cast<float>(counts_[source][index]);
             }
 
     std::vector<WeightedColor> colors;
+    colors.reserve(weights.size());
     for (const auto &[key, weight] : weights)
         colors.push_back(
-            {double((key >> 16) & 255), double((key >> 8) & 255), double(key & 255), weight});
+            {float((key >> 16) & 255), float((key >> 8) & 255), float(key & 255), weight});
     Result result;
     result.distinct_colors = static_cast<int>(colors.size());
 
@@ -79,13 +81,13 @@ PaletteBuilder::Result PaletteBuilder::build() const
     };
     if (colors.size() > static_cast<std::size_t>(free_color_count)) {
         std::vector<std::size_t> partner(colors.size(), 0);
-        std::vector<double> partner_cost(colors.size(), std::numeric_limits<double>::max());
+        std::vector<float> partner_cost(colors.size(), std::numeric_limits<float>::max());
         const auto recompute = [&](std::size_t i) {
-            double best = std::numeric_limits<double>::max();
+            float best = std::numeric_limits<float>::max();
             std::size_t best_j = 0;
             for (std::size_t j = 0; j < colors.size(); ++j) {
                 if (j == i) continue;
-                const double cost = ward_cost(i, j);
+                const float cost = ward_cost(i, j);
                 if (cost < best) {
                     best = cost;
                     best_j = j;
@@ -99,7 +101,7 @@ PaletteBuilder::Result PaletteBuilder::build() const
 
         while (colors.size() > static_cast<std::size_t>(free_color_count)) {
             std::size_t best_a = 0;
-            double best = partner_cost[0];
+            float best = partner_cost[0];
             for (std::size_t i = 1; i < colors.size(); ++i) {
                 if (partner_cost[i] < best) {
                     best = partner_cost[i];
@@ -111,10 +113,11 @@ PaletteBuilder::Result PaletteBuilder::build() const
 
             auto &a = colors[best_a];
             const auto &b = colors[best_b];
-            const double total = a.weight + b.weight;
-            a = {(a.r * a.weight + b.r * b.weight) / total,
-                 (a.g * a.weight + b.g * b.weight) / total,
-                 (a.b * a.weight + b.b * b.weight) / total, total};
+            const float total = a.weight + b.weight;
+            const float inv_total = 1.0f / total;
+            a = {(a.r * a.weight + b.r * b.weight) * inv_total,
+                 (a.g * a.weight + b.g * b.weight) * inv_total,
+                 (a.b * a.weight + b.b * b.weight) * inv_total, total};
             colors.erase(colors.begin() + static_cast<std::ptrdiff_t>(best_b));
             partner.erase(partner.begin() + static_cast<std::ptrdiff_t>(best_b));
             partner_cost.erase(partner_cost.begin() + static_cast<std::ptrdiff_t>(best_b));
@@ -126,7 +129,7 @@ PaletteBuilder::Result PaletteBuilder::build() const
                     recompute(k);
                 } else {
                     if (partner[k] > best_b) --partner[k];
-                    const double cost = ward_cost(k, best_a);
+                    const float cost = ward_cost(k, best_a);
                     if (cost < partner_cost[k]) {
                         partner[k] = best_a;
                         partner_cost[k] = cost;
@@ -146,11 +149,11 @@ PaletteBuilder::Result PaletteBuilder::build() const
     for (const auto &source : sources_) {
         Remap remap{};
         for (int index = 0; index < 256; ++index) {
-            const WeightedColor wanted{double(source[index].r), double(source[index].g),
-                                       double(source[index].b), 1};
-            double best = std::numeric_limits<double>::max();
+            const WeightedColor wanted{float(source[index].r), float(source[index].g),
+                                       float(source[index].b), 1.0f};
+            float best = std::numeric_limits<float>::max();
             for (std::size_t i = 0; i < colors.size(); ++i) {
-                const double d = distance(wanted, colors[i]);
+                const float d = distance(wanted, colors[i]);
                 if (d < best) {
                     best = d;
                     remap[index] = static_cast<std::uint8_t>(first_free_color + i);
