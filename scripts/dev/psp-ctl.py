@@ -130,6 +130,11 @@ def main() -> int:
         print("Restarting PSP:", cmd_simple(ip, "RESTART"))
         time.sleep(2.5)
         print("Back online:", wait_for_online(ip))
+    elif action == "key":
+        if len(sys.argv) < 4:
+            print("Usage: psp-ctl.py <ip> key <left|right|up|down|enter|space|esc>", file=sys.stderr)
+            return 2
+        print(cmd_simple(ip, f"KEY {sys.argv[3]}"))
     else:
         print(f"Unknown action: {action}", file=sys.stderr)
         return 2

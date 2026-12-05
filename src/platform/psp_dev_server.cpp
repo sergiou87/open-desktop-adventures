@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <SDL.h>
 
 namespace oda::psp_dev
 {
@@ -305,6 +306,30 @@ bool handle_client(int client, int listenSock)
         } else if (line == "CLEAR") {
             clear_logs();
             if (!send_str(client, "OK\n")) break;
+        } else if (line.compare(0, 4, "KEY ") == 0) {
+            const std::string k = line.substr(4);
+            SDL_Keycode sym = SDLK_UNKNOWN;
+            if (k == "left") sym = SDLK_LEFT;
+            else if (k == "right") sym = SDLK_RIGHT;
+            else if (k == "up") sym = SDLK_UP;
+            else if (k == "down") sym = SDLK_DOWN;
+            else if (k == "enter") sym = SDLK_RETURN;
+            else if (k == "space") sym = SDLK_SPACE;
+            else if (k == "esc") sym = SDLK_ESCAPE;
+            if (sym == SDLK_UNKNOWN) {
+                if (!send_str(client, "ERR unknown key\n")) break;
+            } else {
+                SDL_Event ev{};
+                ev.type = SDL_KEYDOWN;
+                ev.key.state = SDL_PRESSED;
+                ev.key.keysym.sym = sym;
+                SDL_PushEvent(&ev);
+                sceKernelDelayThread(50 * 1000);
+                ev.type = SDL_KEYUP;
+                ev.key.state = SDL_RELEASED;
+                SDL_PushEvent(&ev);
+                if (!send_str(client, "OK\n")) break;
+            }
         } else if (line.compare(0, 5, "PUSH ") == 0) {
             const std::size_t sz = static_cast<std::size_t>(std::strtoul(line.c_str() + 5, nullptr, 10));
             log("[psp_dev] receiving EBOOT.PBP (%u bytes)...\n", static_cast<unsigned>(sz));
