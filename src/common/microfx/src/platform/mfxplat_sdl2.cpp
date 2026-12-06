@@ -171,6 +171,9 @@ static uint16_t s_aPspPlayPal[256] = {};
 static bool s_bPspPlayValid = false;
 static bool s_bPspPrevPlayActive = false;
 static bool s_bPspPlayOverlayClear = false;
+static const unsigned char *s_pPspLastDibBits = nullptr;
+static const unsigned char *s_pPspPrevCurIdx = nullptr;
+static uint8_t s_aPspUiPalUsed[256] = {};
 static int s_nPspLeftW = 0;
 static int s_nPspRightW = 0;
 static uint16_t *s_pPspBgr565 = 0;
@@ -1195,21 +1198,60 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         if (s_pPspPlayTex && s_pPspPlayBgr565 && (play->bDirty || playPalChanged)) {
             const int pw = play->nSrcW;
             const int ph = play->nSrcH;
-            const int quads = (pw * ph) >> 2;
-            const auto *pSrc32 = reinterpret_cast<const uint32_t *>(play->pBits);
-            auto *pDst32 = reinterpret_cast<uint32_t *>(s_pPspPlayBgr565);
-            for (int q = 0; q < quads; q++) {
-                const uint32_t idx = pSrc32[q];
-                const uint32_t p0 = aPlay565[idx & 0xffu];
-                const uint32_t p1 = aPlay565[(idx >> 8) & 0xffu];
-                const uint32_t p2 = aPlay565[(idx >> 16) & 0xffu];
-                const uint32_t p3 = aPlay565[idx >> 24];
-                pDst32[0] = p0 | (p1 << 16);
-                pDst32[1] = p2 | (p3 << 16);
-                pDst32 += 2;
+            void *pPlayPix = nullptr;
+            int nPlayPitch = 0;
+            if (SDL_LockTexture(s_pPspPlayTex, nullptr, &pPlayPix, &nPlayPitch) == 0) {
+                if (nPlayPitch == pw * (int)sizeof(uint16_t)) {
+                    const int quads = (pw * ph) >> 2;
+                    const auto *pSrc32 = reinterpret_cast<const uint32_t *>(play->pBits);
+                    auto *pDst32 = reinterpret_cast<uint32_t *>(pPlayPix);
+                    for (int q = 0; q < quads; q++) {
+                        const uint32_t idx = pSrc32[q];
+                        const uint32_t p0 = aPlay565[idx & 0xffu];
+                        const uint32_t p1 = aPlay565[(idx >> 8) & 0xffu];
+                        const uint32_t p2 = aPlay565[(idx >> 16) & 0xffu];
+                        const uint32_t p3 = aPlay565[idx >> 24];
+                        pDst32[0] = p0 | (p1 << 16);
+                        pDst32[1] = p2 | (p3 << 16);
+                        pDst32 += 2;
+                    }
+                } else {
+                    const int rowQuads = pw >> 2;
+                    for (int y = 0; y < ph; y++) {
+                        const auto *pSrc32 =
+                            reinterpret_cast<const uint32_t *>(play->pBits + (size_t)y * pw);
+                        auto *pDst32 =
+                            reinterpret_cast<uint32_t *>((uint8_t *)pPlayPix + (size_t)y * nPlayPitch);
+                        for (int q = 0; q < rowQuads; q++) {
+                            const uint32_t idx = pSrc32[q];
+                            const uint32_t p0 = aPlay565[idx & 0xffu];
+                            const uint32_t p1 = aPlay565[(idx >> 8) & 0xffu];
+                            const uint32_t p2 = aPlay565[(idx >> 16) & 0xffu];
+                            const uint32_t p3 = aPlay565[idx >> 24];
+                            pDst32[0] = p0 | (p1 << 16);
+                            pDst32[1] = p2 | (p3 << 16);
+                            pDst32 += 2;
+                        }
+                    }
+                }
+                SDL_UnlockTexture(s_pPspPlayTex);
+            } else {
+                const int quads = (pw * ph) >> 2;
+                const auto *pSrc32 = reinterpret_cast<const uint32_t *>(play->pBits);
+                auto *pDst32 = reinterpret_cast<uint32_t *>(s_pPspPlayBgr565);
+                for (int q = 0; q < quads; q++) {
+                    const uint32_t idx = pSrc32[q];
+                    const uint32_t p0 = aPlay565[idx & 0xffu];
+                    const uint32_t p1 = aPlay565[(idx >> 8) & 0xffu];
+                    const uint32_t p2 = aPlay565[(idx >> 16) & 0xffu];
+                    const uint32_t p3 = aPlay565[idx >> 24];
+                    pDst32[0] = p0 | (p1 << 16);
+                    pDst32[1] = p2 | (p3 << 16);
+                    pDst32 += 2;
+                }
+                SDL_UpdateTexture(s_pPspPlayTex, nullptr, s_pPspPlayBgr565,
+                                  pw * (int)sizeof(uint16_t));
             }
-            SDL_UpdateTexture(s_pPspPlayTex, nullptr, s_pPspPlayBgr565,
-                              pw * (int)sizeof(uint16_t));
             memcpy(s_aPspPlayPal, aPlay565, sizeof(aPlay565));
             s_bPspPlayValid = true;
             MfxPspClearPlayDirty();
@@ -1270,17 +1312,24 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
             const int quads = (xEnd - xStart) >> 2;
             for (int q = 0; q < quads; q++) {
                 const uint32_t idx = pSrc32[q];
-                const uint32_t p0 = aBgr565[idx & 0xffu];
-                const uint32_t p1 = aBgr565[(idx >> 8) & 0xffu];
-                const uint32_t p2 = aBgr565[(idx >> 16) & 0xffu];
-                const uint32_t p3 = aBgr565[idx >> 24];
-                pDst32[0] = p0 | (p1 << 16);
-                pDst32[1] = p2 | (p3 << 16);
+                const uint32_t i0 = idx & 0xffu;
+                const uint32_t i1 = (idx >> 8) & 0xffu;
+                const uint32_t i2 = (idx >> 16) & 0xffu;
+                const uint32_t i3 = idx >> 24;
+                s_aPspUiPalUsed[i0] = 1;
+                s_aPspUiPalUsed[i1] = 1;
+                s_aPspUiPalUsed[i2] = 1;
+                s_aPspUiPalUsed[i3] = 1;
+                pDst32[0] = aBgr565[i0] | ((uint32_t)aBgr565[i1] << 16);
+                pDst32[1] = aBgr565[i2] | ((uint32_t)aBgr565[i3] << 16);
                 pDst32 += 2;
             }
         } else {
-            for (int x = xStart; x < xEnd; x++)
-                pDstRow[x] = aBgr565[pSrcRow[x]];
+            for (int x = xStart; x < xEnd; x++) {
+                const unsigned char ix = pSrcRow[x];
+                s_aPspUiPalUsed[ix] = 1;
+                pDstRow[x] = aBgr565[ix];
+            }
         }
     };
 
@@ -1343,11 +1392,43 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
         return outX1 > outX0;
     };
 
-    const bool playHasBaseDiff =
-        playActive && play->pScreenBase && pDib->pBits != play->pScreenBase;
+    const bool playHasBaseDiff = playActive && play->pScreenBase &&
+                                 pDib->pBits != play->pScreenBase &&
+                                 MfxPspOverlayInPlayfield() != 0;
     const bool playHasOverlay = playActive && (play->bHasOpaque != 0 || playHasBaseDiff);
-    if (!s_bPspPrevValid) s_bPspPlayOverlayClear = false;
+    if (!s_bPspPrevValid) {
+        s_bPspPlayOverlayClear = false;
+        memset(s_aPspUiPalUsed, 0, sizeof(s_aPspUiPalUsed));
+    }
 
+    static uint8_t s_aPspOverlayRowNonEmpty[272] = {};
+    if (!s_bPspPrevValid) memset(s_aPspOverlayRowNonEmpty, 0, sizeof(s_aPspOverlayRowNonEmpty));
+
+    const bool uiDirty = MfxPspConsumeUiDirty() != 0;
+    const bool uiRightDirty = MfxPspConsumeUiRightDirty() != 0;
+    const bool curNow = s_softCursorActive && s_softCursor.pIdx != 0;
+    const bool curChanged =
+        (curNow != s_bPspPrevCursor) ||
+        (curNow && (s_softCursor.pIdx != s_pPspPrevCurIdx || curX0 != s_nPspPrevCurX0 ||
+                    curY0 != s_nPspPrevCurY0 || curX1 != s_nPspPrevCurX1 ||
+                    curY1 != s_nPspPrevCurY1));
+    bool uiPalAffected = false;
+    if (palChanged && s_bPspPrevValid) {
+        for (int i = 0; i < 256; i++) {
+            if (aPalDirty[i] && s_aPspUiPalUsed[i]) {
+                uiPalAffected = true;
+                break;
+            }
+        }
+    }
+    const bool needOverlayClear = playActive && !playHasOverlay && !s_bPspPlayOverlayClear;
+    const bool needUiScan = !s_bPspPrevValid || uiDirty || uiPalAffected || curChanged ||
+                            needOverlayClear || playHasBaseDiff ||
+                            (pDib->pBits != s_pPspLastDibBits);
+    const bool needRightScan = !s_bPspPrevValid || uiRightDirty || uiPalAffected || curChanged ||
+                               (pDib->pBits != s_pPspLastDibBits);
+
+    if (needUiScan) {
     for (int y = 0; y < h; y++) {
         const unsigned char *pSrcRow = pDib->pBits + (size_t)y * dibPitch;
         unsigned char *pPrevRow = s_pPspPrevDib + (size_t)y * w;
@@ -1382,10 +1463,14 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
             update_margin(0, px0);
             update_margin(px1, s_nPspLeftW);
 
-            if (playHasOverlay || !s_bPspPlayOverlayClear || curLeft) {
+            const bool rowHasOpaque =
+                playHasBaseDiff ||
+                (play->bHasOpaque != 0 && y >= play->nOpaqueMinY && y < play->nOpaqueMaxY);
+            if (rowHasOpaque || !s_bPspPrevValid || (y < 272 && s_aPspOverlayRowNonEmpty[y]) ||
+                curLeft) {
                 uint16_t *pDstRow = s_pPspBgr565 + (size_t)y * w;
                 int rowMinX = px1, rowMaxX = -1;
-                if (!playHasOverlay) {
+                if (!rowHasOpaque) {
                     for (int x = px0; x < px1; x++) {
                         if (!s_bPspPrevValid || pDstRow[x] != 0u) {
                             pDstRow[x] = 0u;
@@ -1393,6 +1478,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                             if (x + 1 > rowMaxX) rowMaxX = x + 1;
                         }
                     }
+                    if (y < 272) s_aPspOverlayRowNonEmpty[y] = 0;
                 } else {
                     const int dstW = play->dstRect.right - play->dstRect.left;
                     const unsigned char *maskRow =
@@ -1400,9 +1486,14 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                     const unsigned char *baseRow =
                         playHasBaseDiff ? (play->pScreenBase + (size_t)y * play->nScreenPitch)
                                         : nullptr;
+                    bool anyOpaque = false;
                     for (int x = px0; x < px1; x++) {
                         const bool opaque =
                             maskRow[x - px0] != 0 || (baseRow && pSrcRow[x] != baseRow[x]);
+                        if (opaque) {
+                            anyOpaque = true;
+                            s_aPspUiPalUsed[pSrcRow[x]] = 1;
+                        }
                         const uint16_t val = opaque ? aBgr565[pSrcRow[x]] : 0u;
                         if (!s_bPspPrevValid || pDstRow[x] != val) {
                             pDstRow[x] = val;
@@ -1410,6 +1501,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                             if (x + 1 > rowMaxX) rowMaxX = x + 1;
                         }
                     }
+                    if (y < 272) s_aPspOverlayRowNonEmpty[y] = anyOpaque ? 1 : 0;
                 }
                 if (rowMaxX > rowMinX) {
                     if (rowMinX < leftMinX) leftMinX = rowMinX;
@@ -1430,7 +1522,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
                 leftMaxY = y;
             }
         }
-        if (s_nPspRightW > 0) {
+        if (s_nPspRightW > 0 && needRightScan) {
             const bool curRight = (prevCurRow && s_nPspPrevCurX1 > s_nPspLeftW) ||
                                   (nowCurRow && curX1 > s_nPspLeftW);
             int rx0 = 0, rx1 = 0;
@@ -1446,7 +1538,9 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
     }
     s_bPspPlayOverlayClear = playActive && !playHasOverlay;
     s_bPspPrevValid = true;
-    s_bPspPrevCursor = s_softCursorActive && s_softCursor.pIdx != 0;
+    s_pPspLastDibBits = pDib->pBits;
+    s_bPspPrevCursor = curNow;
+    s_pPspPrevCurIdx = curNow ? s_softCursor.pIdx : nullptr;
     s_nPspPrevCurX0 = curX0;
     s_nPspPrevCurX1 = curX1;
     s_nPspPrevCurY0 = curY0;
@@ -1454,6 +1548,7 @@ static void MfxPresentAccel(const MFXDIB *pDib, int xCur, int yCur)
 
     if (s_softCursorActive)
         MfxCompositeImageAbgr1555(&s_softCursor, s_pPspBgr565, w, h, curX0, curY0);
+    }
 
     const int srcPitch = w * (int)sizeof(uint16_t);
     if (leftMaxY >= leftMinY && leftMaxX > leftMinX) {

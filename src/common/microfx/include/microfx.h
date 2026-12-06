@@ -134,14 +134,24 @@ typedef struct MFXPSPPLAYLAYER {
     int nScreenPitch;
     int bDirty;
     int bHasOpaque;
+    int nOpaqueMinY;
+    int nOpaqueMaxY;
 } MFXPSPPLAYLAYER;
 
 void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH);
 void MfxPspDisablePlayLayer(void);
 int MfxPspPlayLayerActive(void);
 int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX, int srcY);
+int MfxPspBlitPlayfieldKeepOpaque(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX,
+                                  int srcY);
 const MFXPSPPLAYLAYER *MfxPspGetPlayLayer(void);
 void MfxPspClearPlayDirty(void);
+int MfxPspConsumeUiDirty(void);
+int MfxPspConsumeUiRightDirty(void);
+int MfxPspConsumeTouchDirtyRect(RECT *pOut);
+void MfxPspMarkUiDirty(void);
+void MfxPspSetOverlayInPlayfield(int bActive);
+int MfxPspOverlayInPlayfield(void);
 #endif
 
 } // extern "C"

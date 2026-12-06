@@ -932,6 +932,24 @@ void MfxPaintChildren()
     MfxTouchRelease(MfxScreenDC());
 }
 
+#ifdef __PSP__
+static void MfxPaintOverlappedChildren()
+{
+    RECT dirty{};
+    if (!MfxPspConsumeTouchDirtyRect(&dirty)) return;
+    MfxTouchHold();
+    for (int i = 0; i < g_nWnds; i++) {
+        HWND h = g_aWnds[i];
+        if (MfxWndVisible(h) && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd) {
+            if (h->rc.left - 4 < dirty.right && h->rc.right + 4 > dirty.left &&
+                h->rc.top - 4 < dirty.bottom && h->rc.bottom + 4 > dirty.top)
+                MfxDispatchMsg(h->pWnd, WM_PAINT, 0, 0);
+        }
+    }
+    MfxTouchRelease(MfxScreenDC());
+}
+#endif
+
 HDC MfxScreenDC()
 {
     if (!g_hScreenDC)
@@ -975,7 +993,11 @@ static void MfxCreateScreenDib(int cx, int cy)
         g_hScreenDib = hDib;
     }
     // children re-composite over every screen write (DrawGameArea would erase them otherwise)
+#ifdef __PSP__
+    MfxSetScreenOverlayHook(MfxScreenDC(), MfxPaintOverlappedChildren);
+#else
     MfxSetScreenOverlayHook(MfxScreenDC(), MfxPaintChildren);
+#endif
 }
 
 // ── message-map dispatch engine ──────────────────────────────────────────────────────────────

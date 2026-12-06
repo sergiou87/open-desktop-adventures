@@ -380,12 +380,32 @@ inline void draw(MFXDIB *frame, int yOffset)
     if (!document) return;
     // Dialogs and the pause menu own input and draw over the playfield: no game cursors then.
     if (MfxPadDialogContext()) return;
+#ifdef __PSP__
+    static int s_lastSel = -99, s_lastScroll = -99, s_lastMode = -99;
+    const int curScroll = scroll_position(view);
+    const int curMode = (in_overview(document) ? 1 : 0) | (state.overview ? 2 : 0) |
+                        (in_drag(view) ? 4 : 0) | (state.dragging ? 8 : 0);
+    if (state.selection != s_lastSel || curScroll != s_lastScroll || curMode != s_lastMode) {
+        s_lastSel = state.selection;
+        s_lastScroll = curScroll;
+        s_lastMode = curMode;
+        MfxPspMarkUiDirty();
+    }
+#endif
     draw_hints(view, document, frame, yOffset);
     if (in_overview(document)) {
-        if (state.overview) outline(frame, map_cell_rect(document), yOffset);
+        if (state.overview) {
+#ifdef __PSP__
+            MfxPspSetOverlayInPlayfield(1);
+#endif
+            outline(frame, map_cell_rect(document), yOffset);
+        }
         return;
     }
     if (in_drag(view) && state.dragging) {
+#ifdef __PSP__
+        MfxPspSetOverlayInPlayfield(1);
+#endif
         outline(frame, target_rect(document), yOffset);
         return;
     }

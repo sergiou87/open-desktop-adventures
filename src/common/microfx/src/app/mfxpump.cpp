@@ -221,6 +221,9 @@ static void MfxPresentFrame(void)
         dib = dibComposed;
     }
     if (g_pfnPresentOverlay) {
+#ifdef __PSP__
+        MfxPspSetOverlayInPlayfield(0);
+#endif
         if (bComposed) {
             // g_pComposedBuf is already a fresh private copy; draw overlay directly into it.
             g_pfnPresentOverlay(&dib, nChromeH);

@@ -730,6 +730,7 @@ class Surface
     {
         ::BitBlt(target, x, y, width, height, dc_, source_x, source_y, SRCCOPY);
     }
+    HDC dc() const { return dc_; }
 
   private:
     int width_, height_;
@@ -823,7 +824,7 @@ class PickerView : public CView
     Pose pose(int side) const;
     void compose(Bitmap &frame) const;
     void draw(HDC dc, bool full = true);
-    void draw_view(HDC dc);
+    void draw_view(HDC dc, bool redraw_label = true);
     void draw_label(HDC dc);
     void draw_items(HDC dc);
     void draw_status(HDC dc);
@@ -838,6 +839,9 @@ class PickerView : public CView
     int drawn_chosen_ = side_none;
     int drawn_drag_item_ = side_none;
     bool drawn_drag_moved_ = false;
+    int drawn_label_hover_ = -99;
+    int drawn_label_chosen_ = -99;
+    int drawn_label_refusing_ = -99;
     CPalette palette_;
     CScrollBar scroll_;
     HFONT item_font_ = nullptr;
@@ -1402,9 +1406,11 @@ void PickerView::compose(Bitmap &frame) const
     // Hovering one adventure veils the other behind a 50% black stipple.
     if (chosen_ == side_none && hover_ != side_none) {
         const Clip veil = clips[1 - hover_];
-        for (int y = veil.top; y < veil.bottom; ++y)
-            for (int x = veil.left; x < veil.right; ++x)
-                if ((x + y) & 1) frame.at(x, y) = 0;
+        for (int y = veil.top; y < veil.bottom; ++y) {
+            auto *row = frame.pixels.data() + static_cast<std::size_t>(y) * view_size;
+            int x = veil.left + (((veil.left + y) & 1) ? 0 : 1);
+            for (; x < veil.right; x += 2) row[x] = 0;
+        }
     }
 
     // The dragged inventory item follows the pointer over the view (CDeskcppView drag image).
@@ -1435,10 +1441,16 @@ void PickerView::draw_icon(HDC dc, int side, int x, int y)
     icon_surface_->blit(dc, x, y, tile_size - 2, tile_size - 2, 1, 1);
 }
 
-void PickerView::draw_view(HDC dc)
+void PickerView::draw_view(HDC dc, bool redraw_label)
 {
     compose(view_frame_);
     view_surface_->upload(view_frame_);
+#ifdef __PSP__
+    if (!redraw_label && MfxPspPlayLayerActive()) {
+        MfxPspBlitPlayfieldKeepOpaque(view_surface_->dc(), 0, 0, view_size, view_size, 0, 0);
+        return;
+    }
+#endif
     view_surface_->blit(dc, play_rect.left, play_rect.top, view_size, view_size);
     draw_label(dc);
 }
@@ -1624,10 +1636,17 @@ void PickerView::draw(HDC dc, bool full)
 {
     HPALETTE old_palette = ::SelectPalette(dc, (HPALETTE)palette_.m_hObject, FALSE);
     ::RealizePalette(dc);
-    MfxTouchHold();
     const bool paint_chrome = full || !chrome_drawn_;
     const bool paint_panels = paint_chrome || hover_ != drawn_hover_ || chosen_ != drawn_chosen_ ||
                               drag_item_ != drawn_drag_item_ || drag_moved_ != drawn_drag_moved_;
+    const int active_refusing =
+        (refusing_ != side_none && ::GetTickCount() - refused_at_ < refusal_ms) ? refusing_
+                                                                                : side_none;
+    const bool redraw_label = full || !chrome_drawn_ || hover_ != drawn_label_hover_ ||
+                              chosen_ != drawn_label_chosen_ ||
+                              active_refusing != drawn_label_refusing_;
+    const bool touch_ui = paint_chrome || paint_panels || redraw_label;
+    if (touch_ui) MfxTouchHold();
     if (paint_chrome) {
         draw_bevel(dc, layout::current().client, true, ODA_UI_OUTER_BEVEL);
         draw_bevel(dc, inflate(play_rect, ODA_UI_PLAY_BEVEL), false, ODA_UI_PLAY_BEVEL);
@@ -1635,7 +1654,12 @@ void PickerView::draw(HDC dc, bool full)
         draw_bevel(dc, inflate(scroll_rect, ODA_UI_PANEL_BEVEL), false, ODA_UI_PANEL_BEVEL);
         chrome_drawn_ = true;
     }
-    draw_view(dc);
+    draw_view(dc, redraw_label);
+    if (redraw_label) {
+        drawn_label_hover_ = hover_;
+        drawn_label_chosen_ = chosen_;
+        drawn_label_refusing_ = active_refusing;
+    }
     if (paint_panels) {
         draw_items(dc);
         draw_status(dc);
@@ -1644,7 +1668,7 @@ void PickerView::draw(HDC dc, bool full)
         drawn_drag_item_ = drag_item_;
         drawn_drag_moved_ = drag_moved_;
     }
-    MfxTouchRelease(dc);
+    if (touch_ui) MfxTouchRelease(dc);
     ::SelectPalette(dc, old_palette, FALSE);
 #ifdef __PSP__
     static bool s_first_draw_logged = false;

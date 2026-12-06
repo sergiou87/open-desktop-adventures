@@ -482,13 +482,18 @@ static size_t s_pspPlayBitsCap = 0;
 static unsigned char *s_pspOpaqueMask = 0;
 static size_t s_pspOpaqueMaskCap = 0;
 static int s_pspOpaqueAny = 0;
+static int s_pspOpaqueMinY = 0x7fffffff;
+static int s_pspOpaqueMaxY = 0;
 static int s_pspPlayDirty = 0;
+static int s_pspUiDirty = 1;
+static int s_pspUiRightDirty = 1;
+static RECT s_pspTouchDirty = {0x7fffffff, 0x7fffffff, 0, 0};
+static int s_pspOverlayInPlayfield = 0;
 static MFXPSPPLAYLAYER s_pspPlayLayer = {};
 
 static void MfxPspMarkOpaqueSpan(HBITMAP__ *pDib, int x0, int x1, int y)
 {
-    if (!s_pspPlayActive || !s_pspOpaqueMask || !MfxIsDc(g_hdcOverlay) || !g_hdcOverlay->hDib)
-        return;
+    if (!MfxIsDc(g_hdcOverlay) || !g_hdcOverlay->hDib) return;
     HBITMAP__ *scr = g_hdcOverlay->hDib;
     int sx0 = x0, sx1 = x1, sy = y;
     if (pDib != scr) {
@@ -501,6 +506,13 @@ static void MfxPspMarkOpaqueSpan(HBITMAP__ *pDib, int x0, int x1, int y)
         sx1 += ox;
         sy += oy;
     }
+    s_pspUiDirty = 1;
+    if (sx1 >= 256) s_pspUiRightDirty = 1;
+    if (sx0 < s_pspTouchDirty.left) s_pspTouchDirty.left = sx0;
+    if (sx1 + 1 > s_pspTouchDirty.right) s_pspTouchDirty.right = sx1 + 1;
+    if (sy < s_pspTouchDirty.top) s_pspTouchDirty.top = sy;
+    if (sy + 1 > s_pspTouchDirty.bottom) s_pspTouchDirty.bottom = sy + 1;
+    if (!s_pspPlayActive || !s_pspOpaqueMask) return;
     if (sy < s_pspPlayDst.top || sy >= s_pspPlayDst.bottom) return;
     if (sx0 < s_pspPlayDst.left) sx0 = s_pspPlayDst.left;
     if (sx1 >= s_pspPlayDst.right) sx1 = s_pspPlayDst.right - 1;
@@ -508,6 +520,8 @@ static void MfxPspMarkOpaqueSpan(HBITMAP__ *pDib, int x0, int x1, int y)
     const int dstW = s_pspPlayDst.right - s_pspPlayDst.left;
     memset(s_pspOpaqueMask + (size_t)(sy - s_pspPlayDst.top) * dstW + (sx0 - s_pspPlayDst.left), 1,
            (size_t)(sx1 - sx0 + 1));
+    if (sy < s_pspOpaqueMinY) s_pspOpaqueMinY = sy;
+    if (sy + 1 > s_pspOpaqueMaxY) s_pspOpaqueMaxY = sy + 1;
     s_pspOpaqueAny = 1;
 }
 
@@ -544,20 +558,28 @@ extern "C" void MfxPspEnablePlayLayer(RECT dstRect, int srcW, int srcH)
     s_pspPlaySrcH = srcH;
     s_pspPlayActive = 1;
     s_pspOpaqueAny = 0;
+    s_pspOpaqueMinY = 0x7fffffff;
+    s_pspOpaqueMaxY = 0;
     s_pspPlayDirty = 1;
+    s_pspUiDirty = 1;
+    s_pspUiRightDirty = 1;
 }
 
 extern "C" void MfxPspDisablePlayLayer(void)
 {
     s_pspPlayActive = 0;
     s_pspOpaqueAny = 0;
+    s_pspOpaqueMinY = 0x7fffffff;
+    s_pspOpaqueMaxY = 0;
     s_pspPlayDirty = 0;
+    s_pspUiDirty = 1;
+    s_pspUiRightDirty = 1;
 }
 
 extern "C" int MfxPspPlayLayerActive(void) { return s_pspPlayActive; }
 
-extern "C" int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX,
-                                   int srcY)
+static int MfxPspBlitPlayfieldImpl(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX,
+                                   int srcY, int keepOpaque)
 {
     if (!s_pspPlayActive || !s_pspPlayBits || !MfxIsDc(hdcSrc) || !hdcSrc->hDib) return 0;
     HBITMAP__ *pSrc = hdcSrc->hDib;
@@ -592,12 +614,26 @@ extern "C" int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, 
         memcpy(s_pspPlayBits + (size_t)(dy + row) * s_pspPlaySrcW + dx,
                pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx, (size_t)cx);
 
+    if (keepOpaque) {
+        s_pspPlayDirty = 1;
+        if (g_pfnScreenWrite) g_pfnScreenWrite();
+        return 1;
+    }
+
+    const int hadOpaque = s_pspOpaqueAny;
     const int dstW = s_pspPlayDst.right - s_pspPlayDst.left;
     const int dstH = s_pspPlayDst.bottom - s_pspPlayDst.top;
     if (dx == 0 && dy == 0 && cx >= s_pspPlaySrcW && cy >= s_pspPlaySrcH) {
         if (s_pspOpaqueAny) {
-            memset(s_pspOpaqueMask, 0, (size_t)dstW * (size_t)dstH);
+            int y0 = s_pspOpaqueMinY - s_pspPlayDst.top;
+            int y1 = s_pspOpaqueMaxY - s_pspPlayDst.top;
+            if (y0 < 0) y0 = 0;
+            if (y1 > dstH) y1 = dstH;
+            if (y1 > y0)
+                memset(s_pspOpaqueMask + (size_t)y0 * dstW, 0, (size_t)(y1 - y0) * dstW);
             s_pspOpaqueAny = 0;
+            s_pspOpaqueMinY = 0x7fffffff;
+            s_pspOpaqueMaxY = 0;
         }
     } else if (s_pspOpaqueAny) {
         int mx0 = (dx * dstW) / s_pspPlaySrcW;
@@ -614,8 +650,29 @@ extern "C" int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, 
     }
 
     s_pspPlayDirty = 1;
-    if (g_hdcOverlay) MfxTouch(g_hdcOverlay);
+    if (hadOpaque) {
+        if (s_pspPlayDst.left < s_pspTouchDirty.left) s_pspTouchDirty.left = s_pspPlayDst.left;
+        if (s_pspPlayDst.right > s_pspTouchDirty.right) s_pspTouchDirty.right = s_pspPlayDst.right;
+        if (s_pspPlayDst.top < s_pspTouchDirty.top) s_pspTouchDirty.top = s_pspPlayDst.top;
+        if (s_pspPlayDst.bottom > s_pspTouchDirty.bottom)
+            s_pspTouchDirty.bottom = s_pspPlayDst.bottom;
+        if (g_hdcOverlay) MfxTouch(g_hdcOverlay);
+    } else if (g_pfnScreenWrite) {
+        g_pfnScreenWrite();
+    }
     return 1;
+}
+
+extern "C" int MfxPspBlitPlayfield(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h, int srcX,
+                                   int srcY)
+{
+    return MfxPspBlitPlayfieldImpl(hdcSrc, dstOffX, dstOffY, w, h, srcX, srcY, 0);
+}
+
+extern "C" int MfxPspBlitPlayfieldKeepOpaque(HDC hdcSrc, int dstOffX, int dstOffY, int w, int h,
+                                             int srcX, int srcY)
+{
+    return MfxPspBlitPlayfieldImpl(hdcSrc, dstOffX, dstOffY, w, h, srcX, srcY, 1);
 }
 
 extern "C" const MFXPSPPLAYLAYER *MfxPspGetPlayLayer(void)
@@ -635,10 +692,43 @@ extern "C" const MFXPSPPLAYLAYER *MfxPspGetPlayLayer(void)
     }
     s_pspPlayLayer.bDirty = s_pspPlayDirty;
     s_pspPlayLayer.bHasOpaque = s_pspOpaqueAny;
+    s_pspPlayLayer.nOpaqueMinY = s_pspOpaqueMinY;
+    s_pspPlayLayer.nOpaqueMaxY = s_pspOpaqueMaxY;
     return &s_pspPlayLayer;
 }
 
 extern "C" void MfxPspClearPlayDirty(void) { s_pspPlayDirty = 0; }
+extern "C" int MfxPspConsumeUiDirty(void)
+{
+    const int d = s_pspUiDirty;
+    s_pspUiDirty = 0;
+    return d;
+}
+extern "C" int MfxPspConsumeUiRightDirty(void)
+{
+    const int d = s_pspUiRightDirty;
+    s_pspUiRightDirty = 0;
+    return d;
+}
+extern "C" int MfxPspConsumeTouchDirtyRect(RECT *pOut)
+{
+    if (s_pspTouchDirty.left >= s_pspTouchDirty.right ||
+        s_pspTouchDirty.top >= s_pspTouchDirty.bottom)
+        return 0;
+    if (pOut) *pOut = s_pspTouchDirty;
+    s_pspTouchDirty = {0x7fffffff, 0x7fffffff, 0, 0};
+    return 1;
+}
+extern "C" void MfxPspMarkUiDirty(void)
+{
+    s_pspUiDirty = 1;
+    s_pspUiRightDirty = 1;
+}
+extern "C" void MfxPspSetOverlayInPlayfield(int bActive)
+{
+    s_pspOverlayInPlayfield = bActive ? 1 : 0;
+}
+extern "C" int MfxPspOverlayInPlayfield(void) { return s_pspOverlayInPlayfield; }
 #endif
 
 BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy, DWORD /*rop*/)
