@@ -32,6 +32,7 @@
 #define strcasecmp _stricmp // MSVC spelling (declared in <string.h> above)
 #else
 #include <strings.h> // strcasecmp
+#include <sys/stat.h>
 #endif
 #include <filesystem> // portable directory listing (replaces POSIX <dirent.h>)
 
@@ -1592,6 +1593,7 @@ CString EscapeAmpersands(const CString &text)
 }
 } // namespace
 
+#ifdef _WIN32
 #pragma push_macro("clock")
 #undef clock
 static time_t MfxFileTimeToTime(std::filesystem::file_time_type written)
@@ -1602,6 +1604,7 @@ static time_t MfxFileTimeToTime(std::filesystem::file_time_type written)
     return std::chrono::system_clock::to_time_t(system);
 }
 #pragma pop_macro("clock")
+#endif
 
 // Console Save/Load World: ten fixed slots in the per-game state folder. The game still writes
 // and reads its original save format through the path returned here.
@@ -1617,24 +1620,43 @@ static int MfxConsoleSlots(CFileDialog &dialog, const char *pszDir, const char *
     bool used[SLOTS] = {};
     CString dates[SLOTS];
     int newest = -1;
-    fs::file_time_type newestTime{};
+    time_t newestTime = 0;
     for (int i = 0; i < SLOTS; ++i) {
         char name[32];
         snprintf(name, sizeof name, "slot%02d.%s", i + 1, pszExt);
         paths[i] = fs::u8path(pszDir) / name;
+        bool exists = false;
+        bool hasTime = false;
+        time_t when = 0;
+#ifndef _WIN32
+        struct stat st {};
+        if (stat(paths[i].u8string().c_str(), &st) == 0 && S_ISREG(st.st_mode)) {
+            exists = true;
+            when = st.st_mtime;
+            hasTime = when != 0;
+        }
+#else
         std::error_code error;
-        if (!fs::is_regular_file(paths[i], error)) continue;
-        const auto written = fs::last_write_time(paths[i], error);
-        if (error) continue;
+        if (fs::is_regular_file(paths[i], error)) {
+            exists = true;
+            const auto written = fs::last_write_time(paths[i], error);
+            if (!error) {
+                when = MfxFileTimeToTime(written);
+                hasTime = true;
+            }
+        }
+#endif
+        if (!exists) continue;
         used[i] = true;
-        const time_t when = MfxFileTimeToTime(written);
         char text[32] = "";
-        if (const tm *local = localtime(&when))
-            strftime(text, sizeof text, "%Y-%m-%d %H:%M", local);
-        dates[i] = text;
-        if (newest < 0 || written > newestTime) {
+        if (hasTime) {
+            if (const tm *local = localtime(&when))
+                strftime(text, sizeof text, "%Y-%m-%d %H:%M", local);
+        }
+        dates[i] = text[0] ? text : (spanish ? "Guardada" : "Saved");
+        if (newest < 0 || (hasTime && when > newestTime)) {
             newest = i;
-            newestTime = written;
+            newestTime = when;
         }
     }
 
