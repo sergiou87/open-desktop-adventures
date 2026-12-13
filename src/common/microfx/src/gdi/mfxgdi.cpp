@@ -1447,12 +1447,18 @@ static void MfxPalToDib(HPALETTE hPal, HDC hdc, UINT iStart, UINT nCount)
     if (iStart + nCount > 256) nCount = 256 - iStart;
     RGBQUAD *pDst = MfxDibPalette(hdc->hDib) + iStart;
     const PALETTEENTRY *pSrc = hPal->aPal + iStart;
+    int bChanged = 0;
     for (UINT i = 0; i < nCount; i++) {
-        pDst[i].rgbRed = pSrc[i].peRed;
-        pDst[i].rgbGreen = pSrc[i].peGreen;
-        pDst[i].rgbBlue = pSrc[i].peBlue;
-        pDst[i].rgbReserved = 0;
+        if (pDst[i].rgbRed != pSrc[i].peRed || pDst[i].rgbGreen != pSrc[i].peGreen ||
+            pDst[i].rgbBlue != pSrc[i].peBlue) {
+            pDst[i].rgbRed = pSrc[i].peRed;
+            pDst[i].rgbGreen = pSrc[i].peGreen;
+            pDst[i].rgbBlue = pSrc[i].peBlue;
+            pDst[i].rgbReserved = 0;
+            bChanged = 1;
+        }
     }
+    if (!bChanged) return;
     ++g_nPaletteVersion;
     // a palette write changes what's on screen without touching pixels — on hardware-palette
     // Win95 it shows immediately, so fire the hooks like any other screen-DC write (palette

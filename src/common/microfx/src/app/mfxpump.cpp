@@ -589,7 +589,7 @@ BOOL GetMessageA(LPMSG pMsg, HWND, UINT, UINT)
         if (MfxGetPostedMsg(pMsg)) return TRUE;
         if (MfxNextDueTimer(pMsg)) return TRUE;
         MfxIdle();
-        MfxPlatDelay(5);
+        if (!MfxPlatHasVsync()) MfxPlatDelay(5);
     }
 }
 

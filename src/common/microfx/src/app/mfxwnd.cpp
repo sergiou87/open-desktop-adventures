@@ -929,6 +929,9 @@ void MfxPaintChildren()
         if (MfxWndVisible(h) && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd)
             MfxDispatchMsg(h->pWnd, WM_PAINT, 0, 0);
     }
+#ifdef __PSP__
+    MfxPspConsumeTouchDirtyRect(nullptr);
+#endif
     MfxTouchRelease(MfxScreenDC());
 }
 
@@ -942,10 +945,16 @@ static void MfxPaintOverlappedChildren()
         HWND h = g_aWnds[i];
         if (MfxWndVisible(h) && h->hParent && h->nId != AFX_IDW_PANE_FIRST && h->pWnd) {
             if (h->rc.left - 4 < dirty.right && h->rc.right + 4 > dirty.left &&
-                h->rc.top - 4 < dirty.bottom && h->rc.bottom + 4 > dirty.top)
+                h->rc.top - 4 < dirty.bottom && h->rc.bottom + 4 > dirty.top) {
                 MfxDispatchMsg(h->pWnd, WM_PAINT, 0, 0);
+                if (h->rc.left < dirty.left) dirty.left = h->rc.left;
+                if (h->rc.right > dirty.right) dirty.right = h->rc.right;
+                if (h->rc.top < dirty.top) dirty.top = h->rc.top;
+                if (h->rc.bottom > dirty.bottom) dirty.bottom = h->rc.bottom;
+            }
         }
     }
+    MfxPspConsumeTouchDirtyRect(nullptr);
     MfxTouchRelease(MfxScreenDC());
 }
 #endif
