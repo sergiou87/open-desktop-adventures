@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenDesktopAdventures VERSION 0.1.0 LANGUAGES CXX)
+include(cmake/Version.cmake)
+project(OpenDesktopAdventures VERSION ${ODA_PROJECT_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -408,8 +409,16 @@ if(ODA_BUILD_LAUNCHER)
         if(WIN32)
             oda_generate_icon(windows "${ODA_GEN_DIR}" ODA_WIN_ICON_OK)
             if(ODA_WIN_ICON_OK)
-                target_sources(open-desktop-adventures PRIVATE "${ODA_GEN_DIR}/open-desktop-adventures.rc")
+                set(ODA_WIN_ICON_LINE "1 ICON \"open-desktop-adventures.ico\"")
+            else()
+                set(ODA_WIN_ICON_LINE "")
             endif()
+            configure_file(
+                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/windows.rc.in"
+                "${ODA_GEN_DIR}/open-desktop-adventures.rc"
+                @ONLY
+            )
+            target_sources(open-desktop-adventures PRIVATE "${ODA_GEN_DIR}/open-desktop-adventures.rc")
         elseif(APPLE)
             oda_generate_icon(macos "${ODA_GEN_DIR}" ODA_MAC_ICON_OK)
             set_target_properties(open-desktop-adventures PROPERTIES
@@ -477,7 +486,7 @@ if(ODA_BUILD_LAUNCHER)
                 set(_ODA_VITA_PIC0_ARGS FILE "${ODA_GEN_DIR}/vita/pic0.png" sce_sys/pic0.png)
             endif()
             vita_create_vpk(open-desktop-adventures.vpk "ODAA00001" eboot.bin
-                VERSION "00.10"
+                VERSION "${ODA_SFO_VERSION}"
                 NAME "Open Desktop Adventures"
                 FILE "${ODA_GEN_DIR}/vita/icon0.png" sce_sys/icon0.png
                 ${_ODA_VITA_PIC0_ARGS}
@@ -487,7 +496,7 @@ if(ODA_BUILD_LAUNCHER)
             )
         else()
             vita_create_vpk(open-desktop-adventures.vpk "ODAA00001" eboot.bin
-                VERSION "00.10"
+                VERSION "${ODA_SFO_VERSION}"
                 NAME "Open Desktop Adventures"
             )
         endif()
@@ -520,7 +529,7 @@ if(ODA_BUILD_LAUNCHER)
             create_pbp_file(
                 TARGET open-desktop-adventures
                 TITLE "Open Desktop Adventures"
-                VERSION "00.10"
+                VERSION "${ODA_SFO_VERSION}"
                 ICON_PATH "${ODA_GEN_DIR}/psp/icon0.png"
                 BACKGROUND_PATH "${ODA_GEN_DIR}/psp/pic1.png"
                 MEMSIZE 1
@@ -530,7 +539,7 @@ if(ODA_BUILD_LAUNCHER)
             create_pbp_file(
                 TARGET open-desktop-adventures
                 TITLE "Open Desktop Adventures"
-                VERSION "00.10"
+                VERSION "${ODA_SFO_VERSION}"
                 MEMSIZE 1
                 BUILD_PRX
             )
