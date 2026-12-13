@@ -18,8 +18,15 @@ if(ODA_BUILD_LAUNCHER)
     include(cmake/SDL.cmake)
 endif()
 
-add_library(oda_resources src/common/resources/executable_resources.cpp src/common/resources/winhelp.cpp)
-target_include_directories(oda_resources PUBLIC src/common/resources)
+add_library(oda_resources
+    src/common/handheld_detect.cpp
+    src/common/resources/executable_resources.cpp
+    src/common/resources/winhelp.cpp
+)
+target_include_directories(oda_resources PUBLIC src/common src/common/resources)
+if(WIN32)
+    target_link_libraries(oda_resources PUBLIC advapi32)
+endif()
 if(BUILD_TESTING)
     add_executable(winhelp_tests tests/winhelp_tests.cpp)
     target_link_libraries(winhelp_tests PRIVATE oda_resources)
@@ -78,7 +85,7 @@ if(ODA_BUILD_MICROFX_UI)
         src/common/microfx/src/platform/mfxplat_null.cpp
         src/common/microfx/src/platform/mfxsnd_null.cpp
     )
-    target_include_directories(oda_microfx_null_impl PRIVATE src/common/microfx/include)
+    target_include_directories(oda_microfx_null_impl PRIVATE src/common src/common/microfx/include)
     add_library(oda_microfx_null INTERFACE)
     target_link_libraries(oda_microfx_null INTERFACE oda_microfx_ui oda_microfx_null_impl)
     if(BUILD_TESTING AND ODA_BUILD_LAUNCHER)

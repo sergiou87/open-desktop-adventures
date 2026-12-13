@@ -1,5 +1,6 @@
 #pragma once
 
+#include "handheld_detect.h"
 #include <mfxplat.h>
 
 #include <cstdint>
@@ -47,7 +48,8 @@ inline int MfxDisplaySupportsWindowMode()
 
 inline int MfxDisplayDefaultWindowMode()
 {
-    return MfxDisplaySupportsWindowMode() ? MFXPLAT_WINDOW_WINDOWED : MFXPLAT_WINDOW_BORDERLESS;
+    return (MfxDisplaySupportsWindowMode() && !oda::is_handheld()) ? MFXPLAT_WINDOW_WINDOWED
+                                                                   : MFXPLAT_WINDOW_BORDERLESS;
 }
 
 // Computes the presentation rectangle inside an output of size (outW, outH) for a frame of

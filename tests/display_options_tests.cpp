@@ -1,6 +1,7 @@
-#include <mfxplat.h>
 #include "display_config.h"
+#include "handheld_detect.h"
 #include "mfxdisplay_helper.h"
+#include <mfxplat.h>
 
 #include <cstdlib>
 #include <cstring>
@@ -182,6 +183,45 @@ void testDisplayConfigPersistence()
     std::filesystem::remove(tempPath, ec);
 }
 
+void setEnvVar(const char *name, const char *value)
+{
+#ifdef _WIN32
+    _putenv_s(name, value ? value : "");
+#else
+    if (value)
+        setenv(name, value, 1);
+    else
+        unsetenv(name);
+#endif
+}
+
+void testHandheldDetection()
+{
+    check(oda::match_handheld_dmi("Valve", "Jupiter", "Jupiter"), "Steam Deck LCD DMI");
+    check(oda::match_handheld_dmi("Valve", "Galileo", "Galileo"), "Steam Deck OLED DMI");
+    check(oda::match_handheld_dmi("ASUSTeK COMPUTER INC.", "ROG Ally RC71L", "RC71L"),
+          "ROG Ally DMI");
+    check(oda::match_handheld_dmi("LENOVO", "83E1 Legion Go", "LNVNB161216"), "Legion Go DMI");
+    check(oda::match_handheld_dmi("Micro-Star International Co., Ltd.", "Claw A1M", "MS-1T41"),
+          "MSI Claw DMI");
+    check(!oda::match_handheld_dmi("Apple Inc.", "MacBookPro18,1", "Mac-F42D88C8"),
+          "Desktop/laptop DMI rejected");
+
+    const char *prevDeck = std::getenv("SteamDeck");
+    const std::string savedDeck = prevDeck ? prevDeck : "";
+    const bool hadDeck = prevDeck != nullptr;
+
+    setEnvVar("SteamDeck", "1");
+    check(oda::is_handheld(), "SteamDeck=1 detected as handheld");
+    check(MfxPlatDefaultWindowMode() == MFXPLAT_WINDOW_BORDERLESS,
+          "handheld defaults to borderless window mode");
+
+    if (hadDeck)
+        setEnvVar("SteamDeck", savedDeck.c_str());
+    else
+        setEnvVar("SteamDeck", nullptr);
+}
+
 } // namespace
 
 int main()
@@ -190,5 +230,6 @@ int main()
     testFpsCounter();
     testBackendDefaultsAndPresent();
     testDisplayConfigPersistence();
+    testHandheldDetection();
     return g_failures ? 1 : 0;
 }

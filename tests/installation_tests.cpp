@@ -216,6 +216,28 @@ void test_options()
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "tv"}); }, "--ui expects");
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui", "console", "--ui", "desktop"}); },
             "Duplicate option");
+    {
+        const char *prev = std::getenv("SteamDeck");
+        const std::string saved = prev ? prev : "";
+        const bool had = prev != nullptr;
+#ifdef _WIN32
+        _putenv_s("SteamDeck", "1");
+#else
+        setenv("SteamDeck", "1", 1);
+#endif
+        check(options({"oda", "--yodesk", "Yoda"}).ui == oda::UiMode::console,
+              "handheld PC defaults to console UI");
+        check(options({"oda", "--yodesk", "Yoda", "--ui", "desktop"}).ui == oda::UiMode::desktop,
+              "explicit --ui desktop overrides handheld default");
+#ifdef _WIN32
+        _putenv_s("SteamDeck", had ? saved.c_str() : "");
+#else
+        if (had)
+            setenv("SteamDeck", saved.c_str(), 1);
+        else
+            unsetenv("SteamDeck");
+#endif
+    }
 }
 
 void test_game_paths()

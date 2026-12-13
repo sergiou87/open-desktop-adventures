@@ -26,9 +26,11 @@ below. Original manuals use the portable help reader described below, not Window
 
 ## Console UI (`--ui console`)
 
-`--ui desktop` (default) is the original 525x314 window with a menu bar. `--ui console`
-selects a mouseless 16:9 layout for game controllers or keyboard, in the same
-executable:
+`--ui desktop` (default on desktop PCs) is the original 525x314 window with a menu bar.
+`--ui console` (default on consoles and detected handheld PCs such as Steam Deck, ROG Ally,
+Legion Go, MSI Claw, and Steam Big Picture / Gamescope sessions, along with borderless
+fullscreen by default) selects a mouseless 16:9 layout for game controllers or keyboard, in
+the same executable:
 
 - A 640x360 client without a menu bar. The 288x288 playfield sits at (36, 36);
   a 224x224 inventory at (357, 35) and the scrollbar at (588, 35) form the

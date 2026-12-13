@@ -1,4 +1,5 @@
 #include "options.h"
+#include "handheld_detect.h"
 
 #include <stdexcept>
 #include <string>
@@ -9,9 +10,7 @@ namespace oda
 Options parse_options(int argc, const char *const *argv)
 {
     Options result;
-#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
-    result.ui = UiMode::console;
-#endif
+    if (is_handheld()) result.ui = UiMode::console;
     bool ui_given = false;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
