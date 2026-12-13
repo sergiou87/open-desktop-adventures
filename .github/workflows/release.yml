@@ -1,0 +1,280 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Resolve version
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Extract and validate tag version
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "Invalid release tag: $TAG (expected vMAJOR.MINOR.PATCH)" >&2
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+  build-desktop:
+    name: ${{ matrix.os }} / SDL3
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/build/vcpkg-cache
+      VCPKG_DISABLE_METRICS: '1'
+      ODA_TAG: ${{ needs.prepare.outputs.tag }}
+      ODA_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: 177e8175121536d414f405ed8b3099b325a42638
+          path: build/vcpkg
+          persist-credentials: false
+      - name: Restore dependency binaries
+        id: dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: build/vcpkg-cache
+          key: native-${{ runner.os }}-${{ runner.arch }}-sdl3-${{ hashFiles('vcpkg.json') }}-${{ github.sha }}
+          restore-keys: native-${{ runner.os }}-${{ runner.arch }}-sdl3-${{ hashFiles('vcpkg.json') }}-
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends autoconf autoconf-archive automake bison flex libtool pkg-config xorg-dev libgl1-mesa-dev libudev-dev
+      - name: Bootstrap vcpkg
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+      - name: Bootstrap vcpkg on Windows
+        if: runner.os == 'Windows'
+        run: |
+          New-Item -ItemType Directory -Force "$env:VCPKG_DEFAULT_BINARY_CACHE"
+          & ./build/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - name: Configure
+        if: runner.os != 'Windows'
+        run: >-
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_FEATURES=sdl3
+          -DODA_SDL_VERSION=3
+          -DODA_VERSION="${ODA_VERSION}"
+      - name: Configure MSVC
+        if: runner.os == 'Windows'
+        run: >-
+          cmake -S . -B build/native -A x64
+          -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_FEATURES=sdl3
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DODA_SDL_VERSION=3
+          -DODA_VERSION="$env:ODA_VERSION"
+      - name: Cache dependency binaries
+        if: always() && steps.dependencies.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/vcpkg-cache
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+      - name: Build both engines and launcher
+        run: cmake --build build/native --config Release --parallel 3
+      - name: Run asset-free contracts
+        run: ctest --test-dir build/native -C Release --output-on-failure --timeout 60
+      - name: Install launcher
+        run: cmake --install build/native --config Release --prefix build/stage
+      - name: Package Linux release
+        if: runner.os == 'Linux'
+        run: |
+          ./build/stage/bin/open-desktop-adventures --help
+          mkdir -p dist
+          tar -czf "dist/open-desktop-adventures-${ODA_TAG}-linux-x64.tar.gz" \
+            -C build/stage/bin open-desktop-adventures
+      - name: Package macOS release
+        if: runner.os == 'macOS'
+        run: |
+          APP="build/stage/Open Desktop Adventures.app"
+          "$APP/Contents/MacOS/Open Desktop Adventures" --help
+          python3 scripts/bundle_macos_dylibs.py "$APP"
+          PLIST_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          test "$PLIST_VER" = "${ODA_VERSION}"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" \
+            "dist/open-desktop-adventures-${ODA_TAG}-macos-arm64.zip"
+      - name: Package Windows release
+        if: runner.os == 'Windows'
+        run: |
+          & .\build\stage\bin\open-desktop-adventures.exe --help
+          $ver = (Get-Item .\build\stage\bin\open-desktop-adventures.exe).VersionInfo.ProductVersion
+          if ($ver -ne $env:ODA_VERSION) {
+            throw "Expected ProductVersion $env:ODA_VERSION, got $ver"
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path .\build\stage\bin\open-desktop-adventures.exe `
+            -DestinationPath "dist\open-desktop-adventures-$env:ODA_TAG-windows-x64.zip"
+      - name: Upload desktop release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-desktop-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: error
+
+  build-switch:
+    name: nintendo-switch
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: devkitpro/devkita64:latest
+    env:
+      ODA_TAG: ${{ needs.prepare.outputs.tag }}
+      ODA_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Switch SDL2 portlibs
+        run: dkp-pacman -Syu --noconfirm --needed switch-cmake switch-pkg-config switch-sdl2 switch-sdl2_mixer
+      - name: Configure & build (Nintendo Switch)
+        run: |
+          /opt/devkitpro/portlibs/switch/bin/aarch64-none-elf-cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DODA_VERSION="${ODA_VERSION}"
+          cmake --build build --parallel
+      - name: Package Switch NRO
+        run: |
+          test -s build/open-desktop-adventures.nro
+          mkdir -p dist
+          cp build/open-desktop-adventures.nro "dist/open-desktop-adventures-${ODA_TAG}-switch.nro"
+      - name: Upload Switch release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-switch
+          path: dist/
+          if-no-files-found: error
+
+  build-vita:
+    name: ps-vita
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: vitasdk/vitasdk:latest
+    env:
+      ODA_TAG: ${{ needs.prepare.outputs.tag }}
+      ODA_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PS Vita SDL2 portlibs
+        run: |
+          export PKG_CONFIG_LIBDIR="$VITASDK/arm-vita-eabi/lib/pkgconfig"
+          if ! pkg-config --exists sdl2 SDL2_mixer; then
+            vdpm sdl2 sdl2_mixer
+          fi
+      - name: Configure & build (PS Vita)
+        run: |
+          export PKG_CONFIG_LIBDIR="$VITASDK/arm-vita-eabi/lib/pkgconfig"
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DODA_VERSION="${ODA_VERSION}"
+          cmake --build build --parallel
+      - name: Package PS Vita VPK
+        run: |
+          test -s build/open-desktop-adventures.vpk
+          mkdir -p dist
+          cp build/open-desktop-adventures.vpk "dist/open-desktop-adventures-${ODA_TAG}-vita.vpk"
+      - name: Upload PS Vita release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-vita
+          path: dist/
+          if-no-files-found: error
+
+  build-psp:
+    name: playstation-portable
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: pspdev/pspdev:latest
+    env:
+      ODA_TAG: ${{ needs.prepare.outputs.tag }}
+      ODA_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure & build (PSP)
+        run: |
+          psp-cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DODA_VERSION="${ODA_VERSION}"
+          cmake --build build --parallel
+      - name: Package PSP EBOOT.PBP
+        run: |
+          test -s build/EBOOT.PBP
+          mkdir -p dist
+          python3 -c '
+          import os, zipfile
+          out = f"dist/open-desktop-adventures-{os.environ[\"ODA_TAG\"]}-psp.zip"
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              zf.write("build/EBOOT.PBP", "open-desktop-adventures/EBOOT.PBP")
+          '
+      - name: Upload PSP release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-psp
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Create draft release
+    needs: [prepare, build-desktop, build-switch, build-vita, build-psp]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ODA_TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256 checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create draft GitHub Release
+        run: |
+          gh release create "${ODA_TAG}" release-assets/* \
+            --repo "${{ github.repository }}" \
+            --draft \
+            --title "Open Desktop Adventures ${ODA_TAG}" \
+            --generate-notes
