@@ -480,7 +480,7 @@ class SetupView : public CView
                 result == MFXPLAT_FILE_DIALOG_UNAVAILABLE
                     ? "Folder selection is unavailable. Use --indydesk or --yodesk with a game folder."
                     : "The folder dialog failed. Please try again.";
-            std::fprintf(stderr, "desktop-adventures: %s\n", error);
+            std::fprintf(stderr, "open-desktop-adventures: %s\n", error);
             AfxMessageBox(error, MB_ICONSTOP);
             return;
         }
@@ -488,7 +488,8 @@ class SetupView : public CView
         notice.clear();
         refresh();
         if (!setup.sources[index].error.empty()) {
-            std::fprintf(stderr, "desktop-adventures: %s\n", setup.sources[index].error.c_str());
+            std::fprintf(stderr, "open-desktop-adventures: %s\n",
+                         setup.sources[index].error.c_str());
             AfxMessageBox(setup.sources[index].error.c_str(), MB_ICONSTOP);
         }
     }
@@ -515,7 +516,7 @@ class SetupView : public CView
             try {
                 save_game_paths(configuration, setup.verified_paths());
             } catch (const std::exception &error) {
-                std::fprintf(stderr, "desktop-adventures: %s\n", error.what());
+                std::fprintf(stderr, "open-desktop-adventures: %s\n", error.what());
                 AfxMessageBox(error.what(), MB_ICONSTOP);
                 return;
             }

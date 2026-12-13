@@ -7,10 +7,10 @@ repository, embedded in binaries, or executed. Launch without arguments to choos
 your original game folders, or supply them directly:
 
 ```sh
-./build/desktop-adventures
-./build/desktop-adventures --indydesk "/games/Indiana Jones"
-./build/desktop-adventures --yodesk "/games/Yoda Stories"
-./build/desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
+./build/open-desktop-adventures
+./build/open-desktop-adventures --indydesk "/games/Indiana Jones"
+./build/open-desktop-adventures --yodesk "/games/Yoda Stories"
+./build/open-desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
 
 The first-run screen needs no original assets and uses the same desktop/console
@@ -52,7 +52,7 @@ setup never changes saved paths. Configuration write failures stay visible and
 do not report a successful Play.
 
 Two installations open the game picker. A single installation skips
-selection. Both engines run directly in `desktop-adventures`; no sibling
+selection. Both engines run directly in `open-desktop-adventures`; no sibling
 game executable is needed. Only the selected application's instance is constructed,
 using the already verified EXE resource snapshot.
 `ODA_BUILD_YODA=OFF` or `ODA_BUILD_INDY=OFF` disables that engine and its checks;
@@ -65,9 +65,9 @@ from the original EXE/data fingerprints rather than the folder name or OS locale
 No language flag or language-specific engine build is needed:
 
 ```sh
-./build/desktop-adventures --indydesk "/games/original-game-spa"
-./build/desktop-adventures --yodesk "/games/Yoda Spanish"
-./build/desktop-adventures --indydesk "/games/Indy English" --yodesk "/games/Yoda Spanish"
+./build/open-desktop-adventures --indydesk "/games/original-game-spa"
+./build/open-desktop-adventures --yodesk "/games/Yoda Spanish"
+./build/open-desktop-adventures --indydesk "/games/Indy English" --yodesk "/games/Yoda Spanish"
 ```
 
 Resources, speech and item names come from that edition's EXE and data. Spanish
@@ -151,7 +151,7 @@ panels or requiring original assets.
 To verify originals without opening a window:
 
 ```sh
-./build/desktop-adventures --verify --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
+./build/open-desktop-adventures --verify --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
 
 Verification also exercises microfx's `CString::LoadString`, `LoadIconA`,

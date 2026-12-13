@@ -35,7 +35,7 @@ ctest --test-dir build-vcpkg -C Release --output-on-failure
 ```
 
 The native-build CI matrix covers both SDL APIs on macOS, Linux, and Windows,
-plus SDL2 console builds for Nintendo Switch (`desktop-adventures.nro`),
+plus SDL2 console builds for Nintendo Switch (`open-desktop-adventures.nro`),
 PlayStation Vita (`open-desktop-adventures.vpk`), and PlayStation Portable (`EBOOT.PBP`).
 It builds both engines, runs only asset-free contracts on desktop hosts, and smoke-tests the
 installed launcher. Linux's manifest enables X11 and ALSA; Wayland conformance
@@ -88,7 +88,7 @@ Select one SDL API per build; the default remains SDL3:
 cmake -S . -B build-sdl2 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DODA_SDL_VERSION=2
 cmake --build build-sdl2
 ctest --test-dir build-sdl2 --output-on-failure
-./build-sdl2/desktop-adventures --indydesk "/games/Indiana Jones"
+./build-sdl2/open-desktop-adventures --indydesk "/games/Indiana Jones"
 ```
 
 This needs SDL2 2.0.18+ and a C compiler in addition to the common dependencies.

@@ -85,7 +85,7 @@ jobs:
       - name: Install launcher
         run: cmake --install build/native --config Release --prefix build/stage
       - name: Smoke installed executable
-        run: ./build/stage/bin/desktop-adventures --help
+        run: ./build/stage/bin/open-desktop-adventures --help
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v4
         with:
@@ -111,9 +111,9 @@ jobs:
           cmake --build build --parallel
       - name: Stage NRO artifact
         run: |
-          test -s build/desktop-adventures.nro
+          test -s build/open-desktop-adventures.nro
           mkdir -p dist
-          cp build/desktop-adventures.nro dist/
+          cp build/open-desktop-adventures.nro dist/
       - name: Upload Switch NRO artifact
         uses: actions/upload-artifact@v4
         with:

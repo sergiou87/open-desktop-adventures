@@ -42,10 +42,10 @@ LOG="${ROOT}/build_logs/switch-build-$(date +%Y%m%d-%H%M%S).log"
 
             rm -rf /src/out/switch
             mkdir -p /src/out/switch/switch/open-desktop-adventures /src/out/switch/debug
-            cp /src/out/build/switch/desktop-adventures.nro /src/out/switch/switch/open-desktop-adventures/desktop-adventures.nro
-            cp /src/out/build/switch/desktop-adventures.elf /src/out/switch/debug/desktop-adventures.elf
+            cp /src/out/build/switch/open-desktop-adventures.nro /src/out/switch/switch/open-desktop-adventures/open-desktop-adventures.nro
+            cp /src/out/build/switch/open-desktop-adventures.elf /src/out/switch/debug/open-desktop-adventures.elf
         '
 } 2>&1 | tee "${LOG}"
 
-echo "Switch build ready: ${ROOT}/out/switch/switch/open-desktop-adventures/desktop-adventures.nro"
+echo "Switch build ready: ${ROOT}/out/switch/switch/open-desktop-adventures/open-desktop-adventures.nro"
 echo "Build log: ${LOG}"

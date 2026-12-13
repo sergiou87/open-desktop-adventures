@@ -1120,7 +1120,7 @@ bool MfxShowGameFolders()
     try {
         return g_gameFoldersHandler();
     } catch (const std::exception &error) {
-        std::fprintf(stderr, "desktop-adventures: %s\n", error.what());
+        std::fprintf(stderr, "open-desktop-adventures: %s\n", error.what());
         AfxMessageBox(error.what(), MB_ICONSTOP);
         return false;
     }

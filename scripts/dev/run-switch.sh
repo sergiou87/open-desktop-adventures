@@ -7,7 +7,7 @@ if [[ $# -ne 1 ]]; then
 fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-NRO="${ROOT}/out/switch/switch/open-desktop-adventures/desktop-adventures.nro"
+NRO="${ROOT}/out/switch/switch/open-desktop-adventures/open-desktop-adventures.nro"
 BASE_IMAGE="$(tr -d '[:space:]' < "${ROOT}/docker/switch-image.txt")"
 sha256_short() {
     if command -v sha256sum >/dev/null 2>&1; then
@@ -33,7 +33,7 @@ if [[ ! -s "${NRO}" ]]; then
     exit 1
 fi
 
-echo "Uploading to sdmc:/switch/open-desktop-adventures/desktop-adventures.nro on $1 (Ctrl+C stops logs)..."
+echo "Uploading to sdmc:/switch/open-desktop-adventures/open-desktop-adventures.nro on $1 (Ctrl+C stops logs)..."
 echo "Note: sdmc:/switch/open-desktop-adventures/ must exist on the SD card (create once via FTP/USB/NX-Shell)."
 docker rm -f oda-nxlink >/dev/null 2>&1 || true
 exec docker run --rm --init --name oda-nxlink --platform linux/amd64 \
@@ -44,5 +44,5 @@ exec docker run --rm --init --name oda-nxlink --platform linux/amd64 \
     "${IMAGE}" \
     stdbuf -o0 -e0 nxlink \
         --address "$1" \
-        --path open-desktop-adventures/desktop-adventures.nro \
-        --server switch/open-desktop-adventures/desktop-adventures.nro
+        --path open-desktop-adventures/open-desktop-adventures.nro \
+        --server switch/open-desktop-adventures/open-desktop-adventures.nro

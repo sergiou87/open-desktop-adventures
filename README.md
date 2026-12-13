@@ -33,7 +33,7 @@ from fixed console folders (`sdmc:/indydesk` & `sdmc:/yodesk` on Switch,
 `ux0:/data/...` on PS Vita, `ms0:/...` on PSP):
 
 ```sh
-make build-switch   # out/switch/desktop-adventures.nro
+make build-switch   # out/switch/open-desktop-adventures.nro
 make build-vita     # out/vita/open-desktop-adventures.vpk
 make build-psp      # out/psp/EBOOT.PBP
 ```
@@ -44,10 +44,10 @@ Launch without arguments to pick your original game folders on first run, or
 pass them directly:
 
 ```sh
-./build/desktop-adventures
-./build/desktop-adventures --indydesk "/games/Indiana Jones"
-./build/desktop-adventures --yodesk "/games/Yoda Stories"
-./build/desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
+./build/open-desktop-adventures
+./build/open-desktop-adventures --indydesk "/games/Indiana Jones"
+./build/open-desktop-adventures --yodesk "/games/Yoda Stories"
+./build/open-desktop-adventures --indydesk "/games/Indiana Jones" --yodesk "/games/Yoda Stories"
 ```
 
 Useful flags:

@@ -173,7 +173,7 @@ int pick_game(const std::vector<oda::Installation> &installations)
         setup.state_directory = user_state("picker");
         choice = oda::picker::run_game_picker(setup);
     } catch (const std::exception &error) {
-        std::cerr << "desktop-adventures: game picker unavailable (" << error.what()
+        std::cerr << "open-desktop-adventures: game picker unavailable (" << error.what()
                   << "); using the system chooser.\n";
         return select_game();
     }
@@ -245,7 +245,7 @@ int run_launcher(int argc, char **argv)
                 } catch (const std::exception &error) {
                     if (options.verify) throw;
                     configuration_error = error.what();
-                    std::cerr << "desktop-adventures: " << configuration_error << '\n';
+                    std::cerr << "open-desktop-adventures: " << configuration_error << '\n';
                 }
             }
         }
@@ -277,7 +277,7 @@ int run_launcher(int argc, char **argv)
                 std::string notice = configuration_error;
                 for (const auto &source : setup.sources)
                     if (!source.error.empty()) {
-                        std::cerr << "desktop-adventures: " << source.error << '\n';
+                        std::cerr << "open-desktop-adventures: " << source.error << '\n';
                         if (notice.empty())
                             notice =
                                 fixed_console
@@ -364,12 +364,12 @@ int run_launcher(int argc, char **argv)
             if (installations.size() < 2) return 0;
         }
     } catch (const std::exception &error) {
-        std::cerr << "desktop-adventures: " << error.what() << '\n';
+        std::cerr << "open-desktop-adventures: " << error.what() << '\n';
 #ifdef __PSP__
         oda::psp_dev::log("FATAL: %s\n", error.what());
         const auto log_path = (console_data_root() / "error.log").u8string();
         if (FILE *f = std::fopen(log_path.c_str(), "w")) {
-            std::fprintf(f, "desktop-adventures: %s\n", error.what());
+            std::fprintf(f, "open-desktop-adventures: %s\n", error.what());
             std::fclose(f);
         }
 #ifdef ODA_PSP_DEV_SERVER

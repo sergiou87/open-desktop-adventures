@@ -2,7 +2,7 @@
 
 ## First audit
 
-The current build links both engines into `desktop-adventures`, with runtime
+The current build links both engines into `open-desktop-adventures`, with runtime
 English/Spanish edition selection, and
 dispatches the selected engine directly using SDL3 display/input and core WAV streams.
 Original application startup, data loading/title rendering, world generation,
@@ -538,7 +538,7 @@ not a cross-platform waveform oracle.
 
 ## Single-executable target
 
-**Required shipping architecture: one `desktop-adventures` executable** containing
+**Required shipping architecture: one `open-desktop-adventures` executable** containing
 both engines, dispatching only the selected game. Static engine libraries are
 build artifacts, not separate installed applications. Headless checks may remain
 separate test binaries, but per-game worker executables must not ship.

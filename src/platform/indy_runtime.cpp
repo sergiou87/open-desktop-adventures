@@ -70,10 +70,10 @@ int oda::run_indy(Installation installation, const std::filesystem::path &state,
     } catch (CException *error) {
         error->ReportError();
         delete error;
-        std::cerr << "desktop-adventures: Indy MFC file/memory failure during engine execution\n";
+        std::cerr << "open-desktop-adventures: Indy MFC file/memory failure during engine execution\n";
         return 1;
     } catch (const std::exception &error) {
-        std::cerr << "desktop-adventures: " << error.what() << '\n';
+        std::cerr << "open-desktop-adventures: " << error.what() << '\n';
         return 1;
     }
 }

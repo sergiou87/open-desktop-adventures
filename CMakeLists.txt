@@ -265,15 +265,15 @@ if(ODA_BUILD_LAUNCHER)
         src/launcher/picker/picker_resources.cpp)
     target_include_directories(oda_picker_core PUBLIC src/launcher/picker)
     target_link_libraries(oda_picker_core PUBLIC oda_resources)
-    add_executable(desktop-adventures src/launcher/main.cpp src/launcher/options.cpp)
-    target_link_libraries(desktop-adventures PRIVATE oda_game_setup oda_sdl)
+    add_executable(open-desktop-adventures src/launcher/main.cpp src/launcher/options.cpp)
+    target_link_libraries(open-desktop-adventures PRIVATE oda_game_setup oda_sdl)
     if(ODA_BUILD_MICROFX_UI)
-        target_compile_definitions(desktop-adventures PRIVATE ODA_HAS_MICROFX_UI)
-        target_link_libraries(desktop-adventures PRIVATE oda_microfx_gdi)
+        target_compile_definitions(open-desktop-adventures PRIVATE ODA_HAS_MICROFX_UI)
+        target_link_libraries(open-desktop-adventures PRIVATE oda_microfx_gdi)
         add_library(oda_setup_ui STATIC src/launcher/setup_app.cpp)
         target_include_directories(oda_setup_ui PRIVATE src/common/microfx/include src/common/microfx/src/app)
         target_link_libraries(oda_setup_ui PUBLIC oda_game_setup oda_microfx_ui)
-        target_link_libraries(desktop-adventures PRIVATE oda_setup_ui)
+        target_link_libraries(open-desktop-adventures PRIVATE oda_setup_ui)
         if(BUILD_TESTING)
             add_executable(setup_ui_tests tests/setup_ui_tests.cpp tests/headless_picker.cpp)
             target_include_directories(setup_ui_tests PRIVATE src/common/microfx/include src/common/microfx/src/app)
@@ -310,12 +310,12 @@ if(ODA_BUILD_LAUNCHER)
             endforeach()
         endif()
         if(ODA_BUILD_YODA)
-            target_compile_definitions(desktop-adventures PRIVATE ODA_HAS_YODA_ENGINE)
-            target_link_libraries(desktop-adventures PRIVATE oda_yoda_runtime)
+            target_compile_definitions(open-desktop-adventures PRIVATE ODA_HAS_YODA_ENGINE)
+            target_link_libraries(open-desktop-adventures PRIVATE oda_yoda_runtime)
         endif()
         if(ODA_BUILD_INDY)
-            target_compile_definitions(desktop-adventures PRIVATE ODA_HAS_INDY_ENGINE)
-            target_link_libraries(desktop-adventures PRIVATE oda_indy_runtime)
+            target_compile_definitions(open-desktop-adventures PRIVATE ODA_HAS_INDY_ENGINE)
+            target_link_libraries(open-desktop-adventures PRIVATE oda_indy_runtime)
         endif()
         if(ODA_BUILD_YODA AND ODA_BUILD_INDY)
             # The game picker shows both games' art, so it needs both engines' palettes.
@@ -326,8 +326,8 @@ if(ODA_BUILD_LAUNCHER)
             if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
                 target_compile_options(oda_picker PRIVATE -Wno-inconsistent-missing-override)
             endif()
-            target_compile_definitions(desktop-adventures PRIVATE ODA_HAS_GAME_PICKER)
-            target_link_libraries(desktop-adventures PRIVATE oda_picker)
+            target_compile_definitions(open-desktop-adventures PRIVATE ODA_HAS_GAME_PICKER)
+            target_link_libraries(open-desktop-adventures PRIVATE oda_picker)
             if(BUILD_TESTING)
                 add_executable(picker_ui_tests tests/picker_ui_tests.cpp tests/headless_picker.cpp)
                 target_include_directories(picker_ui_tests PRIVATE src/common/microfx/include src/common/microfx/src/app)
@@ -356,10 +356,10 @@ if(ODA_BUILD_LAUNCHER)
             endif()
         endif()
         if(ODA_BUILD_YODA OR ODA_BUILD_INDY)
-            target_link_libraries(desktop-adventures PRIVATE oda_microfx_backend)
+            target_link_libraries(open-desktop-adventures PRIVATE oda_microfx_backend)
         endif()
     else()
-        target_link_libraries(desktop-adventures PRIVATE oda_microfx_core)
+        target_link_libraries(open-desktop-adventures PRIVATE oda_microfx_core)
     endif()
     if(BUILD_TESTING)
         add_executable(installation_tests tests/installation_tests.cpp src/launcher/options.cpp)
@@ -401,7 +401,7 @@ if(ODA_BUILD_LAUNCHER)
         if(WIN32)
             oda_generate_icon(windows "${ODA_GEN_DIR}" ODA_WIN_ICON_OK)
             if(ODA_WIN_ICON_OK)
-                target_sources(desktop-adventures PRIVATE "${ODA_GEN_DIR}/open-desktop-adventures.rc")
+                target_sources(open-desktop-adventures PRIVATE "${ODA_GEN_DIR}/open-desktop-adventures.rc")
             endif()
         elseif(UNIX AND NOT APPLE)
             oda_generate_icon(linux "${ODA_GEN_DIR}" ODA_LINUX_ICON_OK)
@@ -409,33 +409,33 @@ if(ODA_BUILD_LAUNCHER)
     endif()
 
     if(NINTENDO_SWITCH)
-        nx_generate_nacp(desktop-adventures.nacp
+        nx_generate_nacp(open-desktop-adventures.nacp
             NAME "Open Desktop Adventures"
             AUTHOR "sergiou87"
             VERSION "${PROJECT_VERSION}"
         )
         oda_generate_icon(switch "${ODA_GEN_DIR}/switch" ODA_SWITCH_ICON_OK)
         if(ODA_SWITCH_ICON_OK)
-            nx_create_nro(desktop-adventures
-                NACP desktop-adventures.nacp
+            nx_create_nro(open-desktop-adventures
+                NACP open-desktop-adventures.nacp
                 ICON "${ODA_GEN_DIR}/switch/switch-icon.jpg"
             )
         else()
-            nx_create_nro(desktop-adventures
-                NACP desktop-adventures.nacp
+            nx_create_nro(open-desktop-adventures
+                NACP open-desktop-adventures.nacp
             )
         endif()
     elseif(VITA)
         # Reserve 64 KiB headroom after segment 0 so vita-elf-create always has
         # room for SCE metadata even when .text/.rodata ends near a 64 KiB boundary.
-        target_link_options(desktop-adventures PRIVATE
+        target_link_options(open-desktop-adventures PRIVATE
             -Wl,--defsym=__sce_headroom=0x10000
         )
-        target_link_libraries(desktop-adventures PRIVATE
+        target_link_libraries(open-desktop-adventures PRIVATE
             SceKernelDmacMgr_stub
             SceSysmodule_stub
         )
-        vita_create_self(eboot.bin desktop-adventures)
+        vita_create_self(eboot.bin open-desktop-adventures)
         foreach(_vita_asset bg.png startup.png pic0.png)
             if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/${_vita_asset}")
                 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -466,8 +466,8 @@ if(ODA_BUILD_LAUNCHER)
     elseif(PSP)
         option(ODA_PSP_DEV_SERVER "Enable PSP Wi-Fi dev server for remote logs/deploy/restart" OFF)
         if(ODA_PSP_DEV_SERVER)
-            target_sources(desktop-adventures PRIVATE src/platform/psp_dev_server.cpp)
-            target_compile_definitions(desktop-adventures PRIVATE ODA_PSP_DEV_SERVER=1)
+            target_sources(open-desktop-adventures PRIVATE src/platform/psp_dev_server.cpp)
+            target_compile_definitions(open-desktop-adventures PRIVATE ODA_PSP_DEV_SERVER=1)
             target_compile_definitions(oda_installations PRIVATE ODA_PSP_DEV_SERVER=1)
             if(TARGET oda_picker)
                 target_compile_definitions(oda_picker PRIVATE ODA_PSP_DEV_SERVER=1)
@@ -490,7 +490,7 @@ if(ODA_BUILD_LAUNCHER)
         oda_generate_icon(psp "${ODA_GEN_DIR}/psp" ODA_PSP_ICON_OK)
         if(ODA_PSP_ICON_OK)
             create_pbp_file(
-                TARGET desktop-adventures
+                TARGET open-desktop-adventures
                 TITLE "Open Desktop Adventures"
                 VERSION "00.10"
                 ICON_PATH "${ODA_GEN_DIR}/psp/icon0.png"
@@ -500,7 +500,7 @@ if(ODA_BUILD_LAUNCHER)
             )
         else()
             create_pbp_file(
-                TARGET desktop-adventures
+                TARGET open-desktop-adventures
                 TITLE "Open Desktop Adventures"
                 VERSION "00.10"
                 MEMSIZE 1
@@ -508,7 +508,7 @@ if(ODA_BUILD_LAUNCHER)
             )
         endif()
     endif()
-    install(TARGETS desktop-adventures RUNTIME DESTINATION bin)
+    install(TARGETS open-desktop-adventures RUNTIME DESTINATION bin)
 endif()
 
 if(BUILD_TESTING)

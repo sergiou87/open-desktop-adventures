@@ -46,7 +46,7 @@ LOG="${ROOT}/build_logs/psp-build-$(date +%Y%m%d-%H%M%S).log"
             mkdir -p /src/out/psp/PSP/GAME/open-desktop-adventures /src/out/psp/debug
             cp /src/out/build/psp/EBOOT.PBP /src/out/psp/EBOOT.PBP
             cp /src/out/build/psp/EBOOT.PBP /src/out/psp/PSP/GAME/open-desktop-adventures/EBOOT.PBP
-            cp /src/out/build/psp/desktop-adventures /src/out/psp/debug/desktop-adventures.elf
+            cp /src/out/build/psp/open-desktop-adventures /src/out/psp/debug/open-desktop-adventures.elf
         '
 } 2>&1 | tee "${LOG}"
 

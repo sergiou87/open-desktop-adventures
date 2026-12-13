@@ -48,8 +48,8 @@ Options parse_options(int argc, const char *const *argv)
 
 const char *usage()
 {
-    return "Usage: desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--ui MODE]\n"
-           "                          [--fullscreen] [--verify]\n"
+    return "Usage: open-desktop-adventures [--indydesk FOLDER] [--yodesk FOLDER] [--ui MODE]\n"
+           "                               [--fullscreen] [--verify]\n"
            "\n"
            "Use saved game folders, or choose originals in the first-run setup screen.\n"
            "Each game path overrides its saved folder; quote paths containing spaces.\n"
