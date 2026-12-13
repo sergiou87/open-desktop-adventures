@@ -1731,8 +1731,14 @@ void MfxRunConsoleMenu()
         int checked, column, y;
         HWND window;
     };
+    struct Column {
+        std::vector<Entry> entries;
+        int width = 0;
+        int height = 0;
+    };
+    std::vector<Column> columns;
     std::vector<Entry> entries;
-    std::vector<int> widths, heights;
+    std::vector<int> widths;
     const int rowH = 18, gap = 2, separator = 6, pad = 8, columnGap = 10;
     UINT chosen = 0;
     bool command = false;
@@ -1741,7 +1747,7 @@ void MfxRunConsoleMenu()
         HDC hdc = MfxScreenDC();
         HGDIOBJ oldFont = ::SelectObject(hdc, (HGDIOBJ)modal.font);
         for (int top = 0; top < MfxMenuTopCount(); ++top) {
-            const int column = (int)widths.size();
+            Column col;
             int width = 0, y = 0;
             bool any = false;
             for (int item = 0; item < MfxMenuItemCount(top); ++item) {
@@ -1760,23 +1766,68 @@ void MfxRunConsoleMenu()
                 SIZE size;
                 ::GetTextExtentPoint32A(hdc, text, text.GetLength(), &size);
                 if (size.cx > width) width = size.cx;
-                entries.push_back({id, text, state.m_bEnabled, state.m_nCheck, column, y, nullptr});
+                col.entries.push_back(
+                    {id, text, state.m_bEnabled, state.m_nCheck, 0, y, nullptr});
                 y += rowH + gap;
                 any = true;
             }
             if (!any) continue;
-            widths.push_back(width + 32);
-            heights.push_back(y - gap);
+            col.width = width + 32;
+            col.height = y - gap;
+            columns.push_back(std::move(col));
         }
         ::SelectObject(hdc, oldFont);
-        if (entries.empty()) return;
+        if (columns.empty()) return;
+
+        // Keep the pause menu inside narrow screens (e.g. PSP 480x272) by stacking the shortest
+        // adjacent menu columns vertically until the dialog fits horizontally.
+        const int rootW = root->rc.right - root->rc.left;
+        const int maxClientW = rootW - 2 * DLG_BORDER - 16;
+        auto totalClientWidth = [&]() {
+            int w = pad * 2;
+            for (size_t i = 0; i < columns.size(); ++i) {
+                if (i > 0) w += columnGap;
+                w += columns[i].width;
+            }
+            return w;
+        };
+        while (maxClientW > 0 && totalClientWidth() > maxClientW && columns.size() > 1) {
+            size_t bestIdx = 0;
+            int bestHeight = 1 << 30;
+            for (size_t i = 0; i + 1 < columns.size(); ++i) {
+                const int mergedH = columns[i].height + gap + separator + columns[i + 1].height;
+                if (mergedH < bestHeight) {
+                    bestHeight = mergedH;
+                    bestIdx = i;
+                }
+            }
+            auto &dst = columns[bestIdx];
+            auto &src = columns[bestIdx + 1];
+            const int offset = dst.height + gap + separator;
+            for (auto &e : src.entries) {
+                e.y += offset;
+                dst.entries.push_back(std::move(e));
+            }
+            if (src.width > dst.width) dst.width = src.width;
+            dst.height = offset + src.height;
+            columns.erase(columns.begin() + (ptrdiff_t)(bestIdx + 1));
+        }
+        if (maxClientW > pad * 2) {
+            for (auto &col : columns)
+                if (col.width > maxClientW - pad * 2) col.width = maxClientW - pad * 2;
+        }
 
         int clientW = pad, clientH = 0;
         std::vector<int> lefts;
-        for (size_t i = 0; i < widths.size(); ++i) {
+        for (size_t i = 0; i < columns.size(); ++i) {
             lefts.push_back(clientW);
-            clientW += widths[i] + columnGap;
-            if (heights[i] > clientH) clientH = heights[i];
+            widths.push_back(columns[i].width);
+            clientW += columns[i].width + columnGap;
+            if (columns[i].height > clientH) clientH = columns[i].height;
+            for (auto &e : columns[i].entries) {
+                e.column = (int)i;
+                entries.push_back(std::move(e));
+            }
         }
         clientW += pad - columnGap;
         CString title;
