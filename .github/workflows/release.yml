@@ -236,13 +236,9 @@ jobs:
       - name: Package PSP EBOOT.PBP
         run: |
           test -s build/EBOOT.PBP
-          mkdir -p dist
-          python3 -c '
-          import os, zipfile
-          out = f"dist/open-desktop-adventures-{os.environ[\"ODA_TAG\"]}-psp.zip"
-          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-              zf.write("build/EBOOT.PBP", "open-desktop-adventures/EBOOT.PBP")
-          '
+          mkdir -p stage/open-desktop-adventures dist
+          cp build/EBOOT.PBP stage/open-desktop-adventures/EBOOT.PBP
+          (cd stage && cmake -E tar cf "../dist/open-desktop-adventures-${ODA_TAG}-psp.zip" --format=zip open-desktop-adventures)
       - name: Upload PSP release asset
         uses: actions/upload-artifact@v4
         with:
