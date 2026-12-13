@@ -10,6 +10,10 @@ mechanics are unchanged; only platform/ABI adaptations are made. Original game
 assets are **not** included and are never downloaded or embedded — supply your
 own verified original game folders.
 
+| Indiana Jones and his Desktop Adventures | Star Wars: Yoda Stories |
+| :---: | :---: |
+| ![Indiana Jones in desktop UI](docs/images/desktop/indy.png) | ![Yoda Stories in desktop UI](docs/images/desktop/yoda.png) |
+
 ## Quick start
 
 ### Build (desktop)

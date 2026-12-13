@@ -47,6 +47,10 @@ and `Console` from **Options → Display options → Layout** (saved in `display
   drag-icon bounds) are translated to the active layout; desktop values are
   unchanged.
 
+| Indiana Jones (Console UI) | Yoda Stories (Console UI) |
+| :---: | :---: |
+| ![Indiana Jones in console UI](images/console/indy.png) | ![Yoda Stories in console UI](images/console/yoda.png) |
+
 ### Game controllers & console keyboard
 
 Game controllers work in both UI modes (SDL2 and SDL3). Controller input becomes
@@ -132,6 +136,10 @@ bindings in both UI modes, without changing its original mouse behavior.
   pick a game (Up/Left for Indy, Down/Right for Yoda), A/Space/Enter choose,
   and Start/Escape open its pause menu (Game ▸ Exit). A console-only hint strip
   shows selection, play and menu bindings with glyphs for the last-used input device.
+
+<p align="center">
+  <img src="images/console/dual-launcher.png" alt="Dual game picker in console UI" width="640">
+</p>
 
 Console mode opens windowed at the largest whole-pixel scale that fits the
 display. `--fullscreen` (either UI) starts fullscreen and F11 toggles it: the

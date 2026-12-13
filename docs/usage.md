@@ -87,6 +87,10 @@ by Yoda's hut. Every tile, cursor, icon and sound comes from your originals; bot
 games' tiles share one 8-bit screen through a merged palette that keeps the
 Windows static colors.
 
+<p align="center">
+  <img src="images/desktop/dual-launcher.png" alt="Dual game picker in desktop UI" width="640">
+</p>
+
 - Hover a hero or his inventory item to lean the rift his way
   and see the game's title in a speech bubble. Resting there briefly plays his
   game's flourish: Indy's MIDI fanfare or Yoda Stories' WAV. Switching games
