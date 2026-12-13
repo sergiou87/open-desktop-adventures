@@ -384,7 +384,7 @@ The table below uses Xbox names; the on-screen glyphs use the active device.
 | LB / RB | Select inventory row | — | — | Shift+Tab / Tab |
 | Y / Back | Indy's map / Yoda's locator | — | — | — |
 | Start | Pause menu (console UI) / original Pause command (desktop UI) | — | — | Escape |
-| Right stick, RT, LT | Mouse pointer, left click, right click | ← | ← | ← |
+| RT, LT | Left click, right click | ← | ← | ← |
 
 Speech bubbles also use dialog bindings: Up/Down scroll when scroll buttons are
 present, A confirms, and B or
@@ -407,8 +407,6 @@ without changing its original mouse behavior.
   edition's language. It is part of the same overlay.
 - On the desktop UI, Start is ignored whenever the game disables Pause (for
   example during scripts).
-- The right-stick pointer reaches every original mouse action, such as Indy's
-  click-tile scripts.
 
 Console UI dialogs and menus:
 

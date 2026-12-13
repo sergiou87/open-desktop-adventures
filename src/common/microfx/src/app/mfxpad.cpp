@@ -15,9 +15,7 @@ namespace
 constexpr DWORD kMoveRepeatMs = 33;
 constexpr DWORD kNavigateDelayMs = 400;
 constexpr DWORD kNavigateRepeatMs = 120;
-constexpr DWORD kPointerStepMs = 16;
 constexpr int kStickDeadZone = 8000;
-constexpr int kPointerMaxStep = 6; // game pixels per step at full deflection
 // Not a real command id: the pause menu is opened by a private message to the frame.
 constexpr unsigned kPauseMenuCommand = 0xFFFFFFFFu;
 
@@ -43,9 +41,6 @@ int g_nNavigateVk; // dialogs/menus: the held arrow key
 DWORD g_tRepeat;
 int g_nHandlerDir = -1; // direction button repeating into the handler
 DWORD g_tHandlerRepeat;
-int g_aStick[2];
-DWORD g_tPointer;
-int g_nPointerRemX, g_nPointerRemY; // sub-pixel pointer travel, in 1/32768 pixel
 MFXPADHANDLER g_pfnHandler;
 MFXPADCONTEXT g_pfnDialogContext;
 bool g_engineDialog;
@@ -216,37 +211,6 @@ void Release(int button)
     if (pressed.vk) Push(MFXPLAT_EV_KEYUP, pressed.vk);
     if (pressed.shift) Push(MFXPLAT_EV_KEYUP, VK_SHIFT);
 }
-
-// Right stick: a quadratic response gives both pixel precision and quick travel.
-void StepPointer()
-{
-    const DWORD now = GetTickCount();
-    if (abs(g_aStick[0]) < kStickDeadZone && abs(g_aStick[1]) < kStickDeadZone) {
-        g_nPointerRemX = g_nPointerRemY = 0;
-        g_tPointer = now;
-        return;
-    }
-    if ((LONG)(now - g_tPointer) < (LONG)kPointerStepMs) return;
-    g_tPointer = now;
-    auto travel = [](int value, int &remainder) {
-        if (abs(value) < kStickDeadZone) return 0;
-        const long long scaled = (long long)value * abs(value) / 32768 * kPointerMaxStep;
-        remainder += (int)(scaled % 32768);
-        int pixels = (int)(scaled / 32768) + remainder / 32768;
-        remainder %= 32768;
-        return pixels;
-    };
-    const int dx = travel(g_aStick[0], g_nPointerRemX);
-    const int dy = travel(g_aStick[1], g_nPointerRemY);
-    if (!dx && !dy) return;
-    HWND root = MfxRootWnd();
-    const int width = root ? root->rc.right - root->rc.left : 640;
-    const int height = root ? root->rc.bottom - root->rc.top : 480;
-    int x = g_mfxCursorPos.x + dx, y = g_mfxCursorPos.y + dy;
-    x = x < 0 ? 0 : x >= width ? width - 1 : x;
-    y = y < 0 ? 0 : y >= height ? height - 1 : y;
-    PushPointer(MFXPLAT_EV_MOUSEMOVE, x, y);
-}
 } // namespace
 
 void MfxPadResetBindings()
@@ -334,7 +298,6 @@ void MfxPadReset()
     memset(g_keyboardHandled, 0, sizeof g_keyboardHandled);
     memset(g_aPressed, 0, sizeof g_aPressed);
     memset(g_aHeld, 0, sizeof g_aHeld);
-    memset(g_aStick, 0, sizeof g_aStick);
     g_nMoveVk = g_nNavigateVk = 0;
     g_nHandlerDir = -1;
     g_engineDialog = false;
@@ -347,10 +310,7 @@ void MfxPadInput(const MFXPLATEVENT *pEv)
     if (pEv->nType == MFXPLAT_EV_PADDOWN ||
         (pEv->nType == MFXPLAT_EV_PADAXIS && abs(pEv->x) > kStickDeadZone))
         MfxSetInputGlyphStyle(pEv->nChar);
-    if (pEv->nType == MFXPLAT_EV_PADAXIS) {
-        if (pEv->nVk == 0 || pEv->nVk == 1) g_aStick[pEv->nVk] = pEv->x;
-        return;
-    }
+    if (pEv->nType == MFXPLAT_EV_PADAXIS) return;
     const int button = pEv->nVk;
     if (button < 0 || button >= MFXPAD_COUNT) return;
     const bool down = pEv->nType == MFXPLAT_EV_PADDOWN;
@@ -373,7 +333,6 @@ int MfxPadNext(MFXPLATEVENT *pEv, bool advance)
             g_tHandlerRepeat = now + kNavigateRepeatMs;
             g_pfnHandler(g_nHandlerDir, 1, 1);
         }
-        if (g_nHead == g_nTail) StepPointer();
     }
     if (g_nHead == g_nTail) {
         const int vk = g_nMoveVk ? g_nMoveVk : g_nNavigateVk;

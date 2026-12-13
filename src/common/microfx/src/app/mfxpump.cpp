@@ -287,20 +287,27 @@ static void MfxFlushPendingPresent(void)
 static HCURSOR g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
 static int g_bLastMenuArrow = -1;
 static int g_bLastCursorEverSet = -1;
+static int g_bLastConsoleHide = -1;
 static void MfxApplyCursor(void)
 {
+    const int bConsoleHide = oda::console_ui() ? 1 : 0;
     // The menu bar / an open popup owns the pointer → show the OS arrow, never the game's image
     // cursor (which the game keeps set while its own logic is idle). Folded into the change-cache
     // key so a hover on/off the bar re-applies even when g_mfxCursor itself hasn't changed.
     int bMenuArrow = g_bMenuBarHover || MfxMenuActive() || g_mfxModalDepth > 0;
     if (g_mfxCursor == g_hLastAppliedCursor && bMenuArrow == g_bLastMenuArrow &&
-        g_mfxCursorEverSet == g_bLastCursorEverSet)
+        g_mfxCursorEverSet == g_bLastCursorEverSet && bConsoleHide == g_bLastConsoleHide)
         return;
     g_hLastAppliedCursor = g_mfxCursor;
     g_bLastMenuArrow = bMenuArrow;
     g_bLastCursorEverSet = g_mfxCursorEverSet;
+    g_bLastConsoleHide = bConsoleHide;
     g_bFrameDirty = 1;
 
+    if (bConsoleHide) { // console UI never displays a mouse cursor on any platform
+        MfxPlatSetCursor(MFXPLAT_CURSOR_HIDDEN, 0, 0, 0, 0);
+        return;
+    }
     if (bMenuArrow) { // menu owns the pointer: OS arrow
         MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
         return;
@@ -693,6 +700,7 @@ int CWinThread::Run()
     if (nUp == 0) return 0; // null backend: headless no-op, the M0 contract
     g_bMfxPlatUp = 1;
     g_bFrameDirty = 1;
+    if (oda::console_ui()) MfxApplyCursor();
     if (!getenv("YODA_PRESENT_MS") && MfxPlatHasVsync()) g_nPresentMs = 16;
     const unsigned nStartupFadeMs = g_nHandOffFadeInMs;
     g_nHandOffFadeInMs = 0;
@@ -795,7 +803,8 @@ int CWinThread::Run()
         g_bWindowRetained = 1;
         g_nHandOffFadeInMs = nExitFadeMs;
         // The soft cursor aliases this application's resources, which are about to go away.
-        MfxPlatSetCursor(MFXPLAT_CURSOR_SYSTEM, 0, 0, 0, 0);
+        MfxPlatSetCursor(oda::console_ui() ? MFXPLAT_CURSOR_HIDDEN : MFXPLAT_CURSOR_SYSTEM, 0, 0, 0,
+                         0);
         return nQuitCode;
     }
     g_bMfxPlatformFocused = 0;
@@ -826,6 +835,7 @@ static void MfxEndPumpSession(void)
     g_hLastAppliedCursor = (HCURSOR)(ULONG_PTR)-1;
     g_bLastMenuArrow = -1;
     g_bLastCursorEverSet = -1;
+    g_bLastConsoleHide = -1;
     g_pAccel = 0;
     g_nAccelSize = 0;
     g_bAccelLoaded = 0;

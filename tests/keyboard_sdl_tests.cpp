@@ -1409,30 +1409,42 @@ class Driver : public CWnd
               "A on the weapon slot equips through Yoda's original drop handler");
 #endif
 
-        // Right stick moves the mouse pointer; RT clicks where it points.
+        // Right stick must not move the mouse pointer; RT still clicks where it points.
         const RECT &scroll = document->scrollRc;
         pointer(WM_MOUSEMOVE, scroll.left - 20, scroll.bottom - 3);
         queue_stick(true, 32767, true);
         drain_input();
         const DWORD started = GetTickCount();
-        while (g_mfxCursorPos.x < scroll.left + 8 && GetTickCount() - started < 3000) {
+        while (GetTickCount() - started < 80) {
             SDL_Delay(5);
             drain_input();
         }
         queue_stick(true, 0, true);
         drain_input();
-        check(g_mfxCursorPos.x >= scroll.left + 8 && g_mfxCursorPos.x < scroll.right &&
-                  g_mfxCursorPos.y == scroll.bottom - 3,
-              "right stick must move the pointer horizontally onto the scrollbar arrow: " +
-                  std::to_string(g_mfxCursorPos.x) + "," + std::to_string(g_mfxCursorPos.y) +
-                  " expected x " + std::to_string(scroll.left + 8) + ".." +
-                  std::to_string(scroll.right - 1) + ",y " + std::to_string(scroll.bottom - 3));
+        check(g_mfxCursorPos.x == scroll.left - 20 && g_mfxCursorPos.y == scroll.bottom - 3,
+              "right stick must not move the mouse pointer: " +
+                  std::to_string(g_mfxCursorPos.x) + "," + std::to_string(g_mfxCursorPos.y));
+        pointer(WM_MOUSEMOVE, scroll.left + 8, scroll.bottom - 3);
         view->m_pScrollBar->SetScrollPos(0);
         view->m_pScrollBar->m_position = 0;
         queue_trigger(true, true);
         queue_trigger(true, false);
         drain_input();
         check(view->m_pScrollBar->m_position == 1, "RT clicks the original scrollbar arrow");
+
+        if (console) {
+            auto os_cursor_visible = []() {
+#if ODA_SDL_VERSION == 2
+                return SDL_ShowCursor(SDL_QUERY) == SDL_ENABLE;
+#else
+                return SDL_CursorVisible();
+#endif
+            };
+            ::SetCursor(::LoadCursor(nullptr, IDC_ARROW));
+            drain_input();
+            check(!os_cursor_visible(),
+                  "console mode must keep the mouse cursor hidden on every platform");
+        }
 
         // The overview gets a sector cursor; B closes it the way an outside click does.
 #ifdef ODA_LANGUAGE_INDY
