@@ -15,6 +15,11 @@ Options parse_options(int argc, const char *const *argv)
     bool ui_given = false;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
+#if defined(__APPLE__)
+        if (arg.rfind("-psn_", 0) == 0) {
+            continue;
+        }
+#endif
         if (arg == "--help" || arg == "-h") {
             result.help = true;
         } else if (arg == "--verify") {

@@ -85,7 +85,13 @@ jobs:
       - name: Install launcher
         run: cmake --install build/native --config Release --prefix build/stage
       - name: Smoke installed executable
+        if: runner.os != 'macOS'
         run: ./build/stage/bin/open-desktop-adventures --help
+      - name: Smoke & bundle macOS app
+        if: runner.os == 'macOS'
+        run: |
+          "./build/stage/Open Desktop Adventures.app/Contents/MacOS/Open Desktop Adventures" --help
+          python3 scripts/bundle_macos_dylibs.py "build/stage/Open Desktop Adventures.app"
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v4
         with:

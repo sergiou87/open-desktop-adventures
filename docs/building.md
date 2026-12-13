@@ -18,6 +18,14 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+This builds `build/Open Desktop Adventures.app` (with icon generated from
+`assets/icon.png`). To make the `.app` self-contained for distribution, bundle
+its non-system dylibs and ad-hoc sign it:
+
+```sh
+python3 scripts/bundle_macos_dylibs.py "build/Open Desktop Adventures.app"
+```
+
 If dependency discovery needs help, pass `-DCMAKE_PREFIX_PATH=<dependency-prefix>`.
 With multi-configuration generators
 such as Visual Studio, add `--config Debug` to the build and `-C Debug` to CTest;

@@ -403,7 +403,28 @@ if(ODA_BUILD_LAUNCHER)
             if(ODA_WIN_ICON_OK)
                 target_sources(open-desktop-adventures PRIVATE "${ODA_GEN_DIR}/open-desktop-adventures.rc")
             endif()
-        elseif(UNIX AND NOT APPLE)
+        elseif(APPLE)
+            oda_generate_icon(macos "${ODA_GEN_DIR}" ODA_MAC_ICON_OK)
+            set_target_properties(open-desktop-adventures PROPERTIES
+                MACOSX_BUNDLE TRUE
+                OUTPUT_NAME "Open Desktop Adventures"
+                MACOSX_BUNDLE_BUNDLE_NAME "Open Desktop Adventures"
+                MACOSX_BUNDLE_GUI_IDENTIFIER "org.opendesktopadventures.game"
+                MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+                MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+                MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
+            )
+            if(ODA_MAC_ICON_OK)
+                set(ODA_MAC_ICNS "${ODA_GEN_DIR}/open-desktop-adventures.icns")
+                set_source_files_properties("${ODA_MAC_ICNS}" PROPERTIES
+                    MACOSX_PACKAGE_LOCATION "Resources"
+                )
+                target_sources(open-desktop-adventures PRIVATE "${ODA_MAC_ICNS}")
+                set_target_properties(open-desktop-adventures PROPERTIES
+                    MACOSX_BUNDLE_ICON_FILE "open-desktop-adventures.icns"
+                )
+            endif()
+        elseif(UNIX)
             oda_generate_icon(linux "${ODA_GEN_DIR}" ODA_LINUX_ICON_OK)
         endif()
     endif()
@@ -508,7 +529,10 @@ if(ODA_BUILD_LAUNCHER)
             )
         endif()
     endif()
-    install(TARGETS open-desktop-adventures RUNTIME DESTINATION bin)
+    install(TARGETS open-desktop-adventures
+        RUNTIME DESTINATION bin
+        BUNDLE DESTINATION .
+    )
 endif()
 
 if(BUILD_TESTING)
