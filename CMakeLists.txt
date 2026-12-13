@@ -86,6 +86,7 @@ if(ODA_BUILD_MICROFX_UI)
         src/common/microfx/src/platform/mfxsnd_null.cpp
     )
     target_include_directories(oda_microfx_null_impl PRIVATE src/common src/common/microfx/include)
+    target_link_libraries(oda_microfx_null_impl PRIVATE oda_resources)
     add_library(oda_microfx_null INTERFACE)
     target_link_libraries(oda_microfx_null INTERFACE oda_microfx_ui oda_microfx_null_impl)
     if(BUILD_TESTING AND ODA_BUILD_LAUNCHER)

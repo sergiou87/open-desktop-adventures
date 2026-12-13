@@ -125,7 +125,7 @@ void MfxDrawImage(HDC hdc, int x, int y, const MFXIMG *pImg);
 #ifdef __PSP__
 // Native 480x272 UI/HUD layer + hardware-scaled 288x288 playfield layer on PSP.
 typedef struct MFXPSPPLAYLAYER {
-    const unsigned char *pBits;       // 8bpp top-down playfield buffer (nSrcW x nSrcH)
+    const unsigned char *pBits; // 8bpp top-down playfield buffer (nSrcW x nSrcH)
     int nSrcW;
     int nSrcH;
     RECT dstRect;                     // destination rect in the 480x272 UI frame

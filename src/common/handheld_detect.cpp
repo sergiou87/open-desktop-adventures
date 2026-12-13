@@ -188,8 +188,8 @@ bool is_handheld()
 #else
     // Session environment variables cover SteamOS, Bazzite, ChimeraOS, and
     // Steam Big Picture / Gaming Mode on any handheld PC.
-    if (env_is_true("SteamDeck") || env_is_true("SteamGamepadUI") ||
-        env_is_true("SteamTenfoot") || env_is_set("GAMESCOPE_WAYLAND_DISPLAY")) {
+    if (env_is_true("SteamDeck") || env_is_true("SteamGamepadUI") || env_is_true("SteamTenfoot") ||
+        env_is_set("GAMESCOPE_WAYLAND_DISPLAY")) {
         return true;
     }
     return detect_handheld_hardware();

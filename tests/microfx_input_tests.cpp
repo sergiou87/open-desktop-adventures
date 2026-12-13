@@ -546,6 +546,7 @@ class KeyboardFrame : public CFrameWnd
         tap(VK_F10);
         tap(VK_RIGHT);
         tap(VK_DOWN);
+        tap(VK_DOWN);
         tap(VK_RETURN);
         oda::test::dispatch_platform_events();
         check(menuActions == 4 && !MfxMenuActive(), "Right switches to next top-level menu");
