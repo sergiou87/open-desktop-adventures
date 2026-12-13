@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022, windows-11-arm]
         sdl: ['2', '3']
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/build/vcpkg-cache
@@ -47,7 +47,10 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends autoconf autoconf-archive automake bison flex libtool pkg-config xorg-dev libgl1-mesa-dev libudev-dev
+          sudo apt-get install -y --no-install-recommends autoconf autoconf-archive automake bison cmake flex libtool ninja-build pkg-config xorg-dev libgl1-mesa-dev libudev-dev
+          if [ "$(uname -m)" = "aarch64" ]; then
+            echo "VCPKG_FORCE_SYSTEM_BINARIES=1" >> "$GITHUB_ENV"
+          fi
       - name: Bootstrap vcpkg
         if: runner.os != 'Windows'
         run: |
@@ -68,10 +71,10 @@ jobs:
       - name: Configure MSVC
         if: runner.os == 'Windows'
         run: >-
-          cmake -S . -B build/native -A x64
+          cmake -S . -B build/native -A ${{ runner.arch == 'ARM64' && 'ARM64' || 'x64' }}
           -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
           -DVCPKG_MANIFEST_FEATURES=sdl${{ matrix.sdl }}
-          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+          -DVCPKG_TARGET_TRIPLET=${{ runner.arch == 'ARM64' && 'arm64-windows-static' || 'x64-windows-static' }}
           -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           -DODA_SDL_VERSION=${{ matrix.sdl }}
       - name: Cache dependency binaries
