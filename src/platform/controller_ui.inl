@@ -92,6 +92,29 @@ inline void click(int x, int y)
     MfxPadPointer(MFXPLAT_EV_LUP, x, y);
 }
 
+inline void right_click(int x, int y)
+{
+    point(x, y);
+    MfxPadPointer(MFXPLAT_EV_RDOWN, x, y);
+    MfxPadPointer(MFXPLAT_EV_RUP, x, y);
+}
+
+// Right-stick cardinal attack: right-click inside the corresponding 16px playfield edge band,
+// where OnMouseMove always resolves a pure N/S/W/E direction regardless of actor position.
+inline int attack_direction(CDeskcppDoc *document, int button)
+{
+    const RECT &play = document->playRect;
+    const int midX = (play.left + play.right) / 2;
+    const int midY = (play.top + play.bottom) / 2;
+    switch (button) {
+    case MFXPAD_RS_UP: right_click(midX, play.top + 4); return 1;
+    case MFXPAD_RS_DOWN: right_click(midX, play.bottom - 4); return 1;
+    case MFXPAD_RS_LEFT: right_click(play.left + 4, midY); return 1;
+    case MFXPAD_RS_RIGHT: right_click(play.right - 4, midY); return 1;
+    default: return 0;
+    }
+}
+
 inline POINT center(const RECT &rect)
 {
     return {(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2};
@@ -280,6 +303,12 @@ inline int handle(int button, int down, int)
     }
     state.dragging = false;
 
+    if (button >= MFXPAD_RS_UP && button <= MFXPAD_RS_RIGHT) {
+        if (document->mode == GAME_MODE_IDLE ||
+            (document->mode == GAME_MODE_WALKING && view->kbCtl == 1))
+            return attack_direction(document, button);
+        return 0;
+    }
     if (document->mode != GAME_MODE_IDLE) return 0;
     if (button == MFXPAD_LB) return select_item(view, -1);
     if (button == MFXPAD_RB) return select_item(view, 1);

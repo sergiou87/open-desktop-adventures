@@ -384,6 +384,7 @@ The table below uses Xbox names; the on-screen glyphs use the active device.
 | LB / RB | Select inventory row | — | — | Shift+Tab / Tab |
 | Y / Back | Indy's map / Yoda's locator | — | — | — |
 | Start | Pause menu (console UI) / original Pause command (desktop UI) | — | — | Escape |
+| Right stick | Attack in pressed cardinal direction (N/S/W/E) | — | — | — |
 | RT, LT | Left click, right click | ← | ← | ← |
 
 Speech bubbles also use dialog bindings: Up/Down scroll when scroll buttons are

@@ -1,7 +1,8 @@
 // Game-controller input (mfxpad.cpp). While the game itself has input, a bound MFXPAD_* button
 // (mfxplat.h) either holds a virtual key or posts a frame command on press. Dialogs and menus
 // always use the standard navigation mapping instead: directions → arrows, A → Enter,
-// B → Escape, LB/RB → Shift+Tab/Tab. RT/LT click the mouse left/right button.
+// B → Escape, LB/RB → Shift+Tab/Tab. The right stick folds to cardinal MFXPAD_RS_* directions
+// (N/S/W/E, no diagonals) for directional attacks; RT/LT click the mouse left/right button.
 #pragma once
 
 struct MFXDIB;

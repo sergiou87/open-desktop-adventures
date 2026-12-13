@@ -98,9 +98,9 @@ Manual controls_manual()
     current += es ? "[pad:LB] / [pad:RB]: inventario.\n" : "[pad:LB] / [pad:RB]: inventory.\n";
     current += oda::console_ui() ? (es ? "[pad:Start]: menu.\n" : "[pad:Start]: menu.\n")
                                  : (es ? "[pad:Start]: pausa.\n" : "[pad:Start]: pause.\n");
-    current += es ? "[pad:LS]: andar.\n"
+    current += es ? "[pad:LS]: andar. [pad:RS]: atacar (N/S/O/E).\n"
                     "[pad:RT]: clic izquierdo. [pad:LT]: clic derecho.\n"
-                  : "[pad:LS]: walk.\n"
+                  : "[pad:LS]: walk. [pad:RS]: attack (N/S/W/E).\n"
                     "[pad:RT]: left click. [pad:LT]: right click.\n";
     add(es ? "Inventario" : "Inventory", "");
     auto &inventory = manual.topics.back().runs[0].text;

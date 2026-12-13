@@ -1409,21 +1409,29 @@ class Driver : public CWnd
               "A on the weapon slot equips through Yoda's original drop handler");
 #endif
 
-        // Right stick must not move the mouse pointer; RT still clicks where it points.
+        // Right stick attacks in N/S/W/E (no diagonals) via original right-click; RT still clicks.
         const RECT &scroll = document->scrollRc;
-        pointer(WM_MOUSEMOVE, scroll.left - 20, scroll.bottom - 3);
+        view->atkDx = view->atkDy = 0;
         queue_stick(true, 32767, true);
         drain_input();
-        const DWORD started = GetTickCount();
-        while (GetTickCount() - started < 80) {
-            SDL_Delay(5);
-            drain_input();
-        }
+        check(document->mode == GAME_MODE_ATTACKING && view->atkDx == 1 && view->atkDy == 0,
+              "right stick East must trigger an East attack via original right-click");
         queue_stick(true, 0, true);
         drain_input();
-        check(g_mfxCursorPos.x == scroll.left - 20 && g_mfxCursorPos.y == scroll.bottom - 3,
-              "right stick must not move the mouse pointer: " +
-                  std::to_string(g_mfxCursorPos.x) + "," + std::to_string(g_mfxCursorPos.y));
+        document->mode = GAME_MODE_IDLE;
+        view->atkDx = view->atkDy = 0;
+
+        // Diagonal right-stick deflection must pick the dominant cardinal axis (no diagonals).
+        queue_stick(true, 15000, true);
+        queue_stick(false, -24000, true);
+        drain_input();
+        check(document->mode == GAME_MODE_ATTACKING && view->atkDx == 0 && view->atkDy == -1,
+              "diagonal right stick must resolve to dominant cardinal North attack");
+        queue_stick(true, 0, true);
+        queue_stick(false, 0, true);
+        drain_input();
+        document->mode = GAME_MODE_IDLE;
+
         pointer(WM_MOUSEMOVE, scroll.left + 8, scroll.bottom - 3);
         view->m_pScrollBar->SetScrollPos(0);
         view->m_pScrollBar->m_position = 0;

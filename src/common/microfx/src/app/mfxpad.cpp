@@ -15,7 +15,10 @@ namespace
 constexpr DWORD kMoveRepeatMs = 33;
 constexpr DWORD kNavigateDelayMs = 400;
 constexpr DWORD kNavigateRepeatMs = 120;
+constexpr DWORD kRightStickRepeatMs = 100;
 constexpr int kStickDeadZone = 8000;
+constexpr int kRightStickPress = 16000;
+constexpr int kRightStickRelease = 12000;
 // Not a real command id: the pause menu is opened by a private message to the frame.
 constexpr unsigned kPauseMenuCommand = 0xFFFFFFFFu;
 
@@ -41,6 +44,9 @@ int g_nNavigateVk; // dialogs/menus: the held arrow key
 DWORD g_tRepeat;
 int g_nHandlerDir = -1; // direction button repeating into the handler
 DWORD g_tHandlerRepeat;
+int g_aRightStick[2];
+int g_nRightStickDir = -1; // active cardinal MFXPAD_RS_* direction, or -1
+DWORD g_tRightStickRepeat;
 MFXPADHANDLER g_pfnHandler;
 MFXPADCONTEXT g_pfnDialogContext;
 bool g_engineDialog;
@@ -298,8 +304,10 @@ void MfxPadReset()
     memset(g_keyboardHandled, 0, sizeof g_keyboardHandled);
     memset(g_aPressed, 0, sizeof g_aPressed);
     memset(g_aHeld, 0, sizeof g_aHeld);
+    memset(g_aRightStick, 0, sizeof g_aRightStick);
     g_nMoveVk = g_nNavigateVk = 0;
     g_nHandlerDir = -1;
+    g_nRightStickDir = -1;
     g_engineDialog = false;
     g_engineDialogMove = 0;
     g_nHead = g_nTail = 0;
@@ -310,7 +318,31 @@ void MfxPadInput(const MFXPLATEVENT *pEv)
     if (pEv->nType == MFXPLAT_EV_PADDOWN ||
         (pEv->nType == MFXPLAT_EV_PADAXIS && abs(pEv->x) > kStickDeadZone))
         MfxSetInputGlyphStyle(pEv->nChar);
-    if (pEv->nType == MFXPLAT_EV_PADAXIS) return;
+    if (pEv->nType == MFXPLAT_EV_PADAXIS) {
+        if (pEv->nVk == 0 || pEv->nVk == 1) {
+            g_aRightStick[pEv->nVk] = pEv->x;
+            const int ax = abs(g_aRightStick[0]), ay = abs(g_aRightStick[1]);
+            const int peak = ax > ay ? ax : ay;
+            const int threshold = g_nRightStickDir >= 0 ? kRightStickRelease : kRightStickPress;
+            int nextDir = -1;
+            if (peak > threshold) {
+                if (ax >= ay)
+                    nextDir = g_aRightStick[0] < 0 ? MFXPAD_RS_LEFT : MFXPAD_RS_RIGHT;
+                else
+                    nextDir = g_aRightStick[1] < 0 ? MFXPAD_RS_UP : MFXPAD_RS_DOWN;
+            }
+            if (nextDir != g_nRightStickDir) {
+                const int prevDir = g_nRightStickDir;
+                g_nRightStickDir = nextDir;
+                if (prevDir >= 0 && g_pfnHandler) g_pfnHandler(prevDir, 0, 0);
+                if (nextDir >= 0 && !DialogContext() && g_pfnHandler) {
+                    g_pfnHandler(nextDir, 1, 0);
+                    g_tRightStickRepeat = GetTickCount() + kRightStickRepeatMs;
+                }
+            }
+        }
+        return;
+    }
     const int button = pEv->nVk;
     if (button < 0 || button >= MFXPAD_COUNT) return;
     const bool down = pEv->nType == MFXPLAT_EV_PADDOWN;
@@ -332,6 +364,11 @@ int MfxPadNext(MFXPLATEVENT *pEv, bool advance)
         if (g_nHandlerDir >= 0 && g_pfnHandler && (LONG)(now - g_tHandlerRepeat) >= 0) {
             g_tHandlerRepeat = now + kNavigateRepeatMs;
             g_pfnHandler(g_nHandlerDir, 1, 1);
+        }
+        if (g_nRightStickDir >= 0 && !DialogContext() && g_pfnHandler &&
+            (LONG)(now - g_tRightStickRepeat) >= 0) {
+            g_tRightStickRepeat = now + kRightStickRepeatMs;
+            g_pfnHandler(g_nRightStickDir, 1, 1);
         }
     }
     if (g_nHead == g_nTail) {
