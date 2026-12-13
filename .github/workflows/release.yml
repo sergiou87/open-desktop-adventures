@@ -277,5 +277,5 @@ jobs:
           gh release create "${ODA_TAG}" release-assets/* \
             --repo "${{ github.repository }}" \
             --draft \
-            --title "Open Desktop Adventures ${ODA_TAG}" \
+            --title "${ODA_TAG}" \
             --generate-notes
