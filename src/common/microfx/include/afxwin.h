@@ -1584,8 +1584,9 @@ extern "C" void mfx_srand(unsigned int nSeed);
 // MSVC's clock() is WALL time with CLOCKS_PER_SEC==1000; the game busy-waits on it for pacing
 // (ScrollZoneTransition `clock()+50` = 50ms/step, Iact WaitTicks, palette flashes). Host
 // clock() is CPU time at 1e6/sec — those waits would spin ~1000x too fast. Remap to monotonic
-// milliseconds. <time.h> is pulled first so the host declaration predates the macro (a later
-// re-include is guarded away and can't be rewritten into a conflicting mfx_clock declaration).
+// <ctime> is pulled first so the host declaration (and libstdc++'s #undef clock) predates the
+// macro; a later re-include via <chrono>/<filesystem> is guarded away and can't undefine it.
+#include <ctime>
 #include <time.h>
 extern "C" clock_t mfx_clock(void);
 extern "C" time_t mfx_time(time_t *output);
