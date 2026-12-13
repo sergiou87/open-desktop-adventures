@@ -223,7 +223,8 @@ class Driver : public CWnd
                 MfxSetPresentOverlay(nullptr);
                 check(!mapProbe.incompleteDismissal,
                       "presented an incomplete map after destroying its hint bubble");
-                check(!mapProbe.shifted, "presented map shifted while opening or closing town hint");
+                check(!mapProbe.shifted,
+                      "presented map shifted while opening or closing town hint");
                 check(view->mapOn && view->GetDocument()->mode == GAME_MODE_SCREEN,
                       "closing a town hint must leave the map open");
                 mapCompleted = true;

@@ -256,9 +256,9 @@ int run_launcher(int argc, char **argv)
                 }
             }
         }
-        oda::GameSetup setup(
-            oda::resolve_game_paths(options, saved), oda::known_editions(),
-            options.verify ? std::nullopt : std::optional<std::filesystem::path>(launcher_dir));
+        oda::GameSetup setup(oda::resolve_game_paths(options, saved), oda::known_editions(),
+                             options.verify ? std::nullopt
+                                            : std::optional<std::filesystem::path>(launcher_dir));
 #ifdef __PSP__
         oda::psp_dev::log("[boot] GameSetup done (needs_setup=%d)\n", setup.needs_setup() ? 1 : 0);
 #endif
@@ -311,7 +311,8 @@ int run_launcher(int argc, char **argv)
                           << (installation.language == "en" ? "English" : "Spanish")
                           << "]: verified " << installation.verified_files << " files; loaded "
                           << installation.resources.entries().size() << " EXE resources ("
-                          << (installation.resources.format() == oda::ExecutableResources::Format::ne
+                          << (installation.resources.format() ==
+                                      oda::ExecutableResources::Format::ne
                                   ? "NE"
                                   : "PE")
                           << ").\n";

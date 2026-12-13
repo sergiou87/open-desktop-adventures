@@ -314,8 +314,8 @@ void CDeskcppView::moveActor(int dx, int dy)
         tile = MOVE_STATE->resourceAt(tileId);
         if (tile == NULL) goto end;
         MOVE_STATE->redrawActor();
-        actionFlags = MOVE_ZONE->evaluateActions(ACTION_EVENT_BUMP, actorCellX, actorCellY, stepX, stepY, 0, NULL,
-                                                 MOVE_STATE, this);
+        actionFlags = MOVE_ZONE->evaluateActions(ACTION_EVENT_BUMP, actorCellX, actorCellY, stepX,
+                                                 stepY, 0, NULL, MOVE_STATE, this);
         if (actionFlags & ACTION_RESULT_ZONE_CHANGE) {
             MOVE_STATE->transition = 1;
             this->nStep = 0;

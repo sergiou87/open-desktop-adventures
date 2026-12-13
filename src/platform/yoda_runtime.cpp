@@ -121,7 +121,8 @@ int oda::run_yoda(Installation installation, const std::filesystem::path &state,
     } catch (CException *error) {
         error->ReportError();
         delete error;
-        std::cerr << "open-desktop-adventures: Yoda MFC file/memory failure during engine execution\n";
+        std::cerr
+            << "open-desktop-adventures: Yoda MFC file/memory failure during engine execution\n";
         return 1;
     } catch (const std::exception &error) {
         std::cerr << "open-desktop-adventures: " << error.what() << '\n';

@@ -80,10 +80,7 @@ int parse_non_negative_int(const std::string &value, int fallback)
     return static_cast<int>(parsed);
 }
 
-const char *ui_mode_to_key(UiMode mode)
-{
-    return mode == UiMode::console ? "console" : "desktop";
-}
+const char *ui_mode_to_key(UiMode mode) { return mode == UiMode::console ? "console" : "desktop"; }
 
 std::optional<UiMode> parse_ui_mode(const std::string &value, std::optional<UiMode> fallback)
 {

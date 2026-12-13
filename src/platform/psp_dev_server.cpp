@@ -193,8 +193,8 @@ void write_ip_file()
     SceUID fd = sceIoOpen(path.c_str(), PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (fd >= 0) {
         char buf[128];
-        const int n = std::snprintf(buf, sizeof(buf), "%s:%d\n%s\n", g_ipAddr, kListenPort,
-                                    g_ebootPath);
+        const int n =
+            std::snprintf(buf, sizeof(buf), "%s:%d\n%s\n", g_ipAddr, kListenPort, g_ebootPath);
         if (n > 0) sceIoWrite(fd, buf, n);
         sceIoClose(fd);
     }
@@ -216,7 +216,8 @@ void restart_self()
     log("[psp_dev] restarting %s\n", g_ebootPath);
     teardown_net();
     sceKernelDelayThread(100 * 1000);
-    struct SceKernelLoadExecVSHParam param{};
+    struct SceKernelLoadExecVSHParam param {
+    };
     param.size = sizeof(param);
     param.args = static_cast<SceSize>(std::strlen(g_ebootPath) + 1);
     param.argp = g_ebootPath;
@@ -247,8 +248,7 @@ bool connect_wifi()
         log("[psp_dev] connecting Wi-Fi profile %d...\n", i);
         const int err = sceNetApctlConnect(i);
         if (err < 0) {
-            log("[psp_dev] sceNetApctlConnect(%d) failed: 0x%08x\n", i,
-                static_cast<unsigned>(err));
+            log("[psp_dev] sceNetApctlConnect(%d) failed: 0x%08x\n", i, static_cast<unsigned>(err));
             continue;
         }
         int lastState = -1;
@@ -292,8 +292,7 @@ bool handle_client(int client, int listenSock)
             const unsigned long upMs =
                 static_cast<unsigned long>((sceKernelGetSystemTimeWide() - g_startUsec) / 1000ULL);
             char resp[700];
-            std::snprintf(resp, sizeof(resp),
-                          "OK free=%u max=%u up_ms=%lu ip=%s eboot=%s\n",
+            std::snprintf(resp, sizeof(resp), "OK free=%u max=%u up_ms=%lu ip=%s eboot=%s\n",
                           static_cast<unsigned>(freeMem), static_cast<unsigned>(maxMem), upMs,
                           g_ipAddr, g_ebootPath);
             if (!send_str(client, resp)) break;
@@ -309,13 +308,20 @@ bool handle_client(int client, int listenSock)
         } else if (line.compare(0, 4, "KEY ") == 0) {
             const std::string k = line.substr(4);
             SDL_Keycode sym = SDLK_UNKNOWN;
-            if (k == "left") sym = SDLK_LEFT;
-            else if (k == "right") sym = SDLK_RIGHT;
-            else if (k == "up") sym = SDLK_UP;
-            else if (k == "down") sym = SDLK_DOWN;
-            else if (k == "enter") sym = SDLK_RETURN;
-            else if (k == "space") sym = SDLK_SPACE;
-            else if (k == "esc") sym = SDLK_ESCAPE;
+            if (k == "left")
+                sym = SDLK_LEFT;
+            else if (k == "right")
+                sym = SDLK_RIGHT;
+            else if (k == "up")
+                sym = SDLK_UP;
+            else if (k == "down")
+                sym = SDLK_DOWN;
+            else if (k == "enter")
+                sym = SDLK_RETURN;
+            else if (k == "space")
+                sym = SDLK_SPACE;
+            else if (k == "esc")
+                sym = SDLK_ESCAPE;
             if (sym == SDLK_UNKNOWN) {
                 if (!send_str(client, "ERR unknown key\n")) break;
             } else {
@@ -331,7 +337,8 @@ bool handle_client(int client, int listenSock)
                 if (!send_str(client, "OK\n")) break;
             }
         } else if (line.compare(0, 5, "PUSH ") == 0) {
-            const std::size_t sz = static_cast<std::size_t>(std::strtoul(line.c_str() + 5, nullptr, 10));
+            const std::size_t sz =
+                static_cast<std::size_t>(std::strtoul(line.c_str() + 5, nullptr, 10));
             log("[psp_dev] receiving EBOOT.PBP (%u bytes)...\n", static_cast<unsigned>(sz));
             std::string err;
             if (receive_file(client, g_ebootPath, sz, err)) {
@@ -427,7 +434,8 @@ int dev_thread(SceSize, void *)
         int opt = 1;
         sceNetInetSetsockopt(listenSock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
-        struct sockaddr_in addr{};
+        struct sockaddr_in addr {
+        };
         addr.sin_family = AF_INET;
         addr.sin_port = htons(kListenPort);
         addr.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -457,10 +465,11 @@ int dev_thread(SceSize, void *)
             const int ready = sceNetInetSelect(listenSock + 1, &rfds, nullptr, nullptr, &tv);
             if (ready <= 0) continue;
 
-            struct sockaddr_in peer{};
+            struct sockaddr_in peer {
+            };
             socklen_t peerLen = sizeof(peer);
-            const int client = sceNetInetAccept(
-                listenSock, reinterpret_cast<struct sockaddr *>(&peer), &peerLen);
+            const int client =
+                sceNetInetAccept(listenSock, reinterpret_cast<struct sockaddr *>(&peer), &peerLen);
             if (client < 0) continue;
 
             if (handle_client(client, listenSock)) return 0;
@@ -492,8 +501,8 @@ void start(const char *eboot_path)
             }
         }
     }
-    const SceUID th =
-        sceKernelCreateThread("oda_psp_dev", dev_thread, 0x30, 0x10000, PSP_THREAD_ATTR_USER, nullptr);
+    const SceUID th = sceKernelCreateThread("oda_psp_dev", dev_thread, 0x30, 0x10000,
+                                            PSP_THREAD_ATTR_USER, nullptr);
     if (th >= 0) sceKernelStartThread(th, 0, nullptr);
 }
 
@@ -514,8 +523,8 @@ void log(const char *fmt, ...)
     const int prefix = std::snprintf(buf, sizeof(buf), "[%6lu] ", ms);
     va_list args;
     va_start(args, fmt);
-    const int body = std::vsnprintf(buf + prefix, sizeof(buf) - static_cast<std::size_t>(prefix),
-                                    fmt, args);
+    const int body =
+        std::vsnprintf(buf + prefix, sizeof(buf) - static_cast<std::size_t>(prefix), fmt, args);
     va_end(args);
     if (body <= 0) return;
     std::size_t total = static_cast<std::size_t>(prefix + body);

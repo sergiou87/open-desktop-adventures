@@ -205,12 +205,10 @@ int CDeskcppDoc::loadGameData()
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readTileNames(file);
                 if (!result) break;
-            }
-            else if (MfxIsSpanish() && strcmp(chunkTag, "TGEN") == 0) {
+            } else if (MfxIsSpanish() && strcmp(chunkTag, "TGEN") == 0) {
                 result = readTileGenders(file);
                 if (!result) break;
-            }
-            else if (strcmp(chunkTag, "ZONE") == 0) {
+            } else if (strcmp(chunkTag, "ZONE") == 0) {
                 PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
                 result = readZones(file);
                 if (!result) break;

@@ -832,7 +832,8 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                     matches = FALSE;
             } break;
             case ZCOND_USE_ITEM: {
-                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x || condition->operands[1] != y) {
+                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x ||
+                    condition->operands[1] != y) {
                     matches = FALSE;
                     break;
                 }
@@ -856,8 +857,8 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                     view->drawCell((short)state->actionX, (short)state->actionY, -1);
             } break;
             case ZCOND_STAND_ON_TILE:
-                if (event != ACTION_EVENT_STAND || condition->operands[0] != x || condition->operands[1] != y ||
-                    tiles[y][x][0] != condition->operands[2])
+                if (event != ACTION_EVENT_STAND || condition->operands[0] != x ||
+                    condition->operands[1] != y || tiles[y][x][0] != condition->operands[2])
                     matches = FALSE;
                 break;
             case ZCOND_COUNTER_IS:
@@ -962,7 +963,8 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                     matches = FALSE;
                 break;
             case ZCOND_WRONG_ITEM: {
-                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x || condition->operands[1] != y) {
+                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x ||
+                    condition->operands[1] != y) {
                     matches = FALSE;
                     break;
                 }
@@ -1172,8 +1174,8 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
                         // The original tests the uppercased initial against
                         // these letters and never uses the result.
                         BOOL vowel = FALSE;
-                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
-                            initial == 'O' || initial == 'U' || initial == 'H')
+                        if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                            initial == 'U' || initial == 'H')
                             vowel = TRUE;
                         if (prefix[marker - 2] == 'n') {
                             if (resource->recordWord == 1) {
@@ -1191,8 +1193,8 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
                             if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
                         }
                     } else {
-                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
-                            initial == 'O' || initial == 'U') {
+                        if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                            initial == 'U') {
                             if (prefix[marker - 2] == 'A' || prefix[marker - 2] == 'a') {
                                 prefix.SetAt(marker - 1, 'n');
                                 prefix += " ";
@@ -1217,8 +1219,8 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
                         // The original tests the uppercased initial against
                         // these letters and never uses the result.
                         BOOL vowel = FALSE;
-                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
-                            initial == 'O' || initial == 'U' || initial == 'H')
+                        if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                            initial == 'U' || initial == 'H')
                             vowel = TRUE;
                         if (prefix[marker - 2] == 'n') {
                             if (resource->recordWord == 1) {
@@ -1236,8 +1238,8 @@ int Zone::executeAction(int actionIndex, CDC *dc, CDeskcppDoc *state, CDeskcppVi
                             if (resource->recordWord == 1) prefix.SetAt(marker - 2, 'a');
                         }
                     } else {
-                        if (initial == 'A' || initial == 'E' || initial == 'I' ||
-                            initial == 'O' || initial == 'U') {
+                        if (initial == 'A' || initial == 'E' || initial == 'I' || initial == 'O' ||
+                            initial == 'U') {
                             if (prefix[marker - 2] == 'A' || prefix[marker - 2] == 'a') {
                                 prefix.SetAt(marker - 1, 'n');
                                 prefix += " ";

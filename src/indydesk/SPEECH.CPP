@@ -638,12 +638,11 @@ BOOL CWaitDlg::OnInitDialog()
         CRect dialogRect;
         pParent->GetWindowRect(&parentRect);
         GetWindowRect(&dialogRect);
-        SetWindowPos(NULL,
-                     parentRect.left + 12 + oda::layout::play_shift_x() +
-                         (288 - dialogRect.Width()) / 2,
-                     parentRect.bottom - 24 - oda::layout::play_bottom_shift() -
-                         dialogRect.Height(),
-                     0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        SetWindowPos(
+            NULL,
+            parentRect.left + 12 + oda::layout::play_shift_x() + (288 - dialogRect.Width()) / 2,
+            parentRect.bottom - 24 - oda::layout::play_bottom_shift() - dialogRect.Height(), 0, 0,
+            SWP_NOSIZE | SWP_NOZORDER);
     }
     return TRUE;
 }

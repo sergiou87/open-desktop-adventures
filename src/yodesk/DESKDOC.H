@@ -9,14 +9,14 @@
 #include "DESKCPP.H"
 #include "GAMESIZE.H"
 
-#define VIEW_HINT_REDRAW_ALL      0
-#define VIEW_HINT_INFORMATION     1
-#define VIEW_HINT_WEAPON          2
-#define VIEW_HINT_PLAY_AREA       3
-#define VIEW_HINT_STATUS          4
-#define VIEW_HINT_INITIALIZE      0x18F
+#define VIEW_HINT_REDRAW_ALL 0
+#define VIEW_HINT_INFORMATION 1
+#define VIEW_HINT_WEAPON 2
+#define VIEW_HINT_PLAY_AREA 3
+#define VIEW_HINT_STATUS 4
+#define VIEW_HINT_INITIALIZE 0x18F
 // VERS stores a version in the chunk-size field, not a payload length.
-#define GAME_DATA_VERSION    0x200L
+#define GAME_DATA_VERSION 0x200L
 
 namespace oda::yoda
 {

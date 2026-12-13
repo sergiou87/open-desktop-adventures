@@ -44,7 +44,6 @@ ConversationController::ConversationController(CDeskcppView *view)
     m_bAtEnd = 0;
 }
 
-
 // Preserve the original font/DC ownership quirks and message filtering.
 // Complete native/EH/switch extents are provisional, not padded to fit.
 BOOL ConversationController::RunModal()
@@ -63,9 +62,9 @@ BOOL ConversationController::RunModal()
     m_pView->m_button2.SetRedraw(FALSE);
     m_pView->m_button3.SetRedraw(FALSE);
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
-    HFONT font = ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
-                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-                              DEFAULT_PITCH, conversationFontFace);
+    HFONT font =
+        ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
+                     CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
     ::SelectObject(bitmapDC, font);
     ::GetTextMetrics(bitmapDC, &metrics);
     m_nLineHeight = metrics.tmHeight;
@@ -241,9 +240,9 @@ void ConversationController::drawBubble(int x, int y, int unused)
     // English source-form hypothesis: accumulate the text rectangle's right edge.
     int textRight;
     HDC bitmapDC = m_pView->m_pState->bitmap->dc;
-    HFONT font = ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
-                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-                              DEFAULT_PITCH, conversationFontFace);
+    HFONT font =
+        ::CreateFont(-8, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_DEFAULT_PRECIS,
+                     CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, conversationFontFace);
     ::SelectObject(bitmapDC, font);
 #ifdef __PSP__
     const RECT &play = m_pView->m_pState->playRect;
@@ -287,8 +286,8 @@ void ConversationController::drawBubble(int x, int y, int unused)
     CPoint tailPoints[3];
     tailPoints[0].x = tailTipX;
     tailPoints[1].x = tailTipX;
-    tailPoints[2].x = (tailTipX >= (m_bubble.left + m_bubble.right) / 2) ? (tailTipX - 14)
-                                                                          : (tailTipX + 14);
+    tailPoints[2].x =
+        (tailTipX >= (m_bubble.left + m_bubble.right) / 2) ? (tailTipX - 14) : (tailTipX + 14);
     if (m_nSide == 2) {
         tailPoints[0].y = m_bubble.top;
         tailPoints[1].y = m_bubble.top - 14;

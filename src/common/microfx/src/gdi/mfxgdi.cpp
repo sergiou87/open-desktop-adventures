@@ -629,8 +629,7 @@ static int MfxPspBlitPlayfieldImpl(HDC hdcSrc, int dstOffX, int dstOffY, int w, 
             int y1 = s_pspOpaqueMaxY - s_pspPlayDst.top;
             if (y0 < 0) y0 = 0;
             if (y1 > dstH) y1 = dstH;
-            if (y1 > y0)
-                memset(s_pspOpaqueMask + (size_t)y0 * dstW, 0, (size_t)(y1 - y0) * dstW);
+            if (y1 > y0) memset(s_pspOpaqueMask + (size_t)y0 * dstW, 0, (size_t)(y1 - y0) * dstW);
             s_pspOpaqueAny = 0;
             s_pspOpaqueMinY = 0x7fffffff;
             s_pspOpaqueMaxY = 0;
@@ -760,10 +759,26 @@ BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy
                 int ox = sx + srcOx - s_pspPlayDst.left;
                 int oy = sy + srcOy - s_pspPlayDst.top;
                 int ddx = dx, ddy = dy, w = cx, h = cy;
-                if (ddx < 0) { w += ddx; ox -= ddx; ddx = 0; }
-                if (ddy < 0) { h += ddy; oy -= ddy; ddy = 0; }
-                if (ox < 0) { w += ox; ddx -= ox; ox = 0; }
-                if (oy < 0) { h += oy; ddy -= oy; oy = 0; }
+                if (ddx < 0) {
+                    w += ddx;
+                    ox -= ddx;
+                    ddx = 0;
+                }
+                if (ddy < 0) {
+                    h += ddy;
+                    oy -= ddy;
+                    ddy = 0;
+                }
+                if (ox < 0) {
+                    w += ox;
+                    ddx -= ox;
+                    ox = 0;
+                }
+                if (oy < 0) {
+                    h += oy;
+                    ddy -= oy;
+                    oy = 0;
+                }
                 if (w > s_pspPlaySrcW - ddx) w = s_pspPlaySrcW - ddx;
                 if (h > s_pspPlaySrcH - ddy) h = s_pspPlaySrcH - ddy;
                 if (w > s_pspPlaySrcW - ox) w = s_pspPlaySrcW - ox;
@@ -835,7 +850,8 @@ BOOL BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HDC hdcSrc, int sx, int sy
             memmove(pDst->pBits + (size_t)(y + row) * pDst->nPitch + x,
                     pSrc->pBits + (size_t)(sy + row) * pSrc->nPitch + sx, (size_t)cx);
 #ifdef __PSP__
-    for (int row = 0; row < cy; row++) MfxPspMarkOpaqueSpan(pDst, x, x + cx - 1, y + row);
+    for (int row = 0; row < cy; row++)
+        MfxPspMarkOpaqueSpan(pDst, x, x + cx - 1, y + row);
 #endif
     MfxTouch(hdcDst);
     return TRUE;

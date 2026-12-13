@@ -53,9 +53,9 @@
 #define IDI_MAP_UP_ABSENT 202U
 #define IDI_MAP_UP_PRESENT 203U
 
-#define ATTACK_KIND_FORCE       1
-#define ATTACK_KIND_SWEEP       2
-#define ATTACK_KIND_PROJECTILE  3
+#define ATTACK_KIND_FORCE 1
+#define ATTACK_KIND_SWEEP 2
+#define ATTACK_KIND_PROJECTILE 3
 
 // Shared quarter-turn offsets; original index25 access remains out of bounds.
 namespace oda::yoda
@@ -535,7 +535,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
     oldPalette = dc->SelectPalette(m_pState->palette, FALSE);
     savedResource = m_pState->selectedResource;
     weapon = m_pState->weapon;
-    m_pState->selectedResource = (Tile *)m_pState->resources.GetAt(weapon->slots[ANIMATION_SLOT_WEAPON_TILE]);
+    m_pState->selectedResource =
+        (Tile *)m_pState->resources.GetAt(weapon->slots[ANIMATION_SLOT_WEAPON_TILE]);
     damage = weapon->damage;
     if (m_pState->difficulty < 50) damage = (10 - m_pState->difficulty / 5) * damage;
     if (damage < 1) damage = 1;
@@ -564,8 +565,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 m_pState->activeZone->affectEntity(column + dx, row + dy, &m_pState->animations,
                                                    (int)damage, m_pState, this);
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc, m_pState,
-                                                  this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0,
+                                                  0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         case ATTACK_KIND_SWEEP: {
@@ -588,8 +589,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 redrawCell((short)(column + offsetX), (short)(row + offsetY));
             }
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX,
+                                                  row + offsetY, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         }
@@ -603,8 +604,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 redrawCell((short)(column + dx), (short)(row + dy));
             }
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc, m_pState,
-                                                  this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0,
+                                                  0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         }
@@ -620,8 +621,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                                                    &m_pState->animations, (int)damage, m_pState,
                                                    this);
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2,
+                                                  row + dy * 2, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         case ATTACK_KIND_SWEEP: {
@@ -644,8 +645,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 redrawCell((short)(column + offsetX), (short)(row + offsetY));
             }
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX,
+                                                  row + offsetY, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         }
@@ -661,8 +662,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 redrawCell((short)(column + dx * 2), (short)(row + dy * 2));
             }
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2,
+                                                  row + dy * 2, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         }
@@ -679,8 +680,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                                                    &m_pState->animations, (int)damage, m_pState,
                                                    this);
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3, row + dy * 3, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3,
+                                                  row + dy * 3, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         case ATTACK_KIND_SWEEP: {
@@ -703,8 +704,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 redrawCell((short)(column + offsetX), (short)(row + offsetY));
             }
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX,
+                                                  row + offsetY, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         }
@@ -720,8 +721,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 redrawCell((short)(column + dx * 3), (short)(row + dy * 3));
             }
             m_state756 = 1;
-            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3, row + dy * 3, 0, 0, 0, dc,
-                                                  m_pState, this);
+            m_pState->activeZone->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3,
+                                                  row + dy * 3, 0, 0, 0, dc, m_pState, this);
             m_state756 = 0;
             break;
         }

@@ -13,11 +13,11 @@ class ZoneEntity;
 #include "GAMESIZE.H"
 
 // Runtime script triggers, separate from condition opcodes and result flags.
-#define ACTION_EVENT_STAND             1
-#define ACTION_EVENT_BUMP              2
-#define ACTION_EVENT_USE_ITEM          3
-#define ACTION_EVENT_ENTER             4
-#define ACTION_EVENT_ZONE_READY        5
+#define ACTION_EVENT_STAND 1
+#define ACTION_EVENT_BUMP 2
+#define ACTION_EVENT_USE_ITEM 3
+#define ACTION_EVENT_ENTER 4
+#define ACTION_EVENT_ZONE_READY 5
 
 // Runtime script results, not serialized opcodes or event selectors.
 #define ACTION_RESULT_SOUND_HANDLED 0x0001

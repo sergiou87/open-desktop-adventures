@@ -122,7 +122,11 @@ class View : public CView
     {
         if (key == VK_DOWN) ++downKeys;
     }
-    BOOL OnSetCursor(CWnd *, UINT, UINT) { ++cursorUpdates; return TRUE; }
+    BOOL OnSetCursor(CWnd *, UINT, UINT)
+    {
+        ++cursorUpdates;
+        return TRUE;
+    }
     void OnDraw(CDC *) override {}
     void OnLButtonUp(UINT, CPoint) { ++releases; }
     void OnMouseMove(UINT flags, CPoint point)

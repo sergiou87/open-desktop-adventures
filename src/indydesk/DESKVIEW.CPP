@@ -527,7 +527,8 @@ void CDeskcppView::runSequence(int first, int second)
                 SEQ_STATE->column = column;
                 SEQ_STATE->row = row;
             }
-            if (column >= 0 && row >= 0 && SEQ_STATE->worldCells[row][column].type == ZONE_TYPE_GATEWAY_END)
+            if (column >= 0 && row >= 0 &&
+                SEQ_STATE->worldCells[row][column].type == ZONE_TYPE_GATEWAY_END)
                 SEQ_STATE->worldCells[row][column].objectiveComplete = 1;
         }
 
@@ -538,10 +539,12 @@ void CDeskcppView::runSequence(int first, int second)
         mode = SEQ_STATE->mode;
         result = 0;
         if (SEQ_STATE->busy == 0)
-            result = SEQ_STATE->activeZone->evaluateActions(ACTION_EVENT_ENTER, 0, 0, 0, 0, 0, dc, SEQ_STATE, this);
+            result = SEQ_STATE->activeZone->evaluateActions(ACTION_EVENT_ENTER, 0, 0, 0, 0, 0, dc,
+                                                            SEQ_STATE, this);
         this->enter = 1;
         if (SEQ_STATE->busy == 0)
-            result |= SEQ_STATE->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0, dc, SEQ_STATE, this);
+            result |= SEQ_STATE->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0,
+                                                             dc, SEQ_STATE, this);
         this->enter = 0;
         if (result & ACTION_RESULT_ACTOR_MOVED) SEQ_STATE->updateViewport();
         if (mode != GAME_MODE_WORLD_START)
@@ -557,7 +560,8 @@ void CDeskcppView::runSequence(int first, int second)
         mode = SEQ_STATE->mode;
         // Suppressed entry leaves result uninitialized in the original.
         if (this->noEvt == 0 && SEQ_STATE->busy == 0)
-            result = SEQ_STATE->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0, dc, SEQ_STATE, this);
+            result = SEQ_STATE->activeZone->evaluateActions(ACTION_EVENT_ZONE_READY, 0, 0, 0, 0, 0,
+                                                            dc, SEQ_STATE, this);
         if (result & ACTION_RESULT_ACTOR_MOVED) SEQ_STATE->updateViewport();
         this->noEvt = 0;
         if (mode != GAME_MODE_WORLD_START)
@@ -1039,7 +1043,8 @@ void CDeskcppView::OnTimer(UINT id)
         {
             int x = TS->actorX / TILE_PIXEL_SIZE;
             int y = TS->actorY / TILE_PIXEL_SIZE;
-            int r = TS->activeZone->evaluateActions(ACTION_EVENT_STAND, x, y, 0, 0, 0, NULL, TS, this);
+            int r =
+                TS->activeZone->evaluateActions(ACTION_EVENT_STAND, x, y, 0, 0, 0, NULL, TS, this);
         }
         {
             ULONG type = TS->activeZone->type;
@@ -1829,8 +1834,8 @@ void CDeskcppView::animateTransition()
     int savedC38 = this->m_pState->hideHero;
     this->m_pState->hideHero = 1;
 
-    int actions = this->m_pState->activeZone->evaluateActions(ACTION_EVENT_ENTER, -1, -1, -1, -1, -1, NULL,
-                                                              this->m_pState, this);
+    int actions = this->m_pState->activeZone->evaluateActions(ACTION_EVENT_ENTER, -1, -1, -1, -1,
+                                                              -1, NULL, this->m_pState, this);
     if (this->m_pState->activeZone->entered == 0) this->initializeEntityTiles();
     if (actions & ACTION_RESULT_TILES) this->redrawSquare();
 

@@ -10,7 +10,8 @@
 namespace
 {
 namespace fs = std::filesystem;
-using DirCache = std::unordered_map<std::string, std::unordered_map<std::string, std::vector<fs::path>>>;
+using DirCache =
+    std::unordered_map<std::string, std::unordered_map<std::string, std::vector<fs::path>>>;
 struct Paths {
     fs::path assets, state, module, profile;
     oda::Language language;
@@ -89,13 +90,15 @@ fs::path existing_case(fs::path path)
         current = paths->assets;
         cacheable = true;
         auto a = paths->assets.begin(), b = path.begin();
-        for (; a != paths->assets.end(); ++a, ++b) {}
+        for (; a != paths->assets.end(); ++a, ++b) {
+        }
         for (; b != path.end(); ++b)
             remainder /= *b;
     } else if (paths && within(paths->state, path)) {
         current = paths->state;
         auto a = paths->state.begin(), b = path.begin();
-        for (; a != paths->state.end(); ++a, ++b) {}
+        for (; a != paths->state.end(); ++a, ++b) {
+        }
         for (; b != path.end(); ++b)
             remainder /= *b;
     } else {

@@ -243,14 +243,14 @@ class DirLookup
                         e.has_stat = true;
                         e.size = static_cast<std::uint64_t>(dent.d_stat.st_size);
                         const auto &t = dent.d_stat.sce_st_mtime;
-                        e.mtime = (((((static_cast<std::int64_t>(t.year) * 16 + t.month) * 32 +
-                                      t.day) *
-                                         32 +
-                                     t.hour) *
-                                        64 +
-                                    t.minute) *
-                                       64 +
-                                   t.second);
+                        e.mtime =
+                            (((((static_cast<std::int64_t>(t.year) * 16 + t.month) * 32 + t.day) *
+                                   32 +
+                               t.hour) *
+                                  64 +
+                              t.minute) *
+                                 64 +
+                             t.second);
                         entries.emplace(std::move(lower), std::move(e));
                         std::memset(&dent, 0, sizeof(dent));
                     }
@@ -305,11 +305,13 @@ FileStamp stamp_entry(const DirLookup::Entry *entry, const std::filesystem::path
 #ifdef _WIN32
     struct _stat64 st;
     if (_wstat64(p.c_str(), &st) == 0)
-        return {true, static_cast<std::uint64_t>(st.st_size), static_cast<std::int64_t>(st.st_mtime)};
+        return {true, static_cast<std::uint64_t>(st.st_size),
+                static_cast<std::int64_t>(st.st_mtime)};
 #else
     struct stat st;
     if (::stat(p.u8string().c_str(), &st) == 0)
-        return {true, static_cast<std::uint64_t>(st.st_size), static_cast<std::int64_t>(st.st_mtime)};
+        return {true, static_cast<std::uint64_t>(st.st_size),
+                static_cast<std::int64_t>(st.st_mtime)};
 #endif
 #else
     (void)fallback;
@@ -376,8 +378,8 @@ bool try_load_scene_cache(const std::filesystem::path &cache_path, const FileSta
     GameData *datas[2] = {&scene.indy, &scene.yoda};
     for (int s = 0; s < 2; ++s) {
         std::int32_t w = 0, h = 0;
-        if (!read_raw(&w, sizeof(w)) || !read_raw(&h, sizeof(h)) || w <= 0 || h <= 0 ||
-            w > 1024 || h > 1024)
+        if (!read_raw(&w, sizeof(w)) || !read_raw(&h, sizeof(h)) || w <= 0 || h <= 0 || w > 1024 ||
+            h > 1024)
             return false;
         scene.sides[s].world = Bitmap(w, h);
         if (!read_raw(scene.sides[s].world.pixels.data(), scene.sides[s].world.pixels.size()))
@@ -504,9 +506,9 @@ std::unique_ptr<Scene> load_scene(const PickerSetup &setup)
 
     const auto indy_stamp = stamp_entry(indy_data_entry, indy_data_path);
     const auto yoda_stamp = stamp_entry(yoda_data_entry, yoda_data_path);
-    const std::filesystem::path cache_path =
-        setup.state_directory.empty() ? std::filesystem::path{}
-                                      : setup.state_directory / "picker-scene.bin";
+    const std::filesystem::path cache_path = setup.state_directory.empty()
+                                                 ? std::filesystem::path{}
+                                                 : setup.state_directory / "picker-scene.bin";
 
     auto configure_sides = [&](bool from_cache) {
         auto &indy = scene->sides[side_indy];
@@ -1418,7 +1420,8 @@ void PickerView::compose(Bitmap &frame) const
         for (int y = veil.top; y < veil.bottom; ++y) {
             auto *row = frame.pixels.data() + static_cast<std::size_t>(y) * view_size;
             int x = veil.left + (((veil.left + y) & 1) ? 0 : 1);
-            for (; x < veil.right; x += 2) row[x] = 0;
+            for (; x < veil.right; x += 2)
+                row[x] = 0;
         }
     }
 
@@ -1500,9 +1503,8 @@ void PickerView::draw_label(HDC dc)
     const int box_width = width + 12;
     const int box_height = count * line_height + 8;
     const int screen_anchor = layout::logical_to_play_x(play_rect, anchor);
-    const int screen_bottom =
-        text ? layout::logical_to_play_y(play_rect, hero_row * tile_size - 10)
-             : play_rect.top + 8 + box_height;
+    const int screen_bottom = text ? layout::logical_to_play_y(play_rect, hero_row * tile_size - 10)
+                                   : play_rect.top + 8 + box_height;
     const int play_w = play_rect.right - play_rect.left;
     int left = std::clamp(screen_anchor - box_width / 2, play_rect.left + 4,
                           play_rect.left + play_w - 4 - box_width);

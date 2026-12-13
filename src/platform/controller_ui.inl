@@ -130,8 +130,7 @@ inline RECT target_rect(CDeskcppDoc *document)
     const RECT &play = document->playRect;
     const int x0 = state.column * TILE_PIXEL_SIZE;
     const int y0 = state.row * TILE_PIXEL_SIZE;
-    return {oda::layout::logical_to_play_x(play, x0),
-            oda::layout::logical_to_play_y(play, y0),
+    return {oda::layout::logical_to_play_x(play, x0), oda::layout::logical_to_play_y(play, y0),
             oda::layout::logical_to_play_x(play, x0 + TILE_PIXEL_SIZE),
             oda::layout::logical_to_play_y(play, y0 + TILE_PIXEL_SIZE)};
 }
@@ -141,8 +140,7 @@ inline RECT map_cell_rect(CDeskcppDoc *document)
     const RECT &play = document->playRect;
     const int x0 = MAP_MARGIN + state.mapColumn * MAP_CELL_SIZE;
     const int y0 = MAP_MARGIN + state.mapRow * MAP_CELL_SIZE;
-    return {oda::layout::logical_to_play_x(play, x0),
-            oda::layout::logical_to_play_y(play, y0),
+    return {oda::layout::logical_to_play_x(play, x0), oda::layout::logical_to_play_y(play, y0),
             oda::layout::logical_to_play_x(play, x0 + MAP_CELL_SIZE),
             oda::layout::logical_to_play_y(play, y0 + MAP_CELL_SIZE)};
 }

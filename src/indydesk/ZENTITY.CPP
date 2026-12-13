@@ -585,7 +585,8 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
 
             switch (condition->opcode) {
             case ZCOND_CLICK_TILE:
-                if (event == ACTION_EVENT_BUMP || event == ACTION_EVENT_USE_ITEM || event == ACTION_EVENT_ENTER || view->steer == 0)
+                if (event == ACTION_EVENT_BUMP || event == ACTION_EVENT_USE_ITEM ||
+                    event == ACTION_EVENT_ENTER || view->steer == 0)
                     matches = 0;
                 else if (state->clickX != condition->operands[0] ||
                          state->clickY != condition->operands[1])
@@ -611,7 +612,8 @@ int Zone::evaluateActions(int event, int x, int y, int dx, int dy, int unused, C
                 break;
 
             case ZCOND_USE_ITEM: {
-                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x || condition->operands[1] != y ||
+                if (event != ACTION_EVENT_USE_ITEM || condition->operands[0] != x ||
+                    condition->operands[1] != y ||
                     this->tiles[y][x][condition->operands[2]] != condition->operands[3]) {
                     matches = 0;
                     break;

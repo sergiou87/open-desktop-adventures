@@ -695,8 +695,7 @@ void CDeskcppDoc::readLinkedZones(CFile *file, short zoneIndex, int includeTiles
     zone->readZone(file, includeTiles);
     objectCount = zone->objects.GetSize();
     for (objectIndex = 0; objectIndex < objectCount; objectIndex++) {
-        object =
-            (ZoneHotspot *)zone->objects[objectIndex];
+        object = (ZoneHotspot *)zone->objects[objectIndex];
         if (object->type == ZOBJ_DOOR_IN) {
             expectedIndex = object->param;
             if (expectedIndex >= 0) {

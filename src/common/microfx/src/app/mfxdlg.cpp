@@ -1629,7 +1629,8 @@ static int MfxConsoleSlots(CFileDialog &dialog, const char *pszDir, const char *
         bool hasTime = false;
         time_t when = 0;
 #ifndef _WIN32
-        struct stat st {};
+        struct stat st {
+        };
         if (stat(paths[i].u8string().c_str(), &st) == 0 && S_ISREG(st.st_mode)) {
             exists = true;
             when = st.st_mtime;
@@ -1766,8 +1767,7 @@ void MfxRunConsoleMenu()
                 SIZE size;
                 ::GetTextExtentPoint32A(hdc, text, text.GetLength(), &size);
                 if (size.cx > width) width = size.cx;
-                col.entries.push_back(
-                    {id, text, state.m_bEnabled, state.m_nCheck, 0, y, nullptr});
+                col.entries.push_back({id, text, state.m_bEnabled, state.m_nCheck, 0, y, nullptr});
                 y += rowH + gap;
                 any = true;
             }

@@ -3,8 +3,8 @@
 #ifndef RESOURCE_H
 #define RESOURCE_H
 
-#define IDC_INVENTORY_SCROLL                     101
-#define IDC_GOTO_ZONE                            117
+#define IDC_INVENTORY_SCROLL 101
+#define IDC_GOTO_ZONE 117
 
 #define ID_WINDOW_HIDEME 0x8001      // "&Hide Me!"
 #define ID_OPTIONS_PAUSE 0x8002      // "&Pause"

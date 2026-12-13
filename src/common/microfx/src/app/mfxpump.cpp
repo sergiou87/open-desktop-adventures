@@ -969,7 +969,8 @@ static void MfxDebugOracles(void)
             if (pt.y >= 0) {
                 g_mfxCursorPos = pt;
                 if (!g_mfxCapture && g_mfxModalDepth == 0 && !MfxMenuActive())
-                    MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+                    MfxSendMsg(hView, WM_SETCURSOR, (WPARAM)hView,
+                               MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
                 HWND hTarget = g_mfxCapture ? g_mfxCapture : MfxWndFromPoint(pt);
                 if (!hTarget) hTarget = hView;
                 MfxQueueInput(hTarget, WM_MOUSEMOVE, MfxMouseFlags(), MAKELPARAM(pt.x, pt.y));

@@ -465,7 +465,8 @@ static Mix_Chunk *LoadWaveFast(const char *pszPath)
     }
     SDL_FreeWAV(srcBuf);
 
-    Mix_Chunk *chunk = Mix_QuickLoad_RAW(reinterpret_cast<Uint8 *>(out), static_cast<Uint32>(outBytes));
+    Mix_Chunk *chunk =
+        Mix_QuickLoad_RAW(reinterpret_cast<Uint8 *>(out), static_cast<Uint32>(outBytes));
     if (!chunk) {
         SDL_free(out);
         return nullptr;

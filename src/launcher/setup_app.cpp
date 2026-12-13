@@ -195,11 +195,11 @@ class SetupView : public CView
                 throw std::runtime_error("Cannot create setup Start control");
             start.SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
         }
-        if (!cancel.Create(editing ? "&Cancel" : "E&xit",
-                           WS_VISIBLE | WS_CHILD | WS_TABSTOP | (showStart ? 0 : BS_DEFPUSHBUTTON),
-                           RECT{exitLeft, top, bounds.right - padding,
-                                top + ODA_UI_SETUP_BUTTON_HEIGHT},
-                           this, IDCANCEL))
+        if (!cancel.Create(
+                editing ? "&Cancel" : "E&xit",
+                WS_VISIBLE | WS_CHILD | WS_TABSTOP | (showStart ? 0 : BS_DEFPUSHBUTTON),
+                RECT{exitLeft, top, bounds.right - padding, top + ODA_UI_SETUP_BUTTON_HEIGHT}, this,
+                IDCANCEL))
             throw std::runtime_error("Cannot create setup Exit control");
         cancel.SendMessage(WM_SETFONT, (WPARAM)(HFONT)regular, FALSE);
         refresh();

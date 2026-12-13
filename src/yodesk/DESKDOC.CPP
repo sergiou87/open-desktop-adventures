@@ -4068,7 +4068,8 @@ int CDeskcppDoc::loadZoneData()
     bottom = top + 285;
     left += 17;
     top += 272;
-    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), AfxGetMainWnd(), IDC_LOADING_PROGRESS);
+    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), AfxGetMainWnd(),
+                    IDC_LOADING_PROGRESS);
     progress.SetRange(0, 4);
     progress.SetStep(1);
     int zoneCount = zones.GetSize();
@@ -4207,7 +4208,8 @@ int CDeskcppDoc::loadGameData()
     left += 17;
     top += 272;
     mainWnd = AfxGetMainWnd();
-    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), mainWnd, IDC_LOADING_PROGRESS);
+    progress.Create(WS_CHILD | WS_VISIBLE, CRect(left, top, right, bottom), mainWnd,
+                    IDC_LOADING_PROGRESS);
     progress.SetRange(0, 11);
     progress.SetStep(1);
     AfxGetApp()->DoWaitCursor(1);
@@ -4238,12 +4240,10 @@ int CDeskcppDoc::loadGameData()
             } else if (strcmp(chunkTag, "TNAM") == 0) {
                 result = readTileNames(file);
                 if (!result) break;
-            }
-            else if (MfxIsSpanish() && isTileGenTag(chunkTag)) {
+            } else if (MfxIsSpanish() && isTileGenTag(chunkTag)) {
                 result = readTileRecordWords(file);
                 if (!result) break;
-            }
-            else if (strcmp(chunkTag, "ZONE") == 0) {
+            } else if (strcmp(chunkTag, "ZONE") == 0) {
                 result = readZones(file);
                 if (!result) break;
             } else if (strcmp(chunkTag, "ZAUX") == 0) {

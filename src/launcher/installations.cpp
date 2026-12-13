@@ -299,11 +299,11 @@ using DirIndex = std::unordered_map<std::string, std::vector<DirEntry>>;
 #ifdef __PSP__
 std::int64_t pack_psp_mtime(const ScePspDateTime &t)
 {
-    return (((((static_cast<std::int64_t>(t.year) * 16 + t.month) * 32 + t.day) * 32 + t.hour) *
-                 64 +
-             t.minute) *
-                64 +
-            t.second);
+    return (
+        ((((static_cast<std::int64_t>(t.year) * 16 + t.month) * 32 + t.day) * 32 + t.hour) * 64 +
+         t.minute) *
+            64 +
+        t.second);
 }
 #endif
 
@@ -387,14 +387,14 @@ struct VerificationCache {
 
 fs::path verification_cache_file(const fs::path &cache_dir, Game game)
 {
-    return cache_dir /
-           (game == Game::indydesk ? "verified-indydesk.cfg" : "verified-yodesk.cfg");
+    return cache_dir / (game == Game::indydesk ? "verified-indydesk.cfg" : "verified-yodesk.cfg");
 }
 
 bool stat_regular_file(const fs::path &path, std::uintmax_t &size, std::int64_t &mtime_ticks)
 {
 #ifndef _WIN32
-    struct stat st{};
+    struct stat st {
+    };
     const auto utf8 = path.u8string();
     if (::stat(utf8.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
     size = static_cast<std::uintmax_t>(st.st_size);
@@ -522,8 +522,8 @@ Installation verify_installation(Game game, const fs::path &directory,
 
     const bool cache_valid =
         cached.language == match->language && cached.exe_hash == executable_hash;
-    const auto &cached_stamps = cache_valid ? cached.stamps
-                                            : std::unordered_map<std::string, CachedFileStamp>{};
+    const auto &cached_stamps =
+        cache_valid ? cached.stamps : std::unordered_map<std::string, CachedFileStamp>{};
     bool cache_dirty = !cache_valid || cached_stamps.empty() || !exe_cache_hit;
     std::vector<std::pair<std::string, CachedFileStamp>> verified_stamps;
     if (cache_dir) verified_stamps.reserve(match->files.size());
@@ -534,8 +534,8 @@ Installation verify_installation(Game game, const fs::path &directory,
     for (const auto &file : match->files) {
         const std::string key = lower_ascii(file.path);
         const bool is_executable = key == exe_key;
-        DirEntry entry = is_executable ? exe_entry
-                                       : resolve_file_cached(root, file.path, dir_cache, false);
+        DirEntry entry =
+            is_executable ? exe_entry : resolve_file_cached(root, file.path, dir_cache, false);
         const auto &path = entry.path;
         std::uintmax_t actual_size = 0;
         std::int64_t mtime = 0;
@@ -561,7 +561,10 @@ Installation verify_installation(Game game, const fs::path &directory,
         }
 #ifdef __PSP__
         if (!is_executable) {
-            if (cache_hit) ++cache_hits; else ++cache_misses;
+            if (cache_hit)
+                ++cache_hits;
+            else
+                ++cache_misses;
         }
 #endif
         if (!cache_hit) {
@@ -579,14 +582,14 @@ Installation verify_installation(Game game, const fs::path &directory,
         save_verification_cache(verification_cache_file(*cache_dir, game), root_str,
                                 match->language, executable_hash, verified_stamps);
 #ifdef __PSP__
-    oda::psp_dev::log("[verify:%s] files checked (hits=%d misses=%d)\n", gname, cache_hits, cache_misses);
+    oda::psp_dev::log("[verify:%s] files checked (hits=%d misses=%d)\n", gname, cache_hits,
+                      cache_misses);
 #endif
     auto parsed = ExecutableResources::parse(executable_bytes);
 #ifdef __PSP__
     oda::psp_dev::log("[verify:%s] exe resources parsed\n", gname);
 #endif
-    return {game,       match->language,     root,
-            executable, match->files.size(), std::move(parsed)};
+    return {game, match->language, root, executable, match->files.size(), std::move(parsed)};
 }
 
 } // namespace oda

@@ -22,9 +22,9 @@
 #define IDI_MAP_UP_ABSENT 202U
 #define IDI_MAP_UP_PRESENT 203U
 
-#define ATTACK_KIND_WHIP        1
-#define ATTACK_KIND_SWEEP       2
-#define ATTACK_KIND_PROJECTILE  3
+#define ATTACK_KIND_WHIP 1
+#define ATTACK_KIND_SWEEP 2
+#define ATTACK_KIND_PROJECTILE 3
 
 // Display assigned map neighbors; a supplied DC retains its caller's palette.
 void CDeskcppView::drawMapStatus(CDC *dc)
@@ -342,7 +342,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
 
     savedResource = ATTACK_STATE->selectedResource;
     weapon = ATTACK_STATE->animation;
-    ATTACK_STATE->selectedResource = (Tile *)ATTACK_STATE->resources[weapon->slots[ANIMATION_SLOT_WEAPON_TILE]];
+    ATTACK_STATE->selectedResource =
+        (Tile *)ATTACK_STATE->resources[weapon->slots[ANIMATION_SLOT_WEAPON_TILE]];
 
     damage = weapon->damage;
     if (ATTACK_STATE->difficulty < 50) damage = (10 - ATTACK_STATE->difficulty / 5) * damage;
@@ -378,7 +379,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx, row + dy, 1, -1);
                 this->redrawCell(column + dx, row + dy);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc,
+                                         ATTACK_GAME, this);
             break;
         case ATTACK_KIND_SWEEP: {
             int offsetX, offsetY;
@@ -399,8 +401,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
-                                         ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0,
+                                         0, 0, dc, ATTACK_GAME, this);
             break;
         }
         }
@@ -415,8 +417,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx * 2, row + dy * 2, 1, -1);
                 this->redrawCell(column + dx * 2, row + dy * 2);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
-                                         this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0,
+                                         0, dc, ATTACK_GAME, this);
             break;
         case ATTACK_KIND_SWEEP: {
             int offsetX, offsetY;
@@ -437,8 +439,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
-                                         ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0,
+                                         0, 0, dc, ATTACK_GAME, this);
             break;
         }
         case ATTACK_KIND_PROJECTILE: {
@@ -450,8 +452,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx * 2, row + dy * 2, 1, -1);
                 this->redrawCell(column + dx * 2, row + dy * 2);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0, 0, dc, ATTACK_GAME,
-                                         this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 2, row + dy * 2, 0, 0,
+                                         0, dc, ATTACK_GAME, this);
             break;
         }
         }
@@ -466,7 +468,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx, row + dy, 1, -1);
                 this->redrawCell(column + dx, row + dy);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc, ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx, row + dy, 0, 0, 0, dc,
+                                         ATTACK_GAME, this);
             break;
         case ATTACK_KIND_SWEEP: {
             int offsetX, offsetY;
@@ -487,8 +490,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + offsetX, row + offsetY, 1, -1);
                 this->redrawCell(column + offsetX, row + offsetY);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0, 0, 0, dc,
-                                         ATTACK_GAME, this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + offsetX, row + offsetY, 0,
+                                         0, 0, dc, ATTACK_GAME, this);
             break;
         }
         case ATTACK_KIND_PROJECTILE: {
@@ -501,8 +504,8 @@ void CDeskcppView::attackTiles(int column, int row, int dx, int dy, int phase)
                 ATTACK_ZONE->setCell(column + dx * 3, row + dy * 3, 1, -1);
                 this->redrawCell(column + dx * 3, row + dy * 3);
             }
-            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3, row + dy * 3, 0, 0, 0, dc, ATTACK_GAME,
-                                         this);
+            ATTACK_ZONE->evaluateActions(ACTION_EVENT_USE_ITEM, column + dx * 3, row + dy * 3, 0, 0,
+                                         0, dc, ATTACK_GAME, this);
             break;
         }
         }

@@ -15,10 +15,8 @@ void CDeskcppView::drawCheckerboard()
     if (dc == NULL) return;
     CPalette *oldPalette = dc->SelectPalette(m_pState->palette, FALSE);
     pixels = m_pState->bitmap->dibPixels();
-    for (row = 0; row < 576; ++row)
-    {
-        for (column = 0; column < 576; ++column)
-        {
+    for (row = 0; row < 576; ++row) {
+        for (column = 0; column < 576; ++column) {
             if ((row * column) % 2 == 0) pixels[row * 576 + column] = 0;
         }
     }

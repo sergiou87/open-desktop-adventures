@@ -59,7 +59,8 @@ std::vector<std::uint8_t> menu_template(Language language)
     out.text(spanish ? "&Ayuda" : "&Help");
     out.word(end);
     out.word(command_about);
-    out.text(spanish ? "&Acerca de Open Desktop Adventures..." : "&About Open Desktop Adventures...");
+    out.text(spanish ? "&Acerca de Open Desktop Adventures..."
+                     : "&About Open Desktop Adventures...");
     return out.bytes;
 }
 

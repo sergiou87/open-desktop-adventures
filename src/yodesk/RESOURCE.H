@@ -3,14 +3,14 @@
 #ifndef RESOURCE_H
 #define RESOURCE_H
 
-#define IDC_INVENTORY_SCROLL                     101
-#define IDC_SELECTION                            158
-#define IDC_LOADING_PROGRESS                     1001
+#define IDC_INVENTORY_SCROLL 101
+#define IDC_SELECTION 158
+#define IDC_LOADING_PROGRESS 1001
 
-#define IDC_STATISTICS_HIGH_SCORE                149
-#define IDC_STATISTICS_LAST_SCORE                150
-#define IDC_STATISTICS_WINS                      151
-#define IDC_STATISTICS_LOSSES                    152
+#define IDC_STATISTICS_HIGH_SCORE 149
+#define IDC_STATISTICS_LAST_SCORE 150
+#define IDC_STATISTICS_WINS 151
+#define IDC_STATISTICS_LOSSES 152
 
 // Scroll roles follow controller behavior, not the bitmap resource names.
 #define IDC_CONVERSATION_CLOSE 5001

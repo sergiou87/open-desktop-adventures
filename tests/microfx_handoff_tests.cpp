@@ -234,8 +234,7 @@ int run_tests(int, char **)
         check(game.seed_at_start == 1, "the next application must see a fresh CRT seed");
         check(game.active_at_first_tick && game.custom_cursor_applied,
               "a focused retained window must activate the new view and apply its custom cursor");
-        check(window_count() == 1,
-              "MfxHandOffWindowOnExit must retain the window on normal exit");
+        check(window_count() == 1, "MfxHandOffWindowOnExit must retain the window on normal exit");
 
         Probe unfocused{160, 120, 0};
         run(unfocused);

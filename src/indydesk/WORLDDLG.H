@@ -2,9 +2,9 @@
 #define WORLDDLG_H
 
 // Stored WorldSize choices; all retain the same world-grid dimensions.
-#define WORLD_SIZE_SMALL             1
-#define WORLD_SIZE_MEDIUM            2
-#define WORLD_SIZE_LARGE             3
+#define WORLD_SIZE_SMALL 1
+#define WORLD_SIZE_MEDIUM 2
+#define WORLD_SIZE_LARGE 3
 
 // "World size" slider box (dialog 218), scroll bar 144, range 1..3.
 class CWorldSizeDlg : public CDialog

@@ -316,7 +316,8 @@ GameData load_picker_game_data(const std::filesystem::path &path, DataFormat for
 
     data.tiles.resize(tile_count);
     auto load_tile = [&](int id) {
-        if (id >= static_cast<int>(tile_count)) invalid("zone or character references missing tile");
+        if (id >= static_cast<int>(tile_count))
+            invalid("zone or character references missing tile");
         if (id < 0) return;
         const auto *p = tile_data + static_cast<std::size_t>(id) * tile_record;
         auto &tile = data.tiles[static_cast<std::size_t>(id)];
