@@ -59,7 +59,7 @@ struct RestoreFocus {
     }
 };
 
-enum class OptionId { window_mode, resolution, scaling, show_fps, close };
+enum class OptionId { layout, window_mode, resolution, scaling, show_fps, close };
 
 class DisplayOptionsDialog : public CWnd
 {
@@ -77,6 +77,7 @@ class DisplayOptionsDialog : public CWnd
     DisplayOptionsDialog()
     {
         if (MfxPlatSupportsWindowMode()) {
+            rows.push_back(OptionId::layout);
             rows.push_back(OptionId::window_mode);
             rows.push_back(OptionId::resolution);
         }
@@ -96,6 +97,31 @@ class DisplayOptionsDialog : public CWnd
 
     ~DisplayOptionsDialog() override = default;
 
+    RECT centered_rect() const
+    {
+        const RECT root = MfxRootWnd()->rc;
+        const int rootW = root.right - root.left;
+        const int rootH = root.bottom - root.top;
+        const int dlgW = std::min(300, std::max(220, rootW - 32));
+        const int rowCount = static_cast<int>(rows.size()) - 1; // excluding close button
+        const int dlgH =
+            std::min(rootH - 24, 32 + rowCount * 30 + 38 + (oda::console_ui() ? 22 : 0));
+        const int left = root.left + (rootW - dlgW) / 2;
+        const int top = root.top + (rootH - dlgH) / 2;
+        return RECT{left, top, left + dlgW, top + dlgH};
+    }
+
+    void reposition_to_root()
+    {
+        if (!m_hWnd || !MfxRootWnd()) return;
+        const RECT rect = centered_rect();
+        ::MoveWindow(m_hWnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
+                     FALSE);
+        compute_layout(m_hWnd->rc);
+        MfxSetDirty();
+        MfxPaintIfDirty();
+    }
+
     bool row_enabled(OptionId id) const
     {
         if (id == OptionId::resolution)
@@ -108,6 +134,7 @@ class DisplayOptionsDialog : public CWnd
     {
         const bool es = MfxIsSpanish();
         switch (id) {
+        case OptionId::layout: return es ? "Diseno" : "Layout";
         case OptionId::window_mode: return es ? "Modo de ventana" : "Window Mode";
         case OptionId::resolution: return es ? "Resolucion" : "Resolution";
         case OptionId::scaling: return es ? "Escalado" : "Scaling";
@@ -121,6 +148,9 @@ class DisplayOptionsDialog : public CWnd
     {
         const bool es = MfxIsSpanish();
         switch (id) {
+        case OptionId::layout:
+            return oda::console_ui() ? (es ? "Consola" : "Console")
+                                     : (es ? "Escritorio" : "Desktop");
         case OptionId::window_mode: {
             const int mode = MfxPlatGetWindowMode();
             if (es) {
@@ -176,6 +206,15 @@ class DisplayOptionsDialog : public CWnd
         if (!row_enabled(id)) return;
         bool changed = false;
         switch (id) {
+        case OptionId::layout: {
+            const oda::UiMode next =
+                oda::console_ui() ? oda::UiMode::desktop : oda::UiMode::console;
+            oda::set_ui_mode(next);
+            MfxApplyUiModeChange();
+            reposition_to_root();
+            changed = true;
+            break;
+        }
         case OptionId::window_mode: {
             const int cur = MfxPlatGetWindowMode();
             const int next = (cur + delta + MFXPLAT_WINDOW_MODE_COUNT) % MFXPLAT_WINDOW_MODE_COUNT;
@@ -378,15 +417,7 @@ void MfxShowDisplayOptions()
     ::ReleaseCapture();
 
     DisplayOptionsDialog dialog;
-    const RECT root = MfxRootWnd()->rc;
-    const int rootW = root.right - root.left;
-    const int rootH = root.bottom - root.top;
-    const int dlgW = std::min(300, std::max(220, rootW - 32));
-    const int rowCount = static_cast<int>(dialog.rows.size()) - 1; // excluding close button
-    const int dlgH = std::min(rootH - 24, 32 + rowCount * 30 + 38 + (oda::console_ui() ? 22 : 0));
-    const int left = root.left + (rootW - dlgW) / 2;
-    const int top = root.top + (rootH - dlgH) / 2;
-    const RECT rect{left, top, left + dlgW, top + dlgH};
+    const RECT rect = dialog.centered_rect();
 
     struct ModalDepth {
         ModalDepth() { ++g_mfxModalDepth; }

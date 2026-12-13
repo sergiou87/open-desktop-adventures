@@ -790,6 +790,15 @@ class PickerView : public CView
     ~PickerView() override;
     void OnDraw(CDC *dc) override;
     void OnInitialUpdate() override;
+    void refresh_layout()
+    {
+        chrome_drawn_ = false;
+        if (scroll_.m_hWnd) {
+            const RECT &rc = scroll_rect;
+            ::MoveWindow(scroll_.m_hWnd, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
+                         FALSE);
+        }
+    }
 
   protected:
     afx_msg void OnTimer(UINT id);
@@ -1729,6 +1738,14 @@ Choice run_game_picker(const PickerSetup &setup)
         ~Lifetime() { app.ExitInstance(); }
     } lifetime{app};
     if (!app.InitInstance()) throw std::runtime_error("Game picker initialization failed");
+    MfxSetUiModeChangedHandler([&app]() {
+        if (auto *frame = static_cast<CFrameWnd *>(app.m_pMainWnd)) {
+            if (auto *view = static_cast<PickerView *>(frame->GetActiveView()))
+                view->refresh_layout();
+        }
+        MfxPadResetBindings();
+        if (console_ui()) MfxPadBindPauseMenu(MFXPAD_START);
+    });
     MfxSetPresentOverlay(draw_hints);
     app.Run();
     return scene->choice;

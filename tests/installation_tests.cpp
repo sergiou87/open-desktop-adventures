@@ -205,10 +205,15 @@ void test_options()
     rejects([] { options({"oda", "--verify", "--verify"}); }, "Duplicate option");
     rejects([] { options({"oda", "--mystery"}); }, "Unknown option");
     check(options({"oda", "--yodesk", "Yoda"}).ui == oda::UiMode::desktop, "desktop UI default");
+    check(!options({"oda", "--yodesk", "Yoda"}).ui_explicit, "implicit UI not flagged explicit");
     check(options({"oda", "--ui", "console", "--indydesk", "Indy"}).ui == oda::UiMode::console,
           "console UI");
+    check(options({"oda", "--ui", "console", "--indydesk", "Indy"}).ui_explicit,
+          "explicit console UI flagged");
     check(options({"oda", "--indydesk", "Indy", "--ui", "desktop"}).ui == oda::UiMode::desktop,
           "explicit desktop UI");
+    check(options({"oda", "--indydesk", "Indy", "--ui", "desktop"}).ui_explicit,
+          "explicit desktop UI flagged");
     rejects([] { options({"oda", "--indydesk", "Indy", "--ui"}); }, "--ui expects");
     check(options({"oda", "--fullscreen", "--yodesk", "Yoda"}).fullscreen, "fullscreen option");
     rejects([] { options({"oda", "--yodesk", "Y", "--fullscreen", "--fullscreen"}); },

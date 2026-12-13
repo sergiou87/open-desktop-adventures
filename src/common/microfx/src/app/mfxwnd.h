@@ -102,6 +102,8 @@ void MfxPumpTimers();           // fire one due timer, then yield to queued inpu
 void MfxRearmTimers();          // start original intervals after startup presentation is ready
 void MfxSetDirty();             // request a WM_PAINT on the next MfxPaintIfDirty
 void MfxPaintIfDirty();         // deliver WM_PAINT to the active view if invalidated
+void MfxApplyUiModeChange();    // resize root/view/DIB/menu/window after oda::set_ui_mode()
+void MfxApplyUiModeResize();    // pump-side platform window/cursor resize for live UI mode switch
 // End of an application session (CWinThread::Run returned): destroy leftover windows and
 // clear per-application USER state so another application can run in the same process.
 void MfxResetWindowSession();

@@ -16,6 +16,8 @@ bool MfxShowGameFolders();
 // Invoked whenever the user changes a display option in the Display options dialog.
 void MfxSetDisplayOptionsSavedHandler(std::function<void()> handler);
 void MfxNotifyDisplayOptionsChanged();
+// Invoked when the user switches Desktop/Console UI layout live from Display options.
+void MfxSetUiModeChangedHandler(std::function<void()> handler);
 void MfxShowDisplayOptions();
 
 class MfxRuntimeScope

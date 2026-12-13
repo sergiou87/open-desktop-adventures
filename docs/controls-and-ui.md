@@ -30,7 +30,9 @@ below. Original manuals use the portable help reader described below, not Window
 `--ui console` (default on consoles and detected handheld PCs such as Steam Deck, ROG Ally,
 Legion Go, MSI Claw, and Steam Big Picture / Gamescope sessions, along with borderless
 fullscreen by default) selects a mouseless 16:9 layout for game controllers or keyboard, in
-the same executable:
+the same executable. On desktop and handheld PCs, you can also switch live between `Desktop`
+and `Console` from **Options → Display options → Layout** (saved in `display.cfg`; an explicit
+`--ui` flag overrides the saved choice for that run):
 
 - A 640x360 client without a menu bar. The 288x288 playfield sits at (36, 36);
   a 224x224 inventory at (357, 35) and the scrollbar at (588, 35) form the

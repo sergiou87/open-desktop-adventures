@@ -391,9 +391,9 @@ static int MfxReuseWindow(const char *pszTitle, int nW, int nH, int nScale)
     SDL_GetWindowSize(s_pWin, &nOldW, &nOldH);
     SDL_GetWindowPosition(s_pWin, &x, &y);
     int nNewW = nW * s_nScale, nNewH = nH * s_nScale;
+    s_windowedW = nNewW;
+    s_windowedH = nNewH;
     if (s_windowMode == MFXPLAT_WINDOW_WINDOWED && (nNewW != nOldW || nNewH != nOldH)) {
-        s_windowedW = nNewW;
-        s_windowedH = nNewH;
         SDL_SetWindowSize(s_pWin, nNewW, nNewH);
         SDL_SetWindowPosition(s_pWin, x + (nOldW - nNewW) / 2, y + (nOldH - nNewH) / 2);
     }

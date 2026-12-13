@@ -1091,6 +1091,7 @@ static LRESULT MfxCallEntry(CWnd *pWnd, const AFX_MSGMAP_ENTRY *pE, WPARAM wPara
 
 static std::function<bool()> g_gameFoldersHandler;
 static std::function<void()> g_displayOptionsSavedHandler;
+static std::function<void()> g_uiModeChangedHandler;
 
 void MfxSetGameFoldersHandler(std::function<bool()> handler)
 {
@@ -1102,6 +1103,60 @@ bool MfxGameFoldersAvailable() { return bool(g_gameFoldersHandler); }
 void MfxSetDisplayOptionsSavedHandler(std::function<void()> handler)
 {
     g_displayOptionsSavedHandler = std::move(handler);
+}
+
+void MfxSetUiModeChangedHandler(std::function<void()> handler)
+{
+    g_uiModeChangedHandler = std::move(handler);
+}
+
+void MfxApplyUiModeChange()
+{
+    HWND hRoot = MfxRootWnd();
+    if (!hRoot) {
+        if (g_uiModeChangedHandler) g_uiModeChangedHandler();
+        return;
+    }
+
+    const auto &layout = oda::layout::current();
+    const int newW = layout.client_width;
+    const int newH = layout.client_height;
+
+    RGBQUAD savedPal[256];
+    bool hasPal = false;
+    MFXDIB oldDib{};
+    if (MfxGetDCDib(MfxScreenDC(), &oldDib) && oldDib.pPal) {
+        memcpy(savedPal, oldDib.pPal, sizeof savedPal);
+        hasPal = true;
+    }
+
+    hRoot->rc = RECT{0, 0, newW, newH};
+    if (hRoot->clientDC) {
+        ::DeleteDC(hRoot->clientDC);
+        hRoot->clientDC = 0;
+    }
+    if (hRoot->pWnd) {
+        if (CView *pView = ((CFrameWnd *)hRoot->pWnd)->GetActiveView()) {
+            if (pView->m_hWnd && MfxIsWnd(pView->m_hWnd)) {
+                pView->m_hWnd->rc = RECT{0, 0, newW, newH};
+                if (pView->m_hWnd->clientDC) {
+                    ::DeleteDC(pView->m_hWnd->clientDC);
+                    pView->m_hWnd->clientDC = 0;
+                }
+            }
+        }
+    }
+
+    MfxCreateScreenDib(newW, newH);
+    if (hasPal) ::SetDIBColorTable(MfxScreenDC(), 0, 256, savedPal);
+
+    MfxMenuShutdown();
+    MfxMenuInit();
+
+    if (g_uiModeChangedHandler) g_uiModeChangedHandler();
+
+    MfxApplyUiModeResize();
+    MfxSetDirty();
 }
 
 void MfxNotifyDisplayOptionsChanged()
@@ -1363,6 +1418,7 @@ void MfxResetWindowSession()
     }
     g_hRoot = 0;
     g_bDirty = 0;
+    g_uiModeChangedHandler = nullptr;
     g_nPostedHead = g_nPostedCount = 0;
     memset(g_aTimers, 0, sizeof g_aTimers);
     g_mfxQuit = 0;

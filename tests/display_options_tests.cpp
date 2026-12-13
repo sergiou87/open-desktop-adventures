@@ -163,6 +163,7 @@ void testDisplayConfigPersistence()
     check(defaults.resolution_width == 0 && defaults.resolution_height == 0,
           "default config resolution 0x0");
     check(!defaults.show_fps, "default config show_fps false");
+    check(!defaults.ui_mode.has_value(), "default config ui_mode unset");
 
     // Save + reload roundtrip.
     oda::DisplayConfig saved;
@@ -171,6 +172,7 @@ void testDisplayConfigPersistence()
     saved.resolution_height = 1080;
     saved.scaling_mode = MFXPLAT_SCALING_ASPECT_FILL;
     saved.show_fps = true;
+    saved.ui_mode = oda::UiMode::console;
     oda::save_display_config(tempPath, saved);
 
     const auto loaded = oda::load_display_config(tempPath, MFXPLAT_WINDOW_WINDOWED);
@@ -179,6 +181,14 @@ void testDisplayConfigPersistence()
           "roundtrip resolution");
     check(loaded.scaling_mode == MFXPLAT_SCALING_ASPECT_FILL, "roundtrip scaling_mode");
     check(loaded.show_fps, "roundtrip show_fps");
+    check(loaded.ui_mode.has_value() && *loaded.ui_mode == oda::UiMode::console,
+          "roundtrip ui_mode console");
+
+    saved.ui_mode = oda::UiMode::desktop;
+    oda::save_display_config(tempPath, saved);
+    const auto reloaded = oda::load_display_config(tempPath, MFXPLAT_WINDOW_WINDOWED);
+    check(reloaded.ui_mode.has_value() && *reloaded.ui_mode == oda::UiMode::desktop,
+          "roundtrip ui_mode desktop");
 
     std::filesystem::remove(tempPath, ec);
 }

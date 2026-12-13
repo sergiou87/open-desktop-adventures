@@ -80,6 +80,19 @@ int parse_non_negative_int(const std::string &value, int fallback)
     return static_cast<int>(parsed);
 }
 
+const char *ui_mode_to_key(UiMode mode)
+{
+    return mode == UiMode::console ? "console" : "desktop";
+}
+
+std::optional<UiMode> parse_ui_mode(const std::string &value, std::optional<UiMode> fallback)
+{
+    const auto lower = to_lower(value);
+    if (lower == "desktop") return UiMode::desktop;
+    if (lower == "console") return UiMode::console;
+    return fallback;
+}
+
 } // namespace
 
 DisplayConfig load_display_config(const std::filesystem::path &path, int default_window_mode)
@@ -108,7 +121,8 @@ DisplayConfig load_display_config(const std::filesystem::path &path, int default
         else if (key == "show_fps") {
             const auto lower = to_lower(val);
             config.show_fps = (lower == "1" || lower == "true" || lower == "on" || lower == "yes");
-        }
+        } else if (key == "ui_mode")
+            config.ui_mode = parse_ui_mode(val, config.ui_mode);
     }
     return config;
 }
@@ -128,6 +142,7 @@ void save_display_config(const std::filesystem::path &path, const DisplayConfig 
         output << "resolution_height=" << config.resolution_height << '\n';
         output << "scaling_mode=" << scaling_mode_to_key(config.scaling_mode) << '\n';
         output << "show_fps=" << (config.show_fps ? 1 : 0) << '\n';
+        if (config.ui_mode) output << "ui_mode=" << ui_mode_to_key(*config.ui_mode) << '\n';
         if (!output.good())
             throw std::runtime_error("Cannot write display configuration: " + path.u8string());
     }

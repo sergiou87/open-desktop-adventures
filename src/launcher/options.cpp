@@ -30,6 +30,7 @@ Options parse_options(int argc, const char *const *argv)
         } else if (arg == "--ui") {
             if (ui_given) throw std::runtime_error("Duplicate option: --ui");
             ui_given = true;
+            result.ui_explicit = true;
             const std::string mode = ++i < argc ? argv[i] : "";
             if (mode == "desktop")
                 result.ui = UiMode::desktop;

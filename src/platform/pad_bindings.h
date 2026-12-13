@@ -11,6 +11,7 @@ namespace oda
 // the console pause menu (console UI).
 inline void bind_pad_controls(int map_key, unsigned pause_command, unsigned hide_command)
 {
+    MfxConsoleMenuReset();
     // The modal menu already pauses gameplay; minimizing has no meaning without a desktop.
     if (console_ui()) {
         MfxConsoleMenuExclude(pause_command);

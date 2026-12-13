@@ -14,6 +14,7 @@ void MfxPadBindPauseMenu(int nButton); // console UI: open the console pause men
 // Leaves an original command out of the console pause menu (e.g. minimizing, meaningless on a
 // TV); cleared with each application session.
 void MfxConsoleMenuExclude(unsigned nCommand);
+void MfxConsoleMenuReset();
 
 // A game-aware layer gets gameplay and its own engine-dialog presses first (bRepeat for a
 // held gameplay direction's auto-repeat) and returns nonzero to consume them; releases follow.

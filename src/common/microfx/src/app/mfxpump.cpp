@@ -655,6 +655,50 @@ static int MfxTranslateAccel(const MSG *pMsg, HWND hFrame)
     return 0;
 }
 
+static int MfxChooseWindowScale(int nW, int nH)
+{
+    int nScale = 2;
+    // The console layout fills as much of the display as whole-pixel scaling allows.
+    if (oda::console_ui())
+        if (int nFit = MfxPlatFitScale(nW, nH)) nScale = nFit > 8 ? 8 : nFit;
+    if (const char *psz = getenv("YODA_SCALE")) {
+        nScale = atoi(psz);
+        if (nScale < 1) nScale = 1;
+        if (nScale > 8) nScale = 8;
+    }
+    return nScale;
+}
+
+static CString MfxWindowTitle()
+{
+    CWinApp *pApp = AfxGetApp();
+    CString strTitle;
+    if (pApp && pApp->m_pszAppName)
+        strTitle = pApp->m_pszAppName;
+    else
+        strTitle.LoadString(0xE000);
+    return strTitle;
+}
+
+void MfxApplyUiModeResize()
+{
+    if (!g_bMfxPlatUp) return;
+    HWND hRoot = MfxRootWnd();
+    if (!hRoot) return;
+    int nW = hRoot->rc.right - hRoot->rc.left;
+    int nH = hRoot->rc.bottom - hRoot->rc.top;
+    if (nW <= 0 || nH <= 0) return;
+
+    const int nTotalH = nH + MFX_MENUBAR_H;
+    const int nScale = MfxChooseWindowScale(nW, nTotalH);
+    const CString strTitle = MfxWindowTitle();
+    const char *pszTitle = !strTitle.IsEmpty() ? (const char *)strTitle : "microfx";
+    MfxPlatInit(pszTitle, nW, nTotalH, nScale);
+    g_bMenuBarHover = 0;
+    g_bFrameDirty = 1;
+    MfxApplyCursor();
+}
+
 int CWinThread::Run()
 {
     HWND hRoot = MfxRootWnd();
@@ -666,15 +710,7 @@ int CWinThread::Run()
         nH = 480;
     }
 
-    int nScale = 2;
-    // The console layout fills as much of the display as whole-pixel scaling allows.
-    if (oda::console_ui())
-        if (int nFit = MfxPlatFitScale(nW, nH + MFX_MENUBAR_H)) nScale = nFit > 8 ? 8 : nFit;
-    if (const char *psz = getenv("YODA_SCALE")) {
-        nScale = atoi(psz);
-        if (nScale < 1) nScale = 1;
-        if (nScale > 8) nScale = 8;
-    }
+    int nScale = MfxChooseWindowScale(nW, nH + MFX_MENUBAR_H);
 
     if (const char *pszPms = getenv("YODA_PRESENT_MS"))
         g_nPresentMs = atoi(pszPms); // clock-flush throttle; 0 = legacy per-write
@@ -685,11 +721,7 @@ int CWinThread::Run()
     // window/tab title = app name, else the AFX_IDS_APP_TITLE string (0xE000 — "Yoda Stories" /
     // "Desktop Adventures"), else the library name — the same fallback chain as the
     // AfxMessageBox caption (mfxcore.cpp). Visible as the browser TAB title under wasm.
-    CString strTitle;
-    if (pApp && pApp->m_pszAppName)
-        strTitle = pApp->m_pszAppName;
-    else
-        strTitle.LoadString(0xE000);
+    CString strTitle = MfxWindowTitle();
     const char *pszTitle = !strTitle.IsEmpty() ? (const char *)strTitle : "microfx";
     // the window is MFX_MENUBAR_H rows taller than the game's screen DC — the menu bar chrome
     // is composited above it at present time (MfxPresentFrame), never inside it (mfxmenu.cpp).

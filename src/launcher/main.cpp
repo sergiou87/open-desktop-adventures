@@ -18,6 +18,7 @@
 #include <microfx/include/mfxfonts.h>
 extern "C" {
 void MfxPlatSetFullscreen(int bOn);
+int MfxPlatSupportsWindowMode(void);
 int MfxPlatDefaultWindowMode(void);
 int MfxPlatGetWindowMode(void);
 void MfxPlatSetWindowMode(int nMode);
@@ -204,13 +205,16 @@ int run_launcher(int argc, char **argv)
             std::cout << oda::usage();
             return 0;
         }
-        oda::set_ui_mode(options.ui);
         const auto launcher_dir = user_state("launcher");
         const auto configuration = launcher_dir / "games.cfg";
 #ifdef ODA_HAS_MICROFX_UI
         const auto display_configuration = launcher_dir / "display.cfg";
         const auto display =
             oda::load_display_config(display_configuration, MfxPlatDefaultWindowMode());
+        oda::UiMode startup_ui = options.ui;
+        if (!options.ui_explicit && MfxPlatSupportsWindowMode() && display.ui_mode)
+            startup_ui = *display.ui_mode;
+        oda::set_ui_mode(startup_ui);
         MfxPlatSetResolution(display.resolution_width, display.resolution_height);
         MfxPlatSetScalingMode(display.scaling_mode);
         MfxPlatSetShowFps(display.show_fps ? 1 : 0);
@@ -222,12 +226,15 @@ int run_launcher(int argc, char **argv)
             MfxPlatGetResolution(&current.resolution_width, &current.resolution_height);
             current.scaling_mode = MfxPlatGetScalingMode();
             current.show_fps = MfxPlatGetShowFps() != 0;
+            if (MfxPlatSupportsWindowMode()) current.ui_mode = oda::ui_mode();
             oda::save_display_config(display_configuration, current);
         });
         MfxInitializeFonts();
 #ifdef __PSP__
         oda::psp_dev::log("[boot] fonts initialized\n");
 #endif
+#else
+        oda::set_ui_mode(options.ui);
 #endif
         const auto fixed_console = oda::fixed_console_game_directories();
         oda::GamePaths saved;

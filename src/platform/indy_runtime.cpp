@@ -65,6 +65,28 @@ int oda::run_indy(Installation installation, const std::filesystem::path &state,
         ApplicationLifetime lifetime{app};
         if (!app.InitInstance()) throw std::runtime_error("Indy application initialization failed");
         controller_ui::install();
+        MfxSetUiModeChangedHandler([&app]() {
+            if (auto *frame = static_cast<CFrameWnd *>(app.m_pMainWnd)) {
+                if (auto *view = static_cast<CDeskcppView *>(frame->GetActiveView())) {
+                    if (auto *doc = view->GetDocument()) {
+                        const auto &layout = oda::layout::current();
+                        doc->playRect = layout.play;
+                        doc->itemsBox = layout.inventory;
+                        doc->scrollRc = layout.scrollbar;
+                        doc->weaponRect = layout.indy_weapon;
+                        doc->statusRc = layout.indy_status;
+                        doc->mapBoxRc = layout.indy_locator;
+                        if (view->m_pScrollBar && view->m_pScrollBar->m_hWnd) {
+                            const RECT &rc = doc->scrollRc;
+                            ::MoveWindow(view->m_pScrollBar->m_hWnd, rc.left, rc.top,
+                                         rc.right - rc.left, rc.bottom - rc.top, FALSE);
+                        }
+                    }
+                }
+            }
+            bind_pad_controls('M', ID_OPTIONS_PAUSE, ID_WINDOW_HIDEME);
+            controller_ui::install();
+        });
         if (hand_off_on_exit) MfxHandOffWindowOnExit(0);
         return app.Run();
     } catch (CException *error) {
